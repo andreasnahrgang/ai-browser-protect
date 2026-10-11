@@ -27,6 +27,10 @@ export const CATEGORY_THRESHOLDS: Record<EntityType, CategoryThreshold> = {
   URL:          { baseline: 0.50, delta: 0.30 }, // loose — shifts a lot
   DATE:         { baseline: 0.40, delta: 0.30 }, // loose — shifts a lot
   MISC:         { baseline: 0.50, delta: 0.20 },
+  PROJECT_CODE: { baseline: 0.50, delta: 0.20 }, // company secrets
+  TICKET_ID:    { baseline: 0.50, delta: 0.20 },
+  INTERNAL_REF: { baseline: 0.50, delta: 0.20 },
+  CUSTOM_SECRET:{ baseline: 0.50, delta: 0.20 },
 };
 
 type ResolverSettings = Pick<Settings, 'minConfidence' | 'sensitivityMode' | 'groupThresholds'>;

@@ -282,6 +282,12 @@ export const DEFAULT_SETTINGS: Settings = {
   localAiUnloadTimeoutMs: OFFSCREEN_IDLE_MS,
   keepLocalAiLoadedWhileActive: true,
   autoWarmLocalAiOnActiveSupportedPage: true,
+  companySecrets: {
+    enabled: true,
+    syncIntervalMinutes: 60,
+    fallbackToCache: true,
+    maxCacheAgeHours: 168,
+  },
 };
 
 /** Placeholder format for anonymized entities. */

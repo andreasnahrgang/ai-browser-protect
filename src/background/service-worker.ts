@@ -28,6 +28,9 @@ import {
   saveSystemCheckResult,
   type SystemCheckResult,
 } from "../shared/system-check-storage";
+import { CompanySecretsSync } from "./company-secrets-sync";
+
+let companySecretsSync: CompanySecretsSync | null = null;
 
 const OFFSCREEN_URL = "offscreen/offscreen.html";
 const SYSTEM_CHECK_OFFSCREEN_URL = "system-check/system-check-offscreen.html";
@@ -691,12 +694,35 @@ chrome.runtime.onInstalled.addListener(async () => {
   const settings = await loadSettings();
   await saveSettings(settings);
   await ensureSystemCheckResult();
+  await initializeCompanySecrets();
 
   await updateActiveTabIcon();
 });
 
-chrome.runtime.onStartup.addListener(() => {
+chrome.runtime.onStartup.addListener(async () => {
+  await initializeCompanySecrets();
   void updateActiveTabIcon();
+});
+
+async function initializeCompanySecrets(): Promise<void> {
+  try {
+    const settings = await loadSettings();
+    if (settings.companySecrets?.enabled) {
+      // Ensure offscreen document is ready
+      await ensureOffscreen();
+      companySecretsSync = new CompanySecretsSync();
+      await companySecretsSync.initialize();
+    }
+  } catch (e) {
+    console.warn('[PG:background] Company secrets initialization failed:', e);
+  }
+}
+
+// Alarm listener for periodic company secrets sync
+chrome.alarms.onAlarm.addListener((alarm: chrome.alarms.Alarm) => {
+  if (alarm.name === 'company-secrets-sync') {
+    companySecretsSync?.sync();
+  }
 });
 
 /** Update icon based on active tab URL. */

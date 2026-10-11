@@ -31,6 +31,9 @@ pub fn detect_with_external_spans(
     // Stage 1: Regex recognizers
     let mut regex_spans = regex_recognizers::detect_regex(text);
 
+    // Stage 1b: Company secret recognizers (dynamic rules from Intune)
+    let company_spans = regex_recognizers::detect_company_secrets(text);
+
     // Stage 2: NER (if enabled and model is loaded)
     let mut ner_spans = if config.ner_enabled && ner::is_model_loaded() {
         ner::detect_ner(text)
@@ -42,8 +45,9 @@ pub fn detect_with_external_spans(
     // Stage 3: Checksum validation (filter out invalid regex matches)
     regex_spans.retain(|span| checksum::validate(span));
 
-    // Combine regex and NER spans
+    // Combine regex, company secrets, and NER spans
     let mut all_spans = regex_spans;
+    all_spans.extend(company_spans);
     all_spans.extend(ner_spans);
 
     // Stage 4: Context word scoring
@@ -87,7 +91,7 @@ fn valid_external_ner_spans(text: &str, spans: Vec<PiiSpan>) -> Vec<PiiSpan> {
 
 fn confidence_threshold_for(span: &PiiSpan, config: &PipelineConfig) -> f64 {
     match span.source {
-        DetectionSource::Ner => config.min_confidence.max(ner_min_confidence(span.entity_type)),
+        DetectionSource::Ner => config.min_confidence.max(ner_min_confidence(&span.entity_type)),
         DetectionSource::Regex | DetectionSource::Manual => config.min_confidence,
     }
 }
@@ -98,7 +102,7 @@ fn confidence_threshold_for(span: &PiiSpan, config: &PipelineConfig) -> f64 {
 // authoritative final filter the PRD assigns to the Rust pipeline. Lower the
 // values together when tuning, or detections passing the TS gate will silently
 // drop here (real bug seen with LOCATION "Boston" @ 0.65 dropped by Rust 0.82).
-fn ner_min_confidence(entity_type: crate::types::EntityType) -> f64 {
+fn ner_min_confidence(entity_type: &crate::types::EntityType) -> f64 {
     match entity_type {
         crate::types::EntityType::Person
         | crate::types::EntityType::Location
@@ -120,6 +124,12 @@ fn ner_min_confidence(entity_type: crate::types::EntityType) -> f64 {
         | crate::types::EntityType::Iban
         | crate::types::EntityType::IpAddress
         | crate::types::EntityType::Date => 0.80,
+        // Company secrets — NER doesn't detect these, but thresholds needed for type completeness.
+        // Set high (0.99) so they won't pass as NER detections; they're handled by regex.
+        crate::types::EntityType::ProjectCode
+        | crate::types::EntityType::TicketId
+        | crate::types::EntityType::InternalRef
+        | crate::types::EntityType::CustomSecret(_) => 0.99,
         // Keep Rust's authoritative cap permissive enough for model-specific
         // TS threshold profiles. AI4Privacy still filters MISC at 0.90 before
         // this boundary; BardsAI maps explicit sensitive labels to MISC at 0.70.

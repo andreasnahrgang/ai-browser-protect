@@ -59,6 +59,12 @@ describe('background system compatibility orchestration', () => {
         setIcon: jest.fn(),
         setBadgeText: jest.fn(),
       },
+      alarms: {
+        create: jest.fn(),
+        onAlarm: {
+          addListener: jest.fn(),
+        },
+      },
     };
 
     await import('../../src/background/service-worker');

@@ -54,13 +54,14 @@ fn should_replace(existing: &PiiSpan, candidate: &PiiSpan) -> bool {
 
 fn precedence(span: &PiiSpan) -> u8 {
     match span.source {
-        DetectionSource::Manual => 3,
-        DetectionSource::Regex if is_authoritative_structured_type(span.entity_type) => 2,
+        DetectionSource::Manual => 4,
+        DetectionSource::Regex if is_authoritative_structured_type(&span.entity_type) => 3,
+        DetectionSource::Regex if is_company_secret_type(&span.entity_type) => 2,
         DetectionSource::Regex | DetectionSource::Ner => 1,
     }
 }
 
-fn is_authoritative_structured_type(entity_type: EntityType) -> bool {
+fn is_authoritative_structured_type(entity_type: &EntityType) -> bool {
     matches!(
         entity_type,
         EntityType::CreditCard
@@ -70,6 +71,16 @@ fn is_authoritative_structured_type(entity_type: EntityType) -> bool {
             | EntityType::Phone
             | EntityType::IpAddress
             | EntityType::Date
+    )
+}
+
+fn is_company_secret_type(entity_type: &EntityType) -> bool {
+    matches!(
+        entity_type,
+        EntityType::ProjectCode
+            | EntityType::TicketId
+            | EntityType::InternalRef
+            | EntityType::CustomSecret(_)
     )
 }
 
@@ -216,5 +227,33 @@ mod tests {
         assert_eq!(result.len(), 1);
         assert_eq!(result[0].entity_type, EntityType::Organization);
         assert_eq!(result[0].source, DetectionSource::Ner);
+    }
+
+    #[test]
+    fn company_secret_beats_ner_and_generic_regex() {
+        let spans = vec![
+            sourced_span(0, 15, 0.99, EntityType::Person, DetectionSource::Ner),
+            sourced_span(3, 15, 0.95, EntityType::ProjectCode, DetectionSource::Regex),
+        ];
+
+        let result = merge_spans(spans);
+
+        assert_eq!(result.len(), 1);
+        assert_eq!(result[0].entity_type, EntityType::ProjectCode);
+        assert_eq!(result[0].source, DetectionSource::Regex);
+    }
+
+    #[test]
+    fn structured_regex_still_beats_company_secret() {
+        let spans = vec![
+            sourced_span(0, 20, 0.99, EntityType::ProjectCode, DetectionSource::Regex),
+            sourced_span(5, 20, 0.95, EntityType::CreditCard, DetectionSource::Regex),
+        ];
+
+        let result = merge_spans(spans);
+
+        assert_eq!(result.len(), 1);
+        assert_eq!(result[0].entity_type, EntityType::CreditCard);
+        assert_eq!(result[0].source, DetectionSource::Regex);
     }
 }

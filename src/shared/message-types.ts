@@ -1,3 +1,5 @@
+import type { CompanySecretsConfig } from './company-secrets';
+
 export type GroupName =
   | 'Identity'
   | 'Contact'
@@ -25,7 +27,11 @@ export type EntityType =
   | 'PASSWORD'
   | 'BANK_ACCOUNT'
   | 'DATE'
-  | 'MISC';
+  | 'MISC'
+  | 'PROJECT_CODE'
+  | 'TICKET_ID'
+  | 'INTERNAL_REF'
+  | 'CUSTOM_SECRET';
 
 export const ENTITY_TYPES: readonly EntityType[] = [
   'PERSON',
@@ -44,6 +50,10 @@ export const ENTITY_TYPES: readonly EntityType[] = [
   'BANK_ACCOUNT',
   'DATE',
   'MISC',
+  'PROJECT_CODE',
+  'TICKET_ID',
+  'INTERNAL_REF',
+  'CUSTOM_SECRET',
 ];
 
 /** Detection source — which pipeline stage produced this span. */
@@ -244,6 +254,14 @@ export interface SetLocalAiDetectionRequest {
   payload: { enabled: boolean };
 }
 
+export interface WasmCompanyRule {
+  pattern: string;
+  entity_type: string;
+  replacement: string;
+  priority: number;
+  source: 'company-secret';
+}
+
 export interface WarmUpLocalAiRequest {
   type: 'WARM_UP_LOCAL_AI';
   payload?: {
@@ -370,6 +388,8 @@ export interface Settings {
   keepLocalAiLoadedWhileActive: boolean;
   /** Proactively load Local AI when the user is active on a foreground supported page. */
   autoWarmLocalAiOnActiveSupportedPage: boolean;
+  /** Company secrets detection configuration (tenant-specific regex rules). */
+  companySecrets: CompanySecretsConfig;
 }
 
 /**
@@ -397,6 +417,13 @@ export interface PageProtectionStateResponse {
   };
 }
 
+export interface UpdateCompanyRulesRequest {
+  type: 'UPDATE_COMPANY_RULES';
+  payload: {
+    rules: WasmCompanyRule[];
+  };
+}
+
 export type Message =
   | DetectPiiRequest
   | CancelDetectionRequest
@@ -421,4 +448,5 @@ export type Message =
   | ReRunSystemCheckRequest
   | ApplyCriticalRecommendationRequest
   | GetPageProtectionStateRequest
-  | PageProtectionStateResponse;
+  | PageProtectionStateResponse
+  | UpdateCompanyRulesRequest;

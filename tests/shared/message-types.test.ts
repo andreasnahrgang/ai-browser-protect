@@ -29,6 +29,10 @@ describe('EntityType contract', () => {
       'BANK_ACCOUNT',
       'DATE',
       'MISC',
+      'PROJECT_CODE',
+      'TICKET_ID',
+      'INTERNAL_REF',
+      'CUSTOM_SECRET',
     ];
 
     expect(ENTITY_TYPES).toEqual(expected);

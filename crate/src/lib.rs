@@ -7,6 +7,7 @@ mod regex_recognizers;
 mod tokenizer;
 pub mod types;
 
+use regex_recognizers::WasmCompanyRule;
 use types::PipelineConfig;
 use wasm_bindgen::prelude::*;
 
@@ -53,6 +54,23 @@ pub fn detect_pii_with_external_spans(
 
     let spans = pipeline::detect_with_external_spans(text, &config, external_spans);
     serde_json::to_string(&spans).unwrap_or_else(|_| "[]".to_string())
+}
+
+/// Update company secret rules from the extension (via Intune/Native Messaging).
+///
+/// # Arguments
+/// * `rules_json` - JSON array of WasmCompanyRule objects.
+#[wasm_bindgen]
+pub fn update_company_rules(rules_json: &str) {
+    if rules_json.is_empty() {
+        regex_recognizers::update_company_rules(Vec::new());
+        return;
+    }
+    let rules: Vec<WasmCompanyRule> = match serde_json::from_str(rules_json) {
+        Ok(rules) => rules,
+        Err(_) => return,
+    };
+    regex_recognizers::update_company_rules(rules);
 }
 
 /// Check if the NER model is loaded and ready.

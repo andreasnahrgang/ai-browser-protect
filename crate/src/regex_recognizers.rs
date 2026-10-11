@@ -1,5 +1,5 @@
 use regex::Regex;
-use std::sync::LazyLock;
+use std::sync::{LazyLock, Mutex};
 
 use crate::types::{DetectionSource, EntityType, PiiSpan};
 
@@ -8,6 +8,80 @@ struct Recognizer {
     pattern: &'static LazyLock<Regex>,
     entity_type: EntityType,
     base_score: f64,
+}
+
+/// Company secret rule provided at runtime via WASM bridge.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct WasmCompanyRule {
+    pub pattern: String,
+    pub entity_type: String,
+    pub replacement: String,
+    pub priority: i32,
+    pub source: String,
+}
+
+struct CompiledCompanyRule {
+    regex: Regex,
+    entity_type: EntityType,
+    replacement: String,
+    priority: i32,
+}
+
+/// Thread-safe storage for dynamically loaded company secret rules.
+static COMPANY_RULES: Mutex<Vec<CompiledCompanyRule>> = Mutex::new(Vec::new());
+
+/// Update company secret rules from WASM bridge (called from JS).
+/// Replaces all existing rules.
+pub fn update_company_rules(rules: Vec<WasmCompanyRule>) {
+    let mut compiled = Vec::new();
+    for rule in rules {
+        if let Ok(entity_type) = parse_company_entity_type(&rule.entity_type) {
+            if let Ok(regex) = Regex::new(&rule.pattern) {
+                compiled.push(CompiledCompanyRule {
+                    regex,
+                    entity_type,
+                    replacement: rule.replacement,
+                    priority: rule.priority,
+                });
+            }
+        }
+    }
+    // Sort by priority desc, then pattern length desc
+    compiled.sort_by(|a, b| {
+        b.priority
+            .cmp(&a.priority)
+            .then(b.regex.as_str().len().cmp(&a.regex.as_str().len()))
+    });
+    *COMPANY_RULES.lock().unwrap() = compiled;
+}
+
+/// Run company secret recognizers against the input text.
+pub fn detect_company_secrets(text: &str) -> Vec<PiiSpan> {
+    let rules = COMPANY_RULES.lock().unwrap();
+    let mut spans = Vec::new();
+    for rule in rules.iter() {
+        for mat in rule.regex.find_iter(text) {
+            spans.push(PiiSpan::new(
+                mat.start(),
+                mat.end(),
+                rule.entity_type.clone(),
+                0.99, // Company secrets = high confidence (exact regex)
+                mat.as_str().to_string(),
+                DetectionSource::Regex,
+            ));
+        }
+    }
+    spans
+}
+
+fn parse_company_entity_type(s: &str) -> Result<EntityType, ()> {
+    match s {
+        "PROJECT_CODE" => Ok(EntityType::ProjectCode),
+        "TICKET_ID" => Ok(EntityType::TicketId),
+        "INTERNAL_REF" => Ok(EntityType::InternalRef),
+        "CUSTOM_SECRET" => Ok(EntityType::CustomSecret("UNKNOWN".to_string())),
+        _ => Err(()),
+    }
 }
 
 // --- Compiled regex patterns (compiled once, reused across calls) ---
@@ -119,7 +193,7 @@ pub fn detect_regex(text: &str) -> Vec<PiiSpan> {
             spans.push(PiiSpan::new(
                 mat.start(),
                 mat.end(),
-                recognizer.entity_type,
+                recognizer.entity_type.clone(),
                 recognizer.base_score,
                 mat.as_str().to_string(),
                 DetectionSource::Regex,

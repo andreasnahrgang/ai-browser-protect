@@ -25,4 +25,10 @@
     query: jest.fn().mockResolvedValue([]),
     sendMessage: jest.fn().mockResolvedValue(undefined),
   },
+  alarms: {
+    create: jest.fn(),
+    onAlarm: {
+      addListener: jest.fn(),
+    },
+  },
 };

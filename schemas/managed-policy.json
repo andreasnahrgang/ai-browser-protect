@@ -1,0 +1,184 @@
+{
+  "name": "Privacy Guardrail",
+  "description": "Enterprise PII guardrail for LLM chats — managed configuration via Intune/GPO",
+  "version": "1.0",
+  "schema": {
+    "type": "object",
+    "properties": {
+      "enabled": {
+        "type": "boolean",
+        "default": true,
+        "locked": true,
+        "title": "Master Protection",
+        "description": "Enable/disable all PII detection and anonymization"
+      },
+      "nerProvider": {
+        "enum": ["transformers"],
+        "default": "transformers",
+        "locked": true,
+        "title": "NER Provider",
+        "description": "Local inference provider (transformers.js + ONNX Runtime Web)"
+      },
+      "nerModel": {
+        "enum": ["bardsai"],
+        "default": "bardsai",
+        "locked": true,
+        "title": "NER Model",
+        "description": "BardsAI EU multilingual PII anonymization model"
+      },
+      "nerWebGpuDtype": {
+        "enum": ["q4f16"],
+        "default": "q4f16",
+        "locked": true,
+        "title": "WebGPU Precision",
+        "description": "ONNX artifact quantization for WebGPU execution provider"
+      },
+      "identityVaultEnabled": {
+        "type": "boolean",
+        "default": true,
+        "locked": true,
+        "title": "Cross-Session Identity Vault",
+        "description": "Consistent placeholder/synthetic replacements across sessions and providers"
+      },
+      "defaultReplacementMode": {
+        "enum": ["placeholder"],
+        "default": "placeholder",
+        "locked": true,
+        "title": "Default Replacement Mode",
+        "description": "How anonymized entities are rendered (placeholder = [TYPE_N], synthetic = realistic fake)"
+      },
+      "minConfidence": {
+        "type": "number",
+        "minimum": 0.5,
+        "maximum": 1.0,
+        "default": 0.5,
+        "locked": true,
+        "title": "Minimum Confidence Threshold",
+        "description": "Global floor for detection confidence (per-type thresholds may be higher)"
+      },
+      "curatedUrls": {
+        "type": "array",
+        "items": { "type": "string" },
+        "default": ["https://chat.openai.com", "https://chatgpt.com", "https://claude.ai", "https://gemini.google.com"],
+        "locked": true,
+        "title": "Monitored Sites",
+        "description": "URL prefixes where paste interception is active"
+      },
+      "allowlist": {
+        "type": "array",
+        "items": { "type": "object" },
+        "default": [],
+        "locked": false,
+        "title": "Allowlist Patterns",
+        "description": "Regex patterns that are never flagged as PII"
+      },
+      "blocklist": {
+        "type": "array",
+        "items": { "type": "object" },
+        "default": [],
+        "locked": false,
+        "title": "Blocklist Patterns",
+        "description": "Regex patterns that are always flagged as PII (MISC category)"
+      },
+      "skipCodeBlocks": {
+        "type": "boolean",
+        "default": false,
+        "locked": true,
+        "title": "Skip Code Blocks",
+        "description": "Ignore PII inside fenced code blocks and preformatted text"
+      },
+      "clipboardInterceptEnabled": {
+        "type": "boolean",
+        "default": true,
+        "locked": true,
+        "title": "Clipboard De-anonymization",
+        "description": "Show toast to reveal original values when copying LLM responses"
+      },
+      "debug": {
+        "type": "boolean",
+        "default": false,
+        "locked": true,
+        "title": "Debug Logging",
+        "description": "Verbose console output for troubleshooting"
+      },
+      "theme": {
+        "enum": ["dark"],
+        "default": "dark",
+        "locked": true,
+        "title": "UI Theme",
+        "description": "Color scheme for popup, options, and in-page components"
+      },
+      "localAiUnloadTimeoutMs": {
+        "type": "integer",
+        "default": 600000,
+        "locked": true,
+        "title": "Local AI Unload Timeout (ms)",
+        "description": "Idle time before offscreen document is closed (null = never)"
+      },
+      "keepLocalAiLoadedWhileActive": {
+        "type": "boolean",
+        "default": true,
+        "locked": true,
+        "title": "Keep Local AI Loaded on Active Pages",
+        "description": "Retain model in memory while user is active on supported LLM chat pages"
+      },
+      "autoWarmLocalAiOnActiveSupportedPage": {
+        "type": "boolean",
+        "default": true,
+        "locked": true,
+        "title": "Auto-Warm Local AI",
+        "description": "Proactively load model when user visits a supported page"
+      },
+      "companySecrets": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "default": true,
+            "locked": true,
+            "title": "Company Secrets Detection",
+            "description": "Enable tenant-specific regex rules for proprietary identifiers"
+          },
+          "syncIntervalMinutes": {
+            "type": "integer",
+            "minimum": 5,
+            "maximum": 1440,
+            "default": 60,
+            "locked": true,
+            "title": "Sync Interval (minutes)",
+            "description": "How often to poll Intune for updated rules via Native Messaging Host"
+          },
+          "fallbackToCache": {
+            "type": "boolean",
+            "default": true,
+            "locked": true,
+            "title": "Fallback to Cache",
+            "description": "Use locally cached rules if Intune sync fails"
+          },
+          "maxCacheAgeHours": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 720,
+            "default": 168,
+            "locked": true,
+            "title": "Max Cache Age (hours)",
+            "description": "Purge cached rules older than this (0 = never purge)"
+          }
+        },
+        "required": ["enabled", "syncIntervalMinutes", "fallbackToCache", "maxCacheAgeHours"],
+        "additionalProperties": false,
+        "title": "Company Secrets",
+        "description": "Tenant-specific proprietary identifier detection (project codes, ticket IDs, internal refs)"
+      }
+    },
+    "required": [
+      "enabled", "nerProvider", "nerModel", "nerWebGpuDtype",
+      "identityVaultEnabled", "defaultReplacementMode", "minConfidence",
+      "curatedUrls", "allowlist", "blocklist", "skipCodeBlocks",
+      "clipboardInterceptEnabled", "debug", "theme",
+      "localAiUnloadTimeoutMs", "keepLocalAiLoadedWhileActive",
+      "autoWarmLocalAiOnActiveSupportedPage", "companySecrets"
+    ],
+    "additionalProperties": false
+  }
+}

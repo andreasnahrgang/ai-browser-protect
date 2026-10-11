@@ -1,18 +1,21 @@
 import type { DetectionOptions, PiiSpan } from '../shared/message-types';
+import type { WasmCompanyRule } from '../shared/company-secrets';
 
-let wasmModule: typeof import('../../crate/pkg/privacy_guardrail_wasm.js') | null =
-  null;
+// wasm-bindgen generates ES module with:
+// - default export: init function (returns Promise<InitOutput>)
+// - named exports: detect_pii, detect_pii_with_external_spans, is_ner_ready, default_config, update_company_rules, init
+
+type WasmModule = {
+  init(): void;
+  detect_pii(text: string, config_json: string): string;
+  detect_pii_with_external_spans(text: string, config_json: string, external_spans_json: string): string;
+  is_ner_ready(): boolean;
+  default_config(): string;
+  update_company_rules(rules_json: string): void;
+};
+
+let wasmModule: WasmModule | null = null;
 let initPromise: Promise<void> | null = null;
-
-function isNodeRuntime(): boolean {
-  return Boolean((globalThis as typeof globalThis & { process?: { versions?: { node?: string } } }).process?.versions?.node);
-}
-
-function nodeWasmInitTarget(): Uint8Array {
-  const requireFn = eval('require') as NodeRequire;
-  const fs = requireFn('fs') as typeof import('fs');
-  return fs.readFileSync(chrome.runtime.getURL('wasm/privacy_guardrail_wasm_bg.wasm'));
-}
 
 /**
  * Load and initialize the WASM module.
@@ -29,14 +32,23 @@ export async function ensureWasm(): Promise<void> {
   initPromise = (async () => {
     // The generated wasm-bindgen JS wrapper is bundled into the offscreen entry.
     // Load the compiled WASM from the extension's packaged asset path.
-    const mod = await import('../../crate/pkg/privacy_guardrail_wasm.js');
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    const mod = await import(/* webpackIgnore: true */ '../../crate/pkg/privacy_guardrail_wasm.js');
+    
+    // Initialize the WASM module
     await mod.default({
-      module_or_path: isNodeRuntime()
-        ? nodeWasmInitTarget()
-        : chrome.runtime.getURL('wasm/privacy_guardrail_wasm_bg.wasm'),
+      module_or_path: chrome.runtime.getURL('wasm/privacy_guardrail_wasm_bg.wasm'),
     });
-    mod.init();
-    wasmModule = mod;
+    
+    // Build the WasmModule interface from the named exports
+    wasmModule = {
+      init: mod.init,
+      detect_pii: mod.detect_pii,
+      detect_pii_with_external_spans: mod.detect_pii_with_external_spans,
+      is_ner_ready: mod.is_ner_ready,
+      default_config: mod.default_config,
+      update_company_rules: mod.update_company_rules,
+    };
   })();
 
   await initPromise;
@@ -55,7 +67,7 @@ export async function detectPii(
   const configJson = config ? JSON.stringify(config) : '';
   const resultJson =
     externalNerSpans.length > 0
-      ? (wasmModule! as any).detect_pii_with_external_spans(
+      ? wasmModule!.detect_pii_with_external_spans(
           text,
           configJson,
           JSON.stringify(externalNerSpans)
@@ -79,4 +91,12 @@ export async function getDefaultConfig(): Promise<Required<Omit<DetectionOptions
   await ensureWasm();
   const json = wasmModule!.default_config();
   return JSON.parse(json) as Required<Omit<DetectionOptions, 'ner_provider'>>;
+}
+
+/**
+ * Update company secret rules in the WASM module.
+ */
+export async function updateCompanyRules(rules: WasmCompanyRule[]): Promise<void> {
+  await ensureWasm();
+  wasmModule!.update_company_rules(JSON.stringify(rules));
 }

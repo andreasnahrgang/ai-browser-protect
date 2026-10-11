@@ -81,7 +81,7 @@ const DATE_KEYWORDS: &[&str] = &[
 ];
 
 /// Get the relevant context keywords for an entity type.
-fn keywords_for(entity_type: EntityType) -> &'static [&'static str] {
+fn keywords_for(entity_type: &EntityType) -> &'static [&'static str] {
     match entity_type {
         EntityType::Person => PERSON_KEYWORDS,
         EntityType::Email => EMAIL_KEYWORDS,
@@ -99,6 +99,10 @@ fn keywords_for(entity_type: EntityType) -> &'static [&'static str] {
         EntityType::IpAddress => &[],
         EntityType::Organization => &[],
         EntityType::Misc => &[],
+        EntityType::ProjectCode => &[],
+        EntityType::TicketId => &[],
+        EntityType::InternalRef => &[],
+        EntityType::CustomSecret(_) => &[],
     }
 }
 
@@ -135,7 +139,7 @@ pub fn apply_context_boost(spans: &mut [PiiSpan], text: &str, window_size: usize
     let tokens = tokenize(text);
 
     for span in spans.iter_mut() {
-        let keywords = keywords_for(span.entity_type);
+        let keywords = keywords_for(&span.entity_type);
         if keywords.is_empty() {
             continue;
         }

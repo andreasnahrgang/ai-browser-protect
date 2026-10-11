@@ -10,6 +10,8 @@ import type {
 } from '../shared/message-types';
 import { debugLog, initDebugFlag } from './debug';
 import { detectWithExternalNer, getNerStatus } from './detection';
+import type { WasmCompanyRule } from '../shared/company-secrets';
+import { updateCompanyRules as wasmUpdateCompanyRules } from './wasm-bridge';
 
 initDebugFlag();
 
@@ -28,7 +30,7 @@ function canceledResponse(requestId: string): DetectionCanceledResponse {
  * runs the WASM detection pipeline, and returns results.
  */
 chrome.runtime.onMessage.addListener(
-  (message: Message, _sender, sendResponse) => {
+  async (message: Message, _sender, sendResponse) => {
     if (message.type === 'OFFSCREEN_PING') {
       const pong: OffscreenPongResponse = { type: 'OFFSCREEN_PONG' };
       sendResponse(pong);
@@ -56,6 +58,22 @@ chrome.runtime.onMessage.addListener(
         payload: getNerStatus(config),
       };
       sendResponse(response);
+      return false;
+    }
+
+    if (message.type === 'UPDATE_COMPANY_RULES') {
+      const { rules } = message.payload ?? {};
+      if (Array.isArray(rules)) {
+        try {
+          await wasmUpdateCompanyRules(rules as WasmCompanyRule[]);
+          sendResponse({ success: true });
+        } catch (e) {
+          console.error('[PG:offscreen] Failed to update company rules:', e);
+          sendResponse({ success: false, error: String(e) });
+        }
+      } else {
+        sendResponse({ success: false, error: 'Invalid rules payload' });
+      }
       return false;
     }
 

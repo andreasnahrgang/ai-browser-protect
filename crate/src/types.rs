@@ -1,7 +1,7 @@
 use serde::{Deserialize, Serialize};
 
 /// Entity types that the detection pipeline can identify.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum EntityType {
     Person,
@@ -20,10 +20,14 @@ pub enum EntityType {
     BankAccount,
     Date,
     Misc,
+    ProjectCode,
+    TicketId,
+    InternalRef,
+    CustomSecret(String),
 }
 
 impl EntityType {
-    pub fn label(&self) -> &'static str {
+    pub fn label(&self) -> &str {
         match self {
             EntityType::Person => "PERSON",
             EntityType::Email => "EMAIL",
@@ -41,6 +45,10 @@ impl EntityType {
             EntityType::BankAccount => "BANK_ACCOUNT",
             EntityType::Date => "DATE",
             EntityType::Misc => "MISC",
+            EntityType::ProjectCode => "PROJECT_CODE",
+            EntityType::TicketId => "TICKET_ID",
+            EntityType::InternalRef => "INTERNAL_REF",
+            EntityType::CustomSecret(_) => "CUSTOM_SECRET",
         }
     }
 }
@@ -177,6 +185,10 @@ mod tests {
         EntityType::BankAccount,
         EntityType::Date,
         EntityType::Misc,
+        EntityType::ProjectCode,
+        EntityType::TicketId,
+        EntityType::InternalRef,
+        EntityType::CustomSecret(String::new()),
     ];
 
     #[test]
@@ -195,6 +207,10 @@ mod tests {
             ("\"USERNAME\"", EntityType::Username),
             ("\"PASSWORD\"", EntityType::Password),
             ("\"BANK_ACCOUNT\"", EntityType::BankAccount),
+            ("\"PROJECT_CODE\"", EntityType::ProjectCode),
+            ("\"TICKET_ID\"", EntityType::TicketId),
+            ("\"INTERNAL_REF\"", EntityType::InternalRef),
+            ("\"CUSTOM_SECRET\"", EntityType::CustomSecret(String::new())),
         ];
 
         for (json, expected) in cases {

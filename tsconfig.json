@@ -15,8 +15,12 @@
     "sourceMap": true,
     "outDir": "./dist",
     "rootDir": "./src",
-    "types": ["chrome-types", "node"]
+    "types": ["chrome-types", "node"],
+    "baseUrl": ".",
+    "paths": {
+      "@crate/pkg/*": ["crate/pkg/*"]
+    }
   },
-  "include": ["src/**/*.ts", "src/**/*.svelte"],
+  "include": ["src/**/*.ts", "src/**/*.svelte", "src/offscreen/wasm.d.ts"],
   "exclude": ["node_modules", "dist", "crate", "tests"]
 }
