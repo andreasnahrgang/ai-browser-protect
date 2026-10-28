@@ -94,6 +94,7 @@ export class CriticalLocalAiModal {
   private shadow: ShadowRoot;
   private mounted = false;
   private dismissed = false;
+  private previouslyFocused: HTMLElement | null = null;
 
   constructor(
     private readonly theme: ThemeSetting,
@@ -134,26 +135,71 @@ export class CriticalLocalAiModal {
     if (this.mounted || this.dismissed) return;
     document.body.appendChild(this.host);
     this.mounted = true;
+    // Keep keyboard dismissal working no matter where focus currently sits.
+    document.addEventListener('keydown', this.onKeydown, true);
+    // Focus the dialog: it is aria-modal, so the rest of the page should not
+    // be reachable by keyboard while it is open.
+    this.previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const primary = this.shadow.querySelector<HTMLButtonElement>('[data-action="settings"]');
+    (primary ?? this.shadow.querySelector('button'))?.focus();
   }
 
   isMounted(): boolean {
     return this.mounted;
   }
 
+  private onKeydown = (event: KeyboardEvent): void => {
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      void this.dismiss();
+      return;
+    }
+    if (event.key !== 'Tab') return;
+    // Simple focus trap: cycle Tab between the dialog's focusable elements.
+    const focusables = Array.from(
+      this.shadow.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+    ).filter((el) => !el.hasAttribute('disabled'));
+    if (focusables.length === 0) return;
+    const active = this.shadow.activeElement ?? document.activeElement;
+    const currentIndex = focusables.indexOf(active as HTMLElement);
+    const nextIndex = event.shiftKey
+      ? (currentIndex <= 0 ? focusables.length - 1 : currentIndex - 1)
+      : (currentIndex === -1 || currentIndex === focusables.length - 1 ? 0 : currentIndex + 1);
+    event.preventDefault();
+    focusables[nextIndex]?.focus();
+  };
+
   async dismiss(): Promise<void> {
     if (this.dismissed) return;
     this.dismissed = true;
-    await this.callbacks.onDismiss();
-    this.dispose();
+    try {
+      await this.callbacks.onDismiss();
+    } catch (err) {
+      console.warn('[PG:ui] Failed to persist critical-modal dismissal:', err);
+    } finally {
+      // Always take the modal down — a failed or hanging persistence call
+      // must never leave an unclickable page-obscuring dialog behind.
+      this.dispose();
+    }
   }
 
   async openSettings(): Promise<void> {
     if (this.dismissed) return;
-    await this.callbacks.onOpenSettings();
-    await this.dismiss();
+    try {
+      await this.callbacks.onOpenSettings();
+    } catch (err) {
+      console.warn('[PG:ui] Failed to open settings from the critical modal:', err);
+    } finally {
+      await this.dismiss();
+    }
   }
 
   dispose(): void {
+    document.removeEventListener('keydown', this.onKeydown, true);
+    if (this.previouslyFocused?.isConnected) {
+      this.previouslyFocused.focus();
+    }
+    this.previouslyFocused = null;
     if (!this.mounted) return;
     this.host.remove();
     this.mounted = false;

@@ -207,7 +207,54 @@ async function applyCriticalLocalAiRecommendation(result: SystemCheckResult): Pr
   return result;
 }
 
+const SYSTEM_SIGNALS_BUSY_POLL_MS = 250;
+const SYSTEM_SIGNALS_BUSY_LIMIT_MS = 15_000;
+
+/**
+ * Wait (bounded) until no detection/warm-up is using the offscreen document.
+ * The system check must evict the detection document to run its own worker,
+ * so tearing it down mid-detection would abort the user's paste pipeline.
+ */
+async function waitForOffscreenIdle(): Promise<void> {
+  const deadline = Date.now() + SYSTEM_SIGNALS_BUSY_LIMIT_MS;
+  while (offscreenBusyCount > 0 && Date.now() < deadline) {
+    await new Promise((resolve) => setTimeout(resolve, SYSTEM_SIGNALS_BUSY_POLL_MS));
+  }
+}
+
+/**
+ * Restore the Local AI runtime after the system check evicted the detection
+ * document. Only acts when Local AI is enabled and the user is actively on a
+ * supported page (i.e. the moment where losing the loaded model hurts); the
+ * warm-up itself re-checks the resource gate before loading the model.
+ *
+ * Callers must invoke this only AFTER the rebuilt result has been persisted,
+ * because the warm-up path re-reads the stored system check result.
+ */
+async function restoreLocalAiAfterSystemCheck(): Promise<void> {
+  try {
+    const settings = await loadSettings();
+    if (settings.nerProvider !== "transformers") return;
+    if (activityWarmupInFlight) return;
+    if (!(await hasRecentForegroundSupportedPageActivity(settings))) return;
+    const systemStatus = (await ensureSystemCheckResult()).payload;
+    if (!shouldAutoWarmLocalAi(settings, systemStatus, null)) return;
+    // Fire-and-forget: the model load takes seconds, and neither the RE_RUN
+    // response nor the popup should wait for it. The in-flight guard keeps
+    // this from racing a concurrent activity warm-up.
+    activityWarmupInFlight = runLocalAiWarmup(settings).finally(() => {
+      activityWarmupInFlight = null;
+    });
+  } catch (err) {
+    console.warn("[PG:background] Local AI restore after system check failed:", err);
+  }
+}
+
 async function collectPassiveSignals(): Promise<SystemSignalsResponse["payload"]> {
+  // Never evict the detection document while a detection is in flight; once
+  // idle, the document must go because Chrome allows only one offscreen
+  // document at a time and the system check needs its own.
+  await waitForOffscreenIdle();
   await closeOffscreenBestEffort();
   try {
     await (chrome.offscreen as any).createDocument({
@@ -231,6 +278,9 @@ async function runPassiveSystemCheck(): Promise<SystemCompatibilityStatusRespons
   const signals = await collectPassiveSignals();
   const result = await applyCriticalLocalAiRecommendation(buildSystemCheckResult(signals));
   await saveSystemCheckResult(result);
+  // The check evicted the detection document; bring the runtime back before
+  // the user's next paste if they are actively working on a supported page.
+  await restoreLocalAiAfterSystemCheck();
   return { type: "SYSTEM_COMPATIBILITY_STATUS", payload: result };
 }
 
@@ -301,37 +351,44 @@ async function persistResolvedNerModel(config: DetectPiiRequest["payload"]["conf
   }
 }
 
+/**
+ * The actual warm-up sequence: ensure the offscreen document, run one dummy
+ * detection through the pipeline (which loads the model), and persist the
+ * resulting runtime state.
+ */
+async function runLocalAiWarmup(settings: Awaited<ReturnType<typeof loadSettings>>): Promise<void> {
+  const config = detectionOptionsFromSettings(settings);
+  try {
+    await withOffscreenOperation(async () => {
+      await chrome.runtime.sendMessage({
+        type: "DETECT_PII",
+        payload: {
+          requestId: `local-ai-active-page-warmup-${Date.now()}`,
+          text: "Alice from Acme visited Berlin.",
+          config,
+        },
+      } satisfies DetectPiiRequest);
+      const status: NerStatusResponse = await chrome.runtime.sendMessage({ type: "GET_NER_STATUS", payload: { config } });
+      await persistWarmupOutcome(status.payload);
+    });
+  } catch (err) {
+    const fallback = fallbackNerStatus(
+      config.ner_provider ?? settings.nerProvider,
+      err instanceof Error ? err.message : String(err),
+    );
+    await persistWarmupOutcome(fallback);
+  }
+}
+
 async function warmUpLocalAiFromActivity(settings: Awaited<ReturnType<typeof loadSettings>>): Promise<void> {
   if (!settings.autoWarmLocalAiOnActiveSupportedPage || activityWarmupInFlight) return;
 
   const systemStatus = (await ensureSystemCheckResult()).payload;
   if (!shouldAutoWarmLocalAi(settings, systemStatus, null)) return;
 
-  activityWarmupInFlight = (async () => {
-    const config = detectionOptionsFromSettings(settings);
-    try {
-      await withOffscreenOperation(async () => {
-        await chrome.runtime.sendMessage({
-          type: "DETECT_PII",
-          payload: {
-            requestId: `local-ai-active-page-warmup-${Date.now()}`,
-            text: "Alice from Acme visited Berlin.",
-            config,
-          },
-        } satisfies DetectPiiRequest);
-        const status: NerStatusResponse = await chrome.runtime.sendMessage({ type: "GET_NER_STATUS", payload: { config } });
-        await persistWarmupOutcome(status.payload);
-      });
-    } catch (err) {
-      const fallback = fallbackNerStatus(
-        config.ner_provider ?? settings.nerProvider,
-        err instanceof Error ? err.message : String(err),
-      );
-      await persistWarmupOutcome(fallback);
-    } finally {
-      activityWarmupInFlight = null;
-    }
-  })();
+  activityWarmupInFlight = runLocalAiWarmup(settings).finally(() => {
+    activityWarmupInFlight = null;
+  });
 
   await activityWarmupInFlight;
 }
@@ -662,6 +719,9 @@ async function handleMessage(
         rebuilt.recommendation === "auto-disable-local-ai"
         && settings.nerProvider === "transformers"
         && !rebuilt.lowMemoryOverride;
+
+      // Restore after persisting: the warm-up path re-reads the stored check.
+      await restoreLocalAiAfterSystemCheck();
 
       sendResponse({
         type: "SYSTEM_COMPATIBILITY_STATUS",

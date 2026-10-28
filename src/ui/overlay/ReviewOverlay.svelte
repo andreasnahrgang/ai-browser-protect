@@ -25,7 +25,26 @@
     model.toggle(index, !current.enabled);
   }
 
-  function readSelectionFromOriginal(): string | null {
+  /**
+   * Character offset of `range`'s start within `container`, counted over the
+   * container's text nodes — the same characters `originalText` holds, since
+   * `.pg-original-text` renders the original text with inline highlight
+   * markup only.
+   */
+  function selectionStartWithin(container: Element, range: Range): number | null {
+    const walker = document.createTreeWalker(container, NodeFilter.SHOW_TEXT);
+    let offset = 0;
+    let node: Node | null;
+    while ((node = walker.nextNode())) {
+      if (node === range.startContainer) {
+        return offset + range.startOffset;
+      }
+      offset += (node.textContent || '').length;
+    }
+    return null;
+  }
+
+  function readSelectionFromOriginal(): { text: string; start: number } | null {
     const sel =
       (shadowRoot as unknown as { getSelection?: () => Selection | null }).getSelection?.() ??
       window.getSelection();
@@ -35,15 +54,22 @@
       ? (range.commonAncestorContainer as Element)
       : range.commonAncestorContainer.parentElement;
     if (!container || !container.closest('.pg-original-text')) return null;
-    const text = sel.toString().trim();
-    return text || null;
+    // Trim only the ends, and shift the recorded start accordingly so the
+    // model places the mark exactly on the trimmed text the user selected.
+    const raw = sel.toString();
+    const text = raw.trim();
+    if (!text) return null;
+    const leading = raw.length - raw.trimStart().length;
+    const rawStart = selectionStartWithin(container, range);
+    const start = rawStart === null ? null : rawStart + leading;
+    return { text, start: start ?? -1 };
   }
 
   $effect(() => {
     function onSelectionChange() {
-      const text = readSelectionFromOriginal();
-      if (text) {
-        model.setSelectedSnippet(text);
+      const snippet = readSelectionFromOriginal();
+      if (snippet) {
+        model.setSelectedSnippet(snippet.text, snippet.start >= 0 ? snippet.start : undefined);
       } else {
         model.setSelectedSnippet(null);
       }

@@ -430,4 +430,44 @@ describe('attachDeAnonBanner', () => {
       expect(overlay?.textContent).not.toContain('[EMAIL_2]');
     });
   });
+
+  it('does not claim an element it cannot insert into, so a later attach succeeds', () => {
+    // Regression: the attach marked the element as claimed before inserting
+    // the banner. When the element had no parent (detached mid-scan), the
+    // insert silently never happened but the claim stuck, permanently
+    // suppressing any future banner for that element.
+    const entityMap = new EntityMap({ '[PERSON_1]': 'Björn' });
+    const orphan = document.createElement('p');
+    orphan.textContent = 'Ask [PERSON_1] today.';
+
+    expect(attachDeAnonBanner(orphan, resolverFor(entityMap))).toBeNull();
+    expect(orphan.dataset.pgBanner).toBeUndefined();
+
+    // Once the element is back in the DOM, a banner attaches normally.
+    const container = document.createElement('div');
+    container.appendChild(orphan);
+    document.body.appendChild(container);
+    expect(attachDeAnonBanner(orphan, resolverFor(entityMap))).not.toBeNull();
+    expect(orphan.dataset.pgBanner).toBe('attached');
+  });
+
+  it('reports copy failures on the button instead of failing silently', async () => {
+    jest.useFakeTimers();
+    try {
+      const { copyBtn } = renderBannerFixture();
+      writeTextMock.mockRejectedValueOnce(new Error('Document is not focused'));
+
+      copyBtn.click();
+      // Flush the rejected promise through the .then/.catch chain.
+      await Promise.resolve();
+      await Promise.resolve();
+
+      expect(copyBtn.textContent).toBe('Copy failed');
+
+      jest.advanceTimersByTime(1500);
+      expect(copyBtn.textContent).toBe('Copy');
+    } finally {
+      jest.useRealTimers();
+    }
+  });
 });

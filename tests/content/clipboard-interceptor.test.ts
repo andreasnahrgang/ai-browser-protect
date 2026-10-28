@@ -130,6 +130,33 @@ describe('ClipboardInterceptor', () => {
     expect(resolve).not.toHaveBeenCalled();
   });
 
+  it('drops forged WRITE_INTERCEPTED messages with malformed payloads', async () => {
+    // Regression: the SOURCE marker is not a secret — a page can post a
+    // message carrying it. Malformed payloads used to reach the resolver
+    // (and the REPLACE_CLIPBOARD round-trip with a bogus requestId).
+    const resolve = jest.fn();
+    const interceptor = createInterceptor({
+      resolve: resolve as unknown as () => ResolveResult,
+    });
+    interceptor.start();
+
+    const forged: unknown[] = [
+      { source: SOURCE, kind: 'WRITE_INTERCEPTED', text: 123, requestId: 'r1' },
+      { source: SOURCE, kind: 'WRITE_INTERCEPTED', text: '', requestId: 'r1' },
+      { source: SOURCE, kind: 'WRITE_INTERCEPTED', text: 'x', requestId: 7 },
+      { source: SOURCE, kind: 'WRITE_INTERCEPTED', text: 'x' },
+      'just a string',
+      null,
+    ];
+    for (const data of forged) {
+      window.dispatchEvent(new MessageEvent('message', { source: window, data }));
+    }
+
+    await Promise.resolve();
+    expect(resolve).not.toHaveBeenCalled();
+    expect(jest.spyOn(window, 'postMessage')).not.toHaveBeenCalled();
+  });
+
   it('processes valid WRITE_INTERCEPTED messages received via window message events', async () => {
     const interceptor = createInterceptor({
       resolve: (text) => makeMatchResult(text + '!'),

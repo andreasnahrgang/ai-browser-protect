@@ -70,8 +70,8 @@ describe('background system compatibility orchestration', () => {
     await import('../../src/background/service-worker');
   }
 
-  async function flushAsyncWork(): Promise<void> {
-    for (let i = 0; i < 20; i += 1) await Promise.resolve();
+  async function flushAsyncWork(rounds = 20): Promise<void> {
+    for (let i = 0; i < rounds; i += 1) await Promise.resolve();
   }
 
   test('auto-disables transformer Local AI once on a first critical compatibility result', async () => {
@@ -542,5 +542,123 @@ describe('background system compatibility orchestration', () => {
     expect(createDocument).toHaveBeenCalledTimes(1);
     expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'DETECT_PII' }));
     expect(store[SYSTEM_CHECK_STORAGE_KEY]).toEqual(expect.objectContaining({ runtimeState: 'ready' }));
+  });
+
+  test('re-warms Local AI after a system check evicted the runtime while the user is active', async () => {
+    // Regression: the system check tore the detection document down (it needs
+    // the single offscreen slot) and never brought the loaded model back, so
+    // the user's next paste paid a full model reload mid-session.
+    await importWorker();
+    store[SETTINGS_KEY] = {
+      ...DEFAULT_SETTINGS,
+      nerProvider: 'transformers',
+      enabled: true,
+      // Off so the activity ping itself does not warm up — the restore path
+      // after the system check must be the only warm-up source here.
+      autoWarmLocalAiOnActiveSupportedPage: false,
+      curatedUrls: ['https://chatgpt.com/'],
+    };
+    (chrome.tabs.query as jest.Mock).mockResolvedValue([{ id: 7, url: 'https://chatgpt.com/c/1' }]);
+    sendMessage.mockImplementation(async (message) => {
+      if (message?.type === 'COLLECT_SYSTEM_SIGNALS') {
+        return { type: 'SYSTEM_SIGNALS', payload: { browserMemoryGb: 32, webGpu: 'available' } };
+      }
+      if (message?.type === 'OFFSCREEN_PING') return { type: 'OFFSCREEN_PONG' };
+      if (message?.type === 'DETECT_PII') return { type: 'PII_RESULT', payload: { requestId: message.payload.requestId, spans: [] } };
+      if (message?.type === 'GET_NER_STATUS') return { type: 'NER_STATUS', payload: { mode: 'transformers', state: 'ready', model: 'bardsai' } };
+      return {};
+    });
+
+    // Register recent supported-page activity so the worker treats Local AI
+    // as actively in use.
+    await new Promise((resolve) => {
+      messageListener?.(
+        { type: 'SUPPORTED_PAGE_ACTIVITY', payload: { visible: true } },
+        { tab: { id: 7, url: 'https://chatgpt.com/c/1' } },
+        resolve,
+      );
+    });
+    await flushAsyncWork();
+    const activityWarmups = sendMessage.mock.calls.filter(([m]) => m?.type === 'DETECT_PII');
+    expect(activityWarmups.length).toBe(0);
+
+    await new Promise((resolve) => {
+      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
+    });
+    await flushAsyncWork(300);
+
+    const calls = sendMessage.mock.calls;
+    const collectIndex = calls.findIndex(([m]) => m?.type === 'COLLECT_SYSTEM_SIGNALS');
+    expect(collectIndex).toBeGreaterThanOrEqual(0);
+    const warmupsAfterCheck = calls
+      .slice(collectIndex)
+      .filter(([m]) => m?.type === 'DETECT_PII');
+    expect(warmupsAfterCheck.length).toBeGreaterThanOrEqual(1);
+  });
+
+  test('system check waits for an in-flight detection instead of evicting it', async () => {
+    // Regression: the check closed the offscreen document even while a
+    // detection was running, aborting the user's paste pipeline mid-run.
+    await importWorker();
+    store[SETTINGS_KEY] = {
+      ...DEFAULT_SETTINGS,
+      nerProvider: 'transformers',
+      enabled: true,
+      autoWarmLocalAiOnActiveSupportedPage: false,
+      curatedUrls: ['https://chatgpt.com/'],
+    };
+    sendMessage.mockImplementation(async (message) => {
+      if (message?.type === 'COLLECT_SYSTEM_SIGNALS') {
+        return { type: 'SYSTEM_SIGNALS', payload: { browserMemoryGb: 32, webGpu: 'available' } };
+      }
+      if (message?.type === 'OFFSCREEN_PING') return { type: 'OFFSCREEN_PONG' };
+      if (message?.type === 'DETECT_PII') return { type: 'PII_RESULT', payload: { requestId: message.payload.requestId, spans: [] } };
+      if (message?.type === 'GET_NER_STATUS') return { type: 'NER_STATUS', payload: { mode: 'transformers', state: 'ready', model: 'bardsai' } };
+      return {};
+    });
+    (chrome.tabs.query as jest.Mock).mockResolvedValue([{ id: 7, url: 'https://chatgpt.com/c/1' }]);
+
+    // Put the worker into the active state so DETECT_PII takes the normal
+    // offscreen path.
+    await new Promise((resolve) => {
+      messageListener?.(
+        { type: 'SUPPORTED_PAGE_ACTIVITY', payload: { visible: true } },
+        { tab: { id: 7, url: 'https://chatgpt.com/c/1' } },
+        resolve,
+      );
+    });
+    await flushAsyncWork();
+
+    // A detection whose offscreen answer we hold back (in flight).
+    let resolveDetection: (value: unknown) => void = () => undefined;
+    sendMessage.mockImplementationOnce(() => new Promise((resolve) => {
+      resolveDetection = resolve;
+    }));
+    const detectionDone = new Promise<void>((resolve) => {
+      void messageListener?.(
+        { type: 'DETECT_PII', payload: { text: 'hello', requestId: 'r1' } },
+        { tab: { id: 7 } },
+        () => resolve(),
+      );
+    });
+    await flushAsyncWork();
+
+    // Fire the system check while the detection is still in flight.
+    const checkDone = new Promise<void>((resolve) => {
+      void messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, () => resolve());
+    });
+    await flushAsyncWork();
+
+    // While the detection is in flight the check must not have torn the
+    // document down or started its own offscreen document.
+    expect(closeDocument).not.toHaveBeenCalled();
+    expect(createDocument).toHaveBeenCalledTimes(1); // only the detection doc
+
+    resolveDetection({ type: 'PII_RESULT', payload: { requestId: 'r1', spans: [] } });
+    await detectionDone;
+    await checkDone;
+
+    // The check eventually ran (after the detection settled).
+    expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'COLLECT_SYSTEM_SIGNALS' }));
   });
 });

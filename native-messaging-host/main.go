@@ -3,6 +3,8 @@ package main
 import (
 	"encoding/binary"
 	"encoding/json"
+	"errors"
+	"io"
 	"log"
 	"os"
 	"path/filepath"
@@ -31,25 +33,38 @@ type CompanySecretRule struct {
 	Version            int    `json:"version"`
 }
 
+const (
+	// maxMessageBytes bounds a single native-messaging request (1 MiB,
+	// matching the length-prefix guard below).
+	maxMessageBytes = 1024 * 1024
+	// maxRulesFileBytes bounds the rules file read into memory (4 MiB).
+	maxRulesFileBytes = 4 * 1024 * 1024
+	// maxRules bounds how many rules are accepted from the tenant file.
+	maxRules = 1000
+)
+
 func main() {
 	log.SetOutput(os.Stderr)
 	log.SetFlags(log.LstdFlags | log.Lshortfile)
-	
+
 	for {
 		// Read 4-byte length prefix (little-endian)
 		var length uint32
 		if err := binary.Read(os.Stdin, binary.LittleEndian, &length); err != nil {
 			return // EOF
 		}
-		
-		if length > 1024*1024 { // 1MB max
+
+		if length > maxMessageBytes {
 			log.Printf("Message too large: %d bytes", length)
 			return
 		}
-		
-		// Read message body
+
+		// Read message body. io.ReadFull loops until the buffer is full —
+		// a plain os.Stdin.Read may return fewer bytes than requested (a
+		// partial read), which used to feed a truncated body to the JSON
+		// decoder and drop legitimate requests.
 		body := make([]byte, length)
-		if _, err := os.Stdin.Read(body); err != nil {
+		if _, err := io.ReadFull(os.Stdin, body); err != nil {
 			return
 		}
 		
@@ -80,17 +95,23 @@ func main() {
 func loadRules() ([]CompanySecretRule, error) {
 	// Path written by Win32 App install.ps1
 	path := filepath.Join(os.Getenv("ProgramData"), "PrivacyGuardrail", "company-secrets.json")
-	
+
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	
+	if len(data) > maxRulesFileBytes {
+		return nil, errors.New("company-secrets.json exceeds the size limit")
+	}
+
 	var payload struct {
 		Rules []CompanySecretRule `json:"rules"`
 	}
 	if err := json.Unmarshal(data, &payload); err != nil {
 		return nil, err
+	}
+	if len(payload.Rules) > maxRules {
+		return nil, errors.New("company-secrets.json declares too many rules")
 	}
 	
 	// Filter enabled + valid regex

@@ -167,6 +167,11 @@ export class ClipboardInterceptor {
     const data = event.data as WriteInterceptedMessage | undefined;
     if (!data || data.source !== SOURCE) return;
     if (data.kind !== 'WRITE_INTERCEPTED') return;
+    // The SOURCE marker is not a secret — any page script can post a message
+    // that carries it. Only well-formed payloads may reach the resolver and
+    // the REPLACE_CLIPBOARD round-trip.
+    if (typeof data.text !== 'string' || data.text.length === 0) return;
+    if (typeof data.requestId !== 'string' || data.requestId.length === 0) return;
     void this.handleIntercepted(data.text, data.requestId);
   }
 

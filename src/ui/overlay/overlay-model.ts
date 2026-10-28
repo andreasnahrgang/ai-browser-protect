@@ -55,6 +55,13 @@ export class OverlayModel {
   private readonly thresholdFn: ThresholdResolver | null;
   private readonly callbacks: OverlayCallbacks;
   private destroyed = false;
+  /**
+   * Character offset of the currently selected snippet within
+   * `originalText`, recorded by the overlay's selection handler. Manual
+   * marks must land where the user actually selected — the first occurrence
+   * of the selected text is often the wrong one.
+   */
+  private selectedSnippetStart: number | null = null;
 
   spanStates: Writable<SpanState[]>;
   manualSpans: Writable<PiiSpan[]>;
@@ -235,7 +242,10 @@ export class OverlayModel {
   }
 
   addManual(text: string, entityType: EntityType): boolean {
-    const startIdx = this.originalText.indexOf(text);
+    // Prefer the position the user actually selected. `indexOf` alone flags
+    // the first occurrence of the text, which mislabels the wrong region
+    // whenever the same snippet appears more than once.
+    const startIdx = this.resolveManualStart(text);
     if (startIdx === -1) return false;
     const start = stringIndexToByteOffset(this.originalText, startIdx);
     const span: PiiSpan = {
@@ -254,11 +264,32 @@ export class OverlayModel {
       context: this.extractContext(span.start, span.end),
       timestamp: Date.now(),
     });
+    this.selectedSnippetStart = null;
     this.selectedSnippet.set(null);
     return true;
   }
 
-  setSelectedSnippet(text: string | null): void {
+  /**
+   * Character index for a manual mark: the recorded selection start when it
+   * still points at exactly the selected text, otherwise the first
+   * occurrence (previous behaviour, kept for programmatic calls without a
+   * selection).
+   */
+  private resolveManualStart(text: string): number {
+    const recorded = this.selectedSnippetStart;
+    if (
+      recorded !== null
+      && recorded >= 0
+      && recorded + text.length <= this.originalText.length
+      && this.originalText.slice(recorded, recorded + text.length) === text
+    ) {
+      return recorded;
+    }
+    return this.originalText.indexOf(text);
+  }
+
+  setSelectedSnippet(text: string | null, start?: number): void {
+    this.selectedSnippetStart = text !== null && typeof start === 'number' ? start : null;
     this.selectedSnippet.set(text);
   }
 

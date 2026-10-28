@@ -370,7 +370,9 @@ function watchConversationUrl(): void {
     const next = normalizeConversationUrl(window.location.href);
     if (next === conversationUrl) return;
     conversationUrl = next;
-    void adoptConversation(next);
+    void adoptConversation(next).catch((err) =>
+      console.warn('[PG:content] conversation adoption failed', err),
+    );
   };
 
   window.addEventListener('popstate', check);
@@ -810,7 +812,9 @@ function showReviewOverlay(
         // The ledger just grew, so what may be resolved on this page grew
         // with it — before anything has been written anywhere.
         rebuildScope();
-        void recordEmittedTokens();
+        void recordEmittedTokens().catch((err) =>
+          console.warn('[PG:content] token filing failed', err),
+        );
 
         showIndicator(
           `\u{1F512} ${approvedSpans.length} item(s) replaced`,
@@ -996,6 +1000,41 @@ const clipboardInterceptor = new ClipboardInterceptor({
 
 // --- Settings listener ---
 
+/**
+ * Apply a settings change from either the SETTINGS_UPDATED broadcast or the
+ * pg_settings storage event.
+ *
+ * There used to be two near-identical copies of this block and they drifted:
+ * only the storage path updated the page status chip's theme, so chips kept
+ * the old theme after every popup/options change until a storage event
+ * happened to re-run the same work.
+ */
+function applySettingsChange(next: Settings, source: 'message' | 'storage'): void {
+  const vaultToggled = settings?.identityVaultEnabled !== next.identityVaultEnabled;
+  settings = next;
+  interceptor.setEnabled(settings.enabled);
+  if (vaultToggled) {
+    void reloadVaultAndScope().catch((err) =>
+      console.warn('[PG:content] vault/scope reload failed', err),
+    );
+  }
+  clipboardInterceptor.setTheme(settings.theme);
+  clipboardInterceptor.setEnabled(
+    settings.enabled && settings.clipboardInterceptEnabled,
+  );
+  pageStatusChip?.setTheme(settings.theme);
+  if (!settings.enabled || settings.nerProvider === 'off') {
+    reportSupportedPageActivity(false, true);
+  } else {
+    reportVisibility();
+  }
+
+  if (settings.debug) {
+    const origin = source === 'storage' ? 'reloaded from storage event' : 'updated';
+    console.log(`[PG:content] Settings ${origin}:`, settings);
+  }
+}
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse): undefined => {
   if (message.type === 'GET_PAGE_PROTECTION_STATE') {
     // Answered synchronously: the popup asks the active tab when it opens,
@@ -1009,23 +1048,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse): undefined
   }
 
   if (message.type === 'SETTINGS_UPDATED') {
-    const vaultToggled = settings?.identityVaultEnabled !== message.payload.identityVaultEnabled;
-    settings = message.payload;
-    interceptor.setEnabled(settings.enabled);
-    if (vaultToggled) void reloadVaultAndScope();
-    clipboardInterceptor.setTheme(settings.theme);
-    clipboardInterceptor.setEnabled(
-      settings.enabled && settings.clipboardInterceptEnabled,
-    );
-    if (!settings.enabled || settings.nerProvider === 'off') {
-      reportSupportedPageActivity(false, true);
-    } else {
-      reportVisibility();
-    }
-
-    if (settings.debug) {
-      console.log('[PG:content] Settings updated:', settings);
-    }
+    applySettingsChange(message.payload, 'message');
   }
   return undefined;
 });
@@ -1085,23 +1108,7 @@ async function init(): Promise<void> {
       if (changes['pg_settings']) {
         const next = changes['pg_settings'].newValue as Settings | undefined;
         if (next) {
-          const vaultToggled = settings?.identityVaultEnabled !== next.identityVaultEnabled;
-          settings = next;
-          interceptor.setEnabled(settings.enabled);
-          if (vaultToggled) void reloadVaultAndScope();
-          clipboardInterceptor.setTheme(settings.theme);
-          clipboardInterceptor.setEnabled(
-            settings.enabled && settings.clipboardInterceptEnabled,
-          );
-          pageStatusChip?.setTheme(settings.theme);
-          if (!settings.enabled || settings.nerProvider === 'off') {
-            reportSupportedPageActivity(false, true);
-          } else {
-            reportVisibility();
-          }
-          if (settings.debug) {
-            console.log('[PG:content] Settings reloaded from storage event');
-          }
+          applySettingsChange(next, 'storage');
         }
       }
       if (changes[SYSTEM_CHECK_STORAGE_KEY]) {

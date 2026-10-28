@@ -113,12 +113,6 @@ export function attachDeAnonBanner(
 
   if (totalRevealable() === 0) return null;
 
-  // Claim the element only once a banner is actually going to be rendered.
-  // Marking it before the bail-out above would permanently suppress the
-  // banner for any element first inspected while its content was still
-  // streaming and had nothing resolvable yet.
-  responseElement.dataset.pgBanner = 'attached';
-
   // Create banner host with Shadow DOM
   const host = document.createElement('div');
   host.className = 'pg-deanon-host';
@@ -186,11 +180,29 @@ export function attachDeAnonBanner(
     navigator.clipboard.writeText(deAnon).then(() => {
       copyBtn.textContent = 'Copied!';
       setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1500);
+    }).catch((err) => {
+      // Clipboard writes fail when the document lost focus or the
+      // permission is missing; tell the user instead of failing silently.
+      console.warn('[PG:ui] Copy to clipboard failed:', err);
+      copyBtn.textContent = 'Copy failed';
+      setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1500);
     });
   });
 
-  // Insert banner before the response element
-  responseElement.parentElement?.insertBefore(host, responseElement);
+  // Insert banner before the response element. The claim is rolled back if
+  // insertion fails, so a transient DOM change (e.g. the reply being moved by
+  // a re-render) cannot leave the element permanently marked as attached —
+  // that used to be a dead zone no banner could ever attach to again.
+  const parent = responseElement.parentElement;
+  if (!parent) return null;
+  responseElement.dataset.pgBanner = 'attached';
+  try {
+    parent.insertBefore(host, responseElement);
+  } catch (err) {
+    delete responseElement.dataset.pgBanner;
+    console.warn('[PG:ui] Failed to insert de-anon banner:', err);
+    return null;
+  }
 
   const detach = (): void => {
     if (revealed) hideRevealed();
