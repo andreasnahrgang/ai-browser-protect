@@ -1,4 +1,5 @@
 import type { NerStatus, Settings, SystemCompatibilityStatus } from './message-types';
+import { degradedStateFlags, memoryWording } from './local-ai-status';
 
 export type ResourceSummaryTone = 'ok' | 'warning' | 'critical' | 'info' | 'muted';
 
@@ -14,6 +15,10 @@ export interface ResourceSummary {
  *
  * Returns null on OK systems with Local AI enabled and no CPU/WASM
  * fallback — those systems should stay quiet in the popup.
+ *
+ * The degraded-state predicates come from degradedStateFlags, shared with
+ * the page status chip; only this surface's priority order and copy live
+ * here.
  */
 export function deriveResourceSummary(
   settings: Settings | null,
@@ -22,7 +27,9 @@ export function deriveResourceSummary(
 ): ResourceSummary | null {
   if (!settings || !status) return null;
 
-  if (status.localAiState === 'off-load-failure') {
+  const flags = degradedStateFlags(settings, status, nerStatus);
+
+  if (flags['model-failed']) {
     return {
       tone: 'critical',
       title: 'Local AI failed to load',
@@ -30,7 +37,7 @@ export function deriveResourceSummary(
     };
   }
 
-  if (status.localAiState === 'off-low-memory-auto') {
+  if (flags['low-memory-protection']) {
     return {
       tone: 'critical',
       title: 'Low memory protection mode',
@@ -38,7 +45,7 @@ export function deriveResourceSummary(
     };
   }
 
-  if (status.localAiState === 'enabled-low-memory-override') {
+  if (flags['enabled-despite-low-memory']) {
     return {
       tone: 'critical',
       title: 'Local AI enabled despite low memory',
@@ -46,7 +53,7 @@ export function deriveResourceSummary(
     };
   }
 
-  if (settings.nerProvider === 'off' || status.localAiState === 'off-user-choice') {
+  if (flags['pattern-only']) {
     return {
       tone: 'info',
       title: 'Local AI detection off',
@@ -54,7 +61,7 @@ export function deriveResourceSummary(
     };
   }
 
-  if (nerStatus?.state === 'ready' && nerStatus.device === 'wasm') {
+  if (flags['running-on-cpu']) {
     return {
       tone: 'warning',
       title: 'Local AI is running on CPU',
@@ -62,7 +69,7 @@ export function deriveResourceSummary(
     };
   }
 
-  if (status.tier === 'warning') {
+  if (flags['low-memory-warning']) {
     return {
       tone: 'warning',
       title: 'Local AI may be resource-intensive',
@@ -70,7 +77,7 @@ export function deriveResourceSummary(
     };
   }
 
-  if (status.tier === 'unknown') {
+  if (flags['unknown-memory']) {
     return {
       tone: 'warning',
       title: 'Compatibility uncertain',
@@ -80,10 +87,4 @@ export function deriveResourceSummary(
 
   // OK tier with Local AI enabled and no fallback — stay quiet.
   return null;
-}
-
-function memoryWording(status: SystemCompatibilityStatus): string {
-  return typeof status.browserMemoryGb === 'number'
-    ? `${status.browserMemoryGb} GB`
-    : 'unavailable';
 }

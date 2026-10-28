@@ -1,4 +1,5 @@
 import type { NerStatus, SystemCompatibilityStatus } from './message-types';
+import { degradedStateFlags } from './local-ai-status';
 
 export type ChipReason =
   | 'composer-not-found'
@@ -43,29 +44,33 @@ export function deriveChipReason({
   // reviewed. A chip about memory tiers would be beside the point.
   if (composerMissing) return 'composer-not-found';
 
+  // Classification is shared with the popup's resource summary (see
+  // degradedStateFlags); only this surface's priority order and its
+  // two chip-specific refinements live here.
+  const flags = degradedStateFlags(null, status, nerStatus);
+
   if (!status) return null;
 
-  if (status.localAiState === 'off-load-failure') return 'model-failed';
+  if (flags['model-failed']) return 'model-failed';
 
-  if (status.localAiState === 'off-low-memory-auto' && status.tier === 'critical') {
+  // Chip-specific: the auto-disabled state only reads as protection when the
+  // tier agrees it is critical, and the one-time critical modal owns this
+  // surface while it is still pending — suppressing the chip in that window
+  // prevents duplicate contradictory messaging.
+  if (flags['low-memory-protection'] && status.tier === 'critical') {
     return status.criticalModal === 'pending' ? null : 'low-memory-protection';
   }
 
-  if (status.localAiState === 'enabled-low-memory-override') return 'enabled-despite-low-memory';
+  if (flags['enabled-despite-low-memory']) return 'enabled-despite-low-memory';
 
-  if (status.localAiState === 'off-user-choice') return 'pattern-only';
+  if (flags['pattern-only']) return 'pattern-only';
 
-  if (status.localAiState === 'enabled' && status.tier === 'warning') return 'low-memory-warning';
+  // Chip-specific: tier wording only applies to a plainly enabled state.
+  if (flags['low-memory-warning'] && status.localAiState === 'enabled') return 'low-memory-warning';
 
-  if (status.localAiState === 'enabled' && status.tier === 'unknown') return 'unknown-memory';
+  if (flags['unknown-memory'] && status.localAiState === 'enabled') return 'unknown-memory';
 
-  if (
-    nerStatus?.device === 'wasm'
-    && nerStatus.state === 'ready'
-    && status.localAiState === 'enabled'
-  ) {
-    return 'running-on-cpu';
-  }
+  if (flags['running-on-cpu']) return 'running-on-cpu';
 
   return null;
 }
