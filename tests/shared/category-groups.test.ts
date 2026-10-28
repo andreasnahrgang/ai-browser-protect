@@ -33,6 +33,10 @@ const ENTITY_TO_EXPECTED_GROUP: [EntityType, string][] = [
   ['URL', 'Low-signal'],
   ['DATE', 'Low-signal'],
   ['MISC', 'Low-signal'],
+  ['PROJECT_CODE', 'Company Secrets'],
+  ['TICKET_ID', 'Company Secrets'],
+  ['INTERNAL_REF', 'Company Secrets'],
+  ['CUSTOM_SECRET', 'Company Secrets'],
 ];
 
 describe('groupForEntity', () => {
@@ -89,6 +93,14 @@ describe('entitiesForGroup', () => {
     expect(members).toEqual(expect.arrayContaining(['URL', 'DATE', 'MISC']));
     expect(members).toHaveLength(3);
   });
+
+  test('Company Secrets contains the enterprise rule entity types', () => {
+    const members = entitiesForGroup('Company Secrets');
+    expect(members).toEqual(
+      expect.arrayContaining(['PROJECT_CODE', 'TICKET_ID', 'INTERNAL_REF', 'CUSTOM_SECRET']),
+    );
+    expect(members).toHaveLength(4);
+  });
 });
 
 // --- Default on/off state ---
@@ -116,8 +128,8 @@ describe('GROUP_DEFAULT_ON', () => {
 // --- GROUP_NAMES completeness ---
 
 describe('GROUP_NAMES', () => {
-  test('has exactly 8 groups', () => {
-    expect(GROUP_NAMES).toHaveLength(8);
+  test('has exactly 9 groups', () => {
+    expect(GROUP_NAMES).toHaveLength(9);
   });
 
   test('every group appears in GROUP_MEMBERS', () => {
@@ -176,5 +188,29 @@ describe('filterByGroup', () => {
     groupsEnabled['Financial'] = false;
     const result = filterByGroup(spans, groupsEnabled);
     expect(result.map((s) => s.entity_type)).toEqual(['PERSON', 'IP_ADDRESS', 'PASSWORD']);
+  });
+
+  test('keeps ungrouped entity types (fail-open)', () => {
+    // A future entity type without a GROUP_MEMBERS entry must surface in
+    // review instead of being silently dropped (regression: company-secret
+    // detections vanished before the 'Company Secrets' group existed).
+    const ungrouped = 'HYPOTHETICAL_NEW_TYPE' as EntityType;
+    const spans = [makeSpan('PERSON'), makeSpan(ungrouped)];
+    const groupsEnabled = defaultGroupsEnabled();
+    const result = filterByGroup(spans, groupsEnabled);
+    expect(result).toHaveLength(2);
+    expect(result[1].entity_type).toBe(ungrouped);
+  });
+
+  test('Company Secrets group can be disabled like any other', () => {
+    const spans = [
+      makeSpan('PROJECT_CODE'),
+      makeSpan('CUSTOM_SECRET'),
+      makeSpan('EMAIL'),
+    ];
+    const groupsEnabled = defaultGroupsEnabled();
+    groupsEnabled['Company Secrets'] = false;
+    const result = filterByGroup(spans, groupsEnabled);
+    expect(result.map((s) => s.entity_type)).toEqual(['EMAIL']);
   });
 });

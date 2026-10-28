@@ -9,6 +9,8 @@ import type {
   PiiResultResponse,
   SystemCompatibilityStatusResponse,
   SystemSignalsResponse,
+  UpdateCompanyRulesRequest,
+  UpdateCompanyRulesResultResponse,
 } from "../shared/message-types";
 import { loadSettings, saveSettings, logFeedback } from "../shared/storage";
 import { detectionOptionsFromSettings, fallbackNerStatus } from "../shared/detection-config";
@@ -31,6 +33,15 @@ import {
 import { CompanySecretsSync } from "./company-secrets-sync";
 
 let companySecretsSync: CompanySecretsSync | null = null;
+/**
+ * True while the offscreen document's WASM pipeline still needs the current
+ * company-secret rules pushed: on service-worker start, after the offscreen
+ * document is (re)created following an idle unload, or after a sync that ran
+ * while the document was closed. `ensureOffscreen` drains the flag right
+ * after the document's message listener is confirmed, so rules are always
+ * current before the next detection runs.
+ */
+let companyRulesDirty = true;
 
 const OFFSCREEN_URL = "offscreen/offscreen.html";
 const SYSTEM_CHECK_OFFSCREEN_URL = "system-check/system-check-offscreen.html";
@@ -101,6 +112,9 @@ async function closeOffscreenBestEffort(): Promise<void> {
     // Best effort: Chrome may already have torn down the document.
   } finally {
     invalidateOffscreenReady();
+    // A freshly created offscreen document starts with an empty WASM rule
+    // set; mark the rules dirty so ensureOffscreen re-pushes them.
+    companyRulesDirty = true;
   }
 }
 
@@ -374,6 +388,49 @@ async function waitForOffscreenReady(attempts = 20, delayMs = 50): Promise<void>
 }
 
 /**
+ * Push the current company-secret rules to the offscreen document's WASM
+ * pipeline. Best effort: when the offscreen document is not running the
+ * send fails and the dirty flag stays set, so the next `ensureOffscreen`
+ * (i.e. the next detection or warm-up) retries. This never creates the
+ * offscreen document by itself.
+ */
+async function pushCompanyRules(): Promise<void> {
+  const rules = companySecretsSync?.getActiveRules() ?? [];
+  if (rules.length === 0) {
+    companyRulesDirty = false;
+    return;
+  }
+  try {
+    const request: UpdateCompanyRulesRequest = {
+      type: "UPDATE_COMPANY_RULES",
+      payload: { rules },
+    };
+    const response = (await chrome.runtime.sendMessage(request)) as
+      | UpdateCompanyRulesResultResponse
+      | undefined;
+    if (response?.type === "UPDATE_COMPANY_RULES_RESULT") {
+      if (response.payload.error) {
+        console.warn("[PG:background] Company rules update failed:", response.payload.error);
+        return; // keep dirty so the next ensureOffscreen retries
+      }
+      if (response.payload.rejected.length > 0) {
+        console.warn(
+          "[PG:background] Company rules partially applied:",
+          response.payload.accepted,
+          "accepted,",
+          response.payload.rejected.length,
+          "rejected:",
+          response.payload.rejected.map((r) => `${r.reason} @#${r.index}`).join("; "),
+        );
+      }
+    }
+    companyRulesDirty = false;
+  } catch (err) {
+    console.warn("[PG:background] Failed to push company rules:", err);
+  }
+}
+
+/**
  * Ensure the offscreen document exists AND its message listener is attached.
  * Concurrent callers serialise on a single creation promise and a single
  * handshake promise so a second caller can't slip through with hasDocument
@@ -403,6 +460,12 @@ async function ensureOffscreen(): Promise<void> {
     offscreenReady = waitForOffscreenReady();
   }
   await offscreenReady;
+
+  // Company-secret rules must be in the pipeline before the first detection
+  // that could need them; this is the single choke point after (re)creation.
+  if (companyRulesDirty) {
+    await pushCompanyRules();
+  }
 }
 
 /** Handle messages from content scripts and popup. */
@@ -708,9 +771,12 @@ async function initializeCompanySecrets(): Promise<void> {
   try {
     const settings = await loadSettings();
     if (settings.companySecrets?.enabled) {
-      // Ensure offscreen document is ready
-      await ensureOffscreen();
+      // Deliberately no ensureOffscreen() here: creating the NER offscreen
+      // eagerly would load the whole WASM/NER runtime at browser startup
+      // even when nothing is pasted. Rules are pushed by ensureOffscreen
+      // (via the dirty flag) before the next detection instead.
       companySecretsSync = new CompanySecretsSync();
+      companyRulesDirty = true;
       await companySecretsSync.initialize();
     }
   } catch (e) {
@@ -718,10 +784,20 @@ async function initializeCompanySecrets(): Promise<void> {
   }
 }
 
-// Alarm listener for periodic company secrets sync
+// Alarm listener for periodic company secrets sync. The service worker may
+// have been killed and re-awoken by this very alarm, in which case
+// companySecretsSync is null and must be re-initialized before syncing.
 chrome.alarms.onAlarm.addListener((alarm: chrome.alarms.Alarm) => {
   if (alarm.name === 'company-secrets-sync') {
-    companySecretsSync?.sync();
+    void (async () => {
+      if (!companySecretsSync) {
+        await initializeCompanySecrets();
+      }
+      await companySecretsSync?.sync();
+      // Apply immediately when the offscreen document is running; otherwise
+      // the dirty flag defers the push to the next ensureOffscreen.
+      await pushCompanyRules();
+    })();
   }
 });
 

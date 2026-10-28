@@ -1,7 +1,12 @@
 use serde::{Deserialize, Serialize};
 
 /// Entity types that the detection pipeline can identify.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+///
+/// `Copy` is required by detection code that clones `entity_type` out of
+/// borrowed spans (e.g. `spans.iter().map(|s| s.entity_type)`); keep every
+/// variant a fieldless unit variant so the enum stays `Copy` and serializes as
+/// the plain `"SCREAMING_SNAKE_CASE"` string the TypeScript side expects.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
 #[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum EntityType {
     Person,
@@ -23,7 +28,7 @@ pub enum EntityType {
     ProjectCode,
     TicketId,
     InternalRef,
-    CustomSecret(String),
+    CustomSecret,
 }
 
 impl EntityType {
@@ -48,7 +53,7 @@ impl EntityType {
             EntityType::ProjectCode => "PROJECT_CODE",
             EntityType::TicketId => "TICKET_ID",
             EntityType::InternalRef => "INTERNAL_REF",
-            EntityType::CustomSecret(_) => "CUSTOM_SECRET",
+            EntityType::CustomSecret => "CUSTOM_SECRET",
         }
     }
 }
@@ -188,7 +193,7 @@ mod tests {
         EntityType::ProjectCode,
         EntityType::TicketId,
         EntityType::InternalRef,
-        EntityType::CustomSecret(String::new()),
+        EntityType::CustomSecret,
     ];
 
     #[test]
@@ -210,7 +215,7 @@ mod tests {
             ("\"PROJECT_CODE\"", EntityType::ProjectCode),
             ("\"TICKET_ID\"", EntityType::TicketId),
             ("\"INTERNAL_REF\"", EntityType::InternalRef),
-            ("\"CUSTOM_SECRET\"", EntityType::CustomSecret(String::new())),
+            ("\"CUSTOM_SECRET\"", EntityType::CustomSecret),
         ];
 
         for (json, expected) in cases {

@@ -7,7 +7,7 @@ mod regex_recognizers;
 mod tokenizer;
 pub mod types;
 
-use regex_recognizers::WasmCompanyRule;
+use regex_recognizers::{CompanyRulesUpdateReport, WasmCompanyRule};
 use types::PipelineConfig;
 use wasm_bindgen::prelude::*;
 
@@ -58,19 +58,35 @@ pub fn detect_pii_with_external_spans(
 
 /// Update company secret rules from the extension (via Intune/Native Messaging).
 ///
+/// Replaces the active rule set and returns a JSON report of the update:
+/// `{"accepted": n, "rejected": [{"index", "pattern", "reason"}], "error"?}`.
+/// Rules whose entity type is unsupported or whose pattern fails to compile in
+/// the Rust `regex` engine are rejected individually; the caller can surface
+/// them to the enterprise audit trail.
+///
 /// # Arguments
 /// * `rules_json` - JSON array of WasmCompanyRule objects.
 #[wasm_bindgen]
-pub fn update_company_rules(rules_json: &str) {
-    if rules_json.is_empty() {
-        regex_recognizers::update_company_rules(Vec::new());
-        return;
+pub fn update_company_rules(rules_json: &str) -> String {
+    if rules_json.trim().is_empty() {
+        let report = regex_recognizers::update_company_rules(Vec::new());
+        return serde_json::to_string(&report).unwrap_or_else(|_| "{}".to_string());
     }
     let rules: Vec<WasmCompanyRule> = match serde_json::from_str(rules_json) {
         Ok(rules) => rules,
-        Err(_) => return,
+        Err(err) => {
+            let report = CompanyRulesUpdateReport {
+                accepted: 0,
+                rejected: Vec::new(),
+                error: Some(format!("invalid rules JSON: {err}")),
+            };
+            return serde_json::to_string(&report).unwrap_or_else(|_| {
+                "{\"accepted\":0,\"rejected\":[],\"error\":\"invalid rules JSON\"}".to_string()
+            });
+        }
     };
-    regex_recognizers::update_company_rules(rules);
+    let report = regex_recognizers::update_company_rules(rules);
+    serde_json::to_string(&report).unwrap_or_else(|_| "{}".to_string())
 }
 
 /// Check if the NER model is loaded and ready.

@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Cancel superseded runs on the same branch/PR to save runners.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    name: Validate (tests, checks, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache cargo registry and build artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            crate/target
+          key: cargo-${{ runner.os }}-${{ hashFiles('crate/Cargo.lock') }}
+          restore-keys: cargo-${{ runner.os }}-
+
+      # wasm-bindgen CLI must match the crate's pinned wasm-bindgen version
+      # (=0.2.129); a mismatched CLI produces incompatible glue output.
+      - name: Install wasm-bindgen CLI
+        run: cargo install wasm-bindgen-cli --version 0.2.129 --locked
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Validate (wasm build, jest, svelte-check, version, permissions,
+          privacy boundary, rust tests, extension build)
+        run: npm run validate:ci

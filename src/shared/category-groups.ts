@@ -1,4 +1,4 @@
-import type { EntityType, GroupName } from './message-types';
+import type { EntityType, GroupName, PiiSpan } from './message-types';
 
 export const GROUP_NAMES: readonly GroupName[] = [
   'Identity',
@@ -9,6 +9,7 @@ export const GROUP_NAMES: readonly GroupName[] = [
   'Password',
   'Organization',
   'Low-signal',
+  'Company Secrets',
 ];
 
 export const GROUP_MEMBERS: Readonly<Record<GroupName, readonly EntityType[]>> = {
@@ -20,6 +21,7 @@ export const GROUP_MEMBERS: Readonly<Record<GroupName, readonly EntityType[]>> =
   Password: ['PASSWORD'],
   Organization: ['ORGANIZATION'],
   'Low-signal': ['URL', 'DATE', 'MISC'],
+  'Company Secrets': ['PROJECT_CODE', 'TICKET_ID', 'INTERNAL_REF', 'CUSTOM_SECRET'],
 };
 
 export const GROUP_DEFAULT_ON: Readonly<Record<GroupName, boolean>> = {
@@ -31,6 +33,9 @@ export const GROUP_DEFAULT_ON: Readonly<Record<GroupName, boolean>> = {
   Password: true,
   Organization: true,
   'Low-signal': false,
+  // Enterprise rules are policy-driven; they are on by default and a tenant
+  // can switch the whole group off like any other category.
+  'Company Secrets': true,
 };
 
 const ENTITY_TO_GROUP: Partial<Record<EntityType, GroupName>> = {};
@@ -52,13 +57,22 @@ export function defaultGroupsEnabled(): Record<GroupName, boolean> {
   return { ...GROUP_DEFAULT_ON };
 }
 
-/** Filter spans to only those whose group is enabled. */
+/**
+ * Filter spans to only those whose group is enabled.
+ *
+ * Ungrouped entity types are kept: silently discarding a span whose type has
+ * no group would hide detections (this is exactly how company-secret
+ * detections were lost before the 'Company Secrets' group existed). A new
+ * entity type without a group therefore surfaces in review instead of
+ * disappearing, and the group can be assigned as a follow-up.
+ */
 export function filterByGroup(
-  spans: import('./message-types').PiiSpan[],
+  spans: PiiSpan[],
   groupsEnabled: Record<GroupName, boolean>,
-): import('./message-types').PiiSpan[] {
+): PiiSpan[] {
   return spans.filter((span) => {
     const group = groupForEntity(span.entity_type);
-    return group !== null && groupsEnabled[group] !== false;
+    if (group === null) return true;
+    return groupsEnabled[group] !== false;
   });
 }

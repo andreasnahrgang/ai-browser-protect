@@ -139,6 +139,7 @@ const CATEGORY_DESCRIPTIONS: Record<GroupName, string> = {
   Password: 'Secrets and keys',
   Organization: 'Companies and orgs',
   'Low-signal': 'URLs, dates, misc',
+  'Company Secrets': 'Enterprise rules (Intune)',
 };
 
 function categoriesFromSettings(settings: Settings): DetectionCategory[] {
@@ -251,7 +252,10 @@ export function createAppModels(): AppModels {
         type: 'DETECT_PII',
         payload: { text: 'test', requestId: 'init_check', config: { ner_provider: 'off', ner_enabled: false } },
       } as DetectPiiRequest);
-      wasmStatus.set(response?.type === 'PII_RESULT' ? status('Loaded', 'ok') : status('Not loaded', 'danger'));
+      const failed = !response
+        || response.type !== 'PII_RESULT'
+        || Boolean(response.error);
+      wasmStatus.set(failed ? status('Not loaded', 'danger') : status('Loaded', 'ok'));
     } catch {
       wasmStatus.set(status('Not loaded', 'danger'));
     }

@@ -66,6 +66,106 @@ describe('settings storage', () => {
     );
   });
 
+  test('keeps a stored minConfidence of 0 (slider minimum)', async () => {
+    // Regression: the popup and options sliders both have min="0", but the
+    // normalizer treated 0 as invalid and reset it to the default, so the
+    // slider snapped back on reload.
+    (chrome.storage.local.get as jest.Mock).mockResolvedValueOnce({
+      pg_settings: { ...DEFAULT_SETTINGS, minConfidence: 0 },
+    });
+
+    await expect(loadSettings()).resolves.toEqual(
+      expect.objectContaining({ minConfidence: 0 })
+    );
+  });
+
+  test('normalizes out-of-range minConfidence values to the default', async () => {
+    (chrome.storage.local.get as jest.Mock).mockResolvedValueOnce({
+      pg_settings: { ...DEFAULT_SETTINGS, minConfidence: 1.5 },
+    });
+
+    await expect(loadSettings()).resolves.toEqual(
+      expect.objectContaining({ minConfidence: DEFAULT_SETTINGS.minConfidence })
+    );
+  });
+
+  test('normalizes the company secrets sub-object and rejects harmful values', async () => {
+    (chrome.storage.local.get as jest.Mock).mockResolvedValueOnce({
+      pg_settings: {
+        ...DEFAULT_SETTINGS,
+        companySecrets: {
+          enabled: false,
+          syncIntervalMinutes: 0, // would create a hot alarm loop
+          fallbackToCache: 'yes',
+          maxCacheAgeHours: -5,
+        },
+      },
+    });
+
+    await expect(loadSettings()).resolves.toEqual(
+      expect.objectContaining({
+        companySecrets: {
+          enabled: false,
+          syncIntervalMinutes: DEFAULT_SETTINGS.companySecrets.syncIntervalMinutes,
+          fallbackToCache: DEFAULT_SETTINGS.companySecrets.fallbackToCache,
+          maxCacheAgeHours: DEFAULT_SETTINGS.companySecrets.maxCacheAgeHours,
+        },
+      })
+    );
+  });
+
+  test('fills missing company secrets keys from defaults (migration)', async () => {
+    (chrome.storage.local.get as jest.Mock).mockResolvedValueOnce({
+      pg_settings: {
+        ...DEFAULT_SETTINGS,
+        companySecrets: { enabled: true }, // stored by an older version
+      },
+    });
+
+    await expect(loadSettings()).resolves.toEqual(
+      expect.objectContaining({
+        companySecrets: expect.objectContaining({
+          enabled: true,
+          syncIntervalMinutes: DEFAULT_SETTINGS.companySecrets.syncIntervalMinutes,
+          fallbackToCache: DEFAULT_SETTINGS.companySecrets.fallbackToCache,
+          maxCacheAgeHours: DEFAULT_SETTINGS.companySecrets.maxCacheAgeHours,
+        }),
+      })
+    );
+  });
+
+  test('enables the Company Secrets category group by default', async () => {
+    (chrome.storage.local.get as jest.Mock).mockResolvedValueOnce({});
+
+    await expect(loadSettings()).resolves.toEqual(
+      expect.objectContaining({
+        groupsEnabled: expect.objectContaining({ 'Company Secrets': true }),
+      })
+    );
+  });
+
+  test('keeps a stored Company Secrets group preference and fills missing groups', async () => {
+    // Regression: stored settings written before the 'Company Secrets' group
+    // existed must migrate to the default (on) instead of silently dropping
+    // enterprise detections.
+    const { 'Company Secrets': _omitted, ...legacyGroups } = DEFAULT_SETTINGS.groupsEnabled;
+    (chrome.storage.local.get as jest.Mock).mockResolvedValueOnce({
+      pg_settings: {
+        ...DEFAULT_SETTINGS,
+        groupsEnabled: { ...legacyGroups, Identity: false },
+      },
+    });
+
+    await expect(loadSettings()).resolves.toEqual(
+      expect.objectContaining({
+        groupsEnabled: expect.objectContaining({
+          Identity: false,
+          'Company Secrets': true,
+        }),
+      })
+    );
+  });
+
   test('defaults missing and invalid WebGPU dtype preferences to the low-memory artifact', async () => {
     const { nerWebGpuDtype: _omitted, ...storedBeforeFlag } = DEFAULT_SETTINGS;
     (chrome.storage.local.get as jest.Mock)

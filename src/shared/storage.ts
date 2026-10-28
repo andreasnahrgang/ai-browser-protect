@@ -1,5 +1,6 @@
 import type { Settings, FeedbackEntry, NerModelKey, NerProviderMode, NerWebGpuDtype, GroupName, AllowlistEntry, BlocklistEntry, CancelDetectionBehavior, LocalAiUnloadTimeoutMs } from './message-types';
 import { ENTITY_TYPES } from './message-types';
+import type { CompanySecretsConfig } from './company-secrets';
 import { DEFAULT_CURATED_URLS, DEFAULT_SETTINGS, LOCAL_AI_UNLOAD_TIMEOUT_CHOICES, NER_WEBGPU_DTYPE_CHOICES, runtimeNerModelKey } from './constants';
 import { GROUP_NAMES, GROUP_DEFAULT_ON } from './category-groups';
 
@@ -36,6 +37,36 @@ function normalizeGroupsEnabled(raw: unknown): Record<GroupName, boolean> {
   for (const group of GROUP_NAMES) {
     const stored = raw && typeof raw === 'object' ? (raw as Record<string, unknown>)[group] : undefined;
     base[group] = typeof stored === 'boolean' ? stored : GROUP_DEFAULT_ON[group];
+  }
+  return base;
+}
+
+/**
+ * Validate the enterprise company-secrets sub-object. Stored settings can be
+ * anything a user (or a buggy extension version) wrote, and values like a
+ * zero or negative sync interval would create a hot alarm loop.
+ */
+function normalizeCompanySecretsConfig(raw: unknown): CompanySecretsConfig {
+  const base: CompanySecretsConfig = { ...DEFAULT_SETTINGS.companySecrets };
+  if (!raw || typeof raw !== 'object') return base;
+  const candidate = raw as Partial<CompanySecretsConfig>;
+  if (typeof candidate.enabled === 'boolean') base.enabled = candidate.enabled;
+  if (typeof candidate.fallbackToCache === 'boolean') base.fallbackToCache = candidate.fallbackToCache;
+  if (
+    typeof candidate.syncIntervalMinutes === 'number'
+    && Number.isFinite(candidate.syncIntervalMinutes)
+    && candidate.syncIntervalMinutes >= 1
+    && candidate.syncIntervalMinutes <= 1440
+  ) {
+    base.syncIntervalMinutes = candidate.syncIntervalMinutes;
+  }
+  if (
+    typeof candidate.maxCacheAgeHours === 'number'
+    && Number.isFinite(candidate.maxCacheAgeHours)
+    && candidate.maxCacheAgeHours >= 1
+    && candidate.maxCacheAgeHours <= 8760
+  ) {
+    base.maxCacheAgeHours = candidate.maxCacheAgeHours;
   }
   return base;
 }
@@ -87,7 +118,10 @@ function normalizeBlocklist(raw: unknown): BlocklistEntry[] {
 function normalizeSettings(raw: unknown): Settings {
   const candidate = raw && typeof raw === 'object' ? raw as Partial<Settings> : {};
   const settings = { ...DEFAULT_SETTINGS, ...candidate };
-  if (typeof settings.minConfidence !== 'number' || settings.minConfidence <= 0 || settings.minConfidence > 1) {
+  // Inclusive [0, 1]: both popup and options sensitivity sliders have
+  // min="0", so 0 is a reachable user value and must survive a reload
+  // (previously it snapped back to the default, fighting the UI).
+  if (typeof settings.minConfidence !== 'number' || settings.minConfidence < 0 || settings.minConfidence > 1) {
     settings.minConfidence = DEFAULT_SETTINGS.minConfidence;
   }
   if (!isNerProviderMode(settings.nerProvider)) {
@@ -121,6 +155,7 @@ function normalizeSettings(raw: unknown): Settings {
   }
   settings.groupsEnabled = normalizeGroupsEnabled(candidate.groupsEnabled);
   settings.groupThresholds = normalizeGroupThresholds(candidate.groupThresholds);
+  settings.companySecrets = normalizeCompanySecretsConfig(candidate.companySecrets);
   settings.allowlist = normalizeAllowlist(candidate.allowlist);
   settings.blocklist = normalizeBlocklist(candidate.blocklist);
   if (typeof settings.skipCodeBlocks !== 'boolean') {

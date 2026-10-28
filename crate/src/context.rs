@@ -102,7 +102,7 @@ fn keywords_for(entity_type: &EntityType) -> &'static [&'static str] {
         EntityType::ProjectCode => &[],
         EntityType::TicketId => &[],
         EntityType::InternalRef => &[],
-        EntityType::CustomSecret(_) => &[],
+        EntityType::CustomSecret => &[],
     }
 }
 

@@ -265,6 +265,15 @@ export class PasteInterceptor {
         return;
       }
 
+      // An errored result means detection failed outright — treat it like
+      // any other pipeline failure, never as "no PII found".
+      if (response.error) {
+        console.error('[PG:content] Detection pipeline error:', response.error);
+        this.callbacks.onError(`Detection failed: ${response.error}`);
+        this.pasteOriginal(text);
+        return;
+      }
+
       const { spans, timings } = response.payload;
 
       if (spans.length === 0) {

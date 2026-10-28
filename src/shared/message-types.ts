@@ -1,4 +1,8 @@
-import type { CompanySecretsConfig } from './company-secrets';
+import type {
+  CompanyRulesRejectedRule,
+  CompanySecretsConfig,
+  WasmCompanyRule,
+} from './company-secrets';
 
 export type GroupName =
   | 'Identity'
@@ -8,7 +12,8 @@ export type GroupName =
   | 'Location'
   | 'Password'
   | 'Organization'
-  | 'Low-signal';
+  | 'Low-signal'
+  | 'Company Secrets';
 
 /** Entity types matching the Rust WASM module's EntityType enum. */
 export type EntityType =
@@ -171,6 +176,12 @@ export interface PiiResultResponse {
       nerMs?: number;
     };
   };
+  /**
+   * Set when detection failed outright (WASM/model error). Consumers must
+   * treat an errored result as "detection unavailable", never as "no PII
+   * found" — an unreviewed paste must not proceed as if the text were clean.
+   */
+  error?: string;
 }
 
 export interface GetNerStatusRequest {
@@ -252,14 +263,6 @@ export interface SystemCompatibilityStatusResponse {
 export interface SetLocalAiDetectionRequest {
   type: 'SET_LOCAL_AI_DETECTION';
   payload: { enabled: boolean };
-}
-
-export interface WasmCompanyRule {
-  pattern: string;
-  entity_type: string;
-  replacement: string;
-  priority: number;
-  source: 'company-secret';
 }
 
 export interface WarmUpLocalAiRequest {
@@ -424,6 +427,21 @@ export interface UpdateCompanyRulesRequest {
   };
 }
 
+/**
+ * Response to UPDATE_COMPANY_RULES: how many rules the Rust pipeline now
+ * carries, plus the per-rule rejections (invalid regex / unsupported entity
+ * type) so the background can surface them in the sync audit trail.
+ */
+export interface UpdateCompanyRulesResultResponse {
+  type: 'UPDATE_COMPANY_RULES_RESULT';
+  payload: {
+    accepted: number;
+    rejected: CompanyRulesRejectedRule[];
+    /** Set when the update could not be applied at all. */
+    error?: string;
+  };
+}
+
 export type Message =
   | DetectPiiRequest
   | CancelDetectionRequest
@@ -446,7 +464,9 @@ export type Message =
   | CollectSystemSignalsRequest
   | SystemSignalsResponse
   | ReRunSystemCheckRequest
+  | ReRunSystemCheckResponse
   | ApplyCriticalRecommendationRequest
   | GetPageProtectionStateRequest
   | PageProtectionStateResponse
-  | UpdateCompanyRulesRequest;
+  | UpdateCompanyRulesRequest
+  | UpdateCompanyRulesResultResponse;

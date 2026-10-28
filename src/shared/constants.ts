@@ -1,5 +1,6 @@
 import type { LocalAiUnloadTimeoutMs, NerModelKey, NerWebGpuDtype, Settings } from './message-types';
 import { defaultGroupsEnabled } from './category-groups';
+import { COMPANY_SECRET_DEFAULTS } from './company-secrets';
 
 /** Curated LLM chat URLs where paste interception is active. */
 export const DEFAULT_CURATED_URLS = [
@@ -282,12 +283,7 @@ export const DEFAULT_SETTINGS: Settings = {
   localAiUnloadTimeoutMs: OFFSCREEN_IDLE_MS,
   keepLocalAiLoadedWhileActive: true,
   autoWarmLocalAiOnActiveSupportedPage: true,
-  companySecrets: {
-    enabled: true,
-    syncIntervalMinutes: 60,
-    fallbackToCache: true,
-    maxCacheAgeHours: 168,
-  },
+  companySecrets: { ...COMPANY_SECRET_DEFAULTS },
 };
 
 /** Placeholder format for anonymized entities. */

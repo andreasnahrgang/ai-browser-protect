@@ -7,6 +7,8 @@ import type {
   NerStatusResponse,
   OffscreenPongResponse,
   PiiResultResponse,
+  UpdateCompanyRulesRequest,
+  UpdateCompanyRulesResultResponse,
 } from '../shared/message-types';
 import { debugLog, initDebugFlag } from './debug';
 import { detectWithExternalNer, getNerStatus } from './detection';
@@ -28,98 +30,116 @@ function canceledResponse(requestId: string): DetectionCanceledResponse {
 /**
  * Offscreen document — receives DETECT_PII messages from the service worker,
  * runs the WASM detection pipeline, and returns results.
+ *
+ * The listener is a synchronous function: async branches (DETECT_PII,
+ * UPDATE_COMPANY_RULES) return `true` to keep the message channel open and
+ * call sendResponse when their work settles, matching the pattern used by
+ * the service worker and the system-check offscreen document.
  */
-chrome.runtime.onMessage.addListener(
-  async (message: Message, _sender, sendResponse) => {
-    if (message.type === 'OFFSCREEN_PING') {
-      const pong: OffscreenPongResponse = { type: 'OFFSCREEN_PONG' };
-      sendResponse(pong);
-      return false;
-    }
+chrome.runtime.onMessage.addListener((message: Message, _sender, sendResponse) => {
+  if (message.type === 'OFFSCREEN_PING') {
+    const pong: OffscreenPongResponse = { type: 'OFFSCREEN_PONG' };
+    sendResponse(pong);
+    return false;
+  }
 
-    if (message.type === 'CANCEL_DETECTION') {
-      const { requestId } = (message as CancelDetectionRequest).payload;
-      const activeDetection = activeDetections.get(requestId);
-      if (activeDetection) {
-        activeDetection.abort();
-        activeDetections.delete(requestId);
-      } else {
-        canceledDetections.add(requestId);
-        window.setTimeout(() => canceledDetections.delete(requestId), 300000);
-      }
-      sendResponse(canceledResponse(requestId));
-      return false;
+  if (message.type === 'CANCEL_DETECTION') {
+    const { requestId } = message.payload;
+    const activeDetection = activeDetections.get(requestId);
+    if (activeDetection) {
+      activeDetection.abort();
+      activeDetections.delete(requestId);
+    } else {
+      canceledDetections.add(requestId);
+      window.setTimeout(() => canceledDetections.delete(requestId), 300000);
     }
+    sendResponse(canceledResponse(requestId));
+    return false;
+  }
 
-    if (message.type === 'GET_NER_STATUS') {
-      const { config } = (message as GetNerStatusRequest).payload ?? {};
-      const response: NerStatusResponse = {
-        type: 'NER_STATUS',
-        payload: getNerStatus(config),
+  if (message.type === 'GET_NER_STATUS') {
+    const { config } = message.payload ?? {};
+    const response: NerStatusResponse = {
+      type: 'NER_STATUS',
+      payload: getNerStatus(config),
+    };
+    sendResponse(response);
+    return false;
+  }
+
+  if (message.type === 'UPDATE_COMPANY_RULES') {
+    const { rules } = message.payload ?? {};
+    if (Array.isArray(rules)) {
+      wasmUpdateCompanyRules(rules as WasmCompanyRule[])
+        .then((report) => {
+          const response: UpdateCompanyRulesResultResponse = {
+            type: 'UPDATE_COMPANY_RULES_RESULT',
+            payload: report,
+          };
+          sendResponse(response);
+        })
+        .catch((e) => {
+          console.error('[PG:offscreen] Failed to update company rules:', e);
+          const response: UpdateCompanyRulesResultResponse = {
+            type: 'UPDATE_COMPANY_RULES_RESULT',
+            payload: { accepted: 0, rejected: [], error: String(e) },
+          };
+          sendResponse(response);
+        });
+      return true; // keep channel open for the async response
+    }
+    const response: UpdateCompanyRulesResultResponse = {
+      type: 'UPDATE_COMPANY_RULES_RESULT',
+      payload: { accepted: 0, rejected: [], error: 'Invalid rules payload' },
+    };
+    sendResponse(response);
+    return false;
+  }
+
+  if (message.type !== 'DETECT_PII') return false;
+
+  const { text, requestId, config } = message.payload;
+  if (canceledDetections.delete(requestId)) {
+    sendResponse(canceledResponse(requestId));
+    return false;
+  }
+
+  debugLog('[PG:offscreen] DETECT_PII received', {
+    requestId,
+    textLength: text.length,
+    config,
+  });
+  const startTime = performance.now();
+  const abortController = new AbortController();
+  activeDetections.set(requestId, abortController);
+
+  detectWithExternalNer(text, config, abortController.signal)
+    .then(({ spans, nerMs }) => {
+      activeDetections.delete(requestId);
+      const totalMs = Math.round(performance.now() - startTime);
+      const response: PiiResultResponse = {
+        type: 'PII_RESULT',
+        payload: { requestId, spans, timings: { totalMs, nerMs } },
       };
       sendResponse(response);
-      return false;
-    }
-
-    if (message.type === 'UPDATE_COMPANY_RULES') {
-      const { rules } = message.payload ?? {};
-      if (Array.isArray(rules)) {
-        try {
-          await wasmUpdateCompanyRules(rules as WasmCompanyRule[]);
-          sendResponse({ success: true });
-        } catch (e) {
-          console.error('[PG:offscreen] Failed to update company rules:', e);
-          sendResponse({ success: false, error: String(e) });
-        }
-      } else {
-        sendResponse({ success: false, error: 'Invalid rules payload' });
+    })
+    .catch((err) => {
+      activeDetections.delete(requestId);
+      if (abortController.signal.aborted || err?.name === 'AbortError') {
+        sendResponse(canceledResponse(requestId));
+        return;
       }
-      return false;
-    }
 
-    if (message.type !== 'DETECT_PII') return false;
-
-    const { text, requestId, config } = (message as DetectPiiRequest).payload;
-    if (canceledDetections.delete(requestId)) {
-      sendResponse(canceledResponse(requestId));
-      return false;
-    }
-
-    debugLog('[PG:offscreen] DETECT_PII received', {
-      requestId,
-      textLength: text.length,
-      config,
+      console.error('[PG:offscreen] Detection error:', err);
+      const response: PiiResultResponse = {
+        type: 'PII_RESULT',
+        payload: { requestId, spans: [], timings: { totalMs: 0 } },
+        error: err instanceof Error ? err.message : String(err),
+      };
+      sendResponse(response);
     });
-    const startTime = performance.now();
-    const abortController = new AbortController();
-    activeDetections.set(requestId, abortController);
 
-    detectWithExternalNer(text, config, abortController.signal)
-      .then(({ spans, nerMs }) => {
-        activeDetections.delete(requestId);
-        const totalMs = Math.round(performance.now() - startTime);
-        const response: PiiResultResponse = {
-          type: 'PII_RESULT',
-          payload: { requestId, spans, timings: { totalMs, nerMs } },
-        };
-        sendResponse(response);
-      })
-      .catch((err) => {
-        activeDetections.delete(requestId);
-        if (abortController.signal.aborted || err?.name === 'AbortError') {
-          sendResponse(canceledResponse(requestId));
-          return;
-        }
-
-        console.error('[PG:offscreen] Detection error:', err);
-        sendResponse({
-          type: 'PII_RESULT',
-          payload: { requestId, spans: [], timings: { totalMs: 0 } },
-        });
-      });
-
-    return true; // keep channel open for async response
-  }
-);
+  return true; // keep channel open for async response
+});
 
 console.log('[PG:offscreen] Offscreen document ready');

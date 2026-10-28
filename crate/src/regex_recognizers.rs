@@ -11,40 +11,83 @@ struct Recognizer {
 }
 
 /// Company secret rule provided at runtime via WASM bridge.
+///
+/// The TypeScript wire type additionally carries `replacement` and `source`
+/// fields; serde ignores unknown fields, so only what the pipeline uses is
+/// declared here.
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct WasmCompanyRule {
     pub pattern: String,
     pub entity_type: String,
-    pub replacement: String,
     pub priority: i32,
-    pub source: String,
 }
 
 struct CompiledCompanyRule {
     regex: Regex,
     entity_type: EntityType,
-    replacement: String,
     priority: i32,
+}
+
+/// A rule that was rejected during an update, with the reason it was dropped.
+#[derive(Debug, Clone, serde::Serialize)]
+pub struct RejectedCompanyRule {
+    /// Zero-based index of the rule in the submitted array.
+    pub index: usize,
+    /// The submitted pattern (for diagnostics in the extension's audit log).
+    pub pattern: String,
+    /// Why the rule was rejected ("unsupported entity type" | "invalid regex").
+    pub reason: String,
+}
+
+/// Result of a company-rules update: how many rules the pipeline now uses and
+/// which submissions were dropped (and why) so the extension can surface them.
+#[derive(Debug, Clone, Default, serde::Serialize)]
+pub struct CompanyRulesUpdateReport {
+    pub accepted: usize,
+    pub rejected: Vec<RejectedCompanyRule>,
+    /// Set only when the submitted payload itself could not be processed
+    /// (e.g. unparseable JSON); `rejected` carries per-rule rejections.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub error: Option<String>,
 }
 
 /// Thread-safe storage for dynamically loaded company secret rules.
 static COMPANY_RULES: Mutex<Vec<CompiledCompanyRule>> = Mutex::new(Vec::new());
 
 /// Update company secret rules from WASM bridge (called from JS).
-/// Replaces all existing rules.
-pub fn update_company_rules(rules: Vec<WasmCompanyRule>) {
+/// Replaces all existing rules and reports which rules were accepted or
+/// rejected so invalid Intune patterns are visible instead of silently lost.
+pub fn update_company_rules(rules: Vec<WasmCompanyRule>) -> CompanyRulesUpdateReport {
     let mut compiled = Vec::new();
-    for rule in rules {
-        if let Ok(entity_type) = parse_company_entity_type(&rule.entity_type) {
-            if let Ok(regex) = Regex::new(&rule.pattern) {
-                compiled.push(CompiledCompanyRule {
-                    regex,
-                    entity_type,
-                    replacement: rule.replacement,
-                    priority: rule.priority,
+    let mut rejected = Vec::new();
+    for (index, rule) in rules.into_iter().enumerate() {
+        let entity_type = match parse_company_entity_type(&rule.entity_type) {
+            Ok(entity_type) => entity_type,
+            Err(_) => {
+                rejected.push(RejectedCompanyRule {
+                    index,
+                    pattern: rule.pattern.clone(),
+                    reason: "unsupported entity type".to_string(),
                 });
+                continue;
             }
-        }
+        };
+        let regex = match Regex::new(&rule.pattern) {
+            Ok(regex) => regex,
+            Err(_) => {
+                rejected.push(RejectedCompanyRule {
+                    index,
+                    pattern: rule.pattern.clone(),
+                    reason: "invalid regex".to_string(),
+                });
+                continue;
+            }
+        };
+        compiled.push(CompiledCompanyRule {
+            regex,
+            entity_type,
+            priority: rule.priority,
+        });
     }
     // Sort by priority desc, then pattern length desc
     compiled.sort_by(|a, b| {
@@ -52,7 +95,13 @@ pub fn update_company_rules(rules: Vec<WasmCompanyRule>) {
             .cmp(&a.priority)
             .then(b.regex.as_str().len().cmp(&a.regex.as_str().len()))
     });
+    let accepted = compiled.len();
     *COMPANY_RULES.lock().unwrap() = compiled;
+    CompanyRulesUpdateReport {
+        accepted,
+        rejected,
+        error: None,
+    }
 }
 
 /// Run company secret recognizers against the input text.
@@ -79,7 +128,7 @@ fn parse_company_entity_type(s: &str) -> Result<EntityType, ()> {
         "PROJECT_CODE" => Ok(EntityType::ProjectCode),
         "TICKET_ID" => Ok(EntityType::TicketId),
         "INTERNAL_REF" => Ok(EntityType::InternalRef),
-        "CUSTOM_SECRET" => Ok(EntityType::CustomSecret("UNKNOWN".to_string())),
+        "CUSTOM_SECRET" => Ok(EntityType::CustomSecret),
         _ => Err(()),
     }
 }
@@ -394,5 +443,57 @@ mod tests {
             .filter(|s| s.entity_type == EntityType::Email)
             .collect();
         assert_eq!(emails.len(), 0);
+    }
+
+    #[test]
+    fn update_company_rules_reports_accepted_and_rejected() {
+        let report = update_company_rules(vec![
+            WasmCompanyRule {
+                pattern: "PRJ-[A-Z]{3}-\\d{4}".to_string(),
+                entity_type: "PROJECT_CODE".to_string(),
+                priority: 150,
+            },
+            WasmCompanyRule {
+                pattern: "(bad[".to_string(),
+                entity_type: "TICKET_ID".to_string(),
+                priority: 150,
+            },
+            WasmCompanyRule {
+                pattern: "SECRET-[0-9]+".to_string(),
+                entity_type: "NOT_A_TYPE".to_string(),
+                priority: 150,
+            },
+        ]);
+
+        assert_eq!(report.accepted, 1);
+        assert_eq!(report.rejected.len(), 2);
+        assert_eq!(report.rejected[0].index, 1);
+        assert_eq!(report.rejected[0].reason, "invalid regex");
+        assert_eq!(report.rejected[1].index, 2);
+        assert_eq!(report.rejected[1].reason, "unsupported entity type");
+        assert_eq!(report.error, None);
+
+        // The accepted rule must be active for detection.
+        let spans = detect_company_secrets("see PRJ-ABC-1234 today");
+        assert_eq!(spans.len(), 1);
+        assert_eq!(spans[0].entity_type, EntityType::ProjectCode);
+
+        // Restore an empty rule set for other tests.
+        update_company_rules(Vec::new());
+    }
+
+    #[test]
+    fn update_company_rules_replaces_previous_set() {
+        update_company_rules(vec![WasmCompanyRule {
+            pattern: "ALPHA-\\d+".to_string(),
+            entity_type: "PROJECT_CODE".to_string(),
+            priority: 150,
+        }]);
+        assert_eq!(detect_company_secrets("ALPHA-12").len(), 1);
+
+        let report = update_company_rules(Vec::new());
+        assert_eq!(report.accepted, 0);
+        assert!(report.rejected.is_empty());
+        assert_eq!(detect_company_secrets("ALPHA-12").len(), 0);
     }
 }
