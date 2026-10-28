@@ -1,7 +1,6 @@
 use crate::checksum;
 use crate::context;
 use crate::merger;
-use crate::ner;
 use crate::regex_recognizers;
 use crate::types::{DetectionSource, PiiSpan, PipelineConfig};
 
@@ -34,16 +33,14 @@ pub fn detect_with_external_spans(
     // Stage 1b: Company secret recognizers (dynamic rules from Intune)
     let company_spans = regex_recognizers::detect_company_secrets(text);
 
-    // Stage 2: NER (if enabled and model is loaded)
-    let mut ner_spans = if config.ner_enabled && ner::is_model_loaded() {
-        ner::detect_ner(text)
-    } else {
-        Vec::new()
-    };
-    ner_spans.extend(valid_external_ner_spans(text, external_ner_spans));
+    // Stage 2: NER spans — produced externally by the offscreen transformer
+    // runtime and handed in through detect_with_external_spans. The in-crate
+    // NER stub that used to sit here never loaded a model (is_model_loaded
+    // was hardwired to false), so it always contributed an empty list.
+    let ner_spans = valid_external_ner_spans(text, external_ner_spans);
 
     // Stage 3: Checksum validation (filter out invalid regex matches)
-    regex_spans.retain(|span| checksum::validate(span));
+    regex_spans.retain(checksum::validate);
 
     // Combine regex, company secrets, and NER spans
     let mut all_spans = regex_spans;
@@ -340,7 +337,7 @@ mod tests {
             .iter()
             .filter(|s| s.entity_type == EntityType::Phone)
             .collect();
-        assert!(phones.len() >= 1);
+        assert!(!phones.is_empty());
         // "call" is a context keyword, so score should be boosted
         assert!(phones[0].score > 0.70);
     }

@@ -1,10 +1,8 @@
 mod checksum;
 mod context;
 mod merger;
-mod ner;
 mod pipeline;
 mod regex_recognizers;
-mod tokenizer;
 pub mod types;
 
 use regex_recognizers::{CompanyRulesUpdateReport, WasmCompanyRule};
@@ -87,12 +85,6 @@ pub fn update_company_rules(rules_json: &str) -> String {
     };
     let report = regex_recognizers::update_company_rules(rules);
     serde_json::to_string(&report).unwrap_or_else(|_| "{}".to_string())
-}
-
-/// Check if the NER model is loaded and ready.
-#[wasm_bindgen]
-pub fn is_ner_ready() -> bool {
-    ner::is_model_loaded()
 }
 
 /// Get the default pipeline configuration as JSON.

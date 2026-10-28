@@ -386,7 +386,10 @@ export function createAppModels(): AppModels {
 
   async function runDetection(): Promise<void> {
     const text = get(testInput).trim();
-    if (!text || isRunning && get(isRunning)) return;
+    // `isRunning` is a Writable object — always truthy — so guard only on
+    // its current value. (The old `isRunning && get(isRunning)` worked by
+    // accident and read like a type error.)
+    if (!text || get(isRunning)) return;
     isRunning.set(true);
     resultText.set('Running detection pipeline...');
     nerStatus.set(status('Loading...', 'muted'));

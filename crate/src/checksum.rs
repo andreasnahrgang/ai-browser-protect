@@ -36,7 +36,7 @@ fn validate_luhn(text: &str) -> bool {
         double = !double;
     }
 
-    sum % 10 == 0
+    sum.is_multiple_of(10)
 }
 
 /// IBAN check digit validation (ISO 13616).

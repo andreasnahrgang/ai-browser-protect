@@ -3,13 +3,12 @@ import type { CompanyRulesUpdateReport, WasmCompanyRule } from '../shared/compan
 
 // wasm-bindgen generates ES module with:
 // - default export: init function (returns Promise<InitOutput>)
-// - named exports: detect_pii, detect_pii_with_external_spans, is_ner_ready, default_config, update_company_rules, init
+// - named exports: detect_pii, detect_pii_with_external_spans, default_config, update_company_rules, init
 
 type WasmModule = {
   init(): void;
   detect_pii(text: string, config_json: string): string;
   detect_pii_with_external_spans(text: string, config_json: string, external_spans_json: string): string;
-  is_ner_ready(): boolean;
   default_config(): string;
   update_company_rules(rules_json: string): string;
 };
@@ -47,7 +46,6 @@ export async function ensureWasm(): Promise<void> {
       init: mod.init,
       detect_pii: mod.detect_pii,
       detect_pii_with_external_spans: mod.detect_pii_with_external_spans,
-      is_ner_ready: mod.is_ner_ready,
       default_config: mod.default_config,
       update_company_rules: mod.update_company_rules,
     };
@@ -85,14 +83,6 @@ export async function detectPii(
     throw new Error('WASM pipeline returned a malformed spans payload');
   }
   return spans as PiiSpan[];
-}
-
-/**
- * Check if the NER model is loaded in the WASM module.
- */
-export async function isNerReady(): Promise<boolean> {
-  await ensureWasm();
-  return wasmModule!.is_ner_ready();
 }
 
 /**

@@ -113,7 +113,7 @@ pub fn detect_company_secrets(text: &str) -> Vec<PiiSpan> {
             spans.push(PiiSpan::new(
                 mat.start(),
                 mat.end(),
-                rule.entity_type.clone(),
+                rule.entity_type,
                 0.99, // Company secrets = high confidence (exact regex)
                 mat.as_str().to_string(),
                 DetectionSource::Regex,
@@ -242,7 +242,7 @@ pub fn detect_regex(text: &str) -> Vec<PiiSpan> {
             spans.push(PiiSpan::new(
                 mat.start(),
                 mat.end(),
-                recognizer.entity_type.clone(),
+                recognizer.entity_type,
                 recognizer.base_score,
                 mat.as_str().to_string(),
                 DetectionSource::Regex,
@@ -282,7 +282,7 @@ mod tests {
             .iter()
             .filter(|s| s.entity_type == EntityType::Phone)
             .collect();
-        assert!(phones.len() >= 1);
+        assert!(!phones.is_empty());
         assert!(phones[0].text.contains("212"));
     }
 
@@ -293,7 +293,7 @@ mod tests {
             .iter()
             .filter(|s| s.entity_type == EntityType::Phone)
             .collect();
-        assert!(phones.len() >= 1);
+        assert!(!phones.is_empty());
     }
 
     #[test]
@@ -401,7 +401,7 @@ mod tests {
             .iter()
             .filter(|s| s.entity_type == EntityType::Date)
             .collect();
-        assert!(dates.len() >= 1);
+        assert!(!dates.is_empty());
     }
 
     #[test]
@@ -411,7 +411,7 @@ mod tests {
             .iter()
             .filter(|s| s.entity_type == EntityType::Date)
             .collect();
-        assert!(dates.len() >= 1);
+        assert!(!dates.is_empty());
     }
 
     #[test]

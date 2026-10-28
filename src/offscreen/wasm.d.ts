@@ -8,7 +8,6 @@ interface WasmModuleExports {
   init: () => void;
   detect_pii: (text: string, config_json: string) => string;
   detect_pii_with_external_spans: (text: string, config_json: string, external_spans_json: string) => string;
-  is_ner_ready: () => boolean;
   default_config: () => string;
   update_company_rules: (rules_json: string) => void;
 }
@@ -21,7 +20,6 @@ declare module '*privacy_guardrail_wasm.js' {
   export const init: WasmModuleExports['init'];
   export const detect_pii: WasmModuleExports['detect_pii'];
   export const detect_pii_with_external_spans: WasmModuleExports['detect_pii_with_external_spans'];
-  export const is_ner_ready: WasmModuleExports['is_ner_ready'];
   export const default_config: WasmModuleExports['default_config'];
   export const update_company_rules: WasmModuleExports['update_company_rules'];
 }
@@ -33,7 +31,6 @@ declare module '../../crate/pkg/privacy_guardrail_wasm.js' {
   export const init: WasmModuleExports['init'];
   export const detect_pii: WasmModuleExports['detect_pii'];
   export const detect_pii_with_external_spans: WasmModuleExports['detect_pii_with_external_spans'];
-  export const is_ner_ready: WasmModuleExports['is_ner_ready'];
   export const default_config: WasmModuleExports['default_config'];
   export const update_company_rules: WasmModuleExports['update_company_rules'];
 }
