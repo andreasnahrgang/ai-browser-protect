@@ -22,10 +22,7 @@ const MODEL_PRESETS = {
   },
 };
 
-const FP16_ONNX_CANDIDATES = [
-  path.join('onnx', 'model_fp16.onnx'),
-  'model_fp16.onnx',
-];
+const FP16_ONNX_CANDIDATES = [path.join('onnx', 'model_fp16.onnx'), 'model_fp16.onnx'];
 
 const FLOAT_ONNX_CANDIDATES = [
   path.join('onnx', 'model.onnx'),
@@ -258,7 +255,7 @@ onnx.save(model_fp16, ${outputLiteral})
         details,
       ]
         .filter(Boolean)
-        .join(' ')
+        .join(' '),
     );
   }
 }
@@ -304,7 +301,7 @@ quant.model.save_model_to_file(${outputLiteral}, True)
     options.python || DEFAULT_PYTHON,
     code,
     'quantize ONNX model to q4f16',
-    options.spawnSyncImpl
+    options.spawnSyncImpl,
   );
   if (result.status !== 0) {
     const details = pythonFailureDetails(result);
@@ -315,7 +312,7 @@ quant.model.save_model_to_file(${outputLiteral}, True)
         details,
       ]
         .filter(Boolean)
-        .join(' ')
+        .join(' '),
     );
   }
 }
@@ -356,7 +353,7 @@ print(json.dumps({"onnxChecker": "passed", "matMulNBitsNodeCount": count, "exter
     options.python || DEFAULT_PYTHON,
     code,
     'validate generated q4f16 ONNX model',
-    options.spawnSyncImpl
+    options.spawnSyncImpl,
   );
   if (result.status !== 0) {
     const details = pythonFailureDetails(result);
@@ -367,14 +364,16 @@ print(json.dumps({"onnxChecker": "passed", "matMulNBitsNodeCount": count, "exter
         details,
       ]
         .filter(Boolean)
-        .join(' ')
+        .join(' '),
     );
   }
 
   try {
     return JSON.parse((result.stdout || '').trim());
   } catch (error) {
-    throw new Error(`Unable to parse q4f16 validation output from ${options.python || DEFAULT_PYTHON}: ${error.message}`);
+    throw new Error(
+      `Unable to parse q4f16 validation output from ${options.python || DEFAULT_PYTHON}: ${error.message}`,
+    );
   }
 }
 
@@ -417,11 +416,14 @@ function resolveFp16Input(options, outputFile) {
   const floatInput = firstExistingFile(sourceRoot, FLOAT_ONNX_CANDIDATES);
   if (!floatInput) {
     throw new Error(
-      `Missing fp16/float ONNX input. Expected one of: ${[...FP16_ONNX_CANDIDATES, ...FLOAT_ONNX_CANDIDATES].join(', ')}`
+      `Missing fp16/float ONNX input. Expected one of: ${[...FP16_ONNX_CANDIDATES, ...FLOAT_ONNX_CANDIDATES].join(', ')}`,
     );
   }
 
-  const intermediateFile = path.join(path.dirname(outputFile), 'model_fp16.q4f16-intermediate.onnx');
+  const intermediateFile = path.join(
+    path.dirname(outputFile),
+    'model_fp16.q4f16-intermediate.onnx',
+  );
   return {
     inputFile: intermediateFile,
     method: 'converted-float-to-fp16-then-q4f16',
@@ -433,19 +435,20 @@ function resolveFp16Input(options, outputFile) {
 
 function convertOne(options) {
   const outputFile = path.resolve(
-    options.outputFile || path.join(options.outputDir, 'onnx', 'model_q4f16.onnx')
+    options.outputFile || path.join(options.outputDir, 'onnx', 'model_q4f16.onnx'),
   );
 
-  const externalDataFile = path.join(
-    path.dirname(outputFile),
-    `${path.basename(outputFile)}.data`
-  );
+  const externalDataFile = path.join(path.dirname(outputFile), `${path.basename(outputFile)}.data`);
 
   if (fs.existsSync(outputFile) && !options.force) {
-    throw new Error(`Output q4f16 model already exists: ${outputFile}. Rerun with --force or choose a new --output-dir.`);
+    throw new Error(
+      `Output q4f16 model already exists: ${outputFile}. Rerun with --force or choose a new --output-dir.`,
+    );
   }
   if (fs.existsSync(externalDataFile) && !options.force) {
-    throw new Error(`Output q4f16 external data already exists: ${externalDataFile}. Rerun with --force or choose a new --output-dir.`);
+    throw new Error(
+      `Output q4f16 external data already exists: ${externalDataFile}. Rerun with --force or choose a new --output-dir.`,
+    );
   }
 
   const resolved = resolveFp16Input(options, outputFile);
@@ -458,7 +461,7 @@ function convertOne(options) {
         resolved.floatInput,
         resolved.intermediateFile,
         options.python || DEFAULT_PYTHON,
-        options.spawnSyncImpl
+        options.spawnSyncImpl,
       );
       intermediate = {
         generated: true,
@@ -477,7 +480,7 @@ function convertOne(options) {
   quantizeFp16OnnxToQ4f16(resolved.inputFile, outputFile, options);
   if (!fs.existsSync(externalDataFile)) {
     throw new Error(
-      `Quantization did not produce the external-data sidecar: ${externalDataFile}. The runtime loads q4f16 weights via session_options.externalData, so an embedded-weights output is not usable.`
+      `Quantization did not produce the external-data sidecar: ${externalDataFile}. The runtime loads q4f16 weights via session_options.externalData, so an embedded-weights output is not usable.`,
     );
   }
   const validation = validateQ4f16Output(outputFile, options);
@@ -519,15 +522,19 @@ function expandJobs(options) {
 
   const preset = MODEL_PRESETS[options.model];
   if (!preset) {
-    throw new Error(`Unknown --model ${options.model}. Expected one of: ${Object.keys(MODEL_PRESETS).join(', ')}.`);
+    throw new Error(
+      `Unknown --model ${options.model}. Expected one of: ${Object.keys(MODEL_PRESETS).join(', ')}.`,
+    );
   }
 
-  return [{
-    ...options,
-    modelId: preset.modelId,
-    sourceDir: options.sourceDir || preset.sourceDir,
-    outputDir: options.outputDir || preset.outputDir,
-  }];
+  return [
+    {
+      ...options,
+      modelId: preset.modelId,
+      sourceDir: options.sourceDir || preset.sourceDir,
+      outputDir: options.outputDir || preset.outputDir,
+    },
+  ];
 }
 
 function formatBytes(bytes) {

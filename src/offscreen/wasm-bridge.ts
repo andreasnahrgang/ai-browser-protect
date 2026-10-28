@@ -8,7 +8,11 @@ import type { CompanyRulesUpdateReport, WasmCompanyRule } from '../shared/compan
 type WasmModule = {
   init(): void;
   detect_pii(text: string, config_json: string): string;
-  detect_pii_with_external_spans(text: string, config_json: string, external_spans_json: string): string;
+  detect_pii_with_external_spans(
+    text: string,
+    config_json: string,
+    external_spans_json: string,
+  ): string;
   default_config(): string;
   update_company_rules(rules_json: string): string;
 };
@@ -33,7 +37,7 @@ export async function ensureWasm(): Promise<void> {
   initPromise = (async () => {
     // The generated wasm-bindgen JS wrapper is bundled into the offscreen entry.
     // Load the compiled WASM from the extension's packaged asset path.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
+
     const mod = await import(/* webpackIgnore: true */ '../../crate/pkg/privacy_guardrail_wasm.js');
 
     // Initialize the WASM module
@@ -65,7 +69,7 @@ export async function ensureWasm(): Promise<void> {
 export async function detectPii(
   text: string,
   config?: DetectionOptions,
-  externalNerSpans: PiiSpan[] = []
+  externalNerSpans: PiiSpan[] = [],
 ): Promise<PiiSpan[]> {
   await ensureWasm();
 
@@ -75,7 +79,7 @@ export async function detectPii(
       ? wasmModule!.detect_pii_with_external_spans(
           text,
           configJson,
-          JSON.stringify(externalNerSpans)
+          JSON.stringify(externalNerSpans),
         )
       : wasmModule!.detect_pii(text, configJson);
   const spans: unknown = JSON.parse(resultJson);
@@ -88,7 +92,9 @@ export async function detectPii(
 /**
  * Get the default pipeline configuration from WASM.
  */
-export async function getDefaultConfig(): Promise<Required<Omit<DetectionOptions, 'ner_provider'>>> {
+export async function getDefaultConfig(): Promise<
+  Required<Omit<DetectionOptions, 'ner_provider'>>
+> {
   await ensureWasm();
   const json = wasmModule!.default_config();
   return JSON.parse(json) as Required<Omit<DetectionOptions, 'ner_provider'>>;
@@ -98,7 +104,9 @@ export async function getDefaultConfig(): Promise<Required<Omit<DetectionOptions
  * Update company secret rules in the WASM module and report the outcome
  * (accepted count + per-rule rejections from the Rust pipeline).
  */
-export async function updateCompanyRules(rules: WasmCompanyRule[]): Promise<CompanyRulesUpdateReport> {
+export async function updateCompanyRules(
+  rules: WasmCompanyRule[],
+): Promise<CompanyRulesUpdateReport> {
   await ensureWasm();
   const reportJson = wasmModule!.update_company_rules(JSON.stringify(rules));
   try {

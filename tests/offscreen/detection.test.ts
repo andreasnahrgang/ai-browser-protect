@@ -34,7 +34,7 @@ describe('offscreen detection flow', () => {
         model: 'bardsai',
         modelLabel: 'BardsAI EU multilingual',
         message: 'BardsAI EU multilingual will load on first detection.',
-      })
+      }),
     );
   });
 
@@ -58,10 +58,10 @@ describe('offscreen detection flow', () => {
           text: 'Acme Corp',
           source: 'ner',
         }),
-      ])
+      ]),
     );
     expect(getNerStatus(config)).toEqual(
-      expect.objectContaining({ mode: 'fixture', state: 'ready' })
+      expect.objectContaining({ mode: 'fixture', state: 'ready' }),
     );
   });
 
@@ -74,10 +74,10 @@ describe('offscreen detection flow', () => {
     expect(detectPii).toHaveBeenCalledWith(
       text,
       expect.objectContaining({ ner_provider: 'off', ner_enabled: false }),
-      []
+      [],
     );
     expect(getNerStatus(config)).toEqual(
-      expect.objectContaining({ mode: 'off', state: 'unavailable' })
+      expect.objectContaining({ mode: 'off', state: 'unavailable' }),
     );
   });
 
@@ -110,7 +110,7 @@ describe('offscreen detection flow', () => {
         mode: 'transformers',
         state: 'ready',
         model: 'bardsai',
-      })
+      }),
     );
   });
 
@@ -123,18 +123,18 @@ describe('offscreen detection flow', () => {
 
     expect(consoleError).toHaveBeenCalledWith(
       '[PG:offscreen] NER provider failed:',
-      expect.any(Error)
+      expect.any(Error),
     );
     expect(detectPii).toHaveBeenCalledWith(
       text,
       expect.objectContaining({ ner_provider: 'transformers', ner_enabled: false }),
-      []
+      [],
     );
     expect(getNerStatus(config)).toEqual(
       expect.objectContaining({
         mode: 'transformers',
         state: 'unavailable',
-      })
+      }),
     );
   });
 
@@ -153,20 +153,20 @@ describe('offscreen detection flow', () => {
 
     expect(consoleError).toHaveBeenCalledWith(
       '[PG:offscreen] NER provider failed:',
-      expect.any(Error)
+      expect.any(Error),
     );
     expect(failingProvider.detect).toHaveBeenCalledWith(text);
     expect(detectPii).toHaveBeenCalledWith(
       text,
       expect.objectContaining({ ner_provider: 'fixture', ner_enabled: false }),
-      []
+      [],
     );
     expect(getNerStatus(config)).toEqual(
       expect.objectContaining({
         mode: 'fixture',
         state: 'failed',
         message: 'fixture failure',
-      })
+      }),
     );
   });
 
@@ -209,7 +209,7 @@ describe('offscreen detection flow', () => {
         state: 'ready',
         device: 'wasm',
         timings: timing,
-      })
+      }),
     );
   });
 
@@ -244,7 +244,7 @@ describe('offscreen detection flow', () => {
         state: 'ready',
         model: 'bardsai',
         modelLabel: 'BardsAI EU multilingual',
-      })
+      }),
     );
   });
 
@@ -296,7 +296,7 @@ describe('offscreen detection flow', () => {
 
     expect(consoleError).toHaveBeenCalledWith(
       '[PG:offscreen] NER provider failed:',
-      expect.any(Error)
+      expect.any(Error),
     );
     expect(providerFactory).toHaveBeenCalledTimes(1);
     expect(providerFactory).toHaveBeenCalledWith('transformers', 'bardsai', undefined);
@@ -306,7 +306,7 @@ describe('offscreen detection flow', () => {
         state: 'unavailable',
         model: 'bardsai',
         modelLabel: 'BardsAI EU multilingual',
-      })
+      }),
     );
   });
 
@@ -319,16 +319,16 @@ describe('offscreen detection flow', () => {
 
     expect(consoleError).toHaveBeenCalledWith(
       '[PG:offscreen] NER provider failed:',
-      expect.any(Error)
+      expect.any(Error),
     );
     expect(detectPii).toHaveBeenCalledWith(
       text,
       expect.objectContaining({ ner_provider: 'transformers', ner_enabled: false }),
-      []
+      [],
     );
     expect(result.spans).toEqual([]);
     expect(getNerStatus(config)).toEqual(
-      expect.objectContaining({ mode: 'transformers', state: 'unavailable' })
+      expect.objectContaining({ mode: 'transformers', state: 'unavailable' }),
     );
   });
 
@@ -339,9 +339,10 @@ describe('offscreen detection flow', () => {
     const pendingProvider: NerProvider = {
       mode: 'fixture',
       detect: jest.fn(
-        () => new Promise<[]>((resolve) => {
-          resolveDetect = resolve;
-        })
+        () =>
+          new Promise<[]>((resolve) => {
+            resolveDetect = resolve;
+          }),
       ),
     };
 
@@ -350,7 +351,7 @@ describe('offscreen detection flow', () => {
 
     await Promise.resolve();
     expect(getNerStatus(config)).toEqual(
-      expect.objectContaining({ mode: 'fixture', state: 'loading' })
+      expect.objectContaining({ mode: 'fixture', state: 'loading' }),
     );
 
     resolveDetect([]);
@@ -362,7 +363,7 @@ describe('offscreen detection flow', () => {
     abortController.abort();
 
     await expect(
-      detectWithExternalNer('Ada Lovelace', { ner_provider: 'fixture' }, abortController.signal)
+      detectWithExternalNer('Ada Lovelace', { ner_provider: 'fixture' }, abortController.signal),
     ).rejects.toMatchObject({ name: 'AbortError' });
 
     expect(detectPii).not.toHaveBeenCalled();
@@ -382,9 +383,11 @@ describe('offscreen detection flow', () => {
 
     setNerProviderFactoryForTests(() => cancelingProvider);
 
-    await expect(detectWithExternalNer(text, config, abortController.signal)).rejects.toMatchObject({
-      name: 'AbortError',
-    });
+    await expect(detectWithExternalNer(text, config, abortController.signal)).rejects.toMatchObject(
+      {
+        name: 'AbortError',
+      },
+    );
     expect(detectPii).not.toHaveBeenCalled();
   });
 });

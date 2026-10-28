@@ -60,7 +60,7 @@ describe('deAnonymize', () => {
     const result = deAnonymize(text, map);
 
     expect(result).toBe(
-      'Use https://portal.example/private for alice_admin at 42 Cedar St; password correct-horse, account 1234567890.'
+      'Use https://portal.example/private for alice_admin at 42 Cedar St; password correct-horse, account 1234567890.',
     );
   });
 });
@@ -145,9 +145,7 @@ describe('deAnonymize — mangled placeholder restoration', () => {
     map.add(makeSpan('PERSON', 'Alice'));
     map.add(makeSpan('EMAIL', 'alice@test.com'));
     const text = 'PERSON 1 wrote to email_1 about [PERSON_1].';
-    expect(deAnonymize(text, map)).toBe(
-      'Alice wrote to alice@test.com about Alice.',
-    );
+    expect(deAnonymize(text, map)).toBe('Alice wrote to alice@test.com about Alice.');
   });
 
   test('longest-index wins — PERSON_12 over PERSON_1', () => {
@@ -173,9 +171,7 @@ describe('deAnonymize — mangled placeholder restoration', () => {
     map.add(makeSpan('EMAIL', 'foo@bar.com'));
     map.add(makeSpan('PERSON', 'David'));
     // GMAILEMAIL_1 must not match EMAIL_1 (left side is a letter)
-    expect(deAnonymize('Send to GMAILEMAIL_1', map)).toBe(
-      'Send to GMAILEMAIL_1',
-    );
+    expect(deAnonymize('Send to GMAILEMAIL_1', map)).toBe('Send to GMAILEMAIL_1');
     // PERSON_10 must not partially restore PERSON_1
     expect(deAnonymize('We saw PERSON_10', map)).toBe('We saw PERSON_10');
   });
@@ -188,21 +184,16 @@ describe('deAnonymize — mangled placeholder restoration', () => {
 
 describe('hasReversibleContent — mangled detection', () => {
   // Imported lazily to keep the existing test file's surface intact.
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+
   const { hasReversibleContent } = require('../../src/shared/de-anonymizer');
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+
   const { emptyVaultData } = require('../../src/shared/identity-vault');
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
+
   const { anonymizeWithVault } = require('../../src/shared/anonymizer');
 
   test('flags responses whose only reversible content is a mangled placeholder', () => {
     const vault = emptyVaultData();
-    anonymizeWithVault(
-      'Alice here',
-      [makeSpan('PERSON', 'Alice')],
-      vault,
-      'placeholder',
-    );
+    anonymizeWithVault('Alice here', [makeSpan('PERSON', 'Alice')], vault, 'placeholder');
 
     expect(hasReversibleContent('PERSON 1 said hi', vault)).toBe(true);
     expect(hasReversibleContent('person_1 said hi', vault)).toBe(true);

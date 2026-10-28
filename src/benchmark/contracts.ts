@@ -125,7 +125,9 @@ export function parseBenchmarkCorpusJsonl(jsonl: string): BenchmarkCorpus {
     throw new Error('Benchmark corpus is missing a metadata record.');
   }
   if (metadataRecords.length > 1) {
-    throw new Error(`Benchmark corpus must contain exactly one metadata record; found ${metadataRecords.length}.`);
+    throw new Error(
+      `Benchmark corpus must contain exactly one metadata record; found ${metadataRecords.length}.`,
+    );
   }
   if (examples.length === 0) {
     throw new Error('Benchmark corpus does not contain any example records.');
@@ -148,7 +150,10 @@ function parseMetadataRecord(record: JsonRecord, lineNumber: number): BenchmarkC
 
   const spanOffsetUnit = requireString(record, 'spanOffsetUnit', lineNumber);
   if (spanOffsetUnit !== 'utf8-bytes') {
-    throw corpusError(lineNumber, `metadata.spanOffsetUnit must be "utf8-bytes"; found "${spanOffsetUnit}".`);
+    throw corpusError(
+      lineNumber,
+      `metadata.spanOffsetUnit must be "utf8-bytes"; found "${spanOffsetUnit}".`,
+    );
   }
 
   return {
@@ -177,7 +182,10 @@ function parseMetadataSource(source: JsonRecord, lineNumber: number): BenchmarkS
   };
 }
 
-function parseOptionalCuration(value: unknown, lineNumber: number): BenchmarkCurationSummary | undefined {
+function parseOptionalCuration(
+  value: unknown,
+  lineNumber: number,
+): BenchmarkCurationSummary | undefined {
   if (value === undefined) return undefined;
   const curation = requireObject(value, lineNumber, 'metadata.curation');
   const parsed: BenchmarkCurationSummary = {
@@ -186,18 +194,23 @@ function parseOptionalCuration(value: unknown, lineNumber: number): BenchmarkCur
     negativeTarget: optionalInteger(curation, 'negativeTarget', lineNumber),
     miscTarget: optionalInteger(curation, 'miscTarget', lineNumber),
     lengthBuckets: parseOptionalLengthBucketDefinitions(curation.lengthBuckets, lineNumber),
-    byLanguage: parseOptionalCountMap(curation.byLanguage, languageSet, 'curation.byLanguage', lineNumber),
+    byLanguage: parseOptionalCountMap(
+      curation.byLanguage,
+      languageSet,
+      'curation.byLanguage',
+      lineNumber,
+    ),
     byLengthBucket: parseOptionalCountMap(
       curation.byLengthBucket,
       lengthBucketSet,
       'curation.byLengthBucket',
-      lineNumber
+      lineNumber,
     ),
     byEntityType: parseOptionalCountMap(
       curation.byEntityType,
       entityTypeSet,
       'curation.byEntityType',
-      lineNumber
+      lineNumber,
     ),
     negativeExamples: optionalInteger(curation, 'negativeExamples', lineNumber),
     miscExamples: optionalInteger(curation, 'miscExamples', lineNumber),
@@ -227,7 +240,11 @@ function parseGoldSpans(spans: unknown[], text: string, lineNumber: number): Ben
     const record = requireObject(span, lineNumber, label);
     const start = requireInteger(record, 'start', lineNumber, label);
     const end = requireInteger(record, 'end', lineNumber, label);
-    const entityType = parseEntityType(requireString(record, 'entity_type', lineNumber, label), lineNumber, label);
+    const entityType = parseEntityType(
+      requireString(record, 'entity_type', lineNumber, label),
+      lineNumber,
+      label,
+    );
     const spanText = requireString(record, 'text', lineNumber, label);
     validateByteSpan(text, start, end, spanText, lineNumber, label);
 
@@ -254,13 +271,13 @@ function validateByteSpan(
   end: number,
   expectedText: string,
   lineNumber: number,
-  label: string
+  label: string,
 ): void {
   const textBytes = encoder.encode(text);
   if (start < 0 || end <= start || end > textBytes.length) {
     throw corpusError(
       lineNumber,
-      `${label} has invalid UTF-8 byte span range ${start}-${end} for ${textBytes.length} byte text.`
+      `${label} has invalid UTF-8 byte span range ${start}-${end} for ${textBytes.length} byte text.`,
     );
   }
 
@@ -268,13 +285,16 @@ function validateByteSpan(
   try {
     actualText = decoder.decode(textBytes.slice(start, end));
   } catch {
-    throw corpusError(lineNumber, `${label} byte offsets must align to UTF-8 character boundaries.`);
+    throw corpusError(
+      lineNumber,
+      `${label} byte offsets must align to UTF-8 character boundaries.`,
+    );
   }
 
   if (actualText !== expectedText) {
     throw corpusError(
       lineNumber,
-      `${label} text mismatch for UTF-8 byte offsets ${start}-${end}: expected "${expectedText}", sliced "${actualText}".`
+      `${label} text mismatch for UTF-8 byte offsets ${start}-${end}: expected "${expectedText}", sliced "${actualText}".`,
     );
   }
 }
@@ -295,10 +315,11 @@ function parseEntityType(value: string, lineNumber: number, label: string): Benc
 
 function parseOptionalLengthBucketDefinitions(
   value: unknown,
-  lineNumber: number
+  lineNumber: number,
 ): BenchmarkLengthBucketDefinition[] | undefined {
   if (value === undefined) return undefined;
-  if (!Array.isArray(value)) throw corpusError(lineNumber, 'curation.lengthBuckets must be an array.');
+  if (!Array.isArray(value))
+    throw corpusError(lineNumber, 'curation.lengthBuckets must be an array.');
 
   return value.map((bucket, index) => {
     const object = requireObject(bucket, lineNumber, `curation.lengthBuckets[${index}]`);
@@ -307,8 +328,14 @@ function parseOptionalLengthBucketDefinitions(
       throw corpusError(lineNumber, `Unsupported length bucket "${id}".`);
     }
     const maxChars = object.maxChars;
-    if (maxChars !== null && (typeof maxChars !== 'number' || !Number.isInteger(maxChars) || maxChars < 0)) {
-      throw corpusError(lineNumber, `curation.lengthBuckets[${index}].maxChars must be a non-negative integer or null.`);
+    if (
+      maxChars !== null &&
+      (typeof maxChars !== 'number' || !Number.isInteger(maxChars) || maxChars < 0)
+    ) {
+      throw corpusError(
+        lineNumber,
+        `curation.lengthBuckets[${index}].maxChars must be a non-negative integer or null.`,
+      );
     }
     return { id: id as BenchmarkLengthBucket, maxChars };
   });
@@ -318,13 +345,14 @@ function parseOptionalCountMap<T extends string>(
   value: unknown,
   allowedKeys: ReadonlySet<string>,
   label: string,
-  lineNumber: number
+  lineNumber: number,
 ): Partial<Record<T, number>> | undefined {
   if (value === undefined) return undefined;
   const object = requireObject(value, lineNumber, label);
   const parsed: Partial<Record<T, number>> = {};
   for (const [key, count] of Object.entries(object)) {
-    if (!allowedKeys.has(key)) throw corpusError(lineNumber, `${label} contains unsupported key "${key}".`);
+    if (!allowedKeys.has(key))
+      throw corpusError(lineNumber, `${label} contains unsupported key "${key}".`);
     if (typeof count !== 'number' || !Number.isInteger(count) || count < 0) {
       throw corpusError(lineNumber, `${label}.${key} must be a non-negative integer.`);
     }
@@ -350,7 +378,12 @@ function requireArray(record: JsonRecord, field: string, lineNumber: number): un
   return value;
 }
 
-function requireString(record: JsonRecord, field: string, lineNumber: number, parent?: string): string {
+function requireString(
+  record: JsonRecord,
+  field: string,
+  lineNumber: number,
+  parent?: string,
+): string {
   const value = record[field];
   if (typeof value !== 'string' || value.length === 0) {
     throw corpusError(lineNumber, `${fieldName(parent, field)} must be a non-empty string.`);
@@ -358,11 +391,19 @@ function requireString(record: JsonRecord, field: string, lineNumber: number, pa
   return value;
 }
 
-function optionalString(record: JsonRecord, field: string, lineNumber: number, parent?: string): string | undefined {
+function optionalString(
+  record: JsonRecord,
+  field: string,
+  lineNumber: number,
+  parent?: string,
+): string | undefined {
   const value = record[field];
   if (value === undefined) return undefined;
   if (typeof value !== 'string' || value.length === 0) {
-    throw corpusError(lineNumber, `${fieldName(parent, field)} must be a non-empty string when present.`);
+    throw corpusError(
+      lineNumber,
+      `${fieldName(parent, field)} must be a non-empty string when present.`,
+    );
   }
   return value;
 }
@@ -371,29 +412,48 @@ function optionalStringOrNumber(
   record: JsonRecord,
   field: string,
   lineNumber: number,
-  parent?: string
+  parent?: string,
 ): string | number | undefined {
   const value = record[field];
   if (value === undefined) return undefined;
   if ((typeof value !== 'string' || value.length === 0) && typeof value !== 'number') {
-    throw corpusError(lineNumber, `${fieldName(parent, field)} must be a string or number when present.`);
+    throw corpusError(
+      lineNumber,
+      `${fieldName(parent, field)} must be a string or number when present.`,
+    );
   }
   return value;
 }
 
-function requireNumber(record: JsonRecord, field: string, lineNumber: number, parent?: string): number {
+function requireNumber(
+  record: JsonRecord,
+  field: string,
+  lineNumber: number,
+  parent?: string,
+): number {
   const value = record[field];
-  if (typeof value !== 'number') throw corpusError(lineNumber, `${fieldName(parent, field)} must be a number.`);
+  if (typeof value !== 'number')
+    throw corpusError(lineNumber, `${fieldName(parent, field)} must be a number.`);
   return value;
 }
 
-function requireInteger(record: JsonRecord, field: string, lineNumber: number, parent?: string): number {
+function requireInteger(
+  record: JsonRecord,
+  field: string,
+  lineNumber: number,
+  parent?: string,
+): number {
   const value = requireNumber(record, field, lineNumber, parent);
-  if (!Number.isInteger(value)) throw corpusError(lineNumber, `${fieldName(parent, field)} must be an integer.`);
+  if (!Number.isInteger(value))
+    throw corpusError(lineNumber, `${fieldName(parent, field)} must be an integer.`);
   return value;
 }
 
-function optionalInteger(record: JsonRecord, field: string, lineNumber: number): number | undefined {
+function optionalInteger(
+  record: JsonRecord,
+  field: string,
+  lineNumber: number,
+): number | undefined {
   const value = record[field];
   if (value === undefined) return undefined;
   if (typeof value !== 'number' || !Number.isInteger(value) || value < 0) {

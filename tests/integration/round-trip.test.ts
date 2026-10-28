@@ -8,7 +8,7 @@ function makeSpan(
   end: number,
   entityType: string,
   text: string,
-  source: PiiSpan['source'] = 'regex'
+  source: PiiSpan['source'] = 'regex',
 ): PiiSpan {
   return {
     start,
@@ -22,8 +22,7 @@ function makeSpan(
 
 describe('round-trip: anonymize → de-anonymize', () => {
   test('restores original text from AI response with placeholders', () => {
-    const original =
-      'Hi, my name is David Smith and my email is david@corp.com. I live in Berlin.';
+    const original = 'Hi, my name is David Smith and my email is david@corp.com. I live in Berlin.';
     const spans = [
       makeSpan(15, 26, 'PERSON', 'David Smith'),
       makeSpan(43, 57, 'EMAIL', 'david@corp.com'),
@@ -32,7 +31,7 @@ describe('round-trip: anonymize → de-anonymize', () => {
 
     const anonymized = anonymize(original, spans);
     expect(anonymized.text).toBe(
-      'Hi, my name is [PERSON_1] and my email is [EMAIL_1]. I live in [LOCATION_1].'
+      'Hi, my name is [PERSON_1] and my email is [EMAIL_1]. I live in [LOCATION_1].',
     );
 
     // Simulate AI response that uses the placeholders
@@ -40,7 +39,7 @@ describe('round-trip: anonymize → de-anonymize', () => {
       'Hello [PERSON_1], I can help you with your [EMAIL_1] account in [LOCATION_1].';
     const restored = deAnonymize(aiResponse, anonymized.entityMap);
     expect(restored).toBe(
-      'Hello David Smith, I can help you with your david@corp.com account in Berlin.'
+      'Hello David Smith, I can help you with your david@corp.com account in Berlin.',
     );
   });
 
@@ -55,7 +54,7 @@ describe('round-trip: anonymize → de-anonymize', () => {
 
     const anonymized = anonymize(original, spans);
     expect(anonymized.text).toBe(
-      '[PERSON_1] and [PERSON_2] went to [LOCATION_1] and [LOCATION_2].'
+      '[PERSON_1] and [PERSON_2] went to [LOCATION_1] and [LOCATION_2].',
     );
 
     const aiResponse = '[PERSON_1] should visit [LOCATION_2] with [PERSON_2].';
@@ -65,10 +64,7 @@ describe('round-trip: anonymize → de-anonymize', () => {
 
   test('serialization roundtrip preserves mapping', () => {
     const original = 'Contact David at david@test.com';
-    const spans = [
-      makeSpan(8, 13, 'PERSON', 'David'),
-      makeSpan(17, 31, 'EMAIL', 'david@test.com'),
-    ];
+    const spans = [makeSpan(8, 13, 'PERSON', 'David'), makeSpan(17, 31, 'EMAIL', 'david@test.com')];
 
     const anonymized = anonymize(original, spans);
     const stored = anonymized.entityMap.toStored();
@@ -93,7 +89,7 @@ describe('round-trip: anonymize → de-anonymize', () => {
 
     const anonymized = anonymize(original, spans);
     expect(anonymized.text).toBe(
-      'Ship to [ADDRESS_1]. Use [URL_1] with [USERNAME_1] and password [PASSWORD_1]. Bank account [BANK_ACCOUNT_1].'
+      'Ship to [ADDRESS_1]. Use [URL_1] with [USERNAME_1] and password [PASSWORD_1]. Bank account [BANK_ACCOUNT_1].',
     );
 
     const restoredMap = new EntityMap(anonymized.entityMap.toStored());
@@ -102,7 +98,7 @@ describe('round-trip: anonymize → de-anonymize', () => {
     const restored = deAnonymize(aiResponse, restoredMap);
 
     expect(restored).toBe(
-      'Confirmed: 42 Cedar St, https://portal.example/private, alice_admin, correct-horse, 1234567890.'
+      'Confirmed: 42 Cedar St, https://portal.example/private, alice_admin, correct-horse, 1234567890.',
     );
   });
 
@@ -115,13 +111,11 @@ describe('round-trip: anonymize → de-anonymize', () => {
     ];
 
     const anonymized = anonymize(original, spans);
-    expect(anonymized.text).toBe(
-      '[PERSON_1] works at [ORGANIZATION_1] in [LOCATION_1].'
-    );
+    expect(anonymized.text).toBe('[PERSON_1] works at [ORGANIZATION_1] in [LOCATION_1].');
 
     const restored = deAnonymize(
       'Draft reply for [PERSON_1] at [ORGANIZATION_1] in [LOCATION_1].',
-      new EntityMap(anonymized.entityMap.toStored())
+      new EntityMap(anonymized.entityMap.toStored()),
     );
 
     expect(restored).toBe('Draft reply for Ada Lovelace at Acme Corp in Berlin.');

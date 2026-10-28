@@ -139,7 +139,8 @@ export class CriticalLocalAiModal {
     document.addEventListener('keydown', this.onKeydown, true);
     // Focus the dialog: it is aria-modal, so the rest of the page should not
     // be reachable by keyboard while it is open.
-    this.previouslyFocused = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    this.previouslyFocused =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null;
     const primary = this.shadow.querySelector<HTMLButtonElement>('[data-action="settings"]');
     (primary ?? this.shadow.querySelector('button'))?.focus();
   }
@@ -157,14 +158,20 @@ export class CriticalLocalAiModal {
     if (event.key !== 'Tab') return;
     // Simple focus trap: cycle Tab between the dialog's focusable elements.
     const focusables = Array.from(
-      this.shadow.querySelectorAll<HTMLElement>('button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])'),
+      this.shadow.querySelectorAll<HTMLElement>(
+        'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
+      ),
     ).filter((el) => !el.hasAttribute('disabled'));
     if (focusables.length === 0) return;
     const active = this.shadow.activeElement ?? document.activeElement;
     const currentIndex = focusables.indexOf(active as HTMLElement);
     const nextIndex = event.shiftKey
-      ? (currentIndex <= 0 ? focusables.length - 1 : currentIndex - 1)
-      : (currentIndex === -1 || currentIndex === focusables.length - 1 ? 0 : currentIndex + 1);
+      ? currentIndex <= 0
+        ? focusables.length - 1
+        : currentIndex - 1
+      : currentIndex === -1 || currentIndex === focusables.length - 1
+        ? 0
+        : currentIndex + 1;
     event.preventDefault();
     focusables[nextIndex]?.focus();
   };

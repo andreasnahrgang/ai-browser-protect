@@ -23,12 +23,18 @@ function writeFile(filePath, contents = 'fixture') {
 }
 
 function writeReleaseMetadata(root, version = '0.2.0') {
-  writeFile(path.join(root, 'package.json'), `${JSON.stringify({ name: 'privacy-guardrail', version }, null, 2)}\n`);
+  writeFile(
+    path.join(root, 'package.json'),
+    `${JSON.stringify({ name: 'privacy-guardrail', version }, null, 2)}\n`,
+  );
   writeFile(
     path.join(root, 'package-lock.json'),
-    `${JSON.stringify({ name: 'privacy-guardrail', version, packages: { '': { version } } }, null, 2)}\n`
+    `${JSON.stringify({ name: 'privacy-guardrail', version, packages: { '': { version } } }, null, 2)}\n`,
   );
-  writeFile(path.join(root, 'manifest.json'), `${JSON.stringify({ manifest_version: 3, version }, null, 2)}\n`);
+  writeFile(
+    path.join(root, 'manifest.json'),
+    `${JSON.stringify({ manifest_version: 3, version }, null, 2)}\n`,
+  );
   writeFile(path.join(root, 'CHANGELOG.md'), `# Changelog\n\n## [${version}]\n\n- Beta release.\n`);
 }
 
@@ -50,8 +56,21 @@ function writeDist(root) {
   writeFile(path.join(root, 'dist', 'legal', 'logo-privacy-guardrail-black.png'), 'png');
   writeFile(path.join(root, 'dist', 'background', 'service-worker.js'), 'worker');
   writeFile(path.join(root, 'dist', 'background', 'service-worker.js.map'), 'source map');
-  writeFile(path.join(root, 'dist', 'models', 'ner', 'bardsai-eu-pii-anonimization-multilang', 'config.json'), '{}\n');
-  writeFile(path.join(root, 'dist', 'vendor', 'onnxruntime-web', 'ort-wasm-simd-threaded.wasm'), 'wasm');
+  writeFile(
+    path.join(
+      root,
+      'dist',
+      'models',
+      'ner',
+      'bardsai-eu-pii-anonimization-multilang',
+      'config.json',
+    ),
+    '{}\n',
+  );
+  writeFile(
+    path.join(root, 'dist', 'vendor', 'onnxruntime-web', 'ort-wasm-simd-threaded.wasm'),
+    'wasm',
+  );
   writeFile(path.join(root, 'dist', 'docs', 'issues', 'private.md'), 'private');
   writeFile(path.join(root, 'dist', '.private-docs', 'plan.md'), 'private');
   writeFile(path.join(root, 'dist', 'node_modules', 'left-pad', 'index.js'), 'source only');
@@ -87,7 +106,9 @@ describe('official release packaging', () => {
     expect(isForbiddenPackageEntry('crate/pkg/privacy_guardrail_wasm.js')).toBe(true);
     expect(isForbiddenPackageEntry('node_modules/example/index.js')).toBe(true);
     expect(isForbiddenPackageEntry('background/service-worker.js')).toBe(false);
-    expect(isForbiddenPackageEntry('models/ner/bardsai-eu-pii-anonimization-multilang/manifest.json')).toBe(true);
+    expect(
+      isForbiddenPackageEntry('models/ner/bardsai-eu-pii-anonimization-multilang/manifest.json'),
+    ).toBe(true);
     expect(isForbiddenPackageEntry('manifest.json')).toBe(false);
   });
 
@@ -119,7 +140,7 @@ describe('official release packaging', () => {
     fs.rmSync(path.join(tempRoot, 'dist', 'TERMS.md'));
 
     expect(() => listPackageEntries(path.join(tempRoot, 'dist'))).toThrow(
-      /required legal files: TERMS\.md/
+      /required legal files: TERMS\.md/,
     );
   });
 
@@ -153,7 +174,10 @@ describe('official release packaging', () => {
     expect(checksumText).toBe(`${sha256File(result.zipPath)}  privacy-guardrail-0.2.0.zip\n`);
 
     const zip = new AdmZip(result.zipPath);
-    const zipEntries = zip.getEntries().map((entry) => entry.entryName).sort();
+    const zipEntries = zip
+      .getEntries()
+      .map((entry) => entry.entryName)
+      .sort();
     expect(zipEntries).toEqual([
       'LICENSE',
       'NOTICE',

@@ -25,10 +25,35 @@ import { isInEditableRegion } from '../ui/shared/editable-region';
  * the answer has to be the same in a test environment that computes none.
  */
 const BLOCK_TAGS = new Set([
-  'ARTICLE', 'ASIDE', 'BLOCKQUOTE', 'DD', 'DIV', 'DL', 'DT', 'FIELDSET',
-  'FIGCAPTION', 'FIGURE', 'FOOTER', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
-  'HEADER', 'LI', 'MAIN', 'OL', 'P', 'PRE', 'SECTION', 'TABLE', 'TD', 'TH',
-  'TR', 'UL',
+  'ARTICLE',
+  'ASIDE',
+  'BLOCKQUOTE',
+  'DD',
+  'DIV',
+  'DL',
+  'DT',
+  'FIELDSET',
+  'FIGCAPTION',
+  'FIGURE',
+  'FOOTER',
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'H5',
+  'H6',
+  'HEADER',
+  'LI',
+  'MAIN',
+  'OL',
+  'P',
+  'PRE',
+  'SECTION',
+  'TABLE',
+  'TD',
+  'TH',
+  'TR',
+  'UL',
 ]);
 
 /**
@@ -37,8 +62,13 @@ const BLOCK_TAGS = new Set([
  * roles instead of site selectors, so this keeps working after a redesign.
  */
 const PAGE_CHROME_SELECTOR = [
-  'nav', 'aside', 'header', 'footer',
-  '[role="navigation"]', '[role="complementary"]', '[role="banner"]',
+  'nav',
+  'aside',
+  'header',
+  'footer',
+  '[role="navigation"]',
+  '[role="complementary"]',
+  '[role="banner"]',
   '[role="contentinfo"]',
 ].join(', ');
 

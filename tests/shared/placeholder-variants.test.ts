@@ -157,11 +157,7 @@ describe('findVariantMatches — apply-safe order', () => {
     const known = ['[PERSON_1]', '[EMAIL_1]'];
     const text = 'PERSON 1 wrote to email_1 about [PERSON_1].';
     const matches = findVariantMatches(text, known);
-    expect(matches.map((m) => m.matchText)).toEqual([
-      'PERSON 1',
-      'email_1',
-      '[PERSON_1]',
-    ]);
+    expect(matches.map((m) => m.matchText)).toEqual(['PERSON 1', 'email_1', '[PERSON_1]']);
     for (let i = 1; i < matches.length; i += 1) {
       expect(matches[i].start).toBeGreaterThanOrEqual(matches[i - 1].end);
     }
@@ -171,10 +167,7 @@ describe('findVariantMatches — apply-safe order', () => {
     const known = ['[PERSON_1]', '[PERSON_12]'];
     const text = 'Yesterday PERSON 12 met PERSON_1.';
     const matches = findVariantMatches(text, known);
-    expect(matches.map((m) => m.canonical)).toEqual([
-      '[PERSON_12]',
-      '[PERSON_1]',
-    ]);
+    expect(matches.map((m) => m.canonical)).toEqual(['[PERSON_12]', '[PERSON_1]']);
     expect(matches[0].matchText).toBe('PERSON 12');
     expect(matches[1].matchText).toBe('PERSON_1');
   });

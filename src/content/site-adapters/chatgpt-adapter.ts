@@ -39,12 +39,9 @@ const INPUT_SELECTORS = [
   '[contenteditable="true"]',
 ];
 
-const RESPONSE_SELECTOR =
-  '[data-message-role="assistant"], [data-message-author-role="assistant"]';
+const RESPONSE_SELECTOR = '[data-message-role="assistant"], [data-message-author-role="assistant"]';
 
-const USER_MESSAGE_SELECTOR =
-  '[data-message-role="user"], [data-message-author-role="user"]';
-
+const USER_MESSAGE_SELECTOR = '[data-message-role="user"], [data-message-author-role="user"]';
 
 /**
  * Reject composer candidates the site itself treats as unusable. Mirrors
@@ -91,15 +88,11 @@ export class ChatGptAdapter implements SiteAdapter {
   }
 
   getResponseElements(): HTMLElement[] {
-    return Array.from(
-      document.querySelectorAll<HTMLElement>(RESPONSE_SELECTOR)
-    );
+    return Array.from(document.querySelectorAll<HTMLElement>(RESPONSE_SELECTOR));
   }
 
   getUserMessageElements(): HTMLElement[] {
-    return Array.from(
-      document.querySelectorAll<HTMLElement>(USER_MESSAGE_SELECTOR)
-    );
+    return Array.from(document.querySelectorAll<HTMLElement>(USER_MESSAGE_SELECTOR));
   }
 
   insertText(element: HTMLElement, text: string): void {
@@ -110,8 +103,7 @@ export class ChatGptAdapter implements SiteAdapter {
     // Observe `main` (the app shell) rather than the transcript element:
     // both clients replace the transcript on conversation switches, which
     // would silently disconnect an observer bound to it.
-    const container =
-      document.querySelector('main') || document.body;
+    const container = document.querySelector('main') || document.body;
 
     const seen = new WeakSet<HTMLElement>();
 

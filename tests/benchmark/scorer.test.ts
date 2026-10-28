@@ -2,18 +2,28 @@ import type { BenchmarkExample, BenchmarkGoldSpan } from '../../src/benchmark/co
 import { scoreBenchmarkDetections, scoreExample } from '../../src/benchmark/scorer';
 import type { EntityType, PiiSpan } from '../../src/shared/message-types';
 
-function gold(start: number, end: number, entityType: EntityType = 'PERSON', text = 'value'): BenchmarkGoldSpan {
+function gold(
+  start: number,
+  end: number,
+  entityType: EntityType = 'PERSON',
+  text = 'value',
+): BenchmarkGoldSpan {
   return { start, end, entity_type: entityType, text };
 }
 
-function detected(start: number, end: number, entityType: EntityType = 'PERSON', text = 'value'): PiiSpan {
+function detected(
+  start: number,
+  end: number,
+  entityType: EntityType = 'PERSON',
+  text = 'value',
+): PiiSpan {
   return { start, end, entity_type: entityType, score: 0.9, text, source: 'ner' };
 }
 
 function example(
   id: string,
   goldSpans: BenchmarkGoldSpan[],
-  overrides: Partial<BenchmarkExample> = {}
+  overrides: Partial<BenchmarkExample> = {},
 ): BenchmarkExample {
   return {
     recordType: 'example',
@@ -39,7 +49,14 @@ describe('benchmark span scorer', () => {
     });
 
     expect(result.headline).toEqual(
-      expect.objectContaining({ truePositives: 1, falsePositives: 0, falseNegatives: 0, precision: 1, recall: 1, f1: 1 })
+      expect.objectContaining({
+        truePositives: 1,
+        falsePositives: 0,
+        falseNegatives: 0,
+        precision: 1,
+        recall: 1,
+        f1: 1,
+      }),
     );
     expect(result.typeAccuracy).toEqual({ matched: 1, correct: 1, accuracy: 1 });
   });
@@ -48,7 +65,7 @@ describe('benchmark span scorer', () => {
     const result = scoreBenchmarkDetections(
       [example('ex-1', [gold(10, 20, 'EMAIL')])],
       { 'ex-1': [detected(9, 21, 'PERSON')] },
-      { boundaryToleranceBytes: 2 }
+      { boundaryToleranceBytes: 2 },
     );
 
     expect(result.headline.truePositives).toBe(1);
@@ -62,7 +79,14 @@ describe('benchmark span scorer', () => {
     });
 
     expect(result.headline).toEqual(
-      expect.objectContaining({ truePositives: 0, falsePositives: 1, falseNegatives: 1, precision: 0, recall: 0, f1: 0 })
+      expect.objectContaining({
+        truePositives: 0,
+        falsePositives: 1,
+        falseNegatives: 1,
+        precision: 0,
+        recall: 0,
+        f1: 0,
+      }),
     );
   });
 
@@ -82,7 +106,13 @@ describe('benchmark span scorer', () => {
     });
 
     expect(result.headline).toEqual(
-      expect.objectContaining({ truePositives: 1, falsePositives: 1, falseNegatives: 0, precision: 0.5, recall: 1 })
+      expect.objectContaining({
+        truePositives: 1,
+        falsePositives: 1,
+        falseNegatives: 0,
+        precision: 0.5,
+        recall: 1,
+      }),
     );
   });
 
@@ -109,10 +139,18 @@ describe('benchmark span scorer', () => {
       'de-long': [],
     });
 
-    expect(result.byEntityType.EMAIL).toEqual(expect.objectContaining({ truePositives: 1, recall: 1 }));
-    expect(result.byEntityType.URL).toEqual(expect.objectContaining({ falsePositives: 1, precision: 0 }));
-    expect(result.byEntityType.PHONE).toEqual(expect.objectContaining({ falseNegatives: 1, recall: 0 }));
-    expect(result.byLanguage.en).toEqual(expect.objectContaining({ truePositives: 1, falsePositives: 1 }));
+    expect(result.byEntityType.EMAIL).toEqual(
+      expect.objectContaining({ truePositives: 1, recall: 1 }),
+    );
+    expect(result.byEntityType.URL).toEqual(
+      expect.objectContaining({ falsePositives: 1, precision: 0 }),
+    );
+    expect(result.byEntityType.PHONE).toEqual(
+      expect.objectContaining({ falseNegatives: 1, recall: 0 }),
+    );
+    expect(result.byLanguage.en).toEqual(
+      expect.objectContaining({ truePositives: 1, falsePositives: 1 }),
+    );
     expect(result.byLanguage.de).toEqual(expect.objectContaining({ falseNegatives: 1 }));
     expect(result.byLengthBucket.long).toEqual(expect.objectContaining({ falseNegatives: 1 }));
   });
@@ -120,11 +158,11 @@ describe('benchmark span scorer', () => {
   test('reports negative examples separately with pass and false-positive rates', () => {
     const result = scoreBenchmarkDetections(
       [example('negative-pass', []), example('negative-fail', [])],
-      { 'negative-fail': [detected(2, 8, 'ORGANIZATION')] }
+      { 'negative-fail': [detected(2, 8, 'ORGANIZATION')] },
     );
 
     expect(result.headline).toEqual(
-      expect.objectContaining({ truePositives: 0, falsePositives: 0, falseNegatives: 0 })
+      expect.objectContaining({ truePositives: 0, falsePositives: 0, falseNegatives: 0 }),
     );
     expect(result.negative).toEqual({
       examples: 2,
@@ -145,17 +183,29 @@ describe('benchmark span scorer', () => {
       {
         normal: [detected(4, 12, 'PERSON')],
         misc: [detected(15, 20, 'MISC'), detected(22, 28, 'PERSON'), detected(30, 35, 'MISC')],
-      }
+      },
     );
 
     expect(result.headline).toEqual(
-      expect.objectContaining({ truePositives: 1, falsePositives: 0, falseNegatives: 0, precision: 1, recall: 1 })
+      expect.objectContaining({
+        truePositives: 1,
+        falsePositives: 0,
+        falseNegatives: 0,
+        precision: 1,
+        recall: 1,
+      }),
     );
     expect(result.misc.examples).toBe(1);
     expect(result.typeAccuracy).toEqual({ matched: 1, correct: 1, accuracy: 1 });
     expect(result.misc.goldSpans).toBe(2);
     expect(result.misc.metrics).toEqual(
-      expect.objectContaining({ truePositives: 2, falsePositives: 1, falseNegatives: 0, precision: 2 / 3, recall: 1 })
+      expect.objectContaining({
+        truePositives: 2,
+        falsePositives: 1,
+        falseNegatives: 0,
+        precision: 2 / 3,
+        recall: 1,
+      }),
     );
     expect(result.misc.typeAccuracy).toEqual({ matched: 2, correct: 1, accuracy: 0.5 });
   });
@@ -164,14 +214,20 @@ describe('benchmark span scorer', () => {
     const result = scoreBenchmarkDetections(
       [example('miss', [gold(4, 12, 'ADDRESS')]), example('extra', [])],
       { extra: [detected(20, 25, 'DATE')] },
-      { sampleLimit: 1 }
+      { sampleLimit: 1 },
     );
 
     expect(result.samples.falseNegatives).toEqual([
-      expect.objectContaining({ exampleId: 'miss', gold: expect.objectContaining({ entity_type: 'ADDRESS' }) }),
+      expect.objectContaining({
+        exampleId: 'miss',
+        gold: expect.objectContaining({ entity_type: 'ADDRESS' }),
+      }),
     ]);
     expect(result.samples.falsePositives).toEqual([
-      expect.objectContaining({ exampleId: 'extra', detected: expect.objectContaining({ entity_type: 'DATE' }) }),
+      expect.objectContaining({
+        exampleId: 'extra',
+        detected: expect.objectContaining({ entity_type: 'DATE' }),
+      }),
     ]);
   });
 });

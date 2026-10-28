@@ -54,7 +54,7 @@ describe('OpenPII benchmark corpus builder', () => {
           recordId: '42',
           sourceRow: 7,
         }),
-      })
+      }),
     );
     expect(example.goldSpans).toEqual([
       {
@@ -77,7 +77,7 @@ describe('OpenPII benchmark corpus builder', () => {
         language: 'en',
         source_text: text,
         privacy_mask: [{ start: 0, end: 3, value: 'Léa', label: 'FIRSTNAME' }],
-      })
+      }),
     );
 
     expect(example?.goldSpans).toEqual([
@@ -111,7 +111,7 @@ describe('OpenPII benchmark corpus builder', () => {
           revision: 'revision-a',
           builtAt: '2026-04-28T18:27:40.341Z',
         }),
-      })
+      }),
     );
     expect(corpus.metadata.curation).toEqual(
       expect.objectContaining({
@@ -119,7 +119,7 @@ describe('OpenPII benchmark corpus builder', () => {
         targetExamples: 1,
         byLanguage: { de: 1 },
         byLengthBucket: { short: 1 },
-      })
+      }),
     );
   });
 
@@ -157,7 +157,10 @@ describe('OpenPII benchmark corpus builder', () => {
     const dir = mkdtempSync(join(tmpdir(), 'openpii-builder-'));
     const input = join(dir, 'validation.jsonl');
     const output = join(dir, 'corpus.jsonl');
-    writeFileSync(input, `${JSON.stringify(record())}\n${JSON.stringify(record({ id: 43, language: 'en' }))}\n`);
+    writeFileSync(
+      input,
+      `${JSON.stringify(record())}\n${JSON.stringify(record({ id: 43, language: 'en' }))}\n`,
+    );
 
     const result = spawnSync(
       process.execPath,
@@ -174,7 +177,7 @@ describe('OpenPII benchmark corpus builder', () => {
         '--source-revision',
         'fixture-revision',
       ],
-      { cwd: process.cwd(), encoding: 'utf8' }
+      { cwd: process.cwd(), encoding: 'utf8' },
     );
 
     expect(result.status).toBe(0);

@@ -1,6 +1,6 @@
 name: Question
 description: Ask a public beta usage or project question.
-title: "[Question]: "
+title: '[Question]: '
 body:
   - type: markdown
     attributes:

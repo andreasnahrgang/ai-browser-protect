@@ -11,10 +11,7 @@ function span(
   return { start, end, entity_type, score, text, source: 'ner' };
 }
 
-function blockEntry(
-  pattern: string,
-  scope: BlocklistEntry['scope'] = 'any',
-): BlocklistEntry {
+function blockEntry(pattern: string, scope: BlocklistEntry['scope'] = 'any'): BlocklistEntry {
   return { pattern, scope, addedAt: 0, source: 'manual' };
 }
 
@@ -23,14 +20,7 @@ function allowEntry(pattern: string): AllowlistEntry {
 }
 
 // [description, text, inputSpans, blocklist, expectedEntityTypes, expectedTexts]
-type BlocklistCase = [
-  string,
-  string,
-  PiiSpan[],
-  BlocklistEntry[],
-  string[],
-  string[],
-];
+type BlocklistCase = [string, string, PiiSpan[], BlocklistEntry[], string[], string[]];
 
 const CASES: BlocklistCase[] = [
   [
@@ -134,7 +124,9 @@ describe('blocklist vs allowlist conflict', () => {
     expect(afterAllowlist).toHaveLength(0);
 
     // Step 2: blocklist re-injects it
-    const final = applyBlocklist(text, afterAllowlist, [blockEntry('Project Bluebird', 'ORGANIZATION')]);
+    const final = applyBlocklist(text, afterAllowlist, [
+      blockEntry('Project Bluebird', 'ORGANIZATION'),
+    ]);
     expect(final).toHaveLength(1);
     expect(final[0].entity_type).toBe('ORGANIZATION');
     expect(final[0].text).toBe('Project Bluebird');

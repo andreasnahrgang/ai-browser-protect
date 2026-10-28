@@ -66,10 +66,12 @@ export interface BenchmarkReport {
 
 export function createBenchmarkReport(result: BenchmarkDetectionRunResult): BenchmarkReport {
   const detectionsByExampleId = new Map(
-    result.examples.map((example) => [example.id, example.spans] as const)
+    result.examples.map((example) => [example.id, example.spans] as const),
   );
   const score = scoreBenchmarkDetections(result.sourceExamples, detectionsByExampleId);
-  const examplesById = new Map(result.sourceExamples.map((example) => [example.id, example] as const));
+  const examplesById = new Map(
+    result.sourceExamples.map((example) => [example.id, example] as const),
+  );
   const matchesById = groupByExampleId(score.matches);
   const falseNegativesById = groupByExampleId(score.falseNegatives);
   const falsePositivesById = groupByExampleId(score.falsePositives);
@@ -83,10 +85,10 @@ export function createBenchmarkReport(result: BenchmarkDetectionRunResult): Benc
     latency: summarizeLatency(result),
     samples: {
       falseNegatives: score.samples.falseNegatives.map((sample) =>
-        formatFalseNegativeSample(requireExample(examplesById, sample.exampleId), sample)
+        formatFalseNegativeSample(requireExample(examplesById, sample.exampleId), sample),
       ),
       falsePositives: score.samples.falsePositives.map((sample) =>
-        formatFalsePositiveSample(requireExample(examplesById, sample.exampleId), sample)
+        formatFalsePositiveSample(requireExample(examplesById, sample.exampleId), sample),
       ),
     },
     examples: result.sourceExamples.map((example) => {
@@ -180,7 +182,10 @@ function distribution(values: readonly number[]): LatencyDistribution {
 
 function percentile(sortedValues: readonly number[], percentileRank: number): number {
   if (sortedValues.length === 0) return 0;
-  const index = Math.min(sortedValues.length - 1, Math.max(0, Math.ceil(sortedValues.length * percentileRank) - 1));
+  const index = Math.min(
+    sortedValues.length - 1,
+    Math.max(0, Math.ceil(sortedValues.length * percentileRank) - 1),
+  );
   return sortedValues[index];
 }
 
@@ -194,7 +199,10 @@ function groupByExampleId<T extends { exampleId: string }>(items: readonly T[]):
   return grouped;
 }
 
-function requireExample(examplesById: ReadonlyMap<string, BenchmarkExample>, id: string): BenchmarkExample {
+function requireExample(
+  examplesById: ReadonlyMap<string, BenchmarkExample>,
+  id: string,
+): BenchmarkExample {
   const example = examplesById.get(id);
   if (!example) throw new Error(`Missing benchmark example "${id}" while formatting report.`);
   return example;
@@ -202,7 +210,7 @@ function requireExample(examplesById: ReadonlyMap<string, BenchmarkExample>, id:
 
 function formatFalseNegativeSample(
   example: BenchmarkExample,
-  sample: BenchmarkUnmatchedGoldSpan
+  sample: BenchmarkUnmatchedGoldSpan,
 ): BenchmarkReportSample {
   return {
     exampleId: sample.exampleId,
@@ -216,7 +224,7 @@ function formatFalseNegativeSample(
 
 function formatFalsePositiveSample(
   example: BenchmarkExample,
-  sample: BenchmarkUnmatchedDetectedSpan
+  sample: BenchmarkUnmatchedDetectedSpan,
 ): BenchmarkReportSample {
   return {
     exampleId: sample.exampleId,
@@ -247,10 +255,14 @@ function truncate(value: string, maxLength: number): string {
 
 function formatMetricMap<T extends string>(
   metrics: Record<T, BenchmarkPrecisionRecallF1>,
-  options: { onlyNonZero?: boolean } = {}
+  options: { onlyNonZero?: boolean } = {},
 ): string {
   return (Object.entries(metrics) as [T, BenchmarkPrecisionRecallF1][])
-    .filter(([, metric]) => !options.onlyNonZero || metric.truePositives + metric.falsePositives + metric.falseNegatives > 0)
+    .filter(
+      ([, metric]) =>
+        !options.onlyNonZero ||
+        metric.truePositives + metric.falsePositives + metric.falseNegatives > 0,
+    )
     .map(([key, metric]) => `${key} ${formatPercent(metric.f1)} (${formatCounts(metric)})`)
     .join('; ');
 }
@@ -259,9 +271,10 @@ function formatSamples(samples: readonly BenchmarkReportSample[], emptyText: str
   if (samples.length === 0) return emptyText;
   return samples
     .map((sample) => {
-      const detected = sample.detectedEntityType && sample.detectedEntityType !== sample.entityType
-        ? `, detected ${sample.detectedEntityType}`
-        : '';
+      const detected =
+        sample.detectedEntityType && sample.detectedEntityType !== sample.entityType
+          ? `, detected ${sample.detectedEntityType}`
+          : '';
       const score = typeof sample.score === 'number' ? `, score ${formatNumber(sample.score)}` : '';
       return `- ${sample.exampleId} ${sample.entityType} "${truncate(sample.spanText, 60)}" [${sample.start}-${sample.end}${detected}${score}] :: ${sample.context}`;
     })

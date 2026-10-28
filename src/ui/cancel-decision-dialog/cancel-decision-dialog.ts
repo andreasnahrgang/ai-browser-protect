@@ -113,10 +113,17 @@ export class CancelDecisionDialog {
           return;
         }
         if (event.key === 'Tab') {
-          const index = focusables.indexOf((shadow.activeElement || document.activeElement) as HTMLButtonElement | HTMLInputElement);
+          const index = focusables.indexOf(
+            (shadow.activeElement || document.activeElement) as
+              HTMLButtonElement | HTMLInputElement,
+          );
           const next = event.shiftKey
-            ? (index <= 0 ? focusables.length - 1 : index - 1)
-            : (index === focusables.length - 1 ? 0 : index + 1);
+            ? index <= 0
+              ? focusables.length - 1
+              : index - 1
+            : index === focusables.length - 1
+              ? 0
+              : index + 1;
           event.preventDefault();
           focusables[next].focus();
         }

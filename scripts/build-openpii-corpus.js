@@ -86,7 +86,8 @@ function parseArgs(argv) {
       case '--limit': {
         const value = next();
         options.limit = value === 'all' ? Infinity : Number(value);
-        if (!Number.isFinite(options.limit) && value !== 'all') throw new Error('--limit must be a number or all.');
+        if (!Number.isFinite(options.limit) && value !== 'all')
+          throw new Error('--limit must be a number or all.');
         break;
       }
       case '--sample':
@@ -124,7 +125,8 @@ function parseArgs(argv) {
 
 function parseNonNegativeInteger(value, label) {
   const parsed = Number(value);
-  if (!Number.isInteger(parsed) || parsed < 0) throw new Error(`${label} must be a non-negative integer.`);
+  if (!Number.isInteger(parsed) || parsed < 0)
+    throw new Error(`${label} must be a non-negative integer.`);
   return parsed;
 }
 
@@ -164,7 +166,9 @@ async function main() {
   const manifest = loadManifest(options.cacheDir);
   const inputs = options.inputs.length > 0 ? options.inputs : inputsFromManifest(manifest);
   if (inputs.length === 0) {
-    throw new Error('No OpenPII input files found. Run the download script or pass --input <path>.');
+    throw new Error(
+      'No OpenPII input files found. Run the download script or pass --input <path>.',
+    );
   }
 
   fs.mkdirSync(path.dirname(options.out), { recursive: true });
@@ -233,12 +237,16 @@ async function main() {
   const corpusText = fs.readFileSync(tempOut, 'utf8');
   parseBenchmarkCorpusJsonl(corpusText);
   fs.renameSync(tempOut, options.out);
-  process.stdout.write(`Wrote ${sampledExamples.length} examples to ${path.relative(ROOT, options.out)}\n`);
+  process.stdout.write(
+    `Wrote ${sampledExamples.length} examples to ${path.relative(ROOT, options.out)}\n`,
+  );
   if (options.sample === 'coverage' && Number.isFinite(options.limit)) {
     process.stdout.write(formatSampleSummary(metadata.curation));
   }
   if (readStats.repairedRecords > 0) {
-    process.stdout.write(`Repaired ${readStats.repairedRecords} OpenPII JSONL records with embedded raw line breaks.\n`);
+    process.stdout.write(
+      `Repaired ${readStats.repairedRecords} OpenPII JSONL records with embedded raw line breaks.\n`,
+    );
   }
 }
 
@@ -287,9 +295,21 @@ function createCoverageSampler(options) {
 
 function addExampleToCoverageSampler(sampler, example) {
   if (sampler.limit === 0) return;
-  const placement = choosePlacement(example, sampler.counts, sampler.categoryCounts, sampler.targets);
+  const placement = choosePlacement(
+    example,
+    sampler.counts,
+    sampler.categoryCounts,
+    sampler.targets,
+  );
   if (placement) {
-    addSelected(example, placement, sampler.selected, sampler.selectedIds, sampler.counts, sampler.categoryCounts);
+    addSelected(
+      example,
+      placement,
+      sampler.selected,
+      sampler.selectedIds,
+      sampler.counts,
+      sampler.categoryCounts,
+    );
     return;
   }
 
@@ -320,7 +340,7 @@ function choosePlacement(example, counts, categoryCounts, targets) {
       negativeBucketKeys(),
       counts,
       categoryCounts,
-      targets
+      targets,
     );
   }
 
@@ -331,7 +351,7 @@ function choosePlacement(example, counts, categoryCounts, targets) {
       miscBucketKeys(),
       counts,
       categoryCounts,
-      targets
+      targets,
     );
   }
 
@@ -352,9 +372,7 @@ function choosePlacement(example, counts, categoryCounts, targets) {
   if (categoryCounts.supported >= targets.supported || placements.length === 0) return null;
   placements.sort(
     (a, b) =>
-      a.bucketCount - b.bucketCount ||
-      a.bucketLimit - b.bucketLimit ||
-      a.key.localeCompare(b.key)
+      a.bucketCount - b.bucketCount || a.bucketLimit - b.bucketLimit || a.key.localeCompare(b.key),
   );
   return { category: 'supported', key: placements[0].key };
 }
@@ -372,7 +390,7 @@ function addSelected(example, placement, selected, selectedIds, counts, category
   selectedIds.add(example.id);
   counts[placement.category].set(
     placement.key,
-    (counts[placement.category].get(placement.key) ?? 0) + 1
+    (counts[placement.category].get(placement.key) ?? 0) + 1,
   );
   categoryCounts[placement.category] += 1;
 }
@@ -390,13 +408,15 @@ function bucketLimit(key, target, keys) {
 function supportedBucketKeys() {
   return LANGUAGES.flatMap((language) =>
     SUPPORTED_ENTITY_TYPES.flatMap((type) =>
-      LENGTH_BUCKETS.map((bucket) => `${language}:${type}:${bucket.id}`)
-    )
+      LENGTH_BUCKETS.map((bucket) => `${language}:${type}:${bucket.id}`),
+    ),
   );
 }
 
 function miscBucketKeys() {
-  return LANGUAGES.flatMap((language) => LENGTH_BUCKETS.map((bucket) => `${language}:${bucket.id}`));
+  return LANGUAGES.flatMap((language) =>
+    LENGTH_BUCKETS.map((bucket) => `${language}:${bucket.id}`),
+  );
 }
 
 function negativeBucketKeys() {
@@ -453,13 +473,15 @@ function formatSampleSummary(summary) {
   const types = Object.entries(summary.byEntityType)
     .map(([key, value]) => `${key}=${value}`)
     .join(', ');
-  return [
-    `Sample summary: ${language || 'none'}`,
-    `Length buckets: ${lengths || 'none'}`,
-    `Entity buckets: ${types || 'none'}`,
-    `Negative examples: ${summary.negativeExamples}`,
-    `MISC-bucket examples: ${summary.miscExamples}`,
-  ].join('\n') + '\n';
+  return (
+    [
+      `Sample summary: ${language || 'none'}`,
+      `Length buckets: ${lengths || 'none'}`,
+      `Entity buckets: ${types || 'none'}`,
+      `Negative examples: ${summary.negativeExamples}`,
+      `MISC-bucket examples: ${summary.miscExamples}`,
+    ].join('\n') + '\n'
+  );
 }
 
 function compareExamplesForStableCorpus(left, right) {
@@ -486,7 +508,7 @@ async function* readOpenPiiRecords(input, stats = { repairedRecords: 0 }) {
   const sourceFile = path.relative(ROOT, input);
   if (input.endsWith('.json')) {
     const parsed = JSON.parse(fs.readFileSync(input, 'utf8'));
-    const records = Array.isArray(parsed) ? parsed : parsed.data ?? parsed.records ?? [];
+    const records = Array.isArray(parsed) ? parsed : (parsed.data ?? parsed.records ?? []);
     for (const [index, record] of records.entries()) {
       yield { ...record, sourceFile, sourceRow: index + 1 };
     }
@@ -529,14 +551,15 @@ async function* readOpenPiiRecords(input, stats = { repairedRecords: 0 }) {
   }
 
   if (bufferedRecord) {
-    throw new Error(`${path.relative(ROOT, input)}:${logicalStartLine}: reached end of file inside an incomplete JSON record.`);
+    throw new Error(
+      `${path.relative(ROOT, input)}:${logicalStartLine}: reached end of file inside an incomplete JSON record.`,
+    );
   }
 }
 
 function isRecoverableJsonlContinuationError(message) {
   return (
-    message.includes('Unterminated string') ||
-    message.includes('Unexpected end of JSON input')
+    message.includes('Unterminated string') || message.includes('Unexpected end of JSON input')
   );
 }
 

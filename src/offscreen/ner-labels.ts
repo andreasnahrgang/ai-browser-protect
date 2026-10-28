@@ -1,6 +1,4 @@
-import {
-  DEFAULT_NER_MODEL,
-} from '../shared/constants';
+import { DEFAULT_NER_MODEL } from '../shared/constants';
 import type { EntityType, NerModelKey, PiiSpan } from '../shared/message-types';
 
 /** Threshold tables and transformer label->EntityType maps, per model. */
@@ -19,22 +17,22 @@ export const NER_THRESHOLD_BY_ENTITY_TYPE: Readonly<Record<EntityType, number>> 
   // `min_confidence=0.5` baseline (PRD user story 17 — NER must be at least
   // as strict as regex).
   PERSON: 0.55,
-  ORGANIZATION: 0.50,
+  ORGANIZATION: 0.5,
   LOCATION: 0.55,
   ADDRESS: 0.55,
-  URL: 0.60,
-  USERNAME: 0.60,
-  PASSWORD: 0.60,
-  BANK_ACCOUNT: 0.50,
+  URL: 0.6,
+  USERNAME: 0.6,
+  PASSWORD: 0.6,
+  BANK_ACCOUNT: 0.5,
   // Structured types also covered by regex/checksum recognizers, which take
   // precedence on overlap. NER acts as a backup for obfuscated formats.
-  EMAIL: 0.80,
-  PHONE: 0.80,
-  CREDIT_CARD: 0.80,
-  SSN: 0.80,
-  IBAN: 0.80,
-  IP_ADDRESS: 0.80,
-  DATE: 0.80,
+  EMAIL: 0.8,
+  PHONE: 0.8,
+  CREDIT_CARD: 0.8,
+  SSN: 0.8,
+  IBAN: 0.8,
+  IP_ADDRESS: 0.8,
+  DATE: 0.8,
   // Company secrets — NER doesn't detect these, but thresholds needed for type completeness
   PROJECT_CODE: 0.99,
   TICKET_ID: 0.99,
@@ -42,25 +40,25 @@ export const NER_THRESHOLD_BY_ENTITY_TYPE: Readonly<Record<EntityType, number>> 
   CUSTOM_SECRET: 0.99,
   // MISC catches AI4Privacy labels we don't have a dedicated bucket for —
   // keep conservative to avoid distracting users with weak guesses.
-  MISC: 0.90,
+  MISC: 0.9,
 };
 
 const BARDSAI_NER_THRESHOLD_BY_ENTITY_TYPE: Readonly<Record<EntityType, number>> = {
   PERSON: 0.55,
-  ORGANIZATION: 0.50,
+  ORGANIZATION: 0.5,
   LOCATION: 0.55,
   ADDRESS: 0.55,
-  URL: 0.60,
-  USERNAME: 0.60,
-  PASSWORD: 0.60,
-  BANK_ACCOUNT: 0.50,
-  EMAIL: 0.80,
-  PHONE: 0.80,
-  CREDIT_CARD: 0.80,
-  SSN: 0.80,
-  IBAN: 0.80,
-  IP_ADDRESS: 0.80,
-  DATE: 0.80,
+  URL: 0.6,
+  USERNAME: 0.6,
+  PASSWORD: 0.6,
+  BANK_ACCOUNT: 0.5,
+  EMAIL: 0.8,
+  PHONE: 0.8,
+  CREDIT_CARD: 0.8,
+  SSN: 0.8,
+  IBAN: 0.8,
+  IP_ADDRESS: 0.8,
+  DATE: 0.8,
   // Company secrets — NER doesn't detect these, but thresholds needed for type completeness
   PROJECT_CODE: 0.99,
   TICKET_ID: 0.99,
@@ -68,10 +66,12 @@ const BARDSAI_NER_THRESHOLD_BY_ENTITY_TYPE: Readonly<Record<EntityType, number>>
   CUSTOM_SECRET: 0.99,
   // BardsAI has explicit sensitive-data labels that the app currently
   // collapses to MISC. Keep recall higher for those categories.
-  MISC: 0.70,
+  MISC: 0.7,
 };
 
-export const NER_THRESHOLDS_BY_MODEL: Readonly<Record<NerModelKey, Readonly<Record<EntityType, number>>>> = {
+export const NER_THRESHOLDS_BY_MODEL: Readonly<
+  Record<NerModelKey, Readonly<Record<EntityType, number>>>
+> = {
   ai4privacy: NER_THRESHOLD_BY_ENTITY_TYPE,
   bardsai: BARDSAI_NER_THRESHOLD_BY_ENTITY_TYPE,
   // HikmaAI shares AI4Privacy's distilbert-base-uncased base, so reuse the
@@ -241,7 +241,6 @@ const HIKMAAI_LABEL_MAP: Readonly<Record<string, EntityType>> = {
   IDCARDNUM: 'MISC',
 };
 
-
 function normalizeLabel(label: string | undefined): string {
   return (label ?? '')
     .replace(/^[BI]-/i, '')
@@ -266,7 +265,7 @@ export function mapHikmaAiLabelToEntityType(label: string | undefined): EntityTy
 
 export function mapTransformerLabelToEntityType(
   label: string | undefined,
-  modelKey: NerModelKey
+  modelKey: NerModelKey,
 ): EntityType | null {
   if (modelKey === 'bardsai') {
     return mapBardsAiLabelToEntityType(label);
@@ -279,21 +278,21 @@ export function mapTransformerLabelToEntityType(
 
 export function nerThresholdForEntityType(
   entityType: EntityType,
-  modelKey: NerModelKey = DEFAULT_NER_MODEL
+  modelKey: NerModelKey = DEFAULT_NER_MODEL,
 ): number {
   return NER_THRESHOLDS_BY_MODEL[modelKey][entityType];
 }
 
 export function passesNerThreshold(
   span: Pick<PiiSpan, 'entity_type' | 'score'>,
-  modelKey: NerModelKey = DEFAULT_NER_MODEL
+  modelKey: NerModelKey = DEFAULT_NER_MODEL,
 ): boolean {
   return span.score >= nerThresholdForEntityType(span.entity_type, modelKey);
 }
 
 export function applyNerThresholdPolicy(
   spans: PiiSpan[],
-  modelKey: NerModelKey = DEFAULT_NER_MODEL
+  modelKey: NerModelKey = DEFAULT_NER_MODEL,
 ): PiiSpan[] {
   return spans.filter((span) => passesNerThreshold(span, modelKey));
 }

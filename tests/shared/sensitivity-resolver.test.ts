@@ -28,60 +28,51 @@ const ALL_ENTITY_TYPES = Object.keys(CATEGORY_THRESHOLDS) as EntityType[];
 
 describe('resolveThreshold — slider at 0.5 equals baseline', () => {
   test.each([
-    ['PERSON',       0.50],
-    ['EMAIL',        0.40],
-    ['PHONE',        0.40],
-    ['PASSWORD',     0.70],
-    ['CREDIT_CARD',  0.50],
-    ['SSN',          0.50],
-    ['IBAN',         0.50],
-    ['BANK_ACCOUNT', 0.50],
-    ['IP_ADDRESS',   0.50],
-    ['LOCATION',     0.50],
-    ['ORGANIZATION', 0.50],
-    ['ADDRESS',      0.50],
-    ['USERNAME',     0.50],
-    ['URL',          0.50],
-    ['DATE',         0.40],
-    ['MISC',         0.50],
-  ] as [EntityType, number][])(
-    '%s at slider=0.5 → baseline %f',
-    (entityType, baseline) => {
-      expect(resolveThreshold(settings(0.5), entityType)).toBeCloseTo(baseline, 10);
-    },
-  );
+    ['PERSON', 0.5],
+    ['EMAIL', 0.4],
+    ['PHONE', 0.4],
+    ['PASSWORD', 0.7],
+    ['CREDIT_CARD', 0.5],
+    ['SSN', 0.5],
+    ['IBAN', 0.5],
+    ['BANK_ACCOUNT', 0.5],
+    ['IP_ADDRESS', 0.5],
+    ['LOCATION', 0.5],
+    ['ORGANIZATION', 0.5],
+    ['ADDRESS', 0.5],
+    ['USERNAME', 0.5],
+    ['URL', 0.5],
+    ['DATE', 0.4],
+    ['MISC', 0.5],
+  ] as [EntityType, number][])('%s at slider=0.5 → baseline %f', (entityType, baseline) => {
+    expect(resolveThreshold(settings(0.5), entityType)).toBeCloseTo(baseline, 10);
+  });
 });
 
 // --- Slider at 0: threshold = ceiling (fewest detections) ---
 
 describe('resolveThreshold — slider at 0 → ceiling (strictest)', () => {
   test.each([
-    ['PERSON',   Math.min(1, 0.50 + 0.20)] as [EntityType, number],
-    ['PASSWORD', Math.min(1, 0.70 + 0.05)] as [EntityType, number],
-    ['DATE',     Math.min(1, 0.40 + 0.30)] as [EntityType, number],
-    ['EMAIL',    Math.min(1, 0.40 + 0.20)] as [EntityType, number],
-  ])(
-    '%s at slider=0 → ceiling %f',
-    (entityType, ceiling) => {
-      expect(resolveThreshold(settings(0), entityType)).toBeCloseTo(ceiling, 10);
-    },
-  );
+    ['PERSON', Math.min(1, 0.5 + 0.2)] as [EntityType, number],
+    ['PASSWORD', Math.min(1, 0.7 + 0.05)] as [EntityType, number],
+    ['DATE', Math.min(1, 0.4 + 0.3)] as [EntityType, number],
+    ['EMAIL', Math.min(1, 0.4 + 0.2)] as [EntityType, number],
+  ])('%s at slider=0 → ceiling %f', (entityType, ceiling) => {
+    expect(resolveThreshold(settings(0), entityType)).toBeCloseTo(ceiling, 10);
+  });
 });
 
 // --- Slider at 1: threshold = floor (most detections) ---
 
 describe('resolveThreshold — slider at 1 → floor (loosest)', () => {
   test.each([
-    ['PERSON',   Math.max(0, 0.50 - 0.20)] as [EntityType, number],
-    ['PASSWORD', Math.max(0, 0.70 - 0.05)] as [EntityType, number],
-    ['DATE',     Math.max(0, 0.40 - 0.30)] as [EntityType, number],
-    ['EMAIL',    Math.max(0, 0.40 - 0.20)] as [EntityType, number],
-  ])(
-    '%s at slider=1 → floor %f',
-    (entityType, floor) => {
-      expect(resolveThreshold(settings(1), entityType)).toBeCloseTo(floor, 10);
-    },
-  );
+    ['PERSON', Math.max(0, 0.5 - 0.2)] as [EntityType, number],
+    ['PASSWORD', Math.max(0, 0.7 - 0.05)] as [EntityType, number],
+    ['DATE', Math.max(0, 0.4 - 0.3)] as [EntityType, number],
+    ['EMAIL', Math.max(0, 0.4 - 0.2)] as [EntityType, number],
+  ])('%s at slider=1 → floor %f', (entityType, floor) => {
+    expect(resolveThreshold(settings(1), entityType)).toBeCloseTo(floor, 10);
+  });
 });
 
 // --- Headroom span: PASSWORD barely shifts, DATE shifts a lot ---
@@ -90,13 +81,13 @@ describe('resolveThreshold — headroom span', () => {
   test('PASSWORD span (2 × 0.05 delta) is narrow', () => {
     const atMin = resolveThreshold(settings(0), 'PASSWORD');
     const atMax = resolveThreshold(settings(1), 'PASSWORD');
-    expect(Math.abs(atMax - atMin)).toBeCloseTo(0.10, 10);
+    expect(Math.abs(atMax - atMin)).toBeCloseTo(0.1, 10);
   });
 
   test('DATE span (2 × 0.30 delta) is wide', () => {
     const atMin = resolveThreshold(settings(0), 'DATE');
     const atMax = resolveThreshold(settings(1), 'DATE');
-    expect(Math.abs(atMax - atMin)).toBeCloseTo(0.60, 10);
+    expect(Math.abs(atMax - atMin)).toBeCloseTo(0.6, 10);
   });
 
   test('PASSWORD span is narrower than PERSON span', () => {
@@ -139,7 +130,7 @@ describe('resolveThreshold — linear interpolation', () => {
 
   test.each(CASES)('%s at 0.5 is midpoint of slider=0 and slider=1', (entityType) => {
     const atZero = resolveThreshold(settings(0), entityType);
-    const atOne  = resolveThreshold(settings(1), entityType);
+    const atOne = resolveThreshold(settings(1), entityType);
     const atHalf = resolveThreshold(settings(0.5), entityType);
     expect(atHalf).toBeCloseTo((atZero + atOne) / 2, 10);
   });
@@ -186,26 +177,35 @@ describe('resolveThreshold — individual mode with group overrides', () => {
   test('entity in un-overridden group falls back to minConfidence headroom math', () => {
     // Identity has override but Contact does not
     const s = indiv(0.7, { Identity: 0.9 });
-    expect(resolveThreshold(s, 'EMAIL'))
-      .toBeCloseTo(resolveThreshold(settings(0.7, 'global'), 'EMAIL'), 10);
+    expect(resolveThreshold(s, 'EMAIL')).toBeCloseTo(
+      resolveThreshold(settings(0.7, 'global'), 'EMAIL'),
+      10,
+    );
   });
 
   test('MISC uses Low-signal group override when set', () => {
     const s = indiv(0.6, { 'Low-signal': 0.9 });
-    expect(resolveThreshold(s, 'MISC'))
-      .toBeCloseTo(resolveThreshold(settings(0.9, 'global'), 'MISC'), 10);
+    expect(resolveThreshold(s, 'MISC')).toBeCloseTo(
+      resolveThreshold(settings(0.9, 'global'), 'MISC'),
+      10,
+    );
   });
 
   test('override at 0.5 matches global math at 0.5 for the same group', () => {
-    expect(resolveThreshold(indiv(0.3, { Identity: 0.5 }), 'PERSON'))
-      .toBeCloseTo(resolveThreshold(settings(0.5, 'global'), 'PERSON'), 10);
+    expect(resolveThreshold(indiv(0.3, { Identity: 0.5 }), 'PERSON')).toBeCloseTo(
+      resolveThreshold(settings(0.5, 'global'), 'PERSON'),
+      10,
+    );
   });
 
   test('empty groupThresholds falls back to global math for all entity types', () => {
     const indivNoOverrides = indiv(0.5, {});
     const globalSame = settings(0.5, 'global');
     for (const et of ALL_ENTITY_TYPES) {
-      expect(resolveThreshold(indivNoOverrides, et)).toBeCloseTo(resolveThreshold(globalSame, et), 10);
+      expect(resolveThreshold(indivNoOverrides, et)).toBeCloseTo(
+        resolveThreshold(globalSame, et),
+        10,
+      );
     }
   });
 

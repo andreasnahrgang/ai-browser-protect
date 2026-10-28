@@ -14,8 +14,7 @@ const SETTLE = 700;
  * bursts. Langdock in particular pauses between markdown blocks.
  */
 function makeAdapter(): SiteAdapter {
-  const getEls = () =>
-    Array.from(document.querySelectorAll<HTMLElement>('[data-response]'));
+  const getEls = () => Array.from(document.querySelectorAll<HTMLElement>('[data-response]'));
 
   return {
     name: 'streaming-site',

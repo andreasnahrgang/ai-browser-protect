@@ -1,9 +1,6 @@
 import { filterByGroup } from '../shared/category-groups';
 import { findCodeRegions } from '../shared/code-region-finder';
-import {
-  applyAllowlistToText,
-  applyBlocklist,
-} from '../shared/feedback';
+import { applyAllowlistToText, applyBlocklist } from '../shared/feedback';
 import { resolveThreshold } from '../shared/sensitivity-resolver';
 import { byteOffsetToStringIndex } from '../shared/text-offsets';
 import type { PiiSpan, Settings } from '../shared/message-types';

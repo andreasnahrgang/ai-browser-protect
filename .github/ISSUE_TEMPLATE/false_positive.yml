@@ -1,6 +1,6 @@
 name: False positive
 description: Report synthetic or sanitized text that Privacy Guardrail flagged incorrectly.
-title: "[False positive]: "
+title: '[False positive]: '
 body:
   - type: markdown
     attributes:
@@ -21,14 +21,14 @@ body:
     id: browser
     attributes:
       label: Chrome version
-      placeholder: "Chrome 125.0.0000.00"
+      placeholder: 'Chrome 125.0.0000.00'
     validations:
       required: true
   - type: input
     id: extension-version
     attributes:
       label: Extension version
-      placeholder: "0.2.0"
+      placeholder: '0.2.0'
     validations:
       required: true
   - type: textarea
@@ -36,7 +36,7 @@ body:
     attributes:
       label: Synthetic or sanitized input
       description: Provide the shortest safe sample that reproduces the incorrect detection.
-      placeholder: "Example: The project code name is Beacon Hill."
+      placeholder: 'Example: The project code name is Beacon Hill.'
     validations:
       required: true
   - type: textarea

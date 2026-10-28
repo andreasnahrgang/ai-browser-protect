@@ -1,4 +1,9 @@
-import type { LocalAiUnloadTimeoutMs, NerModelKey, NerWebGpuDtype, Settings } from './message-types';
+import type {
+  LocalAiUnloadTimeoutMs,
+  NerModelKey,
+  NerWebGpuDtype,
+  Settings,
+} from './message-types';
 import { defaultGroupsEnabled } from './category-groups';
 import { COMPANY_SECRET_DEFAULTS } from './company-secrets';
 
@@ -169,13 +174,11 @@ export const NER_MODELS: readonly NerModelDefinition[] = [
 ] as const;
 
 export const ACTIVE_NER_MODELS: readonly NerModelDefinition[] = NER_MODELS.filter(
-  (model) => model.key === DEFAULT_NER_MODEL
+  (model) => model.key === DEFAULT_NER_MODEL,
 );
 
 export function runtimeNerModelKey(key: NerModelKey | undefined): NerModelKey {
-  return key && ACTIVE_NER_MODELS.some((model) => model.key === key)
-    ? key
-    : DEFAULT_NER_MODEL;
+  return key && ACTIVE_NER_MODELS.some((model) => model.key === key) ? key : DEFAULT_NER_MODEL;
 }
 
 export function nerModelDefinitionFor(key: NerModelKey): NerModelDefinition {
@@ -233,9 +236,10 @@ export function nerModelChoiceValue(
 }
 
 /** Inverse of {@link nerModelChoiceValue}: settings patch for a select value. */
-export function parseNerModelChoice(
-  value: string,
-): { nerModel: NerModelKey; nerWebGpuDtype?: NerWebGpuDtype } {
+export function parseNerModelChoice(value: string): {
+  nerModel: NerModelKey;
+  nerWebGpuDtype?: NerWebGpuDtype;
+} {
   const [key, dtype] = value.split('@');
   const nerModel = key as NerModelKey;
   return dtype && (NER_WEBGPU_DTYPE_CHOICES as readonly string[]).includes(dtype)

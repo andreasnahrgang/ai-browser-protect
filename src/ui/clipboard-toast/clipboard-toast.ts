@@ -162,10 +162,7 @@ export class ClipboardToast {
   private scheduleAutoDismiss(): void {
     if (this.disposed) return;
     this.pauseAutoDismiss();
-    this.dismissTimer = window.setTimeout(
-      () => this.dispose(),
-      TOAST_AUTO_DISMISS_MS,
-    );
+    this.dismissTimer = window.setTimeout(() => this.dispose(), TOAST_AUTO_DISMISS_MS);
   }
 
   private pauseAutoDismiss(): void {

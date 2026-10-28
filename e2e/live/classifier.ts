@@ -53,16 +53,21 @@ export function classifyLiveError(
 // harness failure. Blockers can appear at any point, not only before the composer.
 export function attributeToProviderBlocker(error: unknown, blocked: boolean): unknown {
   if (!blocked) return error;
-  if (error instanceof LiveE2EError && (error.kind === 'unavailable' || error.kind === 'vendor-error')) {
+  if (
+    error instanceof LiveE2EError &&
+    (error.kind === 'unavailable' || error.kind === 'vendor-error')
+  ) {
     return error;
   }
   const phase = error instanceof LiveE2EError ? error.phase : 'unknown';
   const message = error instanceof Error ? error.message : String(error);
-  return new LiveE2EError('unavailable', phase, `A provider dialog or access wall covered the page: ${message}`);
+  return new LiveE2EError(
+    'unavailable',
+    phase,
+    `A provider dialog or access wall covered the page: ${message}`,
+  );
 }
 
-export function overallExitCode(
-  results: ReadonlyArray<Pick<LiveProviderResult, 'status'>>,
-): 0 | 1 {
+export function overallExitCode(results: ReadonlyArray<Pick<LiveProviderResult, 'status'>>): 0 | 1 {
   return results.every((result) => result.status === 'passed') ? 0 : 1;
 }

@@ -1,4 +1,5 @@
-export const PUBLIC_PROJECT_REPO_URL = 'https://github.com/dfki-dsa/pii-guardrail-browser-extension';
+export const PUBLIC_PROJECT_REPO_URL =
+  'https://github.com/dfki-dsa/pii-guardrail-browser-extension';
 
 export const PUBLIC_PROJECT_LINKS = {
   repo: PUBLIC_PROJECT_REPO_URL,

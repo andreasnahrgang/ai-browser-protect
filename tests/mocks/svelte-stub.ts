@@ -7,7 +7,10 @@
  * about the host being present/absent still work.
  */
 
-export function mount(_component: unknown, options: { target: Element }): { _target: Element; _node: Element } {
+export function mount(
+  _component: unknown,
+  options: { target: Element },
+): { _target: Element; _node: Element } {
   const node = document.createElement('div');
   node.dataset.stub = 'svelte-mount';
   options.target.appendChild(node);

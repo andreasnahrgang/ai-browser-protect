@@ -15,7 +15,10 @@ import {
   resetNerProviderCachesForTests,
   transformerOutputToSpans,
 } from '../../src/offscreen/ner-provider';
-import { SYSTEM_CHECK_STORAGE_KEY, buildSystemCheckResult } from '../../src/shared/system-check-storage';
+import {
+  SYSTEM_CHECK_STORAGE_KEY,
+  buildSystemCheckResult,
+} from '../../src/shared/system-check-storage';
 
 describe('fixture NER provider', () => {
   test('returns deterministic NER candidate spans with byte offsets', async () => {
@@ -52,7 +55,7 @@ describe('fixture NER provider', () => {
           text: 'alice_admin',
           source: 'ner',
         }),
-      ])
+      ]),
     );
 
     const person = spans.find((span) => span.text === 'Anna Müller')!;
@@ -72,7 +75,9 @@ describe('transformers NER provider', () => {
   });
 
   test('uses stored WebGPU compatibility without probing requestAdapter', async () => {
-    const requestAdapter = jest.fn().mockRejectedValue(new Error('Failed to create WebGPU Context Provider'));
+    const requestAdapter = jest
+      .fn()
+      .mockRejectedValue(new Error('Failed to create WebGPU Context Provider'));
     const originalNavigator = globalThis.navigator;
     Object.defineProperty(globalThis, 'navigator', {
       configurable: true,
@@ -84,7 +89,7 @@ describe('transformers NER provider', () => {
           get: jest.fn().mockResolvedValue({
             [SYSTEM_CHECK_STORAGE_KEY]: buildSystemCheckResult(
               { browserMemoryGb: 32, webGpu: 'available' },
-              123
+              123,
             ),
           }),
         },
@@ -116,7 +121,7 @@ describe('transformers NER provider', () => {
           get: jest.fn().mockResolvedValue({
             [SYSTEM_CHECK_STORAGE_KEY]: buildSystemCheckResult(
               { browserMemoryGb: 32, webGpu: 'unavailable' },
-              123
+              123,
             ),
           }),
         },
@@ -148,7 +153,7 @@ describe('transformers NER provider', () => {
           get: jest.fn().mockResolvedValue({
             [SYSTEM_CHECK_STORAGE_KEY]: buildSystemCheckResult(
               { browserMemoryGb: 32, webGpu: 'unavailable' },
-              123
+              123,
             ),
           }),
         },
@@ -214,24 +219,26 @@ describe('transformers NER provider', () => {
     expect(onnxWasm.numThreads).toBe(1);
     expect(onnxWasm.proxy).toBe(false);
     expect(assetExists).toHaveBeenCalledWith(
-      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_q4f16.onnx'
+      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_q4f16.onnx',
     );
     expect(assetExists).toHaveBeenCalledWith(
-      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_q4f16.onnx.data'
+      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_q4f16.onnx.data',
     );
     expect(assetExists).not.toHaveBeenCalledWith(
-      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_quantized.onnx'
+      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_quantized.onnx',
     );
-    expect(pipeline).toHaveBeenCalledWith('token-classification', 'ner/bardsai-eu-pii-anonimization-multilang', {
-      dtype: 'q4f16',
-      local_files_only: true,
-      device: 'wasm',
-      session_options: {
-        externalData: [
-          { path: 'model_q4f16.onnx.data', data: 'onnx/model_q4f16.onnx.data' },
-        ],
+    expect(pipeline).toHaveBeenCalledWith(
+      'token-classification',
+      'ner/bardsai-eu-pii-anonimization-multilang',
+      {
+        dtype: 'q4f16',
+        local_files_only: true,
+        device: 'wasm',
+        session_options: {
+          externalData: [{ path: 'model_q4f16.onnx.data', data: 'onnx/model_q4f16.onnx.data' }],
+        },
       },
-    });
+    );
     expect(classifier).toHaveBeenCalledWith('My name is Ada Lovelace.', {
       aggregation_strategy: 'simple',
     });
@@ -270,24 +277,20 @@ describe('transformers NER provider', () => {
     await provider.detect('no pii here');
 
     expect(assetExists).toHaveBeenCalledWith(
-      'chrome-extension://test/models/ner/hikmaai-distilbert-pii/onnx/model_fp16.onnx'
+      'chrome-extension://test/models/ner/hikmaai-distilbert-pii/onnx/model_fp16.onnx',
     );
     expect(assetExists).not.toHaveBeenCalledWith(
-      'chrome-extension://test/models/ner/hikmaai-distilbert-pii/onnx/model_quantized.onnx'
+      'chrome-extension://test/models/ner/hikmaai-distilbert-pii/onnx/model_quantized.onnx',
     );
     expect(onnxWasm.wasmPaths).toEqual({
       mjs: 'chrome-extension://test/vendor/onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs',
       wasm: 'chrome-extension://test/vendor/onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm',
     });
-    expect(pipeline).toHaveBeenCalledWith(
-      'token-classification',
-      'ner/hikmaai-distilbert-pii',
-      {
-        dtype: 'fp16',
-        local_files_only: true,
-        device: 'webgpu',
-      }
-    );
+    expect(pipeline).toHaveBeenCalledWith('token-classification', 'ner/hikmaai-distilbert-pii', {
+      dtype: 'fp16',
+      local_files_only: true,
+      device: 'webgpu',
+    });
     expect(provider.getDevice?.()).toBe('webgpu');
   });
 
@@ -316,13 +319,13 @@ describe('transformers NER provider', () => {
     await provider.detect('no pii here');
 
     expect(assetExists).toHaveBeenCalledWith(
-      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_q4f16.onnx'
+      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_q4f16.onnx',
     );
     expect(assetExists).toHaveBeenCalledWith(
-      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_q4f16.onnx.data'
+      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_q4f16.onnx.data',
     );
     expect(assetExists).not.toHaveBeenCalledWith(
-      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_quantized.onnx'
+      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_quantized.onnx',
     );
     expect(pipeline).toHaveBeenCalledWith(
       'token-classification',
@@ -334,11 +337,9 @@ describe('transformers NER provider', () => {
         // The external-data `path` must match the `location` recorded inside
         // model_q4f16.onnx; `data` is resolved relative to the model dir.
         session_options: {
-          externalData: [
-            { path: 'model_q4f16.onnx.data', data: 'onnx/model_q4f16.onnx.data' },
-          ],
+          externalData: [{ path: 'model_q4f16.onnx.data', data: 'onnx/model_q4f16.onnx.data' }],
         },
-      }
+      },
     );
     expect(provider.getDevice?.()).toBe('webgpu');
   });
@@ -367,16 +368,16 @@ describe('transformers NER provider', () => {
     await provider.detect('no pii here');
 
     expect(assetExists).toHaveBeenCalledWith(
-      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_q4f16.onnx'
+      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_q4f16.onnx',
     );
     expect(assetExists).toHaveBeenCalledWith(
-      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_q4f16.onnx.data'
+      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_q4f16.onnx.data',
     );
     expect(assetExists).not.toHaveBeenCalledWith(
-      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_fp16.onnx'
+      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_fp16.onnx',
     );
     expect(assetExists).not.toHaveBeenCalledWith(
-      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_quantized.onnx'
+      'chrome-extension://test/models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_quantized.onnx',
     );
     expect(pipeline).toHaveBeenCalledWith(
       'token-classification',
@@ -386,11 +387,9 @@ describe('transformers NER provider', () => {
         local_files_only: true,
         device: 'wasm',
         session_options: {
-          externalData: [
-            { path: 'model_q4f16.onnx.data', data: 'onnx/model_q4f16.onnx.data' },
-          ],
+          externalData: [{ path: 'model_q4f16.onnx.data', data: 'onnx/model_q4f16.onnx.data' }],
         },
-      }
+      },
     );
   });
 
@@ -418,17 +417,13 @@ describe('transformers NER provider', () => {
     await provider.detect('no pii here');
 
     expect(assetExists).toHaveBeenCalledWith(
-      'chrome-extension://test/models/ner/ai4privacy/onnx/model_quantized.onnx'
+      'chrome-extension://test/models/ner/ai4privacy/onnx/model_quantized.onnx',
     );
-    expect(pipeline).toHaveBeenCalledWith(
-      'token-classification',
-      'ner/ai4privacy',
-      {
-        dtype: 'q8',
-        local_files_only: true,
-        device: 'wasm',
-      }
-    );
+    expect(pipeline).toHaveBeenCalledWith('token-classification', 'ner/ai4privacy', {
+      dtype: 'q8',
+      local_files_only: true,
+      device: 'wasm',
+    });
   });
 
   test('reports missing local model or runtime assets before loading Transformers.js', async () => {
@@ -440,9 +435,7 @@ describe('transformers NER provider', () => {
     });
 
     await expect(provider.detect('Ada Lovelace')).rejects.toThrow(NerProviderUnavailableError);
-    await expect(provider.detect('Ada Lovelace')).rejects.toThrow(
-      'Missing transformer NER assets'
-    );
+    await expect(provider.detect('Ada Lovelace')).rejects.toThrow('Missing transformer NER assets');
     expect(loadTransformers).not.toHaveBeenCalled();
   });
 
@@ -642,11 +635,15 @@ describe('transformers NER provider', () => {
   test('recovers byte offsets for uncased model output without start/end fields', () => {
     const text = 'Ada Lovelace works at Acme Corp in Berlin.';
 
-    const spans = transformerOutputToSpans(text, [
-      { entity_group: 'FIRSTNAME', score: 0.99, word: 'ada' },
-      { entity_group: 'COMPANYNAME', score: 0.92, word: 'acme corp' },
-      { entity_group: 'CITY', score: 0.94, word: 'berlin' },
-    ], 'ai4privacy');
+    const spans = transformerOutputToSpans(
+      text,
+      [
+        { entity_group: 'FIRSTNAME', score: 0.99, word: 'ada' },
+        { entity_group: 'COMPANYNAME', score: 0.92, word: 'acme corp' },
+        { entity_group: 'CITY', score: 0.94, word: 'berlin' },
+      ],
+      'ai4privacy',
+    );
 
     expect(spans).toEqual([
       expect.objectContaining({ entity_type: 'PERSON', text: 'Ada' }),
@@ -661,14 +658,17 @@ describe('transformers NER provider', () => {
   });
 
   test('recovers byte offsets for tokenized punctuation in model output', () => {
-    const text =
-      'Open https://portal.example/private with alice_admin. Password: P@ssw0rd123!';
+    const text = 'Open https://portal.example/private with alice_admin. Password: P@ssw0rd123!';
 
-    const spans = transformerOutputToSpans(text, [
-      { entity_group: 'URL', score: 0.98, word: 'https : / / portal. example / private' },
-      { entity_group: 'USERNAME', score: 0.98, word: 'alice _ admin' },
-      { entity_group: 'PASSWORD', score: 0.88, word: 'p @ ssw0rd123' },
-    ], 'ai4privacy');
+    const spans = transformerOutputToSpans(
+      text,
+      [
+        { entity_group: 'URL', score: 0.98, word: 'https : / / portal. example / private' },
+        { entity_group: 'USERNAME', score: 0.98, word: 'alice _ admin' },
+        { entity_group: 'PASSWORD', score: 0.88, word: 'p @ ssw0rd123' },
+      ],
+      'ai4privacy',
+    );
 
     expect(spans).toEqual([
       expect.objectContaining({
@@ -705,9 +705,7 @@ describe('transformers NER provider', () => {
       expect.objectContaining({ entity_type: 'MISC', text: 'X123', score: 0.94 }),
       expect.objectContaining({ entity_type: 'MISC', text: 'X123', score: 0.95 }),
     ]);
-    expect(spans).not.toEqual(
-      expect.arrayContaining([expect.objectContaining({ text: 'works' })])
-    );
+    expect(spans).not.toEqual(expect.arrayContaining([expect.objectContaining({ text: 'works' })]));
   });
 
   test('stitches adjacent BardsAI token fragments before thresholding', () => {
@@ -725,7 +723,7 @@ describe('transformers NER provider', () => {
         { entity_group: 'EMAIL_ADDRESS', score: 0.38, word: 'com' },
         { entity_group: 'HEALTH_DATA', score: 0.72, word: 'asth' },
       ],
-      'bardsai'
+      'bardsai',
     );
 
     expect(applyNerThresholdPolicy(spans, 'bardsai')).toEqual([
@@ -745,7 +743,7 @@ describe('transformers NER provider', () => {
         { entity_group: 'BUILDINGNUM', score: 0.91, word: '455' },
         { entity_group: 'CITY', score: 0.88, word: 'Innsbruck' },
       ],
-      'hikmaai'
+      'hikmaai',
     );
 
     expect(spans).toEqual([
@@ -769,7 +767,7 @@ describe('transformers NER provider', () => {
         { entity_group: 'MIDDLENAME', score: 0.72, word: 'Deysing' },
         { entity_group: 'LASTNAME', score: 0.86, word: 'Burdack' },
       ],
-      'ai4privacy'
+      'ai4privacy',
     );
 
     expect(spans).toEqual([
@@ -836,10 +834,20 @@ describe('production transformer NER provider', () => {
       return [
         { entity_group: 'PERSON_NAME', score: 0.95, word: 'Ada Lovelace', ...find('Ada Lovelace') },
         { entity_group: 'LOCATION', score: 0.92, word: 'Berlin', ...find('Berlin') },
-        { entity_group: 'POSTAL_ADDRESS', score: 0.91, word: '42 Cedar St', ...find('42 Cedar St') },
+        {
+          entity_group: 'POSTAL_ADDRESS',
+          score: 0.91,
+          word: '42 Cedar St',
+          ...find('42 Cedar St'),
+        },
         { entity_group: 'CONTACT_HANDLE', score: 0.9, word: 'alice_admin', ...find('alice_admin') },
         { entity_group: 'AUTH_SECRET', score: 0.88, word: 'hunter2pass', ...find('hunter2pass') },
-        { entity_group: 'BANK_ACCOUNT_IDENTIFIER', score: 0.9, word: '1234567890', ...find('1234567890') },
+        {
+          entity_group: 'BANK_ACCOUNT_IDENTIFIER',
+          score: 0.9,
+          word: '1234567890',
+          ...find('1234567890'),
+        },
       ];
     });
     const pipeline = jest.fn().mockResolvedValue(classifier);
@@ -852,12 +860,19 @@ describe('production transformer NER provider', () => {
     const spans = await provider.detect(text);
     const types = spans.map((s) => s.entity_type).sort();
 
-    expect(types).toEqual(
-      ['ADDRESS', 'BANK_ACCOUNT', 'LOCATION', 'PASSWORD', 'PERSON', 'USERNAME']
-    );
+    expect(types).toEqual([
+      'ADDRESS',
+      'BANK_ACCOUNT',
+      'LOCATION',
+      'PASSWORD',
+      'PERSON',
+      'USERNAME',
+    ]);
 
     const person = spans.find((s) => s.entity_type === 'PERSON')!;
-    const personStart = new TextEncoder().encode(text.slice(0, text.indexOf('Ada Lovelace'))).length;
+    const personStart = new TextEncoder().encode(
+      text.slice(0, text.indexOf('Ada Lovelace')),
+    ).length;
     expect(person.start).toBe(personStart);
     expect(person.text).toBe('Ada Lovelace');
     expect(person.source).toBe('ner');
@@ -881,10 +896,10 @@ describe('production transformer NER provider', () => {
     for (let index = 1; index < chunks.length; index += 1) {
       expect(chunks[index].startChar).toBeLessThan(chunks[index - 1].endChar);
       expect(chunks[index].startByte).toBe(
-        new TextEncoder().encode(text.slice(0, chunks[index].startChar)).length
+        new TextEncoder().encode(text.slice(0, chunks[index].startChar)).length,
       );
       expect(chunks[index].endByte).toBe(
-        new TextEncoder().encode(text.slice(0, chunks[index].endChar)).length
+        new TextEncoder().encode(text.slice(0, chunks[index].endChar)).length,
       );
     }
   });
@@ -917,11 +932,7 @@ describe('production transformer NER provider', () => {
     const spans = await provider.detect(text);
 
     expect(classifier.mock.calls.length).toBeGreaterThan(1);
-    expect(spans.map((span) => span.text)).toEqual([
-      'Eve',
-      'Ada Lovelace',
-      'Berlin',
-    ]);
+    expect(spans.map((span) => span.text)).toEqual(['Eve', 'Ada Lovelace', 'Berlin']);
     const ada = spans.find((span) => span.text === 'Ada Lovelace')!;
     const adaStart = new TextEncoder().encode(text.slice(0, text.indexOf('Ada Lovelace'))).length;
     expect(ada.start).toBe(adaStart);
@@ -935,7 +946,7 @@ describe('production transformer NER provider', () => {
         loadMs: expect.any(Number),
         inferenceMs: expect.any(Number),
         totalMs: expect.any(Number),
-      })
+      }),
     );
     expect(timing!.chunkCount!).toBeGreaterThan(1);
     expect(classifier).toHaveBeenCalledTimes(timing!.chunkCount!);

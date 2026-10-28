@@ -39,12 +39,25 @@ describe('EntityType contract', () => {
   });
 
   test('contains system compatibility message contracts', () => {
-    const request: GetSystemCompatibilityStatusRequest = { type: 'GET_SYSTEM_COMPATIBILITY_STATUS' };
+    const request: GetSystemCompatibilityStatusRequest = {
+      type: 'GET_SYSTEM_COMPATIBILITY_STATUS',
+    };
     const collect: CollectSystemSignalsRequest = { type: 'COLLECT_SYSTEM_SIGNALS' };
-    const setLocalAi: SetLocalAiDetectionRequest = { type: 'SET_LOCAL_AI_DETECTION', payload: { enabled: true } };
-    const warmUp: WarmUpLocalAiRequest = { type: 'WARM_UP_LOCAL_AI', payload: { config: { ner_provider: 'transformers' } } };
-    const activity: SupportedPageActivityRequest = { type: 'SUPPORTED_PAGE_ACTIVITY', payload: { visible: true } };
-    const dismissModal: DismissCriticalLocalAiModalRequest = { type: 'DISMISS_CRITICAL_LOCAL_AI_MODAL' };
+    const setLocalAi: SetLocalAiDetectionRequest = {
+      type: 'SET_LOCAL_AI_DETECTION',
+      payload: { enabled: true },
+    };
+    const warmUp: WarmUpLocalAiRequest = {
+      type: 'WARM_UP_LOCAL_AI',
+      payload: { config: { ner_provider: 'transformers' } },
+    };
+    const activity: SupportedPageActivityRequest = {
+      type: 'SUPPORTED_PAGE_ACTIVITY',
+      payload: { visible: true },
+    };
+    const dismissModal: DismissCriticalLocalAiModalRequest = {
+      type: 'DISMISS_CRITICAL_LOCAL_AI_MODAL',
+    };
     const response: SystemCompatibilityStatusResponse = {
       type: 'SYSTEM_COMPATIBILITY_STATUS',
       payload: {

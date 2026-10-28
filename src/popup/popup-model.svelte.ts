@@ -37,7 +37,13 @@ import { deriveResourceSummary, type ResourceSummary } from '../shared/popup-res
 import { packagedTermsUrl, PUBLIC_PROJECT_LINKS } from '../shared/project-links';
 import { minResolvedThreshold, resolveThreshold } from '../shared/sensitivity-resolver';
 import { SYSTEM_CHECK_STORAGE_KEY } from '../shared/system-check-storage';
-import { clearEntityMaps, clearFeedback as clearFeedbackLog, getFeedbackLog, loadSettings, saveSettings } from '../shared/storage';
+import {
+  clearEntityMaps,
+  clearFeedback as clearFeedbackLog,
+  getFeedbackLog,
+  loadSettings,
+  saveSettings,
+} from '../shared/storage';
 
 export type TabId = 'protect' | 'detect' | 'test' | 'settings';
 export type TabDefinition = { id: TabId; label: string };
@@ -155,7 +161,11 @@ function categoriesFromSettings(settings: Settings): DetectionCategory[] {
 async function broadcastSettings(settings: Settings): Promise<void> {
   const message: SettingsUpdatedMessage = { type: 'SETTINGS_UPDATED', payload: settings };
   const tabs = await chrome.tabs.query({});
-  await Promise.all(tabs.map((tab) => tab.id ? chrome.tabs.sendMessage(tab.id, message).catch(() => undefined) : undefined));
+  await Promise.all(
+    tabs.map((tab) =>
+      tab.id ? chrome.tabs.sendMessage(tab.id, message).catch(() => undefined) : undefined,
+    ),
+  );
 }
 
 function modelLabelFor(key: NerModelKey): string {
@@ -166,7 +176,10 @@ function status(label: string, tone: StatusTone, title?: string): StatusPill {
   return { label, tone, title };
 }
 
-function currentDetectionConfig(settings: Settings | null, nerModel: Writable<NerModelKey>): DetectionOptions {
+function currentDetectionConfig(
+  settings: Settings | null,
+  nerModel: Writable<NerModelKey>,
+): DetectionOptions {
   const provider = settings?.nerProvider ?? 'transformers';
   return { ner_provider: provider, ner_model: runtimeNerModelKey(get(nerModel)) };
 }
@@ -184,7 +197,9 @@ export function createAppModels(): AppModels {
   const wasmStatus = writable<StatusPill>(status('Loading...', 'muted'));
   const nerStatus = writable<StatusPill>(status('Loading...', 'muted'));
   const cpuFallback = writable(false);
-  const version = writable(typeof chrome !== 'undefined' ? chrome.runtime.getManifest().version : '');
+  const version = writable(
+    typeof chrome !== 'undefined' ? chrome.runtime.getManifest().version : '',
+  );
   const modelLabel = writable('');
   const systemCompatibility = writable<SystemCompatibilityStatus | null>(null);
   const composerMatch = writable<ComposerMatchState | null>(null);
@@ -196,7 +211,10 @@ export function createAppModels(): AppModels {
   );
 
   const categories = writable<DetectionCategory[]>([]);
-  const enabledCount = derived(categories, ($categories) => $categories.filter((category) => category.enabled).length);
+  const enabledCount = derived(
+    categories,
+    ($categories) => $categories.filter((category) => category.enabled).length,
+  );
   const sensitivityMode = writable<Settings['sensitivityMode']>('global');
 
   const memoryEnabled = writable(true);
@@ -234,7 +252,11 @@ export function createAppModels(): AppModels {
 
   async function refreshStats(): Promise<void> {
     const [feedback, vault] = await Promise.all([getFeedbackLog(), loadIdentityVault()]);
-    feedbackCounts.set({ confirmed: feedback.length, ignored: currentSettings?.allowlist.length ?? 0, pending: 0 });
+    feedbackCounts.set({
+      confirmed: feedback.length,
+      ignored: currentSettings?.allowlist.length ?? 0,
+      pending: 0,
+    });
     mappingCount.set(vault.records.length);
   }
 
@@ -250,11 +272,13 @@ export function createAppModels(): AppModels {
     try {
       const response: PiiResultResponse = await chrome.runtime.sendMessage({
         type: 'DETECT_PII',
-        payload: { text: 'test', requestId: 'init_check', config: { ner_provider: 'off', ner_enabled: false } },
+        payload: {
+          text: 'test',
+          requestId: 'init_check',
+          config: { ner_provider: 'off', ner_enabled: false },
+        },
       } as DetectPiiRequest);
-      const failed = !response
-        || response.type !== 'PII_RESULT'
-        || Boolean(response.error);
+      const failed = !response || response.type !== 'PII_RESULT' || Boolean(response.error);
       wasmStatus.set(failed ? status('Not loaded', 'danger') : status('Loaded', 'ok'));
     } catch {
       wasmStatus.set(status('Not loaded', 'danger'));
@@ -274,20 +298,42 @@ export function createAppModels(): AppModels {
   function renderNerStatus(statusValue: NerStatus): void {
     lastNerStatus = statusValue;
     nerStatusRaw.set(statusValue);
-    cpuFallback.set(statusValue.mode === 'transformers' && statusValue.state === 'ready' && statusValue.device === 'wasm');
+    cpuFallback.set(
+      statusValue.mode === 'transformers' &&
+        statusValue.state === 'ready' &&
+        statusValue.device === 'wasm',
+    );
     if (statusValue.modelLabel) modelLabel.set(statusValue.modelLabel);
-    const readyLabel = statusValue.modelLabel ? `Ready: ${shortModelLabel(statusValue.modelLabel)}` : 'Ready';
-    const title = statusValue.message ? (statusValue.modelLabel ? `${statusValue.modelLabel}: ${statusValue.message}` : statusValue.message) : undefined;
+    const readyLabel = statusValue.modelLabel
+      ? `Ready: ${shortModelLabel(statusValue.modelLabel)}`
+      : 'Ready';
+    const title = statusValue.message
+      ? statusValue.modelLabel
+        ? `${statusValue.modelLabel}: ${statusValue.message}`
+        : statusValue.message
+      : undefined;
     switch (statusValue.state) {
-      case 'ready': nerStatus.set(status(readyLabel, 'ok', title)); break;
-      case 'idle': nerStatus.set(status('Not loaded', 'muted', title)); break;
-      case 'loading': nerStatus.set(status('Loading...', 'muted', title)); break;
-      case 'failed': nerStatus.set(status('Failed', 'danger', title)); break;
-      case 'unavailable': nerStatus.set(status('Unavailable', 'muted', title)); break;
+      case 'ready':
+        nerStatus.set(status(readyLabel, 'ok', title));
+        break;
+      case 'idle':
+        nerStatus.set(status('Not loaded', 'muted', title));
+        break;
+      case 'loading':
+        nerStatus.set(status('Loading...', 'muted', title));
+        break;
+      case 'failed':
+        nerStatus.set(status('Failed', 'danger', title));
+        break;
+      case 'unavailable':
+        nerStatus.set(status('Unavailable', 'muted', title));
+        break;
     }
   }
 
-  async function refreshNerStatus(config = currentDetectionConfig(currentSettings, nerModel)): Promise<void> {
+  async function refreshNerStatus(
+    config = currentDetectionConfig(currentSettings, nerModel),
+  ): Promise<void> {
     cpuFallback.set(false);
     nerStatus.set(status('Loading...', 'muted'));
     const statusValue = await fetchNerStatus(config);
@@ -297,7 +343,9 @@ export function createAppModels(): AppModels {
     // once it transitions, so we don't need to synthesise a "Failed" label.
   }
 
-  async function warmUpNer(config = currentDetectionConfig(currentSettings, nerModel)): Promise<void> {
+  async function warmUpNer(
+    config = currentDetectionConfig(currentSettings, nerModel),
+  ): Promise<void> {
     if (config.ner_provider === 'off') return;
     try {
       await chrome.runtime.sendMessage({
@@ -311,7 +359,9 @@ export function createAppModels(): AppModels {
 
   async function fetchSystemCompatibility(): Promise<SystemCompatibilityStatus | null> {
     try {
-      const request: GetSystemCompatibilityStatusRequest = { type: 'GET_SYSTEM_COMPATIBILITY_STATUS' };
+      const request: GetSystemCompatibilityStatusRequest = {
+        type: 'GET_SYSTEM_COMPATIBILITY_STATUS',
+      };
       const response: SystemCompatibilityStatusResponse = await chrome.runtime.sendMessage(request);
       return response?.type === 'SYSTEM_COMPATIBILITY_STATUS' ? response.payload : null;
     } catch {
@@ -343,7 +393,9 @@ export function createAppModels(): AppModels {
     lastNerStatus = null;
     nerStatusRaw.set(null);
     cpuFallback.set(false);
-    nerStatus.set(status('Off', 'muted', 'Local AI detection is off. Pattern detection remains active.'));
+    nerStatus.set(
+      status('Off', 'muted', 'Local AI detection is off. Pattern detection remains active.'),
+    );
   }
 
   async function init(): Promise<void> {
@@ -376,7 +428,12 @@ export function createAppModels(): AppModels {
   }
 
   function updateCategoryLocal(categoryId: GroupName, value: boolean): Record<GroupName, boolean> {
-    const base = currentSettings?.groupsEnabled ?? Object.fromEntries(GROUP_NAMES.map((group) => [group, GROUP_DEFAULT_ON[group]])) as Record<GroupName, boolean>;
+    const base =
+      currentSettings?.groupsEnabled ??
+      (Object.fromEntries(GROUP_NAMES.map((group) => [group, GROUP_DEFAULT_ON[group]])) as Record<
+        GroupName,
+        boolean
+      >);
     return { ...base, [categoryId]: value };
   }
 
@@ -402,7 +459,10 @@ export function createAppModels(): AppModels {
         payload: {
           text,
           requestId: `popup_${Date.now()}`,
-          config: { ...currentDetectionConfig(settings, nerModel), min_confidence: minResolvedThreshold(settings) },
+          config: {
+            ...currentDetectionConfig(settings, nerModel),
+            min_confidence: minResolvedThreshold(settings),
+          },
         },
       };
       const response: PiiResultResponse = await chrome.runtime.sendMessage(request);
@@ -416,7 +476,10 @@ export function createAppModels(): AppModels {
       const ner = await fetchNerStatus(currentDetectionConfig(settings, nerModel));
       if (ner) renderNerStatus(ner);
       const nerLine = ner ? formatNerStatusLine(ner) : '';
-      const body = spans.length === 0 ? formatNoPii(response.payload.timings) : formatResults(spans, response.payload.timings);
+      const body =
+        spans.length === 0
+          ? formatNoPii(response.payload.timings)
+          : formatResults(spans, response.payload.timings);
       resultText.set(nerLine ? `${nerLine}\n\n${body}` : body);
       runCount.update((count) => count + 1);
     } catch (error) {
@@ -446,7 +509,11 @@ export function createAppModels(): AppModels {
       categories,
       enabledCount,
       sensitivityMode,
-      toggleCategory: (categoryId) => void setCategoryEnabled(categoryId, !(get(categories).find((category) => category.id === categoryId)?.enabled ?? false)),
+      toggleCategory: (categoryId) =>
+        void setCategoryEnabled(
+          categoryId,
+          !(get(categories).find((category) => category.id === categoryId)?.enabled ?? false),
+        ),
       setCategoryEnabled,
       restoreDefaults: () => saveAndBroadcast({ groupsEnabled: { ...GROUP_DEFAULT_ON } }),
     },
@@ -454,8 +521,14 @@ export function createAppModels(): AppModels {
       memoryEnabled,
       consistentReplacementMode,
       mappingCount,
-      clearMappings: async () => { await clearEntityMaps(); await refreshStats(); },
-      openVaultOptions: () => chrome.tabs.create({ url: `${chrome.runtime.getURL('options/options.html')}#vault-section` }),
+      clearMappings: async () => {
+        await clearEntityMaps();
+        await refreshStats();
+      },
+      openVaultOptions: () =>
+        chrome.tabs.create({
+          url: `${chrome.runtime.getURL('options/options.html')}#vault-section`,
+        }),
       setMemoryEnabled: (value) => saveAndBroadcast({ identityVaultEnabled: value }),
       setReplacementMode: (mode) => saveAndBroadcast({ defaultReplacementMode: mode }),
     },
@@ -467,7 +540,10 @@ export function createAppModels(): AppModels {
       feedbackCounts,
       runMockDetection: runDetection,
       runDetection,
-      clearFeedback: async () => { await clearFeedbackLog(); await refreshStats(); },
+      clearFeedback: async () => {
+        await clearFeedbackLog();
+        await refreshStats();
+      },
     },
     settings: {
       minConfidence,
@@ -484,8 +560,12 @@ export function createAppModels(): AppModels {
       openTermsOfUse: () => openExternalUrl(packagedTermsUrl()),
       openImpressum: () => openExternalUrl(PUBLIC_PROJECT_LINKS.impressum),
       setMinConfidence: (value) => saveAndBroadcast({ minConfidence: value }),
-      setDebug: async (value) => { await saveSettings({ debug: value }); debug.set(value); },
-      setClipboardInterceptEnabled: (value) => saveAndBroadcast({ clipboardInterceptEnabled: value }),
+      setDebug: async (value) => {
+        await saveSettings({ debug: value });
+        debug.set(value);
+      },
+      setClipboardInterceptEnabled: (value) =>
+        saveAndBroadcast({ clipboardInterceptEnabled: value }),
       setNerModelChoice: async (value) => {
         const parsed = parseNerModelChoice(value);
         const patch: Partial<Settings> = { nerModel: runtimeNerModelKey(parsed.nerModel) };
@@ -518,7 +598,8 @@ export function createAppModels(): AppModels {
       }
       if (changes['pg_identity_vault']) void refreshStats();
       if (changes[SYSTEM_CHECK_STORAGE_KEY]) {
-        const next = changes[SYSTEM_CHECK_STORAGE_KEY].newValue as SystemCompatibilityStatus | undefined;
+        const next = changes[SYSTEM_CHECK_STORAGE_KEY].newValue as
+          SystemCompatibilityStatus | undefined;
         systemCompatibility.set(next ?? null);
       }
     });
@@ -535,7 +616,9 @@ function formatTimings(timings?: Timings): string {
   if (timings.nerMs !== undefined) return ` in ${timings.totalMs}ms (NER ${timings.nerMs}ms)`;
   return ` in ${timings.totalMs}ms`;
 }
-function formatNoPii(timings?: Timings): string { return `No obvious PII detected${formatTimings(timings)}. Review before sending — detection can miss things.`; }
+function formatNoPii(timings?: Timings): string {
+  return `No obvious PII detected${formatTimings(timings)}. Review before sending — detection can miss things.`;
+}
 function formatResults(spans: PiiSpan[], timings?: Timings): string {
   let output = `Found ${spans.length} PII span(s)${formatTimings(timings)}:\n\n`;
   for (const span of spans) {
@@ -551,11 +634,16 @@ function formatResults(spans: PiiSpan[], timings?: Timings): string {
 }
 function formatNerStatusLine(statusValue: NerStatus): string {
   const model = statusValue.modelLabel ? `${statusValue.modelLabel}: ` : '';
-  const label = statusValue.state === 'ready' ? 'NER ready'
-    : statusValue.state === 'idle' ? 'NER not loaded'
-    : statusValue.state === 'loading' ? 'NER loading'
-    : statusValue.state === 'failed' ? 'NER failed'
-    : 'NER unavailable';
+  const label =
+    statusValue.state === 'ready'
+      ? 'NER ready'
+      : statusValue.state === 'idle'
+        ? 'NER not loaded'
+        : statusValue.state === 'loading'
+          ? 'NER loading'
+          : statusValue.state === 'failed'
+            ? 'NER failed'
+            : 'NER unavailable';
   return statusValue.message ? `${model}${label}: ${statusValue.message}` : `${model}${label}`;
 }
 function shortModelLabel(label: string): string {

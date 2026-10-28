@@ -43,7 +43,9 @@ describe('live E2E reporting', () => {
   });
 
   test('renders a compact table and source-state line', () => {
-    const summary = renderConsoleSummary(buildLiveReport(metadata, [result], '2026-09-04T10:00:03.000Z'));
+    const summary = renderConsoleSummary(
+      buildLiveReport(metadata, [result], '2026-09-04T10:00:03.000Z'),
+    );
 
     expect(summary).toContain('abc123 (dirty)');
     expect(summary).toContain('chatgpt');

@@ -8,14 +8,12 @@ describe('ClipboardToast', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     document.body.innerHTML = '';
-    jest
-      .spyOn(HTMLElement.prototype, 'attachShadow')
-      .mockImplementation(function attachOpenShadow(
-        this: HTMLElement,
-        init: ShadowRootInit,
-      ): ShadowRoot {
-        return originalAttachShadow.call(this, { ...init, mode: 'open' });
-      });
+    jest.spyOn(HTMLElement.prototype, 'attachShadow').mockImplementation(function attachOpenShadow(
+      this: HTMLElement,
+      init: ShadowRootInit,
+    ): ShadowRoot {
+      return originalAttachShadow.call(this, { ...init, mode: 'open' });
+    });
   });
 
   afterEach(() => {
@@ -34,7 +32,9 @@ describe('ClipboardToast', () => {
     const host = getHost();
     expect(host).not.toBeNull();
     expect(host?.shadowRoot?.textContent).toContain('contains replaced items');
-    expect(host?.shadowRoot?.querySelector('.pg-toast')?.classList.contains('pg-design-surface')).toBe(true);
+    expect(
+      host?.shadowRoot?.querySelector('.pg-toast')?.classList.contains('pg-design-surface'),
+    ).toBe(true);
     expect(host?.shadowRoot?.querySelector('.pg-toast')?.getAttribute('aria-atomic')).toBe('true');
     const btn = host?.shadowRoot?.querySelector('.pg-toast-btn');
     expect(btn?.textContent).toBe('Replace with originals');
@@ -43,12 +43,16 @@ describe('ClipboardToast', () => {
   it('applies the requested theme to the toast root', () => {
     const dark = new ClipboardToast('dark', { onReplace: jest.fn() });
     dark.show();
-    expect(getHost()?.shadowRoot?.querySelector('.pg-toast')?.getAttribute('data-theme')).toBe('dark');
+    expect(getHost()?.shadowRoot?.querySelector('.pg-toast')?.getAttribute('data-theme')).toBe(
+      'dark',
+    );
     dark.dispose();
 
     const light = new ClipboardToast('light', { onReplace: jest.fn() });
     light.show();
-    expect(getHost()?.shadowRoot?.querySelector('.pg-toast')?.getAttribute('data-theme')).toBe('light');
+    expect(getHost()?.shadowRoot?.querySelector('.pg-toast')?.getAttribute('data-theme')).toBe(
+      'light',
+    );
   });
 
   it('invokes onReplace when the button is clicked and shows the confirmation', () => {

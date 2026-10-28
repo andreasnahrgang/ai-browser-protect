@@ -6,12 +6,8 @@ export class ClaudeAdapter implements SiteAdapter {
 
   getInputElement(): HTMLElement | null {
     return (
-      document.querySelector<HTMLElement>(
-        '[contenteditable="true"][role="textbox"]'
-      ) ||
-      document.querySelector<HTMLElement>(
-        'fieldset [contenteditable="true"]'
-      ) ||
+      document.querySelector<HTMLElement>('[contenteditable="true"][role="textbox"]') ||
+      document.querySelector<HTMLElement>('fieldset [contenteditable="true"]') ||
       document.querySelector<HTMLElement>('[contenteditable="true"]')
     );
   }
@@ -19,17 +15,13 @@ export class ClaudeAdapter implements SiteAdapter {
   getResponseElements(): HTMLElement[] {
     // Claude.ai assistant messages — look for response containers
     return Array.from(
-      document.querySelectorAll<HTMLElement>(
-        '[data-is-streaming], .font-claude-message'
-      )
+      document.querySelectorAll<HTMLElement>('[data-is-streaming], .font-claude-message'),
     );
   }
 
   getUserMessageElements(): HTMLElement[] {
     return Array.from(
-      document.querySelectorAll<HTMLElement>(
-        '[data-testid="user-message"], .font-user-message'
-      )
+      document.querySelectorAll<HTMLElement>('[data-testid="user-message"], .font-user-message'),
     );
   }
 

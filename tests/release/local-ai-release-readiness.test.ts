@@ -81,8 +81,12 @@ describe('Local AI release readiness: pattern detection stays active', () => {
     (state) => {
       const status = compatibility({
         localAiState: state,
-        tier: state === 'off-low-memory-auto' || state === 'enabled-low-memory-override' ? 'critical' : 'ok',
-        browserMemoryGb: state === 'off-low-memory-auto' || state === 'enabled-low-memory-override' ? 2 : 8,
+        tier:
+          state === 'off-low-memory-auto' || state === 'enabled-low-memory-override'
+            ? 'critical'
+            : 'ok',
+        browserMemoryGb:
+          state === 'off-low-memory-auto' || state === 'enabled-low-memory-override' ? 2 : 8,
       });
       const provider = state === 'off-user-choice' ? 'off' : 'transformers';
       const summary = deriveResourceSummary(settings({ nerProvider: provider }), status);
@@ -154,9 +158,7 @@ describe('Local AI release readiness: degraded states are visible', () => {
 
 describe('Local AI release readiness: no model load when Local AI is off or degraded', () => {
   test('auto-warm gate refuses when Local AI is off', () => {
-    expect(
-      shouldAutoWarmLocalAi(settings({ nerProvider: 'off' }), compatibility()),
-    ).toBe(false);
+    expect(shouldAutoWarmLocalAi(settings({ nerProvider: 'off' }), compatibility())).toBe(false);
   });
 
   test.each<LocalAiProtectionState>([
@@ -178,31 +180,25 @@ describe('Local AI release readiness: no model load when Local AI is off or degr
   });
 
   test('auto-warm gate refuses when WebGPU is unavailable even on OK memory', () => {
-    expect(
-      shouldAutoWarmLocalAi(
-        settings(),
-        compatibility({ webGpu: 'unavailable' }),
-      ),
-    ).toBe(false);
+    expect(shouldAutoWarmLocalAi(settings(), compatibility({ webGpu: 'unavailable' }))).toBe(false);
   });
 
   test('auto-warm gate refuses when the runtime has already loaded on CPU', () => {
     expect(
-      shouldAutoWarmLocalAi(
-        settings(),
-        compatibility(),
-        { mode: 'transformers', state: 'ready', device: 'wasm' } satisfies NerStatus,
-      ),
+      shouldAutoWarmLocalAi(settings(), compatibility(), {
+        mode: 'transformers',
+        state: 'ready',
+        device: 'wasm',
+      } satisfies NerStatus),
     ).toBe(false);
   });
 
   test('auto-warm gate allows the happy path: OK tier, enabled, WebGPU available, model not yet loaded', () => {
     expect(
-      shouldAutoWarmLocalAi(
-        settings(),
-        compatibility(),
-        { mode: 'transformers', state: 'idle' } satisfies NerStatus,
-      ),
+      shouldAutoWarmLocalAi(settings(), compatibility(), {
+        mode: 'transformers',
+        state: 'idle',
+      } satisfies NerStatus),
     ).toBe(true);
   });
 });

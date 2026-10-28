@@ -1,10 +1,9 @@
-
 :root,
 .pg-overlay-backdrop {
   --popup-width: 420px;
   --popup-height: 600px;
-  --font-sans: "IBM Plex Sans", -apple-system, system-ui, sans-serif;
-  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-sans: 'IBM Plex Sans', -apple-system, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --color-header: #0f172a;
   --color-surface: #f7f8fa;
   --color-card: #ffffff;

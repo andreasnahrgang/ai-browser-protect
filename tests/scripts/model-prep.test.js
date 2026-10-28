@@ -60,7 +60,7 @@ describe('AI4Privacy model preparation script', () => {
         '--python',
         'python',
         '--force',
-      ])
+      ]),
     ).toEqual(
       expect.objectContaining({
         sourceDir: 'source',
@@ -68,7 +68,7 @@ describe('AI4Privacy model preparation script', () => {
         modelId: 'model/test',
         python: 'python',
         force: true,
-      })
+      }),
     );
   });
 
@@ -80,7 +80,7 @@ describe('AI4Privacy model preparation script', () => {
         modelId: 'bardsai/eu-pii-anonimization-multilang',
         requireFp16: true,
         force: true,
-      })
+      }),
     );
   });
 
@@ -92,7 +92,7 @@ describe('AI4Privacy model preparation script', () => {
         modelId: 'HikmaAI/hikmaai-distilbert-pii',
         requireFp16: true,
         force: true,
-      })
+      }),
     );
   });
 
@@ -111,7 +111,7 @@ describe('AI4Privacy model preparation script', () => {
       expect.objectContaining({
         modelId: 'fixture/model',
         quantization: 'copied-prequantized',
-      })
+      }),
     );
     expect(manifest.files).toEqual(
       expect.arrayContaining([
@@ -119,10 +119,10 @@ describe('AI4Privacy model preparation script', () => {
         expect.objectContaining({ path: 'tokenizer.json', bytes: expect.any(Number) }),
         expect.objectContaining({ path: 'tokenizer_config.json', bytes: expect.any(Number) }),
         expect.objectContaining({ path: 'onnx/model_quantized.onnx', bytes: 9 }),
-      ])
+      ]),
     );
     expect(JSON.parse(fs.readFileSync(path.join(outputDir, 'manifest.json'), 'utf8'))).toEqual(
-      expect.objectContaining({ files: manifest.files })
+      expect.objectContaining({ files: manifest.files }),
     );
     expect(verifyOutput(outputDir)).toHaveLength(4);
   });
@@ -144,7 +144,7 @@ describe('AI4Privacy model preparation script', () => {
       expect.arrayContaining([
         expect.objectContaining({ path: 'onnx/model_quantized.onnx', bytes: 9 }),
         expect.objectContaining({ path: 'onnx/model_fp16.onnx', bytes: 14 }),
-      ])
+      ]),
     );
     expect(verifyOutput(outputDir, [path.join('onnx', 'model_fp16.onnx')])).toHaveLength(5);
   });
@@ -158,7 +158,7 @@ describe('AI4Privacy model preparation script', () => {
         sourceDir,
         outputDir: path.join(tempRoot, 'output'),
         requireFp16: true,
-      })
+      }),
     ).toThrow(/Missing fp16\/float ONNX model/);
   });
 
@@ -171,7 +171,7 @@ describe('AI4Privacy model preparation script', () => {
       prepareLocalNerModel({
         sourceDir,
         outputDir: path.join(tempRoot, 'output'),
-      })
+      }),
     ).toThrow(/Missing source model artifact: .*tokenizer\.json/);
   });
 
@@ -184,7 +184,7 @@ describe('AI4Privacy model preparation script', () => {
       prepareLocalNerModel({
         sourceDir,
         outputDir: path.join(tempRoot, 'output'),
-      })
+      }),
     ).toThrow(/Missing tokenizer vocabulary artifact: .*vocab\.txt/);
 
     fs.writeFileSync(path.join(sourceDir, 'vocab.txt'), '[UNK]\n');
@@ -194,7 +194,7 @@ describe('AI4Privacy model preparation script', () => {
     });
 
     expect(manifest.files).toEqual(
-      expect.arrayContaining([expect.objectContaining({ path: 'vocab.txt' })])
+      expect.arrayContaining([expect.objectContaining({ path: 'vocab.txt' })]),
     );
   });
 
@@ -204,9 +204,7 @@ describe('AI4Privacy model preparation script', () => {
     writeFixtureSource(sourceDir);
     fs.mkdirSync(outputDir);
 
-    expect(() => prepareLocalNerModel({ sourceDir, outputDir })).toThrow(
-      /Rerun with --force/
-    );
+    expect(() => prepareLocalNerModel({ sourceDir, outputDir })).toThrow(/Rerun with --force/);
 
     expect(() => prepareLocalNerModel({ sourceDir, outputDir, force: true })).not.toThrow();
   });

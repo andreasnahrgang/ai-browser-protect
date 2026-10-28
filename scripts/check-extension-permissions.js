@@ -15,9 +15,11 @@ function readManifest(rootDir = process.cwd()) {
 }
 
 function sameStringSet(actual, expected) {
-  return Array.isArray(actual)
-    && actual.length === expected.length
-    && expected.every((value) => actual.includes(value));
+  return (
+    Array.isArray(actual) &&
+    actual.length === expected.length &&
+    expected.every((value) => actual.includes(value))
+  );
 }
 
 function describeMismatch(label, actual, expected) {
@@ -36,19 +38,31 @@ function checkExtensionPermissions(manifest) {
   }
 
   if (!sameStringSet(manifest.host_permissions, SUPPORTED_HOST_PERMISSIONS)) {
-    errors.push(describeMismatch('host_permissions', manifest.host_permissions, SUPPORTED_HOST_PERMISSIONS));
+    errors.push(
+      describeMismatch('host_permissions', manifest.host_permissions, SUPPORTED_HOST_PERMISSIONS),
+    );
   }
 
   for (const [index, entry] of (manifest.content_scripts || []).entries()) {
     if (!sameStringSet(entry.matches, SUPPORTED_HOST_PERMISSIONS)) {
-      errors.push(describeMismatch(`content_scripts[${index}].matches`, entry.matches, SUPPORTED_HOST_PERMISSIONS));
+      errors.push(
+        describeMismatch(
+          `content_scripts[${index}].matches`,
+          entry.matches,
+          SUPPORTED_HOST_PERMISSIONS,
+        ),
+      );
     }
   }
 
   for (const [index, entry] of (manifest.web_accessible_resources || []).entries()) {
     if (!sameStringSet(entry.matches, SUPPORTED_HOST_PERMISSIONS)) {
       errors.push(
-        describeMismatch(`web_accessible_resources[${index}].matches`, entry.matches, SUPPORTED_HOST_PERMISSIONS)
+        describeMismatch(
+          `web_accessible_resources[${index}].matches`,
+          entry.matches,
+          SUPPORTED_HOST_PERMISSIONS,
+        ),
       );
     }
   }
@@ -59,7 +73,9 @@ function checkExtensionPermissions(manifest) {
 function main() {
   const errors = checkExtensionPermissions(readManifest());
   if (errors.length > 0) {
-    console.error(['Chrome permission audit failed:', ...errors.map((error) => `- ${error}`)].join('\n'));
+    console.error(
+      ['Chrome permission audit failed:', ...errors.map((error) => `- ${error}`)].join('\n'),
+    );
     process.exitCode = 1;
     return;
   }

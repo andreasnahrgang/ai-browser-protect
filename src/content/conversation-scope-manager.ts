@@ -1,11 +1,7 @@
 import type { SiteAdapter } from './site-adapters/adapter-interface';
 import { ConversationFiler } from './conversation-filing';
 import { findLooseTokenAnchors } from './banner-anchor';
-import {
-  observedTokens,
-  readTranscriptText,
-  visibleTokens,
-} from './transcript-scan';
+import { observedTokens, readTranscriptText, visibleTokens } from './transcript-scan';
 import { isInEditableRegion } from '../ui/shared/editable-region';
 import { attachDeAnonBanner, type AttachedBanner } from '../ui/banner/de-anon-banner';
 import { EntityMap } from '../shared/entity-map';
@@ -23,7 +19,11 @@ import {
   ownedEntries,
   type ConversationRecord,
 } from '../shared/storage';
-import { emptyVaultData, loadIdentityVault, type IdentityVaultData } from '../shared/identity-vault';
+import {
+  emptyVaultData,
+  loadIdentityVault,
+  type IdentityVaultData,
+} from '../shared/identity-vault';
 import { CONVERSATION_URL_POLL_MS, RESPONSE_DEBOUNCE_MS } from '../shared/constants';
 import type { Settings } from '../shared/message-types';
 
@@ -105,7 +105,10 @@ export class ConversationScopeManager {
     this.filer = new ConversationFiler({
       ledger: () => this.sessionPlaceholders,
       observe: (tokens) =>
-        visibleTokens(tokens, readTranscriptText(document.body, this.deps.adapter.getInputElement())),
+        visibleTokens(
+          tokens,
+          readTranscriptText(document.body, this.deps.adapter.getInputElement()),
+        ),
       currentUrl: () => this.conversationUrl,
       move: (from, to, tokens) => moveConversationTokens(from, to, tokens),
       onMoved: (from, to, tokens) => {
@@ -278,9 +281,9 @@ export class ConversationScopeManager {
     // A profile that has never replaced anything has nothing to observe, file
     // or reveal, and this runs on every page mutation. Leave before the walk.
     if (
-      this.sessionPlaceholders.size === 0
-      && this.identityVault.records.length === 0
-      && this.scope.size === 0
+      this.sessionPlaceholders.size === 0 &&
+      this.identityVault.records.length === 0 &&
+      this.scope.size === 0
     ) {
       return;
     }
@@ -327,9 +330,7 @@ export class ConversationScopeManager {
     for (const token of seen) {
       if (this.scope.has(token) || this.unresolvableReported.has(token)) continue;
       this.unresolvableReported.add(token);
-      console.debug(
-        `[PG:content] ${token} is on this page but no original is known for it.`,
-      );
+      console.debug(`[PG:content] ${token} is on this page but no original is known for it.`);
     }
   }
 

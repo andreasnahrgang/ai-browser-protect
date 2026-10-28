@@ -59,7 +59,12 @@
       "curatedUrls": {
         "type": "array",
         "items": { "type": "string" },
-        "default": ["https://chat.openai.com", "https://chatgpt.com", "https://claude.ai", "https://gemini.google.com"],
+        "default": [
+          "https://chat.openai.com",
+          "https://chatgpt.com",
+          "https://claude.ai",
+          "https://gemini.google.com"
+        ],
         "locked": true,
         "title": "Monitored Sites",
         "description": "URL prefixes where paste interception is active"
@@ -172,12 +177,24 @@
       }
     },
     "required": [
-      "enabled", "nerProvider", "nerModel", "nerWebGpuDtype",
-      "identityVaultEnabled", "defaultReplacementMode", "minConfidence",
-      "curatedUrls", "allowlist", "blocklist", "skipCodeBlocks",
-      "clipboardInterceptEnabled", "debug", "theme",
-      "localAiUnloadTimeoutMs", "keepLocalAiLoadedWhileActive",
-      "autoWarmLocalAiOnActiveSupportedPage", "companySecrets"
+      "enabled",
+      "nerProvider",
+      "nerModel",
+      "nerWebGpuDtype",
+      "identityVaultEnabled",
+      "defaultReplacementMode",
+      "minConfidence",
+      "curatedUrls",
+      "allowlist",
+      "blocklist",
+      "skipCodeBlocks",
+      "clipboardInterceptEnabled",
+      "debug",
+      "theme",
+      "localAiUnloadTimeoutMs",
+      "keepLocalAiLoadedWhileActive",
+      "autoWarmLocalAiOnActiveSupportedPage",
+      "companySecrets"
     ],
     "additionalProperties": false
   }

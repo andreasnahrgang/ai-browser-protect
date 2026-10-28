@@ -99,22 +99,26 @@ export function chipReasonMessage(reason: ChipReason): ChipMessage {
     case 'composer-not-found':
       return {
         title: 'Message box not recognized',
-        detail: 'Privacy Guardrail cannot find this page’s message box, so text here is not reviewed and reviewed text may not be inserted. Reload the page — if that does not help, the site has changed and the extension needs an update.',
+        detail:
+          'Privacy Guardrail cannot find this page’s message box, so text here is not reviewed and reviewed text may not be inserted. Reload the page — if that does not help, the site has changed and the extension needs an update.',
       };
     case 'pattern-only':
       return {
         title: 'Pattern detection only',
-        detail: 'Local AI detection is off. Names, organizations, locations, and context-only PII may be missed.',
+        detail:
+          'Local AI detection is off. Names, organizations, locations, and context-only PII may be missed.',
       };
     case 'low-memory-protection':
       return {
         title: 'Low memory protection mode',
-        detail: 'Local AI detection was turned off because browser-reported memory is critical. Pattern detection remains active.',
+        detail:
+          'Local AI detection was turned off because browser-reported memory is critical. Pattern detection remains active.',
       };
     case 'enabled-despite-low-memory':
       return {
         title: 'Local AI enabled despite low memory',
-        detail: 'Browser-reported memory is critical. Local AI detection may slow or freeze this browser.',
+        detail:
+          'Browser-reported memory is critical. Local AI detection may slow or freeze this browser.',
       };
     case 'model-failed':
       return {
@@ -124,12 +128,14 @@ export function chipReasonMessage(reason: ChipReason): ChipMessage {
     case 'low-memory-warning':
       return {
         title: 'Local AI may be resource-intensive',
-        detail: 'Browser-reported memory is between 2 GB and 4 GB. Watch for slowdowns while Local AI is on.',
+        detail:
+          'Browser-reported memory is between 2 GB and 4 GB. Watch for slowdowns while Local AI is on.',
       };
     case 'unknown-memory':
       return {
         title: 'Compatibility uncertain',
-        detail: 'Browser-reported memory is unavailable, so Local AI compatibility could not be fully assessed.',
+        detail:
+          'Browser-reported memory is unavailable, so Local AI compatibility could not be fully assessed.',
       };
     case 'running-on-cpu':
       return {

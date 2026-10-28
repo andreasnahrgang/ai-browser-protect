@@ -21,7 +21,12 @@ const CASES: [string, string, string, string[]][] = [
   // * wildcard — word chars only, no cross-word
   ['wildcard matches word chars', 'acme-prod', 'acme-*', ['acme-prod']],
   ['wildcard no match across space', 'acme prod', 'acme-*', []],
-  ['wildcard matches different suffixes', 'acme-prod acme-dev', 'acme-*', ['acme-prod', 'acme-dev']],
+  [
+    'wildcard matches different suffixes',
+    'acme-prod acme-dev',
+    'acme-*',
+    ['acme-prod', 'acme-dev'],
+  ],
   ['wildcard no match bare prefix', 'acme-', 'acme-*', []],
   ['wildcard no match non-word suffix', 'acme-!prod', 'acme-*', []],
   ['leading wildcard', 'foobar barfoo', '*bar', ['foobar']],
@@ -40,7 +45,12 @@ const CASES: [string, string, string, string[]][] = [
   // Exact matches that begin or end with punctuation/non-word characters
   ['leading plus exact phone', '+49 30 123456 is allowed', '+49 30 123456', ['+49 30 123456']],
   ['parenthesized phone exact', 'Call (555) 123-4567 today', '(555) 123-4567', ['(555) 123-4567']],
-  ['trailing slash exact url', 'Use https://example.com/ here', 'https://example.com/', ['https://example.com/']],
+  [
+    'trailing slash exact url',
+    'Use https://example.com/ here',
+    'https://example.com/',
+    ['https://example.com/'],
+  ],
   ['no match embedded after word char', 'x+49 30 123456', '+49 30 123456', []],
   ['no match embedded before word char', '+49 30 123456x', '+49 30 123456', []],
 

@@ -84,7 +84,7 @@ interface CoverageSampler {
 
 export function buildOpenPiiBenchmarkCorpus(
   records: readonly JsonRecord[],
-  options: OpenPiiBuildOptions = {}
+  options: OpenPiiBuildOptions = {},
 ): BenchmarkCorpus {
   const examples = records
     .map((record, index) => openPiiRecordToBenchmarkExample(record, index))
@@ -99,7 +99,7 @@ export function buildOpenPiiBenchmarkCorpus(
 
 export function createOpenPiiMetadata(
   options: OpenPiiBuildOptions = {},
-  examples: readonly BenchmarkExample[] = []
+  examples: readonly BenchmarkExample[] = [],
 ): BenchmarkCorpusMetadata {
   const builtAt = options.builtAt ?? new Date().toISOString();
   return {
@@ -128,7 +128,7 @@ export function createOpenPiiMetadata(
 
 export function openPiiRecordToBenchmarkExample(
   record: JsonRecord,
-  fallbackSourceRow = 0
+  fallbackSourceRow = 0,
 ): BenchmarkExample | null {
   const text = firstString(record, ['source_text', 'unmasked_text', 'original_text', 'text']);
   if (!text) return null;
@@ -137,7 +137,9 @@ export function openPiiRecordToBenchmarkExample(
   if (!language) return null;
 
   const sourceRow = firstInteger(record, ['sourceRow', 'source_row']) ?? fallbackSourceRow;
-  const recordId = String(firstStringOrNumber(record, ['id', 'uid', 'record_id', 'recordId']) ?? sourceRow);
+  const recordId = String(
+    firstStringOrNumber(record, ['id', 'uid', 'record_id', 'recordId']) ?? sourceRow,
+  );
   const sourceFile = firstString(record, ['sourceFile', 'source_file']);
   const goldSpans = extractGoldSpans(record, text);
 
@@ -163,14 +165,14 @@ export function openPiiRecordToBenchmarkExample(
 
 export function sampleOpenPiiExamples(
   examples: readonly BenchmarkExample[],
-  options: OpenPiiSamplingOptions = {}
+  options: OpenPiiSamplingOptions = {},
 ): BenchmarkExample[] {
   return sampleExamples(examples, options);
 }
 
 export function summarizeOpenPiiExamples(
   examples: readonly BenchmarkExample[],
-  options: OpenPiiSamplingOptions = {}
+  options: OpenPiiSamplingOptions = {},
 ): NonNullable<BenchmarkCorpusMetadata['curation']> {
   const byLanguage: Partial<Record<BenchmarkLanguage, number>> = {};
   const byLengthBucket: Partial<Record<BenchmarkLengthBucket, number>> = {};
@@ -212,7 +214,7 @@ function extractGoldSpans(record: JsonRecord, text: string): BenchmarkGoldSpan[]
       (left, right) =>
         left.start - right.start ||
         left.end - right.end ||
-        left.entity_type.localeCompare(right.entity_type)
+        left.entity_type.localeCompare(right.entity_type),
     );
 }
 
@@ -265,7 +267,7 @@ function sourceSpanToGoldSpan(span: SourceSpan, text: string): BenchmarkGoldSpan
 
 function resolveSourceRange(
   text: string,
-  span: SourceSpan
+  span: SourceSpan,
 ): { startIndex: number; endIndex: number } | null {
   if (
     span.start !== undefined &&
@@ -286,7 +288,11 @@ function resolveSourceRange(
 
 function mapOpenPiiLabel(label: string | undefined): BenchmarkEntityType | null {
   if (!label) return null;
-  const normalized = label.trim().toUpperCase().replace(/[^A-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  const normalized = label
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
   if (ENTITY_TYPE_SET.has(normalized)) return normalized as BenchmarkEntityType;
 
   const aliases: Record<string, BenchmarkEntityType> = {
@@ -333,7 +339,7 @@ function mapOpenPiiLabel(label: string | undefined): BenchmarkEntityType | null 
 
 function sampleExamples(
   examples: readonly BenchmarkExample[],
-  options: OpenPiiSamplingOptions = {}
+  options: OpenPiiSamplingOptions = {},
 ): BenchmarkExample[] {
   const strategy = options.strategy ?? 'coverage';
   const limit = options.limit ?? examples.length;
@@ -349,7 +355,9 @@ function sampleExamples(
   return finishCoverageSampler(sampler);
 }
 
-function createCoverageSampler(options: Required<Pick<OpenPiiSamplingOptions, 'limit' | 'negativeTarget' | 'miscTarget'>>): CoverageSampler {
+function createCoverageSampler(
+  options: Required<Pick<OpenPiiSamplingOptions, 'limit' | 'negativeTarget' | 'miscTarget'>>,
+): CoverageSampler {
   const limit = Math.max(0, options.limit);
   const negativeTarget = Math.min(options.negativeTarget, limit);
   const miscTarget = Math.min(options.miscTarget, limit - negativeTarget);
@@ -393,10 +401,20 @@ function finishCoverageSampler(sampler: CoverageSampler): BenchmarkExample[] {
 function choosePlacement(example: BenchmarkExample, sampler: CoverageSampler): Placement | null {
   const spanTypes = uniqueSorted(example.goldSpans.map((span) => span.entity_type));
   if (spanTypes.length === 0) {
-    return chooseBucketPlacement('negative', `${example.language}:${example.lengthBucket}`, negativeBucketKeys(), sampler);
+    return chooseBucketPlacement(
+      'negative',
+      `${example.language}:${example.lengthBucket}`,
+      negativeBucketKeys(),
+      sampler,
+    );
   }
   if (spanTypes.includes('MISC')) {
-    return chooseBucketPlacement('misc', `${example.language}:${example.lengthBucket}`, miscBucketKeys(), sampler);
+    return chooseBucketPlacement(
+      'misc',
+      `${example.language}:${example.lengthBucket}`,
+      miscBucketKeys(),
+      sampler,
+    );
   }
 
   const placements = spanTypes
@@ -413,12 +431,13 @@ function choosePlacement(example: BenchmarkExample, sampler: CoverageSampler): P
     }))
     .filter((placement) => placement.bucketCount < placement.bucketLimit);
 
-  if (sampler.categoryCounts.supported >= sampler.targets.supported || placements.length === 0) return null;
+  if (sampler.categoryCounts.supported >= sampler.targets.supported || placements.length === 0)
+    return null;
   placements.sort(
     (left, right) =>
       left.bucketCount - right.bucketCount ||
       left.bucketLimit - right.bucketLimit ||
-      left.key.localeCompare(right.key)
+      left.key.localeCompare(right.key),
   );
   return { category: 'supported', key: placements[0].key };
 }
@@ -427,7 +446,7 @@ function chooseBucketPlacement(
   category: Placement['category'],
   key: string,
   keys: string[],
-  sampler: CoverageSampler
+  sampler: CoverageSampler,
 ): Placement | null {
   if (sampler.categoryCounts[category] >= sampler.targets[category]) return null;
   const count = sampler.counts[category].get(key) ?? 0;
@@ -435,13 +454,17 @@ function chooseBucketPlacement(
   return { category, key };
 }
 
-function addSelected(example: BenchmarkExample, placement: Placement, sampler: CoverageSampler): void {
+function addSelected(
+  example: BenchmarkExample,
+  placement: Placement,
+  sampler: CoverageSampler,
+): void {
   if (sampler.selectedIds.has(example.id)) return;
   sampler.selected.push(example);
   sampler.selectedIds.add(example.id);
   sampler.counts[placement.category].set(
     placement.key,
-    (sampler.counts[placement.category].get(placement.key) ?? 0) + 1
+    (sampler.counts[placement.category].get(placement.key) ?? 0) + 1,
   );
   sampler.categoryCounts[placement.category] += 1;
 }
@@ -449,13 +472,15 @@ function addSelected(example: BenchmarkExample, placement: Placement, sampler: C
 function supportedBucketKeys(): string[] {
   return BENCHMARK_LANGUAGES.flatMap((language) =>
     OPENPII_SUPPORTED_ENTITY_TYPES.flatMap((type) =>
-      LENGTH_BUCKETS.map((bucket) => `${language}:${type}:${bucket.id}`)
-    )
+      LENGTH_BUCKETS.map((bucket) => `${language}:${type}:${bucket.id}`),
+    ),
   );
 }
 
 function miscBucketKeys(): string[] {
-  return BENCHMARK_LANGUAGES.flatMap((language) => LENGTH_BUCKETS.map((bucket) => `${language}:${bucket.id}`));
+  return BENCHMARK_LANGUAGES.flatMap((language) =>
+    LENGTH_BUCKETS.map((bucket) => `${language}:${bucket.id}`),
+  );
 }
 
 function negativeBucketKeys(): string[] {
@@ -506,7 +531,10 @@ function firstString(record: JsonRecord, fields: readonly string[]): string | un
   return undefined;
 }
 
-function firstStringOrNumber(record: JsonRecord, fields: readonly string[]): string | number | undefined {
+function firstStringOrNumber(
+  record: JsonRecord,
+  fields: readonly string[],
+): string | number | undefined {
   for (const field of fields) {
     const value = record[field];
     if ((typeof value === 'string' && value.length > 0) || typeof value === 'number') return value;

@@ -132,9 +132,7 @@ export async function loadIdentityVault(): Promise<IdentityVaultData> {
   const stored = result[VAULT_STORAGE_KEY];
   if (!stored || typeof stored !== 'object') return emptyVaultData();
 
-  const records = Array.isArray(stored.records)
-    ? stored.records.filter(isIdentityRecord)
-    : [];
+  const records = Array.isArray(stored.records) ? stored.records.filter(isIdentityRecord) : [];
   const counters: Partial<Record<EntityType, number>> = {};
   if (stored.counters && typeof stored.counters === 'object') {
     for (const [k, v] of Object.entries(stored.counters)) {
@@ -172,9 +170,7 @@ export function findRecord(
   entityType: EntityType,
 ): IdentityRecord | undefined {
   const key = normalizeKey(text);
-  return data.records.find(
-    (r) => r.entityType === entityType && r.normalizedKey === key,
-  );
+  return data.records.find((r) => r.entityType === entityType && r.normalizedKey === key);
 }
 
 /** All records, sorted most-recently-seen first. Cheap to compute and
@@ -188,10 +184,7 @@ export function recordsByRecency(data: IdentityVaultData): IdentityRecord[] {
  * a given default mode. Synthetic falls back to placeholder when the
  * record's syntheticValue is empty (i.e. type opted out of synthetic).
  */
-export function activeReplacement(
-  record: IdentityRecord,
-  defaultMode: ReplacementMode,
-): string {
+export function activeReplacement(record: IdentityRecord, defaultMode: ReplacementMode): string {
   const mode = record.replacementMode ?? defaultMode;
   if (mode === 'synthetic' && record.syntheticValue) {
     return record.syntheticValue;
@@ -289,10 +282,7 @@ export function updateRecord(
   data: IdentityVaultData,
   id: string,
   patch: Partial<
-    Pick<
-      IdentityRecord,
-      'replacementMode' | 'syntheticValue' | 'pinned' | 'notes' | 'entityType'
-    >
+    Pick<IdentityRecord, 'replacementMode' | 'syntheticValue' | 'pinned' | 'notes' | 'entityType'>
   >,
   now: number = Date.now(),
 ): IdentityRecord | undefined {
@@ -341,9 +331,7 @@ export function deleteRecord(data: IdentityVaultData, id: string): boolean {
  * the user is asking about). Caller must use word-boundary matching to
  * minimise false positives — see `de-anonymizer.ts` for the wrapping.
  */
-export function buildReverseIndex(
-  data: IdentityVaultData,
-): Map<string, IdentityRecord> {
+export function buildReverseIndex(data: IdentityVaultData): Map<string, IdentityRecord> {
   const map = new Map<string, IdentityRecord>();
   for (const record of data.records) {
     map.set(record.placeholder, record);
@@ -353,11 +341,7 @@ export function buildReverseIndex(
       // The vault counter is supposed to prevent this; we log it for
       // defensive tracing.
       if (map.has(record.syntheticValue)) {
-        // eslint-disable-next-line no-console
-        console.warn(
-          '[PG:vault] synthetic value collision',
-          record.syntheticValue,
-        );
+        console.warn('[PG:vault] synthetic value collision', record.syntheticValue);
       }
       map.set(record.syntheticValue, record);
     }

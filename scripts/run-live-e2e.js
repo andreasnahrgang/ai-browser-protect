@@ -57,7 +57,9 @@ function main() {
     stdio: 'inherit',
     env: {
       ...process.env,
-      PG_LIVE_PROVIDERS: (options.providers.length ? options.providers : DEFAULT_PROVIDERS).join(','),
+      PG_LIVE_PROVIDERS: (options.providers.length ? options.providers : DEFAULT_PROVIDERS).join(
+        ',',
+      ),
       PG_LIVE_HEADLESS: options.headless ? '1' : '0',
       PG_LIVE_DEEP_DIAGNOSTICS: options.deepDiagnostics ? '1' : '0',
       PG_LIVE_SKIP_BUILD: options.skipBuild ? '1' : '0',

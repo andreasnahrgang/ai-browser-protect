@@ -6,15 +6,24 @@ import type {
   NerWebGpuDtype,
   PiiSpan,
 } from '../shared/message-types';
-import { ACTIVE_NER_MODELS, DEFAULT_NER_MODEL, nerModelDefinitionFor, runtimeNerModelKey } from '../shared/constants';
+import {
+  ACTIVE_NER_MODELS,
+  DEFAULT_NER_MODEL,
+  nerModelDefinitionFor,
+  runtimeNerModelKey,
+} from '../shared/constants';
 import { debugLog } from './debug';
 import { detectPii } from './wasm-bridge';
-import { createNerProvider, resetNerProviderCachesForTests, type NerProvider } from './ner-provider';
+import {
+  createNerProvider,
+  resetNerProviderCachesForTests,
+  type NerProvider,
+} from './ner-provider';
 
 type NerProviderFactory = (
   mode: NerProviderMode,
   model: NonNullable<DetectionOptions['ner_model']>,
-  webGpuDtype?: NerWebGpuDtype
+  webGpuDtype?: NerWebGpuDtype,
 ) => NerProvider | null;
 
 function throwIfAborted(signal?: AbortSignal): void {
@@ -46,12 +55,14 @@ function providerModel(config?: DetectionOptions): NonNullable<DetectionOptions[
 }
 
 function nerStatusEqual(a: NerStatus, b: NerStatus): boolean {
-  return a.mode === b.mode
-    && a.state === b.state
-    && a.model === b.model
-    && a.modelLabel === b.modelLabel
-    && a.device === b.device
-    && a.message === b.message;
+  return (
+    a.mode === b.mode &&
+    a.state === b.state &&
+    a.model === b.model &&
+    a.modelLabel === b.modelLabel &&
+    a.device === b.device &&
+    a.message === b.message
+  );
 }
 
 function setNerStatus(next: NerStatus): void {
@@ -76,14 +87,12 @@ function regexOnlyConfig(config: DetectionOptions | undefined): DetectionOptions
 }
 
 function transformerModelFallbackOrder(
-  selected: NonNullable<DetectionOptions['ner_model']>
+  selected: NonNullable<DetectionOptions['ner_model']>,
 ): NonNullable<DetectionOptions['ner_model']>[] {
   const normalizedSelected = runtimeNerModelKey(selected);
   return [
     normalizedSelected,
-    ...ACTIVE_NER_MODELS
-      .map((model) => model.key)
-      .filter((model) => model !== normalizedSelected),
+    ...ACTIVE_NER_MODELS.map((model) => model.key).filter((model) => model !== normalizedSelected),
   ];
 }
 
@@ -129,7 +138,7 @@ interface ExternalNerResult {
 async function externalNerSpansFor(
   text: string,
   config?: DetectionOptions,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<ExternalNerResult> {
   throwIfAborted(signal);
   const mode = providerMode(config);
@@ -220,7 +229,7 @@ async function externalNerSpansFor(
       });
       return { spans, nerMs };
     } catch (err) {
-      if (signal?.aborted || err instanceof DOMException && err.name === 'AbortError') {
+      if (signal?.aborted || (err instanceof DOMException && err.name === 'AbortError')) {
         throw err;
       }
 
@@ -255,7 +264,7 @@ export interface DetectionResult {
 export async function detectWithExternalNer(
   text: string,
   config?: DetectionOptions,
-  signal?: AbortSignal
+  signal?: AbortSignal,
 ): Promise<DetectionResult> {
   throwIfAborted(signal);
   const { spans: externalNerSpans, nerMs } = await externalNerSpansFor(text, config, signal);

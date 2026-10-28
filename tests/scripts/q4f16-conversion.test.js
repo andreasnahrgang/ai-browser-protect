@@ -83,7 +83,7 @@ describe('q4f16 conversion script', () => {
         '--accuracy-level',
         '2',
         '--force',
-      ])
+      ]),
     ).toEqual(
       expect.objectContaining({
         model: 'bardsai',
@@ -96,12 +96,10 @@ describe('q4f16 conversion script', () => {
         symmetric: true,
         accuracyLevel: 2,
         force: true,
-      })
+      }),
     );
 
-    expect(parseArgs(['--no-symmetric'])).toEqual(
-      expect.objectContaining({ symmetric: false })
-    );
+    expect(parseArgs(['--no-symmetric'])).toEqual(expect.objectContaining({ symmetric: false }));
   });
 
   test('expands the default BardsAI preset into the experimental generated output', () => {
@@ -115,10 +113,17 @@ describe('q4f16 conversion script', () => {
         outputDir: path.join(DEFAULT_OUTPUT_ROOT, 'bardsai-eu-pii-anonimization-multilang'),
         blockSize: DEFAULT_BLOCK_SIZE,
         symmetric: DEFAULT_SYMMETRIC,
-      })
+      }),
     );
     expect(path.join(MODEL_PRESETS.bardsai.outputDir, 'onnx', 'model_q4f16.onnx')).toBe(
-      path.join('generated', 'models', 'ner', 'bardsai-eu-pii-anonimization-multilang', 'onnx', 'model_q4f16.onnx')
+      path.join(
+        'generated',
+        'models',
+        'ner',
+        'bardsai-eu-pii-anonimization-multilang',
+        'onnx',
+        'model_q4f16.onnx',
+      ),
     );
   });
 
@@ -135,7 +140,7 @@ describe('q4f16 conversion script', () => {
         sourceDir,
         outputDir,
         spawnSyncImpl: successfulPythonSpawn(path.join(outputDir, 'onnx', 'model_q4f16.onnx')),
-      })
+      }),
     ).toThrow(/already exists/);
   });
 
@@ -165,7 +170,7 @@ describe('q4f16 conversion script', () => {
         method: 'quantized-existing-fp16-to-q4f16',
         fp16InputSource: 'source-fp16',
         manifestPath,
-      })
+      }),
     );
     expect(manifest).toEqual(
       expect.objectContaining({
@@ -189,7 +194,7 @@ describe('q4f16 conversion script', () => {
           matMulNBitsNodeCount: 7,
           externalTensorLocations: ['model_q4f16.onnx.data'],
         },
-      })
+      }),
     );
   });
 
@@ -199,14 +204,17 @@ describe('q4f16 conversion script', () => {
     fs.mkdirSync(path.join(sourceDir, 'onnx'), { recursive: true });
     fs.mkdirSync(path.join(outputDir, 'onnx'), { recursive: true });
     fs.writeFileSync(path.join(sourceDir, 'onnx', 'model_fp16.onnx'), Buffer.from('fake-fp16'));
-    fs.writeFileSync(path.join(outputDir, 'onnx', 'model_q4f16.onnx.data'), Buffer.from('old-weights'));
+    fs.writeFileSync(
+      path.join(outputDir, 'onnx', 'model_q4f16.onnx.data'),
+      Buffer.from('old-weights'),
+    );
 
     expect(() =>
       convertOne({
         sourceDir,
         outputDir,
         spawnSyncImpl: successfulPythonSpawn(path.join(outputDir, 'onnx', 'model_q4f16.onnx')),
-      })
+      }),
     ).toThrow(/external data already exists/);
   });
 
@@ -234,7 +242,7 @@ describe('q4f16 conversion script', () => {
         blockSize: 32,
         symmetric: true,
         spawnSyncImpl,
-      })
+      }),
     ).toThrow(/did not produce the external-data sidecar/);
   });
 
@@ -266,9 +274,11 @@ describe('q4f16 conversion script', () => {
             path: path.join(outputDir, 'onnx', 'model_fp16.q4f16-intermediate.onnx'),
           }),
         }),
-      })
+      }),
     );
-    expect(fs.existsSync(path.join(outputDir, 'onnx', 'model_fp16.q4f16-intermediate.onnx'))).toBe(true);
+    expect(fs.existsSync(path.join(outputDir, 'onnx', 'model_fp16.q4f16-intermediate.onnx'))).toBe(
+      true,
+    );
   });
 
   test('fails clearly when MatMulNBits setup is missing onnx-ir dependency', () => {
@@ -290,7 +300,7 @@ describe('q4f16 conversion script', () => {
         blockSize: 32,
         symmetric: true,
         spawnSyncImpl,
-      })
+      }),
     ).toThrow(/onnx-ir package, imported as onnx_ir/);
   });
 
@@ -327,7 +337,7 @@ describe('q4f16 conversion script', () => {
         symmetric: true,
         force: false,
         spawnSyncImpl,
-      })
+      }),
     ).toThrow(/Generated q4f16 ONNX validation failed/);
   });
 });

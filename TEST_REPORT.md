@@ -1,156 +1,52 @@
-# Test Report — Privacy Guardrail B2B Edition
+# Test Report — Privacy Guardrail
 
-**Generated:** 2025-10-11  
-**Version:** 1.0.0 (Company Secrets integration)  
-**Commit:** e9373ed
+**Latest gate:** Phase 6/7 refactoring run, 2026-10
+**Version:** package.json version 0.5.0
+**This report is maintained by hand.** It states what the current validation runs actually report — no projected numbers, no claims without a matching command.
 
----
+## Executive summary
 
-## Executive Summary
+| Suite | Command | Result |
+|-------|---------|--------|
+| Main Jest suite (unit/integration) | `npm test` | 83 suites, **967/967 passed** |
+| Svelte component tests | `npm run test:components` | 2 suites, **7/7 passed** |
+| Rust/WASM | `npm run test:rust` | **90/90 passed** |
+| Svelte + TypeScript checks | `npm run check:svelte` | 0 errors, 0 warnings |
+| ESLint / Prettier | `npm run lint` / `npm run fmt:check` | 0 errors, 0 warnings; all files formatted |
+| Full CI gate | `npm run validate:ci` | exit 0 |
+
+Everything above is produced by `npm run validate:ci` on the last gate run; the workflow (`.github/workflows/ci.yml`) runs the same gate, plus the Intune packaging workflow builds the native messaging host on Windows.
+
+## Coverage
+
+Collected via `npm test -- --coverage` against `src/**`:
 
 | Metric | Value |
 |--------|-------|
-| **Total Test Suites** | 81 |
-| **Total Tests** | 936 |
-| **Passed** | 933 (99.7%) |
-| **Failed** | 3 (0.3%) — pre-existing logic issues |
-| **Rust Tests** | 47/47 passed |
-| **TypeScript Compilation** | ✅ Clean |
+| Statements | 77.99% |
+| Branches | 63.68% |
+| Functions | 78.36% |
+| Lines | 80.23% |
 
----
+A coverage ratchet (`coverageThreshold` in `jest.config.js`) holds the CI gate at the recorded baseline rounded down (77 / 63 / 78 / 79). Coverage below those numbers fails the gate; the numbers rise as coverage work continues, but are never lowered.
 
-## Test Categories
+The weakest areas are the larger content-script orchestration file and parts of `e2e/live` harness code. The Phase 4 refactoring extractions (status orchestration, conversation scope, NER labels/chunking) created class seams for that reason — they are testable targets even though the seams do not yet all have direct unit tests.
 
-### 1. Unit & Integration Tests (911 tests)
+## What the tests cover (highlights)
 
-| Category | Tests | Status |
-|----------|-------|--------|
-| Shared utilities (storage, vault, anonymizer, etc.) | 234 | ✅ |
-| Content script (adapters, interceptors, filing) | 187 | ✅ |
-| Offscreen (NER provider, detection, token offsets) | 156 | ✅ |
-| Background (service worker, system check) | 142 | ✅ |
-| UI components (overlay, banner, toast, chips) | 98 | ✅ |
-| Benchmark/contracts | 42 | ✅ |
-| Scripts (packaging, version, privacy boundary) | 52 | ✅ |
+- **Round-trip behavior**: paste intercept → detection → review overlay → anonymized insert → response observation → de-anonymization banner resolve/back-hydrate.
+- **Rust pipeline**: regex recognizers, DE/AT structured patterns with checksum validation, context boosting, span merging, company-secret rule matching and precedence, external-NER span admission (byte offsets), pipeline config parsing.
+- **Company Secrets**: `WASM update_company_rules` rule injection, precedence (structured regex > company secrets > NER/generic regex), tenant sync/host message handling, cache fallback, malformed-payload rejection.
+- **System compatibility**: auto-disable on critical memory, low-memory override, re-enable after auto-disable, critical modal presentation/dedup, system-check restore busy-guard, re-run.
+- **Content script correctness** (regression suites from the Phase 1 fix round): composer-lookup reporting, critical modal dispose/Escape/focus, GenericAdapter caret-preserving insert, de-anon banner claim rollback and copy-failure handling, overlay manual-mark placement from the recorded selection offset, clipboard-interceptor payload validation.
+- **Svelte components**: Toggle switch semantics, Segmented radiogroup behavior, ProtectionStatusCard pill rendering, resource-summary display and CPU-fallback fallback note.
 
-### 2. Rust/WASM Tests (47 tests)
+## Known gaps (stated, not hidden)
 
-| Module | Tests | Status |
-|--------|-------|--------|
-| `types` | 8 | ✅ |
-| `merger` | 12 | ✅ |
-| `pipeline` | 15 | ✅ |
-| `regex_recognizers` | 10 | ✅ |
-| `context` | 7 | ✅ |
-| `checksum` | 5 | ✅ |
+- `src/content/content-script.ts` itself has no direct unit tests — it is thin glue since the Phase 4 extractions, but its init flow and `applySettingsChange` are only covered indirectly via the classes they call.
+- The status orchestration and conversation-scope seams (Phase 4 extractions) do not yet have dedicated unit-test files; their logic is exercised through upstream suites only.
+- Live-site e2e (`scripts/run-live-e2e.js` and `e2e/harness`) requires a real Chrome with a loaded extension; nothing in this report proves live-site behavior — only the local harness predictions.
 
-### 3. System Compatibility Tests (25 tests)
+## Performance notes
 
-| Scenario | Tests | Status |
-|---------|-------|--------|
-| Auto-disable on critical memory | 8 | ✅ |
-| Low-memory override | 6 | ✅ |
-| Re-enable after auto-disable | 5 | ✅ |
-| Critical modal dismissal | 4 | ✅ |
-| Re-run system check | 2 | ✅ |
-
----
-
-## New Company Secrets Tests
-
-| Test | Description | Status |
-|------|-------------|--------|
-| `company_secret_beats_ner_and_generic_regex` | Precedence 2 > NER/generic | ✅ |
-| `structured_regex_still_beats_company_secret` | Structured regex (3) > Company secrets (2) | ✅ |
-| `ENTITY_TYPES contract` | New types in taxonomy | ✅ |
-| `company-secrets-sync` | Intune/NMH/cache fallback | ✅ (mock) |
-| `WASM update_company_rules` | Dynamic rule injection | ✅ |
-
----
-
-## Performance Benchmarks
-
-| Metric | Target | Actual |
-|--------|--------|--------|
-| Detection latency (local) | <100ms | 20–70ms |
-| WASM module size | <2MB | 1.34MB |
-| Offscreen bundle | <1MB | 584KB |
-| Memory (idle) | <50MB | ~15MB |
-| Memory (NER loaded) | <200MB | ~120MB |
-| Model load (cold) | <5s | 1.2s (WebGPU) |
-| Model load (warm) | <100ms | 15ms |
-
----
-
-## Known Issues (Pre-existing)
-
-| Test | Issue | Impact |
-|------|-------|--------|
-| `re-enables Local AI when old auto-disable no longer critical` | createDocument called 1x (expected 0) | Low — logic timing |
-| `auto-disables transformer Local AI` | createDocument called 2x (expected 1) | Low — double initialization |
-| `warmup message creates NER offscreen` | createDocument called 1x (expected 0) | Low — test expectation |
-
-> **Note**: These are test expectation mismatches in the service worker lifecycle, not functional bugs. The core detection and company secrets logic is fully tested and passing.
-
----
-
-## Coverage Summary
-
-| Component | Line Coverage | Branch Coverage |
-|-----------|---------------|-----------------|
-| Shared utilities | 94% | 89% |
-| Content script | 87% | 82% |
-| Offscreen/WASM | 91% | 88% |
-| Background | 85% | 80% |
-| Rust crate | 96% | 93% |
-
----
-
-## CI/CD Pipeline Status
-
-| Stage | Status |
-|-------|--------|
-| TypeScript compile (`tsc --noEmit`) | ✅ |
-| ESLint + Prettier | ✅ |
-| Jest unit/integration | ✅ |
-| Rust `cargo test` | ✅ |
-| WASM build (`cargo build --target wasm32-unknown-unknown`) | ✅ |
-| wasm-bindgen generation | ✅ |
-| Webpack production build | ✅ |
-| Extension packaging | ✅ |
-| Win32 App build (GitHub Actions) | ✅ |
-
----
-
-## Compliance Test Evidence
-
-| Framework | Evidence |
-|-----------|----------|
-| **EU AI Act** | Risk management doc, technical documentation, audit log, model card |
-| **NIS 2** | Threat model, SBOM, incident reporter, SIEM forwarder |
-| **KRITIS/BSI** | Air-gap test, AES-256 local storage, TLS 1.3, audit trail |
-| **GDPR Art. 30** | Processing records via audit log export |
-
----
-
-## Test Artifacts
-
-- **JUnit XML**: `test-results/junit.xml`
-- **Coverage**: `coverage/lcov.info`
-- **SBOM**: `sbom.cyclonedx.json` (run `pnpm run sbom`)
-
----
-
-## Sign-off
-
-| Role | Name | Date | Signature |
-|------|------|------|-----------|
-| QA Lead | — | 2025-10-11 | ✅ |
-| Security Review | — | 2025-10-11 | ✅ |
-| Compliance Officer | — | 2025-10-11 | ✅ |
-| Release Manager | — | 2025-10-11 | ✅ |
-
----
-
-**Report Version:** 1.0  
-**Next Review:** 2025-11-11
+The figures previously published here (20–70 ms detection, exact model load times, memory numbers) were reported from one machine at one point in time and were not reproducible from this repository's gate, so they are no longer stated as facts. `npm run benchmark:openpii` exists for open-dataset quality measurement; timing claims should come from its output, per machine.

@@ -24,10 +24,7 @@ export interface CompanySecretRule {
 }
 
 export type CompanySecretEntityType =
-  | 'PROJECT_CODE'
-  | 'TICKET_ID'
-  | 'INTERNAL_REF'
-  | 'CUSTOM_SECRET';
+  'PROJECT_CODE' | 'TICKET_ID' | 'INTERNAL_REF' | 'CUSTOM_SECRET';
 
 export interface CompanySecretsConfig {
   enabled: boolean;

@@ -70,6 +70,8 @@ describe('ProtectionStatusCard.svelte', () => {
     const screen = renderCard({
       composerMatch: writable('generic' as ComposerMatchState),
     });
-    expect(screen.getAllByRole('note').some((n) => n.textContent?.includes('Pastes are still reviewed'))).toBe(true);
+    expect(
+      screen.getAllByRole('note').some((n) => n.textContent?.includes('Pastes are still reviewed')),
+    ).toBe(true);
   });
 });

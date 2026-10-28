@@ -27,7 +27,5 @@ export default {
   },
   // @testing-library/svelte and svelte-core ship ESM/source .svelte files
   // that must be transformed.
-  transformIgnorePatterns: [
-    '/node_modules/(?!@testing-library/(svelte|svelte-core)/)',
-  ],
+  transformIgnorePatterns: ['/node_modules/(?!@testing-library/(svelte|svelte-core)/)'],
 };

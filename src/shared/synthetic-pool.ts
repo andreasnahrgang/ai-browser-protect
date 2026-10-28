@@ -133,11 +133,7 @@ const MISC_POOL: readonly string[] = [
 ];
 
 /** Email synthetic uses a safe domain reserved for examples (RFC 2606). */
-const EMAIL_DOMAIN_POOL: readonly string[] = [
-  'example.com',
-  'example.org',
-  'example.net',
-];
+const EMAIL_DOMAIN_POOL: readonly string[] = ['example.com', 'example.org', 'example.net'];
 
 /** Reserved test phone numbers (NANP 555-01xx range, used by film/TV). */
 const PHONE_POOL: readonly string[] = [
@@ -155,7 +151,7 @@ const PHONE_POOL: readonly string[] = [
 const CREDIT_CARD_POOL: readonly string[] = [
   '4111 1111 1111 1111', // Visa test
   '5555 5555 5555 4444', // MasterCard test
-  '3782 822463 10005',   // Amex test
+  '3782 822463 10005', // Amex test
   '6011 1111 1111 1117', // Discover test
 ];
 
@@ -254,9 +250,7 @@ export function generateSyntheticValue(
     case 'MISC':
       return pickFromPool(MISC_POOL, index);
     case 'EMAIL': {
-      const seed = context?.personSeed
-        ? context.personSeed
-        : pickFromPool(PERSON_POOL, index);
+      const seed = context?.personSeed ? context.personSeed : pickFromPool(PERSON_POOL, index);
       return buildEmail(seed, index);
     }
     case 'PHONE':
@@ -312,19 +306,33 @@ export function supportsSynthetic(entityType: EntityType): boolean {
  */
 export function poolSize(entityType: EntityType): number {
   switch (entityType) {
-    case 'PERSON': return PERSON_POOL.length;
-    case 'LOCATION': return LOCATION_POOL.length;
-    case 'ORGANIZATION': return ORGANIZATION_POOL.length;
-    case 'ADDRESS': return ADDRESS_POOL.length;
-    case 'USERNAME': return USERNAME_POOL.length;
-    case 'MISC': return MISC_POOL.length;
-    case 'EMAIL': return PERSON_POOL.length * EMAIL_DOMAIN_POOL.length;
-    case 'PHONE': return PHONE_POOL.length;
-    case 'CREDIT_CARD': return CREDIT_CARD_POOL.length;
-    case 'SSN': return SSN_POOL.length;
-    case 'IBAN': return IBAN_POOL.length;
-    case 'IP_ADDRESS': return IP_POOL.length;
-    case 'BANK_ACCOUNT': return BANK_ACCOUNT_POOL.length;
-    default: return 0;
+    case 'PERSON':
+      return PERSON_POOL.length;
+    case 'LOCATION':
+      return LOCATION_POOL.length;
+    case 'ORGANIZATION':
+      return ORGANIZATION_POOL.length;
+    case 'ADDRESS':
+      return ADDRESS_POOL.length;
+    case 'USERNAME':
+      return USERNAME_POOL.length;
+    case 'MISC':
+      return MISC_POOL.length;
+    case 'EMAIL':
+      return PERSON_POOL.length * EMAIL_DOMAIN_POOL.length;
+    case 'PHONE':
+      return PHONE_POOL.length;
+    case 'CREDIT_CARD':
+      return CREDIT_CARD_POOL.length;
+    case 'SSN':
+      return SSN_POOL.length;
+    case 'IBAN':
+      return IBAN_POOL.length;
+    case 'IP_ADDRESS':
+      return IP_POOL.length;
+    case 'BANK_ACCOUNT':
+      return BANK_ACCOUNT_POOL.length;
+    default:
+      return 0;
   }
 }

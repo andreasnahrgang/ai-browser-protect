@@ -21,7 +21,9 @@ describe('CancelDecisionDialog', () => {
     expect(dialog.getAttribute('aria-modal')).toBe('true');
     expect(dialog.getAttribute('data-theme')).toBe('light');
     expect(root.textContent).toContain('Scan canceled');
-    expect(root.textContent).toContain('Do you want to paste this text without checking for personal data?');
+    expect(root.textContent).toContain(
+      'Do you want to paste this text without checking for personal data?',
+    );
     expect(root.textContent).toContain('Remember this choice');
     expect(root.textContent).toContain('Paste without checking');
     expect(root.textContent).toContain('Don’t paste');
@@ -58,11 +60,19 @@ describe('CancelDecisionDialog', () => {
     const escapePromise = new CancelDecisionDialog('dark').show();
     (host().shadowRoot!.querySelector('.remember') as HTMLInputElement).checked = true;
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
-    await expect(escapePromise).resolves.toEqual({ decision: 'drop', remember: false, dismissed: true });
+    await expect(escapePromise).resolves.toEqual({
+      decision: 'drop',
+      remember: false,
+      dismissed: true,
+    });
 
     const backdropPromise = new CancelDecisionDialog('dark').show();
     (host().shadowRoot!.querySelector('.remember') as HTMLInputElement).checked = true;
     (host().shadowRoot!.querySelector('.backdrop') as HTMLElement).click();
-    await expect(backdropPromise).resolves.toEqual({ decision: 'drop', remember: false, dismissed: true });
+    await expect(backdropPromise).resolves.toEqual({
+      decision: 'drop',
+      remember: false,
+      dismissed: true,
+    });
   });
 });

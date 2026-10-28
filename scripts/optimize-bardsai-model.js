@@ -9,7 +9,7 @@ const DEFAULT_OUTPUT_DIR = path.join(
   'generated',
   'models',
   'ner',
-  'bardsai-eu-pii-anonimization-multilang'
+  'bardsai-eu-pii-anonimization-multilang',
 );
 
 const REQUIRED_BASELINE_ASSETS = [
@@ -131,10 +131,9 @@ function replaceOutputDirectory(stagedOutputDir, outputDir) {
     return;
   }
 
-  const backupDir = fs.mkdtempSync(path.join(
-    path.dirname(outputDir),
-    `.${path.basename(outputDir)}.previous-`
-  ));
+  const backupDir = fs.mkdtempSync(
+    path.join(path.dirname(outputDir), `.${path.basename(outputDir)}.previous-`),
+  );
   fs.rmdirSync(backupDir);
   fs.renameSync(outputDir, backupDir);
   try {
@@ -150,16 +149,17 @@ function optimizeBardsAiModel(options) {
   const resolved = validateOptions(options);
   if (fs.existsSync(resolved.outputDir)) {
     if (!resolved.force) {
-      throw new Error(`Output directory already exists: ${resolved.outputDir}. Rerun with --force to replace it.`);
+      throw new Error(
+        `Output directory already exists: ${resolved.outputDir}. Rerun with --force to replace it.`,
+      );
     }
   }
 
   const workDir = fs.mkdtempSync(path.join(os.tmpdir(), 'privacy-guardrail-bardsai-optimize-'));
   fs.mkdirSync(path.dirname(resolved.outputDir), { recursive: true });
-  const stagingRoot = fs.mkdtempSync(path.join(
-    path.dirname(resolved.outputDir),
-    `.${path.basename(resolved.outputDir)}.building-`
-  ));
+  const stagingRoot = fs.mkdtempSync(
+    path.join(path.dirname(resolved.outputDir), `.${path.basename(resolved.outputDir)}.building-`),
+  );
   const stagedOutputDir = path.join(stagingRoot, 'model');
   const prunedDir = path.join(workDir, 'pruned-fp16');
   const int8Dir = path.join(workDir, 'pruned-int8');
@@ -168,31 +168,47 @@ function optimizeBardsAiModel(options) {
   try {
     run(resolved.python, [
       path.join(root, 'tools', 'prune_vocab.py'),
-      '--source-dir', resolved.sourceDir,
-      '--output-dir', prunedDir,
+      '--source-dir',
+      resolved.sourceDir,
+      '--output-dir',
+      prunedDir,
     ]);
     run(resolved.python, [
       path.join(root, 'tools', 'quantize_embeddings_int8.py'),
-      '--input-dir', prunedDir,
-      '--output-dir', int8Dir,
+      '--input-dir',
+      prunedDir,
+      '--output-dir',
+      int8Dir,
     ]);
 
     copyDirectory(prunedDir, stagedOutputDir);
     const outputOnnxDir = path.join(stagedOutputDir, 'onnx');
-    fs.copyFileSync(path.join(int8Dir, 'onnx', 'model_fp16.onnx'), path.join(outputOnnxDir, 'model_fp16.onnx'));
-    fs.copyFileSync(path.join(int8Dir, 'onnx', 'model_fp16.onnx.data'), path.join(outputOnnxDir, 'model_fp16.onnx.data'));
+    fs.copyFileSync(
+      path.join(int8Dir, 'onnx', 'model_fp16.onnx'),
+      path.join(outputOnnxDir, 'model_fp16.onnx'),
+    );
+    fs.copyFileSync(
+      path.join(int8Dir, 'onnx', 'model_fp16.onnx.data'),
+      path.join(outputOnnxDir, 'model_fp16.onnx.data'),
+    );
 
     run(process.execPath, [
       path.join(root, 'scripts', 'convert-source-models-to-q4f16.js'),
-      '--source-dir', stagedOutputDir,
-      '--output-dir', stagedOutputDir,
-      '--python', resolved.python,
+      '--source-dir',
+      stagedOutputDir,
+      '--output-dir',
+      stagedOutputDir,
+      '--python',
+      resolved.python,
     ]);
     run(resolved.python, [
       path.join(root, 'tools', 'validate_pruned_model.py'),
-      '--baseline-dir', resolved.sourceDir,
-      '--pruned-dir', stagedOutputDir,
-      '--pruned-onnx', path.join(outputOnnxDir, 'model_fp16.onnx'),
+      '--baseline-dir',
+      resolved.sourceDir,
+      '--pruned-dir',
+      stagedOutputDir,
+      '--pruned-onnx',
+      path.join(outputOnnxDir, 'model_fp16.onnx'),
     ]);
     replaceOutputDirectory(stagedOutputDir, resolved.outputDir);
   } finally {

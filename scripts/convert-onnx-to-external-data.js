@@ -19,7 +19,7 @@ const MODEL_PRESETS = {
       'ner',
       'bardsai-eu-pii-anonimization-multilang',
       'onnx',
-      'model_fp16.onnx'
+      'model_fp16.onnx',
     ),
   },
 };
@@ -168,7 +168,7 @@ print(json.dumps({"externalTensorLocations": sorted(locations)}))
         details,
       ]
         .filter(Boolean)
-        .join(' ')
+        .join(' '),
     );
   }
 
@@ -190,7 +190,7 @@ function convertOne(options) {
 
   if (fs.existsSync(dataFile) && !options.force) {
     throw new Error(
-      `External-data output already exists: ${dataFile}. Rerun with --force to overwrite.`
+      `External-data output already exists: ${dataFile}. Rerun with --force to overwrite.`,
     );
   }
 
@@ -213,11 +213,11 @@ function convertOne(options) {
 
   const manifestPath = path.join(
     path.dirname(path.dirname(outputFile)),
-    `${path.basename(outputFile, '.onnx')}-external-data-manifest.json`
+    `${path.basename(outputFile, '.onnx')}-external-data-manifest.json`,
   );
   fs.writeFileSync(
     manifestPath,
-    `${JSON.stringify({ generatedAt: new Date().toISOString(), ...result }, null, 2)}\n`
+    `${JSON.stringify({ generatedAt: new Date().toISOString(), ...result }, null, 2)}\n`,
   );
   result.manifestPath = manifestPath;
 
@@ -231,7 +231,9 @@ function expandJobs(options) {
 
   if (options.model === 'all') {
     if (options.outputFile || options.location) {
-      throw new Error('Use --model <name> with --output-file/--location, or omit them for --model all.');
+      throw new Error(
+        'Use --model <name> with --output-file/--location, or omit them for --model all.',
+      );
     }
     return Object.values(MODEL_PRESETS).map((preset) => ({ ...options, ...preset }));
   }
@@ -239,7 +241,7 @@ function expandJobs(options) {
   const preset = MODEL_PRESETS[options.model];
   if (!preset) {
     throw new Error(
-      `Unknown --model ${options.model}. Expected one of: all, ${Object.keys(MODEL_PRESETS).join(', ')}.`
+      `Unknown --model ${options.model}. Expected one of: all, ${Object.keys(MODEL_PRESETS).join(', ')}.`,
     );
   }
 
@@ -254,7 +256,9 @@ function formatBytes(bytes) {
 }
 
 function printResult(result) {
-  console.log(`Repackaged ONNX model as external data${result.modelId ? ` for ${result.modelId}` : ''}`);
+  console.log(
+    `Repackaged ONNX model as external data${result.modelId ? ` for ${result.modelId}` : ''}`,
+  );
   console.log(`Input: ${result.input.path} (${formatBytes(result.input.bytes)})`);
   console.log(`Graph: ${result.output.path} (${formatBytes(result.output.bytes)})`);
   console.log(`Weights: ${result.externalData.path} (${formatBytes(result.externalData.bytes)})`);

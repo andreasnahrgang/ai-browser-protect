@@ -42,9 +42,7 @@ describe('deriveChipReason', () => {
   test('reports composer-not-found even when no system status has arrived', () => {
     // The background can be unreachable while the page is perfectly capable
     // of swallowing an unreviewed paste; that must still surface.
-    expect(deriveChipReason({ status: null, composerMissing: true })).toBe(
-      'composer-not-found',
-    );
+    expect(deriveChipReason({ status: null, composerMissing: true })).toBe('composer-not-found');
   });
 
   test('composer-not-found outranks every degraded Local AI reason', () => {
@@ -70,9 +68,7 @@ describe('deriveChipReason', () => {
 
   test('clearing composerMissing hands the chip back to the Local AI reasons', () => {
     const offByChoice = status({ localAiState: 'off-user-choice' });
-    expect(deriveChipReason({ status: offByChoice, composerMissing: false })).toBe(
-      'pattern-only',
-    );
+    expect(deriveChipReason({ status: offByChoice, composerMissing: false })).toBe('pattern-only');
   });
 
   test('returns model-failed for off-load-failure regardless of tier', () => {
@@ -110,9 +106,9 @@ describe('deriveChipReason', () => {
   });
 
   test('returns pattern-only when the user turned Local AI off explicitly', () => {
-    expect(
-      deriveChipReason({ status: status({ localAiState: 'off-user-choice' }) }),
-    ).toBe('pattern-only');
+    expect(deriveChipReason({ status: status({ localAiState: 'off-user-choice' }) })).toBe(
+      'pattern-only',
+    );
   });
 
   test('returns low-memory-warning on warning tier with Local AI enabled', () => {

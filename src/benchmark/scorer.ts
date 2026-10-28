@@ -112,8 +112,9 @@ const DEFAULT_OPTIONS: Required<BenchmarkScorerOptions> = {
 
 export function scoreBenchmarkDetections(
   examples: BenchmarkExample[],
-  detectionsByExampleId: ReadonlyMap<string, readonly PiiSpan[]> | Record<string, readonly PiiSpan[]>,
-  options: BenchmarkScorerOptions = {}
+  detectionsByExampleId:
+    ReadonlyMap<string, readonly PiiSpan[]> | Record<string, readonly PiiSpan[]>,
+  options: BenchmarkScorerOptions = {},
 ): BenchmarkScoreResult {
   const resolvedOptions = { ...DEFAULT_OPTIONS, ...options };
   const lookup = normalizeDetectionLookup(detectionsByExampleId);
@@ -199,9 +200,11 @@ export function scoreBenchmarkDetections(
 export function scoreExample(
   example: BenchmarkExample,
   detectedSpans: readonly PiiSpan[],
-  options: Required<BenchmarkScorerOptions> = DEFAULT_OPTIONS
+  options: Required<BenchmarkScorerOptions> = DEFAULT_OPTIONS,
 ): ScoreExampleResult {
-  const candidates = buildCandidates(example.goldSpans, detectedSpans, options).sort(compareCandidates);
+  const candidates = buildCandidates(example.goldSpans, detectedSpans, options).sort(
+    compareCandidates,
+  );
   const usedGold = new Set<number>();
   const usedDetections = new Set<number>();
   const matches: BenchmarkMatchedSpan[] = [];
@@ -240,7 +243,7 @@ export function scoreExample(
 function buildCandidates(
   goldSpans: readonly BenchmarkGoldSpan[],
   detectedSpans: readonly PiiSpan[],
-  options: Required<BenchmarkScorerOptions>
+  options: Required<BenchmarkScorerOptions>,
 ): MatchCandidate[] {
   const candidates: MatchCandidate[] = [];
 
@@ -255,7 +258,7 @@ function buildCandidates(
       const detectionCoverage = overlapBytes / detectionLength;
       const boundaryDrift = Math.max(
         Math.max(0, detected.start - gold.start),
-        Math.max(0, gold.end - detected.end)
+        Math.max(0, gold.end - detected.end),
       );
 
       if (
@@ -300,7 +303,7 @@ function addExampleCounts(counts: BenchmarkMetricCounts, scored: ScoreExampleRes
 
 function addEntityBreakdownCounts(
   countsByEntityType: Record<BenchmarkEntityType, BenchmarkMetricCounts>,
-  scored: ScoreExampleResult
+  scored: ScoreExampleResult,
 ): void {
   for (const match of scored.matches) {
     countsByEntityType[match.gold.entity_type].truePositives += 1;
@@ -313,7 +316,9 @@ function addEntityBreakdownCounts(
   }
 }
 
-function finalizeMetricMap<T extends string>(counts: Record<T, BenchmarkMetricCounts>): Record<T, BenchmarkPrecisionRecallF1> {
+function finalizeMetricMap<T extends string>(
+  counts: Record<T, BenchmarkMetricCounts>,
+): Record<T, BenchmarkPrecisionRecallF1> {
   const metrics = {} as Record<T, BenchmarkPrecisionRecallF1>;
   for (const key of Object.keys(counts) as T[]) {
     metrics[key] = finalizeMetrics(counts[key]);
@@ -342,13 +347,16 @@ function finalizeTypeAccuracy(matches: readonly BenchmarkMatchedSpan[]): Benchma
 }
 
 function normalizeDetectionLookup(
-  detectionsByExampleId: ReadonlyMap<string, readonly PiiSpan[]> | Record<string, readonly PiiSpan[]>
+  detectionsByExampleId:
+    ReadonlyMap<string, readonly PiiSpan[]> | Record<string, readonly PiiSpan[]>,
 ): ReadonlyMap<string, readonly PiiSpan[]> {
   if (detectionsByExampleId instanceof Map) return detectionsByExampleId;
   return new Map(Object.entries(detectionsByExampleId));
 }
 
-function createTypedCountMap<T extends string>(keys: readonly T[]): Record<T, BenchmarkMetricCounts> {
+function createTypedCountMap<T extends string>(
+  keys: readonly T[],
+): Record<T, BenchmarkMetricCounts> {
   const counts = {} as Record<T, BenchmarkMetricCounts>;
   for (const key of keys) {
     counts[key] = createCounts();
@@ -366,7 +374,7 @@ function ratio(numerator: number, denominator: number): number {
 
 function spanOverlapBytes(
   a: Pick<BenchmarkGoldSpan, 'start' | 'end'>,
-  b: Pick<PiiSpan, 'start' | 'end'>
+  b: Pick<PiiSpan, 'start' | 'end'>,
 ): number {
   return Math.max(0, Math.min(a.end, b.end) - Math.max(a.start, b.start));
 }

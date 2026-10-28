@@ -48,7 +48,7 @@ function foldText(text: string): FoldedText {
   let folded = '';
   const sourceIndex: number[] = [];
 
-  for (let index = 0; index < text.length; ) {
+  for (let index = 0; index < text.length;) {
     const codePoint = text.codePointAt(index)!;
     const char = String.fromCodePoint(codePoint);
     const replacement = foldChar(char);
@@ -116,7 +116,7 @@ function matchSegments(
   foldedStartBySource: number[],
   segments: readonly string[],
   from: number,
-  allowLeadingWhitespace: boolean
+  allowLeadingWhitespace: boolean,
 ): { start: number; end: number } | null {
   let sourceCursor = allowLeadingWhitespace ? skipWhitespace(text, from) : from;
   const start = sourceCursor;
@@ -151,7 +151,7 @@ function matchSegments(
 export function alignTokensToText(
   text: string,
   tokens: readonly string[],
-  options: { addSpecialTokens?: boolean } = {}
+  options: { addSpecialTokens?: boolean } = {},
 ): (TokenCharRange | null)[] {
   const specialTokens = new Set(DEFAULT_SPECIAL_TOKENS);
   const style = detectStyle(tokens);
@@ -173,10 +173,10 @@ export function alignTokensToText(
 
   for (const [index, token] of tokens.entries()) {
     if (specialTokens.has(token)) {
-      const insertedBoundary = options.addSpecialTokens !== false && (
-        (index === 0 && (token === '<s>' || token === '[CLS]')) ||
-        (index === tokens.length - 1 && (token === '</s>' || token === '[SEP]'))
-      );
+      const insertedBoundary =
+        options.addSpecialTokens !== false &&
+        ((index === 0 && (token === '<s>' || token === '[CLS]')) ||
+          (index === tokens.length - 1 && (token === '</s>' || token === '[SEP]')));
       // A literal control token occupies source text even though the classifier
       // emits no prediction for it. Do not resync into its spelling later.
       const literalStart = skipWhitespace(text, cursor);
@@ -201,7 +201,7 @@ export function alignTokensToText(
       foldedStartBySource,
       segments,
       cursor,
-      boundaryBefore
+      boundaryBefore,
     );
 
     // An <unk> or unmodelled normalization ate characters; scan a bounded window
@@ -215,7 +215,7 @@ export function alignTokensToText(
           foldedStartBySource,
           segments,
           probe,
-          boundaryBefore
+          boundaryBefore,
         );
         if (matched) break;
       }
@@ -236,7 +236,7 @@ export function alignTokensToText(
 /** Fraction of content-bearing tokens placed; the provider's gate for falling back. */
 export function alignmentCoverage(
   ranges: readonly (TokenCharRange | null)[],
-  tokens: readonly string[]
+  tokens: readonly string[],
 ): number {
   const specialTokens = new Set(DEFAULT_SPECIAL_TOKENS);
 

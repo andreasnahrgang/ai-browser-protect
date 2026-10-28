@@ -64,21 +64,25 @@ function isWebGpuAvailability(value: unknown): value is WebGpuAvailability {
 }
 
 function isLocalAiProtectionState(value: unknown): value is LocalAiProtectionState {
-  return value === 'enabled'
-    || value === 'off-user-choice'
-    || value === 'off-low-memory-auto'
-    || value === 'off-load-failure'
-    || value === 'enabled-low-memory-override';
+  return (
+    value === 'enabled' ||
+    value === 'off-user-choice' ||
+    value === 'off-low-memory-auto' ||
+    value === 'off-load-failure' ||
+    value === 'enabled-low-memory-override'
+  );
 }
 
 function isRuntimeState(value: unknown): value is SystemCheckResult['runtimeState'] {
-  return value === 'idle'
-    || value === 'unavailable'
-    || value === 'loading'
-    || value === 'ready'
-    || value === 'failed'
-    || value === 'unknown'
-    || value === 'not-loaded';
+  return (
+    value === 'idle' ||
+    value === 'unavailable' ||
+    value === 'loading' ||
+    value === 'ready' ||
+    value === 'failed' ||
+    value === 'unknown' ||
+    value === 'not-loaded'
+  );
 }
 
 export function normalizeSystemCheckResult(raw: unknown): SystemCheckResult | null {
@@ -86,9 +90,9 @@ export function normalizeSystemCheckResult(raw: unknown): SystemCheckResult | nu
   const candidate = raw as Partial<SystemCheckResult>;
   if (candidate.schemaVersion !== SYSTEM_CHECK_SCHEMA_VERSION) return null;
   if (
-    typeof candidate.policyVersion !== 'number'
-    || candidate.policyVersion < 1
-    || candidate.policyVersion > SYSTEM_COMPATIBILITY_POLICY_VERSION
+    typeof candidate.policyVersion !== 'number' ||
+    candidate.policyVersion < 1 ||
+    candidate.policyVersion > SYSTEM_COMPATIBILITY_POLICY_VERSION
   ) {
     return null;
   }
@@ -96,7 +100,8 @@ export function normalizeSystemCheckResult(raw: unknown): SystemCheckResult | nu
 
   const rebuilt = buildSystemCheckResult(
     {
-      browserMemoryGb: typeof candidate.browserMemoryGb === 'number' ? candidate.browserMemoryGb : undefined,
+      browserMemoryGb:
+        typeof candidate.browserMemoryGb === 'number' ? candidate.browserMemoryGb : undefined,
       webGpu: candidate.webGpu,
     },
     typeof candidate.checkedAt === 'number' ? candidate.checkedAt : Date.now(),
@@ -105,20 +110,26 @@ export function normalizeSystemCheckResult(raw: unknown): SystemCheckResult | nu
 
   return {
     ...rebuilt,
-    localAiState: isLocalAiProtectionState(candidate.localAiState) ? candidate.localAiState : 'enabled',
+    localAiState: isLocalAiProtectionState(candidate.localAiState)
+      ? candidate.localAiState
+      : 'enabled',
     runtimeState: isRuntimeState(candidate.runtimeState) ? candidate.runtimeState : 'not-loaded',
-    criticalModal: candidate.criticalModal === 'pending' || candidate.criticalModal === 'dismissed'
-      ? candidate.criticalModal
-      : 'none',
+    criticalModal:
+      candidate.criticalModal === 'pending' || candidate.criticalModal === 'dismissed'
+        ? candidate.criticalModal
+        : 'none',
     lowMemoryOverride: candidate.lowMemoryOverride === true,
-    recommendationDeclinedAt: typeof candidate.recommendationDeclinedAt === 'number'
-      ? candidate.recommendationDeclinedAt
-      : undefined,
-    loadFailure: candidate.loadFailure && typeof candidate.loadFailure === 'object'
-      && typeof candidate.loadFailure.message === 'string'
-      && typeof candidate.loadFailure.at === 'number'
-      ? candidate.loadFailure
-      : undefined,
+    recommendationDeclinedAt:
+      typeof candidate.recommendationDeclinedAt === 'number'
+        ? candidate.recommendationDeclinedAt
+        : undefined,
+    loadFailure:
+      candidate.loadFailure &&
+      typeof candidate.loadFailure === 'object' &&
+      typeof candidate.loadFailure.message === 'string' &&
+      typeof candidate.loadFailure.at === 'number'
+        ? candidate.loadFailure
+        : undefined,
   };
 }
 
@@ -128,7 +139,9 @@ export async function loadSystemCheckResult(): Promise<SystemCheckResult | null>
 }
 
 export async function saveSystemCheckResult(result: SystemCheckResult): Promise<void> {
-  await chrome.storage.local.set({ [SYSTEM_CHECK_STORAGE_KEY]: normalizeSystemCheckResult(result) ?? result });
+  await chrome.storage.local.set({
+    [SYSTEM_CHECK_STORAGE_KEY]: normalizeSystemCheckResult(result) ?? result,
+  });
 }
 
 export async function markCriticalModalDismissed(): Promise<SystemCheckResult | null> {
@@ -175,7 +188,9 @@ export async function recordRuntimeState(
   return next;
 }
 
-export async function recordLowMemoryAutoDisable(result: SystemCheckResult): Promise<SystemCheckResult> {
+export async function recordLowMemoryAutoDisable(
+  result: SystemCheckResult,
+): Promise<SystemCheckResult> {
   const next: SystemCheckResult = {
     ...result,
     localAiState: 'off-low-memory-auto',
@@ -196,7 +211,9 @@ export async function recordUserLocalAiOff(result: SystemCheckResult): Promise<S
   return next;
 }
 
-export async function recordRecommendationDeclined(now = Date.now()): Promise<SystemCheckResult | null> {
+export async function recordRecommendationDeclined(
+  now = Date.now(),
+): Promise<SystemCheckResult | null> {
   const current = await loadSystemCheckResult();
   if (!current) return null;
   const next: SystemCheckResult = { ...current, recommendationDeclinedAt: now };
@@ -204,7 +221,10 @@ export async function recordRecommendationDeclined(now = Date.now()): Promise<Sy
   return next;
 }
 
-export async function recordLoadFailure(message: string, now = Date.now()): Promise<SystemCheckResult | null> {
+export async function recordLoadFailure(
+  message: string,
+  now = Date.now(),
+): Promise<SystemCheckResult | null> {
   const current = await loadSystemCheckResult();
   if (!current) return null;
   const next: SystemCheckResult = {

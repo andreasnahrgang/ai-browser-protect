@@ -55,69 +55,82 @@ function sources(overrides: Partial<ScopeSources> = {}): ScopeSources {
 
 describe('the union of the three sources', () => {
   it('resolves a token filed under this conversation, through the vault', () => {
-    const scope = buildConversationScope(sources({
-      recordTokens: ['[PERSON_7]'],
-      vault: vaultWith(vaultRecord('[PERSON_7]', 'Peter Mayer')),
-    }));
+    const scope = buildConversationScope(
+      sources({
+        recordTokens: ['[PERSON_7]'],
+        vault: vaultWith(vaultRecord('[PERSON_7]', 'Peter Mayer')),
+      }),
+    );
 
-    expect(scope.resolve('Ask [PERSON_7] about it.').deAnonText)
-      .toBe('Ask Peter Mayer about it.');
+    expect(scope.resolve('Ask [PERSON_7] about it.').deAnonText).toBe('Ask Peter Mayer about it.');
   });
 
   it('resolves a token this tab emitted before anything was filed', () => {
     // The first message of a conversation: nothing is on record yet.
-    const scope = buildConversationScope(sources({
-      ledger: { '[PERSON_7]': 'Peter Mayer' },
-    }));
+    const scope = buildConversationScope(
+      sources({
+        ledger: { '[PERSON_7]': 'Peter Mayer' },
+      }),
+    );
 
     expect(scope.resolve('Ask [PERSON_7].').deAnonText).toBe('Ask Peter Mayer.');
   });
 
   it('resolves a token seen unaltered on the page with no record at all', () => {
     // The failure floor: no record, no ledger, no site knowledge.
-    const scope = buildConversationScope(sources({
-      observed: ['[PERSON_7]'],
-      vault: vaultWith(vaultRecord('[PERSON_7]', 'Peter Mayer')),
-    }));
+    const scope = buildConversationScope(
+      sources({
+        observed: ['[PERSON_7]'],
+        vault: vaultWith(vaultRecord('[PERSON_7]', 'Peter Mayer')),
+      }),
+    );
 
     expect(scope.resolve('Ask [PERSON_7].').deAnonText).toBe('Ask Peter Mayer.');
   });
 
   it('resolves a record written by an earlier version from the record itself', () => {
-    const scope = buildConversationScope(sources({
-      recordOriginals: { '[PERSON_7]': 'Peter Mayer' },
-      vaultEnabled: false,
-    }));
+    const scope = buildConversationScope(
+      sources({
+        recordOriginals: { '[PERSON_7]': 'Peter Mayer' },
+        vaultEnabled: false,
+      }),
+    );
 
     expect(scope.resolve('Ask [PERSON_7].').deAnonText).toBe('Ask Peter Mayer.');
   });
 
   it('resolves nothing for a filed token the vault cannot supply an original for', () => {
-    const scope = buildConversationScope(sources({
-      recordTokens: ['[PERSON_7]'],
-      vault: emptyVaultData(),
-    }));
+    const scope = buildConversationScope(
+      sources({
+        recordTokens: ['[PERSON_7]'],
+        vault: emptyVaultData(),
+      }),
+    );
 
     expect(scope.size).toBe(0);
     expect(scope.resolve('Ask [PERSON_7].').deAnonText).toBe('Ask [PERSON_7].');
   });
 
   it('leaves a token the vault has never issued alone', () => {
-    const scope = buildConversationScope(sources({
-      recordTokens: ['[PERSON_7]'],
-      observed: ['[PERSON_8]'],
-      vault: vaultWith(vaultRecord('[PERSON_7]', 'Peter Mayer')),
-    }));
+    const scope = buildConversationScope(
+      sources({
+        recordTokens: ['[PERSON_7]'],
+        observed: ['[PERSON_8]'],
+        vault: vaultWith(vaultRecord('[PERSON_7]', 'Peter Mayer')),
+      }),
+    );
 
     expect(scope.has('[PERSON_8]')).toBe(false);
     expect(scope.resolve('[PERSON_8] stays put.').deAnonText).toBe('[PERSON_8] stays put.');
   });
 
   it('admits both forms of a record so either may be echoed back', () => {
-    const scope = buildConversationScope(sources({
-      recordTokens: ['[PERSON_7]'],
-      vault: vaultWith(vaultRecord('[PERSON_7]', 'Peter Mayer', { synthetic: 'Jordan Park' })),
-    }));
+    const scope = buildConversationScope(
+      sources({
+        recordTokens: ['[PERSON_7]'],
+        vault: vaultWith(vaultRecord('[PERSON_7]', 'Peter Mayer', { synthetic: 'Jordan Park' })),
+      }),
+    );
 
     expect(scope.resolve('Jordan Park replied.').deAnonText).toBe('Peter Mayer replied.');
   });
@@ -125,19 +138,22 @@ describe('the union of the three sources', () => {
 
 describe('tolerance is bought with evidence', () => {
   it('resolves a mangled token when the conversation is on record', () => {
-    const scope = buildConversationScope(sources({
-      recordTokens: ['[PERSON_7]'],
-      vault: vaultWith(vaultRecord('[PERSON_7]', 'Peter Mayer')),
-    }));
+    const scope = buildConversationScope(
+      sources({
+        recordTokens: ['[PERSON_7]'],
+        vault: vaultWith(vaultRecord('[PERSON_7]', 'Peter Mayer')),
+      }),
+    );
 
-    expect(scope.resolve('Ask person 7 about it.').deAnonText)
-      .toBe('Ask Peter Mayer about it.');
+    expect(scope.resolve('Ask person 7 about it.').deAnonText).toBe('Ask Peter Mayer about it.');
   });
 
   it('resolves a mangled token this tab emitted', () => {
-    const scope = buildConversationScope(sources({
-      ledger: { '[PERSON_7]': 'Peter Mayer' },
-    }));
+    const scope = buildConversationScope(
+      sources({
+        ledger: { '[PERSON_7]': 'Peter Mayer' },
+      }),
+    );
 
     expect(scope.resolve('Ask PERSON 7.').deAnonText).toBe('Ask Peter Mayer.');
   });
@@ -145,23 +161,25 @@ describe('tolerance is bought with evidence', () => {
   it('refuses a mangled form of a token admitted only by observation', () => {
     // Seeing `[PERSON_7]` on the page says nothing about `person 7` further
     // down being the same thing rather than ordinary prose.
-    const scope = buildConversationScope(sources({
-      observed: ['[PERSON_7]'],
-      vault: vaultWith(vaultRecord('[PERSON_7]', 'Peter Mayer')),
-    }));
+    const scope = buildConversationScope(
+      sources({
+        observed: ['[PERSON_7]'],
+        vault: vaultWith(vaultRecord('[PERSON_7]', 'Peter Mayer')),
+      }),
+    );
 
-    expect(scope.resolve('Ask person 7 about it.').deAnonText)
-      .toBe('Ask person 7 about it.');
-    expect(scope.resolve('Ask [PERSON_7] about it.').deAnonText)
-      .toBe('Ask Peter Mayer about it.');
+    expect(scope.resolve('Ask person 7 about it.').deAnonText).toBe('Ask person 7 about it.');
+    expect(scope.resolve('Ask [PERSON_7] about it.').deAnonText).toBe('Ask Peter Mayer about it.');
   });
 
   it('keeps tolerance for a token that is both on record and observed', () => {
-    const scope = buildConversationScope(sources({
-      recordTokens: ['[PERSON_7]'],
-      observed: ['[PERSON_7]'],
-      vault: vaultWith(vaultRecord('[PERSON_7]', 'Peter Mayer')),
-    }));
+    const scope = buildConversationScope(
+      sources({
+        recordTokens: ['[PERSON_7]'],
+        observed: ['[PERSON_7]'],
+        vault: vaultWith(vaultRecord('[PERSON_7]', 'Peter Mayer')),
+      }),
+    );
 
     expect(scope.resolve('Ask person 7.').deAnonText).toBe('Ask Peter Mayer.');
   });
@@ -169,19 +187,23 @@ describe('tolerance is bought with evidence', () => {
 
 describe('cheap pre-gate', () => {
   it('rules out text that cannot contain anything resolvable', () => {
-    const scope = buildConversationScope(sources({
-      ledger: { '[PERSON_7]': 'Peter Mayer' },
-    }));
+    const scope = buildConversationScope(
+      sources({
+        ledger: { '[PERSON_7]': 'Peter Mayer' },
+      }),
+    );
 
     expect(scope.mightResolve('Nothing of interest here.')).toBe(false);
     expect(scope.mightResolve('Ask [PERSON_7].')).toBe(true);
   });
 
   it('notices a synthetic stand-in, which carries no token shape', () => {
-    const scope = buildConversationScope(sources({
-      recordTokens: ['[PERSON_7]'],
-      vault: vaultWith(vaultRecord('[PERSON_7]', 'Peter Mayer', { synthetic: 'Jordan Park' })),
-    }));
+    const scope = buildConversationScope(
+      sources({
+        recordTokens: ['[PERSON_7]'],
+        vault: vaultWith(vaultRecord('[PERSON_7]', 'Peter Mayer', { synthetic: 'Jordan Park' })),
+      }),
+    );
 
     expect(scope.mightResolve('Jordan Park replied.')).toBe(true);
   });

@@ -16,10 +16,7 @@
  */
 
 import { EntityMap } from './entity-map';
-import {
-  findVariantMatches,
-  parsePlaceholder,
-} from './placeholder-variants';
+import { findVariantMatches, parsePlaceholder } from './placeholder-variants';
 
 /** A single resolvable hit in the input text. */
 export interface ResolverMatch {
@@ -111,8 +108,7 @@ export function resolveText(
 ): ResolveResult {
   const matches: ResolverMatch[] = [];
   const strictOnly = options.strictOnly;
-  const isTolerant = (key: string): boolean =>
-    isPlaceholderKey(key) && !strictOnly?.has(key);
+  const isTolerant = (key: string): boolean => isPlaceholderKey(key) && !strictOnly?.has(key);
 
   // Pass 1 — placeholders, tolerant of LLM mangling.
   const knownPlaceholders = entityMap

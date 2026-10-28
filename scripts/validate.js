@@ -64,6 +64,8 @@ function parseArgs(argv) {
 function runCiValidation(options = {}) {
   const version = options.version || readPackageVersion();
   runNpm('WASM build', ['run', 'build:wasm']);
+  runNpm('Lint', ['run', 'lint']);
+  runNpm('Format check', ['run', 'fmt:check']);
   runNpm('Unit tests with coverage ratchet', ['test', '--', '--coverage']);
   runNpm('Svelte component tests', ['run', 'test:components']);
   runNpm('Svelte and TypeScript component checks', ['run', 'check:svelte']);
@@ -79,6 +81,8 @@ function runReleaseStrictValidation(options = {}) {
   runNpm('Version alignment', ['run', 'version:check', '--', version]);
   runNpm('Chrome permission audit', ['run', 'check:permissions']);
   runNpm('Privacy boundary check', ['run', 'check:privacy-boundary']);
+  runNpm('Lint', ['run', 'lint']);
+  runNpm('Format check', ['run', 'fmt:check']);
   runNpm('Unit tests with coverage ratchet', ['test', '--', '--coverage']);
   runNpm('Svelte component tests', ['run', 'test:components']);
   runNpm('Svelte and TypeScript component checks', ['run', 'check:svelte']);

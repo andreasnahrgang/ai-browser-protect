@@ -11,7 +11,7 @@ import { stringIndexToByteOffset } from './text-offsets';
  * entities, the threshold decreases.
  */
 export async function computeAdaptiveThresholds(
-  baseThreshold: number
+  baseThreshold: number,
 ): Promise<Record<string, number>> {
   const log = await getFeedbackLog();
   const thresholds: Record<string, number> = {};
@@ -90,7 +90,11 @@ export function applyAllowlistToText(
  * the allowlist because this function is called after applyAllowlist — allowlist-suppressed
  * spans are not in `spans`, so blocklist re-injects them.
  */
-export function applyBlocklist(text: string, spans: PiiSpan[], blocklist: BlocklistEntry[]): PiiSpan[] {
+export function applyBlocklist(
+  text: string,
+  spans: PiiSpan[],
+  blocklist: BlocklistEntry[],
+): PiiSpan[] {
   if (blocklist.length === 0) return spans;
   const result = [...spans];
   for (const entry of blocklist) {
@@ -117,7 +121,7 @@ export function applyBlocklist(text: string, spans: PiiSpan[], blocklist: Blockl
 export function applyAdaptiveThresholds(
   spans: PiiSpan[],
   thresholds: Record<string, number>,
-  defaultThreshold: number
+  defaultThreshold: number,
 ): PiiSpan[] {
   return spans.filter((span) => {
     const threshold = thresholds[span.entity_type] ?? defaultThreshold;

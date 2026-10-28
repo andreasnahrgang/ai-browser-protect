@@ -22,21 +22,161 @@ const THREAD_TEXT =
   'Letzte Rückmeldung bis Freitag! Der Termin fällt leider aus und kommt frühestens im Oktober wieder.\n' +
   'Schreibt lieber an t.tester@example.invalid.';
 
-const THREAD_PIECES = ['<s>','▁Von',':','▁Max','▁Must','er','▁max','.','mu','ster','@','ex','a','mple','.','in','vali','d','▁C','c',':','▁Erik','a','▁Beispiel','▁<','e','rika','.','bei','spiel','@','ex','a','mple','.','in','vali','d','>',',','▁Klaus','▁Must','er','▁<','klaus','.','mu','ster','@','ex','a','mple','.','in','vali','d','>','▁Letzte','▁Rück','meldung','▁bis','▁Freitag','!','▁Der','▁Termin','▁fällt','▁leider','▁aus','▁und','▁kommt','▁früh','esten','s','▁im','▁Oktober','▁wieder','.','▁Schreib','t','▁lieber','▁an','▁t','.','te','ster','@','ex','a','mple','.','in','vali','d','.','</s>'];
+const THREAD_PIECES = [
+  '<s>',
+  '▁Von',
+  ':',
+  '▁Max',
+  '▁Must',
+  'er',
+  '▁max',
+  '.',
+  'mu',
+  'ster',
+  '@',
+  'ex',
+  'a',
+  'mple',
+  '.',
+  'in',
+  'vali',
+  'd',
+  '▁C',
+  'c',
+  ':',
+  '▁Erik',
+  'a',
+  '▁Beispiel',
+  '▁<',
+  'e',
+  'rika',
+  '.',
+  'bei',
+  'spiel',
+  '@',
+  'ex',
+  'a',
+  'mple',
+  '.',
+  'in',
+  'vali',
+  'd',
+  '>',
+  ',',
+  '▁Klaus',
+  '▁Must',
+  'er',
+  '▁<',
+  'klaus',
+  '.',
+  'mu',
+  'ster',
+  '@',
+  'ex',
+  'a',
+  'mple',
+  '.',
+  'in',
+  'vali',
+  'd',
+  '>',
+  '▁Letzte',
+  '▁Rück',
+  'meldung',
+  '▁bis',
+  '▁Freitag',
+  '!',
+  '▁Der',
+  '▁Termin',
+  '▁fällt',
+  '▁leider',
+  '▁aus',
+  '▁und',
+  '▁kommt',
+  '▁früh',
+  'esten',
+  's',
+  '▁im',
+  '▁Oktober',
+  '▁wieder',
+  '.',
+  '▁Schreib',
+  't',
+  '▁lieber',
+  '▁an',
+  '▁t',
+  '.',
+  'te',
+  'ster',
+  '@',
+  'ex',
+  'a',
+  'mple',
+  '.',
+  'in',
+  'vali',
+  'd',
+  '.',
+  '</s>',
+];
 
-const THREAD_OUTPUT: TokenClassificationItem[] = ([
-  [3,'B-PERSON_NAME',1],[4,'I-PERSON_NAME',1],[5,'I-PERSON_NAME',1],
-  [6,'B-EMAIL_ADDRESS',0.994],[7,'B-EMAIL_ADDRESS',0.491],[8,'B-EMAIL_ADDRESS',0.986],[9,'B-EMAIL_ADDRESS',0.959],
-  [11,'B-ORGANIZATION_NAME',0.993],[12,'I-ORGANIZATION_NAME',0.938],[13,'I-ORGANIZATION_NAME',0.982],[14,'I-ORGANIZATION_NAME',0.978],[15,'I-ORGANIZATION_NAME',0.992],[16,'I-ORGANIZATION_NAME',0.995],[17,'I-ORGANIZATION_NAME',0.993],
-  [21,'B-PERSON_NAME',0.999],[22,'I-PERSON_NAME',0.997],[23,'I-PERSON_NAME',0.999],
-  [25,'B-EMAIL_ADDRESS',0.963],[26,'B-EMAIL_ADDRESS',0.943],[28,'B-EMAIL_ADDRESS',0.839],[29,'B-EMAIL_ADDRESS',0.835],
-  [31,'B-ORGANIZATION_NAME',0.981],[32,'I-ORGANIZATION_NAME',0.799],[33,'I-ORGANIZATION_NAME',0.956],[34,'I-ORGANIZATION_NAME',0.963],[35,'I-ORGANIZATION_NAME',0.981],[36,'I-ORGANIZATION_NAME',0.986],[37,'I-ORGANIZATION_NAME',0.984],
-  [40,'B-PERSON_NAME',1],[41,'I-PERSON_NAME',1],[42,'I-PERSON_NAME',1],
-  [44,'B-EMAIL_ADDRESS',0.989],[45,'B-EMAIL_ADDRESS',0.394],[46,'B-EMAIL_ADDRESS',0.928],[47,'B-EMAIL_ADDRESS',0.84],
-  [49,'B-ORGANIZATION_NAME',0.987],[50,'B-ORGANIZATION_NAME',0.553],[51,'I-ORGANIZATION_NAME',0.941],[52,'I-ORGANIZATION_NAME',0.982],[53,'I-ORGANIZATION_NAME',0.987],[54,'I-ORGANIZATION_NAME',0.989],[55,'I-ORGANIZATION_NAME',0.989],
-  [81,'B-EMAIL_ADDRESS',0.984],[82,'B-EMAIL_ADDRESS',0.718],[83,'B-EMAIL_ADDRESS',0.979],[84,'B-EMAIL_ADDRESS',0.916],
-  [86,'B-ORGANIZATION_NAME',0.98],[87,'B-ORGANIZATION_NAME',0.7],[88,'I-ORGANIZATION_NAME',0.931],[89,'I-ORGANIZATION_NAME',0.965],[90,'I-ORGANIZATION_NAME',0.987],[91,'I-ORGANIZATION_NAME',0.99],[92,'I-ORGANIZATION_NAME',0.987],
-] as [number, string, number][]).map(([index, entity, score]) => ({
+const THREAD_OUTPUT: TokenClassificationItem[] = (
+  [
+    [3, 'B-PERSON_NAME', 1],
+    [4, 'I-PERSON_NAME', 1],
+    [5, 'I-PERSON_NAME', 1],
+    [6, 'B-EMAIL_ADDRESS', 0.994],
+    [7, 'B-EMAIL_ADDRESS', 0.491],
+    [8, 'B-EMAIL_ADDRESS', 0.986],
+    [9, 'B-EMAIL_ADDRESS', 0.959],
+    [11, 'B-ORGANIZATION_NAME', 0.993],
+    [12, 'I-ORGANIZATION_NAME', 0.938],
+    [13, 'I-ORGANIZATION_NAME', 0.982],
+    [14, 'I-ORGANIZATION_NAME', 0.978],
+    [15, 'I-ORGANIZATION_NAME', 0.992],
+    [16, 'I-ORGANIZATION_NAME', 0.995],
+    [17, 'I-ORGANIZATION_NAME', 0.993],
+    [21, 'B-PERSON_NAME', 0.999],
+    [22, 'I-PERSON_NAME', 0.997],
+    [23, 'I-PERSON_NAME', 0.999],
+    [25, 'B-EMAIL_ADDRESS', 0.963],
+    [26, 'B-EMAIL_ADDRESS', 0.943],
+    [28, 'B-EMAIL_ADDRESS', 0.839],
+    [29, 'B-EMAIL_ADDRESS', 0.835],
+    [31, 'B-ORGANIZATION_NAME', 0.981],
+    [32, 'I-ORGANIZATION_NAME', 0.799],
+    [33, 'I-ORGANIZATION_NAME', 0.956],
+    [34, 'I-ORGANIZATION_NAME', 0.963],
+    [35, 'I-ORGANIZATION_NAME', 0.981],
+    [36, 'I-ORGANIZATION_NAME', 0.986],
+    [37, 'I-ORGANIZATION_NAME', 0.984],
+    [40, 'B-PERSON_NAME', 1],
+    [41, 'I-PERSON_NAME', 1],
+    [42, 'I-PERSON_NAME', 1],
+    [44, 'B-EMAIL_ADDRESS', 0.989],
+    [45, 'B-EMAIL_ADDRESS', 0.394],
+    [46, 'B-EMAIL_ADDRESS', 0.928],
+    [47, 'B-EMAIL_ADDRESS', 0.84],
+    [49, 'B-ORGANIZATION_NAME', 0.987],
+    [50, 'B-ORGANIZATION_NAME', 0.553],
+    [51, 'I-ORGANIZATION_NAME', 0.941],
+    [52, 'I-ORGANIZATION_NAME', 0.982],
+    [53, 'I-ORGANIZATION_NAME', 0.987],
+    [54, 'I-ORGANIZATION_NAME', 0.989],
+    [55, 'I-ORGANIZATION_NAME', 0.989],
+    [81, 'B-EMAIL_ADDRESS', 0.984],
+    [82, 'B-EMAIL_ADDRESS', 0.718],
+    [83, 'B-EMAIL_ADDRESS', 0.979],
+    [84, 'B-EMAIL_ADDRESS', 0.916],
+    [86, 'B-ORGANIZATION_NAME', 0.98],
+    [87, 'B-ORGANIZATION_NAME', 0.7],
+    [88, 'I-ORGANIZATION_NAME', 0.931],
+    [89, 'I-ORGANIZATION_NAME', 0.965],
+    [90, 'I-ORGANIZATION_NAME', 0.987],
+    [91, 'I-ORGANIZATION_NAME', 0.99],
+    [92, 'I-ORGANIZATION_NAME', 0.987],
+  ] as [number, string, number][]
+).map(([index, entity, score]) => ({
   index,
   entity,
   score,
@@ -66,7 +206,9 @@ describe('alignedTokensToSpans — mislocated-span regression', () => {
 
     expect(texts).not.toContain('fällt');
     expect(texts).not.toContain('wieder');
-    expect(texts.some((text) => /fällt|wieder|leider|Oktober|Termin|Rückmeldung/.test(text))).toBe(false);
+    expect(texts.some((text) => /fällt|wieder|leider|Oktober|Termin|Rückmeldung/.test(text))).toBe(
+      false,
+    );
   });
 
   test('recovers each address in full, local part and domain together', () => {
@@ -76,7 +218,7 @@ describe('alignedTokensToSpans — mislocated-span regression', () => {
         'erika.beispiel@example.invalid',
         'klaus.muster@example.invalid',
         't.tester@example.invalid',
-      ])
+      ]),
     );
   });
 
@@ -113,27 +255,55 @@ describe('alignedTokensToSpans — mislocated-span regression', () => {
 describe('alignedTokensToSpans — grouping rules', () => {
   function build(text: string, tokens: string[], labels: Record<number, [string, number]>) {
     const ranges = alignTokensToText(text, tokens);
-    const output: TokenClassificationItem[] = Object.entries(labels).map(([index, [entity, score]]) => ({
-      index: Number(index),
-      entity,
-      score,
-      word: tokens[Number(index)],
-    }));
+    const output: TokenClassificationItem[] = Object.entries(labels).map(
+      ([index, [entity, score]]) => ({
+        index: Number(index),
+        entity,
+        score,
+        word: tokens[Number(index)],
+      }),
+    );
     return alignedTokensToSpans(text, output, ranges, 'bardsai');
   }
 
   test('joins flush sub-word pieces into one span', () => {
     const text = 'Kontakt max.muster@example.invalid';
-    const tokens = ['▁Kontakt', '▁max', '.', 'mu', 'ster', '@', 'ex', 'a', 'mple', '.', 'in', 'vali', 'd'];
+    const tokens = [
+      '▁Kontakt',
+      '▁max',
+      '.',
+      'mu',
+      'ster',
+      '@',
+      'ex',
+      'a',
+      'mple',
+      '.',
+      'in',
+      'vali',
+      'd',
+    ];
     const spans = build(text, tokens, {
-      1: ['B-EMAIL_ADDRESS', 0.99], 2: ['B-EMAIL_ADDRESS', 0.5], 3: ['B-EMAIL_ADDRESS', 0.6],
-      4: ['B-EMAIL_ADDRESS', 0.6], 5: ['B-EMAIL_ADDRESS', 0.6], 6: ['B-EMAIL_ADDRESS', 0.9],
-      7: ['B-EMAIL_ADDRESS', 0.9], 8: ['B-EMAIL_ADDRESS', 0.9], 9: ['B-EMAIL_ADDRESS', 0.9],
-      10: ['B-EMAIL_ADDRESS', 0.9], 11: ['B-EMAIL_ADDRESS', 0.9], 12: ['B-EMAIL_ADDRESS', 0.9],
+      1: ['B-EMAIL_ADDRESS', 0.99],
+      2: ['B-EMAIL_ADDRESS', 0.5],
+      3: ['B-EMAIL_ADDRESS', 0.6],
+      4: ['B-EMAIL_ADDRESS', 0.6],
+      5: ['B-EMAIL_ADDRESS', 0.6],
+      6: ['B-EMAIL_ADDRESS', 0.9],
+      7: ['B-EMAIL_ADDRESS', 0.9],
+      8: ['B-EMAIL_ADDRESS', 0.9],
+      9: ['B-EMAIL_ADDRESS', 0.9],
+      10: ['B-EMAIL_ADDRESS', 0.9],
+      11: ['B-EMAIL_ADDRESS', 0.9],
+      12: ['B-EMAIL_ADDRESS', 0.9],
     });
 
     expect(spans).toEqual([
-      expect.objectContaining({ entity_type: 'EMAIL', text: 'max.muster@example.invalid', score: 0.99 }),
+      expect.objectContaining({
+        entity_type: 'EMAIL',
+        text: 'max.muster@example.invalid',
+        score: 0.99,
+      }),
     ]);
   });
 
@@ -141,8 +311,12 @@ describe('alignedTokensToSpans — grouping rules', () => {
     const text = 'Cc: Erika Beispiel, Klaus Muster';
     const tokens = ['▁C', 'c', ':', '▁Erik', 'a', '▁Beispiel', ',', '▁Klaus', '▁Must', 'er'];
     const spans = build(text, tokens, {
-      3: ['B-PERSON_NAME', 0.99], 4: ['I-PERSON_NAME', 0.98], 5: ['I-PERSON_NAME', 0.98],
-      7: ['B-PERSON_NAME', 0.97], 8: ['I-PERSON_NAME', 0.96], 9: ['I-PERSON_NAME', 0.96],
+      3: ['B-PERSON_NAME', 0.99],
+      4: ['I-PERSON_NAME', 0.98],
+      5: ['I-PERSON_NAME', 0.98],
+      7: ['B-PERSON_NAME', 0.97],
+      8: ['I-PERSON_NAME', 0.96],
+      9: ['I-PERSON_NAME', 0.96],
     });
 
     expect(spans).toEqual([
@@ -153,12 +327,35 @@ describe('alignedTokensToSpans — grouping rules', () => {
 
   test('stitches an EMAIL local part onto the ORGANIZATION the model made of its domain', () => {
     const text = 'Mail an t.tester@example.invalid bitte';
-    const tokens = ['▁Mail', '▁an', '▁t', '.', 'te', 'ster', '@', 'ex', 'a', 'mple', '.', 'in', 'vali', 'd', '▁bitte'];
+    const tokens = [
+      '▁Mail',
+      '▁an',
+      '▁t',
+      '.',
+      'te',
+      'ster',
+      '@',
+      'ex',
+      'a',
+      'mple',
+      '.',
+      'in',
+      'vali',
+      'd',
+      '▁bitte',
+    ];
     const spans = build(text, tokens, {
-      2: ['B-EMAIL_ADDRESS', 0.98], 3: ['B-EMAIL_ADDRESS', 0.72], 4: ['B-EMAIL_ADDRESS', 0.98],
-      5: ['B-EMAIL_ADDRESS', 0.92], 6: ['B-EMAIL_ADDRESS', 0.9],
-      7: ['B-ORGANIZATION_NAME', 0.95], 8: ['I-ORGANIZATION_NAME', 0.95], 9: ['I-ORGANIZATION_NAME', 0.95],
-      10: ['I-ORGANIZATION_NAME', 0.95], 11: ['I-ORGANIZATION_NAME', 0.95], 12: ['I-ORGANIZATION_NAME', 0.95],
+      2: ['B-EMAIL_ADDRESS', 0.98],
+      3: ['B-EMAIL_ADDRESS', 0.72],
+      4: ['B-EMAIL_ADDRESS', 0.98],
+      5: ['B-EMAIL_ADDRESS', 0.92],
+      6: ['B-EMAIL_ADDRESS', 0.9],
+      7: ['B-ORGANIZATION_NAME', 0.95],
+      8: ['I-ORGANIZATION_NAME', 0.95],
+      9: ['I-ORGANIZATION_NAME', 0.95],
+      10: ['I-ORGANIZATION_NAME', 0.95],
+      11: ['I-ORGANIZATION_NAME', 0.95],
+      12: ['I-ORGANIZATION_NAME', 0.95],
       13: ['I-ORGANIZATION_NAME', 0.95],
     });
 
@@ -173,11 +370,31 @@ describe('alignedTokensToSpans — grouping rules', () => {
 
   test('stitches across an unlabelled @ as well', () => {
     const text = 'An: verteiler-3@example.invalid';
-    const tokens = ['▁An', ':', '▁verte', 'iler', '-3', '@', 'ex', 'a', 'mple', '.', 'in', 'vali', 'd'];
+    const tokens = [
+      '▁An',
+      ':',
+      '▁verte',
+      'iler',
+      '-3',
+      '@',
+      'ex',
+      'a',
+      'mple',
+      '.',
+      'in',
+      'vali',
+      'd',
+    ];
     const spans = build(text, tokens, {
-      2: ['B-EMAIL_ADDRESS', 0.99], 3: ['B-EMAIL_ADDRESS', 0.6], 4: ['B-EMAIL_ADDRESS', 0.4],
-      6: ['B-ORGANIZATION_NAME', 0.9], 7: ['I-ORGANIZATION_NAME', 0.9], 8: ['I-ORGANIZATION_NAME', 0.9],
-      9: ['I-ORGANIZATION_NAME', 0.9], 10: ['I-ORGANIZATION_NAME', 0.9], 11: ['I-ORGANIZATION_NAME', 0.9],
+      2: ['B-EMAIL_ADDRESS', 0.99],
+      3: ['B-EMAIL_ADDRESS', 0.6],
+      4: ['B-EMAIL_ADDRESS', 0.4],
+      6: ['B-ORGANIZATION_NAME', 0.9],
+      7: ['I-ORGANIZATION_NAME', 0.9],
+      8: ['I-ORGANIZATION_NAME', 0.9],
+      9: ['I-ORGANIZATION_NAME', 0.9],
+      10: ['I-ORGANIZATION_NAME', 0.9],
+      11: ['I-ORGANIZATION_NAME', 0.9],
       12: ['I-ORGANIZATION_NAME', 0.9],
     });
 
@@ -214,10 +431,16 @@ describe('alignedTokensToSpans — grouping rules', () => {
     const text = 'a@b.example,c@d.example';
     const tokens = ['\u2581a', '@', 'b', '.', 'example', ',', 'c', '@', 'd', '.', 'example'];
     const spans = build(text, tokens, {
-      0: ['B-EMAIL_ADDRESS', 0.99], 1: ['B-EMAIL_ADDRESS', 0.9], 2: ['B-EMAIL_ADDRESS', 0.9],
-      3: ['B-EMAIL_ADDRESS', 0.9], 4: ['B-EMAIL_ADDRESS', 0.9],
-      6: ['B-EMAIL_ADDRESS', 0.99], 7: ['B-EMAIL_ADDRESS', 0.9], 8: ['B-EMAIL_ADDRESS', 0.9],
-      9: ['B-EMAIL_ADDRESS', 0.9], 10: ['B-EMAIL_ADDRESS', 0.9],
+      0: ['B-EMAIL_ADDRESS', 0.99],
+      1: ['B-EMAIL_ADDRESS', 0.9],
+      2: ['B-EMAIL_ADDRESS', 0.9],
+      3: ['B-EMAIL_ADDRESS', 0.9],
+      4: ['B-EMAIL_ADDRESS', 0.9],
+      6: ['B-EMAIL_ADDRESS', 0.99],
+      7: ['B-EMAIL_ADDRESS', 0.9],
+      8: ['B-EMAIL_ADDRESS', 0.9],
+      9: ['B-EMAIL_ADDRESS', 0.9],
+      10: ['B-EMAIL_ADDRESS', 0.9],
     });
 
     expect(spans.map((span) => span.text)).toEqual(['a@b.example', 'c@d.example']);
@@ -228,39 +451,75 @@ describe('alignedTokensToSpans — grouping rules', () => {
     // identifier. Left split, the anonymizer would redact both ends and publish
     // the middle in the clear.
     const text = 'Schreibt an t.tester@example.invalid';
-    const tokens = ['▁Schreib', 't', '▁an', '▁t', '.', 'te', 'ster', '@', 'ex', 'a', 'mple', '.', 'in', 'vali', 'd'];
+    const tokens = [
+      '▁Schreib',
+      't',
+      '▁an',
+      '▁t',
+      '.',
+      'te',
+      'ster',
+      '@',
+      'ex',
+      'a',
+      'mple',
+      '.',
+      'in',
+      'vali',
+      'd',
+    ];
     const spans = build(text, tokens, {
-      3: ['B-EMAIL_ADDRESS', 0.98], 4: ['B-EMAIL_ADDRESS', 0.9],
-      5: ['I-ACCOUNT_IDENTIFIER', 0.44], 6: ['I-ACCOUNT_IDENTIFIER', 0.6],
-      7: ['B-EMAIL_ADDRESS', 0.9], 8: ['B-EMAIL_ADDRESS', 0.9], 9: ['B-EMAIL_ADDRESS', 0.9],
-      10: ['B-EMAIL_ADDRESS', 0.9], 11: ['B-EMAIL_ADDRESS', 0.9], 12: ['B-EMAIL_ADDRESS', 0.9],
-      13: ['B-EMAIL_ADDRESS', 0.9], 14: ['B-EMAIL_ADDRESS', 0.9],
+      3: ['B-EMAIL_ADDRESS', 0.98],
+      4: ['B-EMAIL_ADDRESS', 0.9],
+      5: ['I-ACCOUNT_IDENTIFIER', 0.44],
+      6: ['I-ACCOUNT_IDENTIFIER', 0.6],
+      7: ['B-EMAIL_ADDRESS', 0.9],
+      8: ['B-EMAIL_ADDRESS', 0.9],
+      9: ['B-EMAIL_ADDRESS', 0.9],
+      10: ['B-EMAIL_ADDRESS', 0.9],
+      11: ['B-EMAIL_ADDRESS', 0.9],
+      12: ['B-EMAIL_ADDRESS', 0.9],
+      13: ['B-EMAIL_ADDRESS', 0.9],
+      14: ['B-EMAIL_ADDRESS', 0.9],
     });
 
     expect(spans.map((span) => span.text)).toContain('t.tester@example.invalid');
   });
 
-  test.each([0.6, 0.99])('preserves a middle username at confidence %s between passing passwords', (score) => {
-    const text = 'pin.secret.code';
-    const spans = build(text, ['▁pin', '.', 'secret', '.', 'code'], {
-      0: ['B-AUTH_SECRET', 0.99], 1: ['B-AUTH_SECRET', 0.99],
-      2: ['B-ACCOUNT_IDENTIFIER', score],
-      3: ['B-AUTH_SECRET', 0.99], 4: ['B-AUTH_SECRET', 0.99],
-    });
-    const passing = applyNerThresholdPolicy(spans, 'bardsai');
-    expect(passing).toEqual([
-      expect.objectContaining({ start: 0, end: 4, text: 'pin.', entity_type: 'PASSWORD' }),
-      expect.objectContaining({ start: 4, end: 10, text: 'secret', entity_type: 'USERNAME', score }),
-      expect.objectContaining({ start: 10, end: 15, text: '.code', entity_type: 'PASSWORD' }),
-    ]);
-    expect(passing.map((span) => span.text).join('')).toBe(text);
-  });
+  test.each([0.6, 0.99])(
+    'preserves a middle username at confidence %s between passing passwords',
+    (score) => {
+      const text = 'pin.secret.code';
+      const spans = build(text, ['▁pin', '.', 'secret', '.', 'code'], {
+        0: ['B-AUTH_SECRET', 0.99],
+        1: ['B-AUTH_SECRET', 0.99],
+        2: ['B-ACCOUNT_IDENTIFIER', score],
+        3: ['B-AUTH_SECRET', 0.99],
+        4: ['B-AUTH_SECRET', 0.99],
+      });
+      const passing = applyNerThresholdPolicy(spans, 'bardsai');
+      expect(passing).toEqual([
+        expect.objectContaining({ start: 0, end: 4, text: 'pin.', entity_type: 'PASSWORD' }),
+        expect.objectContaining({
+          start: 4,
+          end: 10,
+          text: 'secret',
+          entity_type: 'USERNAME',
+          score,
+        }),
+        expect.objectContaining({ start: 10, end: 15, text: '.code', entity_type: 'PASSWORD' }),
+      ]);
+      expect(passing.map((span) => span.text).join('')).toBe(text);
+    },
+  );
 
   test('preserves a passing middle even when only the password tail is confident', () => {
     const spans = build('pin.secret.code', ['▁pin', '.', 'secret', '.', 'code'], {
-      0: ['B-AUTH_SECRET', 0.4], 1: ['B-AUTH_SECRET', 0.4],
+      0: ['B-AUTH_SECRET', 0.4],
+      1: ['B-AUTH_SECRET', 0.4],
       2: ['B-ACCOUNT_IDENTIFIER', 0.99],
-      3: ['B-AUTH_SECRET', 0.99], 4: ['B-AUTH_SECRET', 0.99],
+      3: ['B-AUTH_SECRET', 0.99],
+      4: ['B-AUTH_SECRET', 0.99],
     });
     expect(applyNerThresholdPolicy(spans, 'bardsai')).toEqual([
       expect.objectContaining({ text: 'secret', entity_type: 'USERNAME', score: 0.99 }),
@@ -271,9 +530,11 @@ describe('alignedTokensToSpans — grouping rules', () => {
   test('keeps a repaired identifier above threshold when its tail is confident', () => {
     const text = 'pin.secret.code';
     const spans = build(text, ['▁pin', '.', 'secret', '.', 'code'], {
-      0: ['B-AUTH_SECRET', 0.4], 1: ['B-AUTH_SECRET', 0.4],
+      0: ['B-AUTH_SECRET', 0.4],
+      1: ['B-AUTH_SECRET', 0.4],
       2: ['B-ACCOUNT_IDENTIFIER', 0.59],
-      3: ['B-AUTH_SECRET', 0.99], 4: ['B-AUTH_SECRET', 0.99],
+      3: ['B-AUTH_SECRET', 0.99],
+      4: ['B-AUTH_SECRET', 0.99],
     });
     expect(applyNerThresholdPolicy(spans, 'bardsai')).toEqual([
       expect.objectContaining({ text, entity_type: 'PASSWORD', score: 0.99 }),
@@ -282,9 +543,11 @@ describe('alignedTokensToSpans — grouping rules', () => {
 
   test('preserves a passing middle when neither endpoint can support a repair', () => {
     const spans = build('pin.secret.code', ['▁pin', '.', 'secret', '.', 'code'], {
-      0: ['B-AUTH_SECRET', 0.4], 1: ['B-AUTH_SECRET', 0.4],
+      0: ['B-AUTH_SECRET', 0.4],
+      1: ['B-AUTH_SECRET', 0.4],
       2: ['B-ACCOUNT_IDENTIFIER', 0.99],
-      3: ['B-AUTH_SECRET', 0.4], 4: ['B-AUTH_SECRET', 0.4],
+      3: ['B-AUTH_SECRET', 0.4],
+      4: ['B-AUTH_SECRET', 0.4],
     });
     expect(applyNerThresholdPolicy(spans, 'bardsai')).toEqual([
       expect.objectContaining({ text: 'secret', entity_type: 'USERNAME' }),
@@ -293,7 +556,9 @@ describe('alignedTokensToSpans — grouping rules', () => {
 
   test('scores each word in a name instead of dropping confident later words', () => {
     const spans = build('Ada Lovelace', ['▁Ada', '▁Love', 'lace'], {
-      0: ['B-PERSON_NAME', 0.5], 1: ['I-PERSON_NAME', 0.99], 2: ['I-PERSON_NAME', 0.99],
+      0: ['B-PERSON_NAME', 0.5],
+      1: ['I-PERSON_NAME', 0.99],
+      2: ['I-PERSON_NAME', 0.99],
     });
     expect(applyNerThresholdPolicy(spans, 'bardsai')).toEqual([
       expect.objectContaining({ text: 'Ada Lovelace', entity_type: 'PERSON' }),
@@ -304,8 +569,10 @@ describe('alignedTokensToSpans — grouping rules', () => {
     const text = 'a@example.invalid Müller GmbH';
     const spans = build(text, ['▁a', '@', 'example', '.', 'invalid', '▁Müller', '▁GmbH'], {
       0: ['B-EMAIL_ADDRESS', 0.99],
-      2: ['B-ORGANIZATION_NAME', 0.95], 3: ['I-ORGANIZATION_NAME', 0.95],
-      4: ['I-ORGANIZATION_NAME', 0.95], 5: ['B-ORGANIZATION_NAME', 0.99],
+      2: ['B-ORGANIZATION_NAME', 0.95],
+      3: ['I-ORGANIZATION_NAME', 0.95],
+      4: ['I-ORGANIZATION_NAME', 0.95],
+      5: ['B-ORGANIZATION_NAME', 0.99],
       6: ['I-ORGANIZATION_NAME', 0.99],
     });
     expect(applyNerThresholdPolicy(spans, 'bardsai')).toEqual([
@@ -320,7 +587,8 @@ describe('alignedTokensToSpans — grouping rules', () => {
   test('does not lose a passing domain to a failing email stitch', () => {
     const spans = build('a@example.invalid', ['▁a', '@', 'example', '.', 'invalid'], {
       0: ['B-EMAIL_ADDRESS', 0.4],
-      2: ['B-ORGANIZATION_NAME', 0.99], 3: ['I-ORGANIZATION_NAME', 0.99],
+      2: ['B-ORGANIZATION_NAME', 0.99],
+      3: ['I-ORGANIZATION_NAME', 0.99],
       4: ['I-ORGANIZATION_NAME', 0.99],
     });
     expect(applyNerThresholdPolicy(spans, 'bardsai')).toEqual([
@@ -330,11 +598,31 @@ describe('alignedTokensToSpans — grouping rules', () => {
 
   test('completes a half-labelled word but stops at a non-word boundary', () => {
     const text = 'Muster schrieb an max.muster@example.invalid';
-    const tokens = ['▁Must', 'er', '▁schrieb', '▁an', '▁max', '.', 'mu', 'ster', '@', 'ex', 'a', 'mple', '.', 'in', 'vali', 'd'];
+    const tokens = [
+      '▁Must',
+      'er',
+      '▁schrieb',
+      '▁an',
+      '▁max',
+      '.',
+      'mu',
+      'ster',
+      '@',
+      'ex',
+      'a',
+      'mple',
+      '.',
+      'in',
+      'vali',
+      'd',
+    ];
     const spans = build(text, tokens, {
       0: ['B-PERSON_NAME', 0.99],
-      4: ['B-EMAIL_ADDRESS', 0.99], 5: ['B-EMAIL_ADDRESS', 0.6], 6: ['B-EMAIL_ADDRESS', 0.6],
-      7: ['B-EMAIL_ADDRESS', 0.6], 8: ['B-EMAIL_ADDRESS', 0.6],
+      4: ['B-EMAIL_ADDRESS', 0.99],
+      5: ['B-EMAIL_ADDRESS', 0.6],
+      6: ['B-EMAIL_ADDRESS', 0.6],
+      7: ['B-EMAIL_ADDRESS', 0.6],
+      8: ['B-EMAIL_ADDRESS', 0.6],
     });
 
     // `▁Must` alone is completed to the whole word...
@@ -353,7 +641,7 @@ describe('alignedTokensToSpans — grouping rules', () => {
         { index: 7, entity: 'B-EMAIL_ADDRESS', score: 0.99, word: 'ghost' },
       ],
       ranges,
-      'bardsai'
+      'bardsai',
     );
 
     expect(spans).toEqual([expect.objectContaining({ text: 'Erika' })]);
@@ -362,24 +650,31 @@ describe('alignedTokensToSpans — grouping rules', () => {
   test('ignores items with no index, which cannot be located', () => {
     const ranges = alignTokensToText('Erika Muster', ['▁Erika', '▁Muster']);
     expect(
-      alignedTokensToSpans('Erika Muster', [{ entity_group: 'PERSON_NAME', score: 0.99, word: 'Erika' }], ranges)
+      alignedTokensToSpans(
+        'Erika Muster',
+        [{ entity_group: 'PERSON_NAME', score: 0.99, word: 'Erika' }],
+        ranges,
+      ),
     ).toEqual([]);
   });
 });
 
 describe('character fallback Unicode boundaries', () => {
-  test.each([1, 3, 5])('preserves code points and byte offsets with a %i-character budget', (maxChunkChars) => {
-    const text = '😀😀 Müller 😀';
-    const chunks = chunkTextForNer(text, { maxChunkChars, overlapChars: 1 });
-    let coveredUntil = 0;
-    for (const chunk of chunks) {
-      expect(chunk.startChar).toBeLessThanOrEqual(coveredUntil);
-      coveredUntil = Math.max(coveredUntil, chunk.endChar);
-      expect(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/u.test(chunk.text)).toBe(false);
-      expect(sliceTextByByteOffsets(text, chunk.startByte, chunk.endByte)).toBe(chunk.text);
-    }
-    expect(coveredUntil).toBe(text.length);
-  });
+  test.each([1, 3, 5])(
+    'preserves code points and byte offsets with a %i-character budget',
+    (maxChunkChars) => {
+      const text = '😀😀 Müller 😀';
+      const chunks = chunkTextForNer(text, { maxChunkChars, overlapChars: 1 });
+      let coveredUntil = 0;
+      for (const chunk of chunks) {
+        expect(chunk.startChar).toBeLessThanOrEqual(coveredUntil);
+        coveredUntil = Math.max(coveredUntil, chunk.endChar);
+        expect(/^[\uDC00-\uDFFF]|[\uD800-\uDBFF]$/u.test(chunk.text)).toBe(false);
+        expect(sliceTextByByteOffsets(text, chunk.startByte, chunk.endByte)).toBe(chunk.text);
+      }
+      expect(coveredUntil).toBe(text.length);
+    },
+  );
 });
 
 describe('chunkTextByTokens', () => {
@@ -388,7 +683,10 @@ describe('chunkTextByTokens', () => {
     return {
       model_max_length: modelMaxLength,
       tokenize(text: string): string[] {
-        return text.split(/(\s+)/).filter((part) => part.trim().length > 0).map((word) => `▁${word}`);
+        return text
+          .split(/(\s+)/)
+          .filter((part) => part.trim().length > 0)
+          .map((word) => `▁${word}`);
       },
     };
   }
@@ -404,13 +702,21 @@ describe('chunkTextByTokens', () => {
   test('splits on token boundaries and loses no source text', () => {
     const words = Array.from({ length: 200 }, (_, i) => `wort${i}`);
     const text = words.join(' ');
-    const chunks = chunkTextByTokens(text, stubTokenizer(512), { maxTokens: 40, overlapTokens: 5 })!;
+    const chunks = chunkTextByTokens(text, stubTokenizer(512), {
+      maxTokens: 40,
+      overlapTokens: 5,
+    })!;
 
     expect(chunks.length).toBeGreaterThan(1);
     for (const chunk of chunks) {
       expect(chunk.text).toBe(text.slice(chunk.startChar, chunk.endChar));
       // A chunk boundary never lands inside a word.
-      expect(chunk.text.trim().split(/\s+/).every((word) => words.includes(word))).toBe(true);
+      expect(
+        chunk.text
+          .trim()
+          .split(/\s+/)
+          .every((word) => words.includes(word)),
+      ).toBe(true);
     }
     expect(chunks[0].startChar).toBe(0);
     expect(chunks[chunks.length - 1].endChar).toBe(text.length);
@@ -528,42 +834,60 @@ describe('transformers provider — offset path selection', () => {
     const tokenizer: NerTokenizerLike = {
       model_max_length: 512,
       tokenize(input, options) {
-        const pieces = input.match(/☃|Anna|Müller/g)?.flatMap((word) =>
-          word === '☃' ? ['▁', 'unplaceable-symbol'] : [`▁${word}`]
-        ) ?? [];
+        const pieces =
+          input
+            .match(/☃|Anna|Müller/g)
+            ?.flatMap((word) => (word === '☃' ? ['▁', 'unplaceable-symbol'] : [`▁${word}`])) ?? [];
         return options?.add_special_tokens ? ['<s>', ...pieces, '</s>'] : pieces;
       },
     };
     const classifier: any = jest.fn(async (input: string, options: any) => {
       inputs.push(input);
-      expect(tokenizer.tokenize(input, { add_special_tokens: true }).length).toBeLessThanOrEqual(512);
+      expect(tokenizer.tokenize(input, { add_special_tokens: true }).length).toBeLessThanOrEqual(
+        512,
+      );
       if (!input.includes('Anna Müller')) return [];
       const pieces = tokenizer.tokenize(input, { add_special_tokens: true });
       return options.aggregation_strategy === 'none'
         ? [
             { index: pieces.indexOf('▁Anna'), entity: 'B-PERSON_NAME', score: 0.99, word: 'Anna' },
-            { index: pieces.indexOf('▁Müller'), entity: 'I-PERSON_NAME', score: 0.99, word: 'Müller' },
+            {
+              index: pieces.indexOf('▁Müller'),
+              entity: 'I-PERSON_NAME',
+              score: 0.99,
+              word: 'Müller',
+            },
           ]
         : [{ entity_group: 'PERSON_NAME', score: 0.99, word: 'Anna Müller' }];
     });
     classifier.tokenizer = tokenizer;
     const provider = createTransformersNerProvider({
-      modelKey: 'bardsai', getExtensionUrl: extensionUrl,
-      assetExists: async () => true, detectWebGpu: async () => false,
+      modelKey: 'bardsai',
+      getExtensionUrl: extensionUrl,
+      assetExists: async () => true,
+      detectWebGpu: async () => false,
       loadTransformers: async () => ({ env: makeEnv(), pipeline: async () => classifier }),
     });
     const spans = await provider.detect(text);
-    expect(spans).toEqual([expect.objectContaining({ text: 'Anna Müller', entity_type: 'PERSON' })]);
+    expect(spans).toEqual([
+      expect.objectContaining({ text: 'Anna Müller', entity_type: 'PERSON' }),
+    ]);
     expect(sliceTextByByteOffsets(text, spans[0].start, spans[0].end)).toBe('Anna Müller');
     expect(inputs.length).toBeGreaterThan(1);
   });
 
   test('does not classify an unverified input when tokenization throws', async () => {
     const classifier: any = jest.fn().mockResolvedValue([]);
-    classifier.tokenizer = { tokenize: () => { throw new Error('broken tokenizer'); } };
+    classifier.tokenizer = {
+      tokenize: () => {
+        throw new Error('broken tokenizer');
+      },
+    };
     const provider = createTransformersNerProvider({
-      modelKey: 'bardsai', getExtensionUrl: extensionUrl,
-      assetExists: async () => true, detectWebGpu: async () => false,
+      modelKey: 'bardsai',
+      getExtensionUrl: extensionUrl,
+      assetExists: async () => true,
+      detectWebGpu: async () => false,
       loadTransformers: async () => ({ env: makeEnv(), pipeline: async () => classifier }),
     });
     await expect(provider.detect('Anna Müller')).rejects.toThrow(/token/i);

@@ -35,9 +35,7 @@ interface WriteInterceptedMessage {
   requestId: string;
 }
 
-export type ResolveCallback = (
-  text: string,
-) => ResolveResult | Promise<ResolveResult>;
+export type ResolveCallback = (text: string) => ResolveResult | Promise<ResolveResult>;
 
 export interface ClipboardInterceptorOptions {
   /** Returns the unified resolver decision for the just-copied text.
@@ -92,8 +90,7 @@ export class ClipboardInterceptor {
 
   stop(): void {
     if (!this.started) return;
-    if (this.messageListener)
-      window.removeEventListener('message', this.messageListener);
+    if (this.messageListener) window.removeEventListener('message', this.messageListener);
     if (this.copyListener) {
       document.removeEventListener('copy', this.copyListener, true);
       document.removeEventListener('copy', this.copyListener, false);

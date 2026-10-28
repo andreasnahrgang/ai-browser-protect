@@ -1,5 +1,9 @@
 import { deriveResourceSummary } from '../../src/shared/popup-resource-summary';
-import type { NerStatus, Settings, SystemCompatibilityStatus } from '../../src/shared/message-types';
+import type {
+  NerStatus,
+  Settings,
+  SystemCompatibilityStatus,
+} from '../../src/shared/message-types';
 import { DEFAULT_SETTINGS } from '../../src/shared/constants';
 
 const baseSettings: Settings = {
@@ -37,13 +41,21 @@ describe('deriveResourceSummary', () => {
   });
 
   test('uses browser-reported memory wording for warning tier', () => {
-    const result = deriveResourceSummary(baseSettings, { ...baseStatus, tier: 'warning', browserMemoryGb: 4 });
+    const result = deriveResourceSummary(baseSettings, {
+      ...baseStatus,
+      tier: 'warning',
+      browserMemoryGb: 4,
+    });
     expect(result?.tone).toBe('warning');
     expect(result?.detail).toMatch(/browser-reported memory is 4 GB/i);
   });
 
   test('flags unknown memory as warning', () => {
-    const result = deriveResourceSummary(baseSettings, { ...baseStatus, tier: 'unknown', browserMemoryGb: undefined });
+    const result = deriveResourceSummary(baseSettings, {
+      ...baseStatus,
+      tier: 'unknown',
+      browserMemoryGb: undefined,
+    });
     expect(result?.tone).toBe('warning');
     expect(result?.title).toMatch(/uncertain/i);
   });
@@ -85,7 +97,10 @@ describe('deriveResourceSummary', () => {
   });
 
   test('off-load-failure surfaces critical failure copy', () => {
-    const result = deriveResourceSummary(baseSettings, { ...baseStatus, localAiState: 'off-load-failure' });
+    const result = deriveResourceSummary(baseSettings, {
+      ...baseStatus,
+      localAiState: 'off-load-failure',
+    });
     expect(result?.tone).toBe('critical');
     expect(result?.title).toMatch(/failed to load/i);
   });

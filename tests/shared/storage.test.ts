@@ -18,7 +18,7 @@ describe('settings storage', () => {
         localAiUnloadTimeoutMs: 600000,
         keepLocalAiLoadedWhileActive: true,
         autoWarmLocalAiOnActiveSupportedPage: true,
-      })
+      }),
     );
   });
 
@@ -52,7 +52,7 @@ describe('settings storage', () => {
     });
 
     await expect(loadSettings()).resolves.toEqual(
-      expect.objectContaining({ nerProvider: 'transformers' })
+      expect.objectContaining({ nerProvider: 'transformers' }),
     );
   });
 
@@ -61,9 +61,7 @@ describe('settings storage', () => {
       pg_settings: { ...DEFAULT_SETTINGS, nerModel: 'banana' },
     });
 
-    await expect(loadSettings()).resolves.toEqual(
-      expect.objectContaining({ nerModel: 'bardsai' })
-    );
+    await expect(loadSettings()).resolves.toEqual(expect.objectContaining({ nerModel: 'bardsai' }));
   });
 
   test('keeps a stored minConfidence of 0 (slider minimum)', async () => {
@@ -74,9 +72,7 @@ describe('settings storage', () => {
       pg_settings: { ...DEFAULT_SETTINGS, minConfidence: 0 },
     });
 
-    await expect(loadSettings()).resolves.toEqual(
-      expect.objectContaining({ minConfidence: 0 })
-    );
+    await expect(loadSettings()).resolves.toEqual(expect.objectContaining({ minConfidence: 0 }));
   });
 
   test('normalizes out-of-range minConfidence values to the default', async () => {
@@ -85,7 +81,7 @@ describe('settings storage', () => {
     });
 
     await expect(loadSettings()).resolves.toEqual(
-      expect.objectContaining({ minConfidence: DEFAULT_SETTINGS.minConfidence })
+      expect.objectContaining({ minConfidence: DEFAULT_SETTINGS.minConfidence }),
     );
   });
 
@@ -110,7 +106,7 @@ describe('settings storage', () => {
           fallbackToCache: DEFAULT_SETTINGS.companySecrets.fallbackToCache,
           maxCacheAgeHours: DEFAULT_SETTINGS.companySecrets.maxCacheAgeHours,
         },
-      })
+      }),
     );
   });
 
@@ -130,7 +126,7 @@ describe('settings storage', () => {
           fallbackToCache: DEFAULT_SETTINGS.companySecrets.fallbackToCache,
           maxCacheAgeHours: DEFAULT_SETTINGS.companySecrets.maxCacheAgeHours,
         }),
-      })
+      }),
     );
   });
 
@@ -140,7 +136,7 @@ describe('settings storage', () => {
     await expect(loadSettings()).resolves.toEqual(
       expect.objectContaining({
         groupsEnabled: expect.objectContaining({ 'Company Secrets': true }),
-      })
+      }),
     );
   });
 
@@ -162,7 +158,7 @@ describe('settings storage', () => {
           Identity: false,
           'Company Secrets': true,
         }),
-      })
+      }),
     );
   });
 
@@ -173,11 +169,11 @@ describe('settings storage', () => {
       .mockResolvedValueOnce({ pg_settings: { ...DEFAULT_SETTINGS, nerWebGpuDtype: 'q8' } });
 
     await expect(loadSettings()).resolves.toEqual(
-      expect.objectContaining({ nerWebGpuDtype: 'q4f16' })
+      expect.objectContaining({ nerWebGpuDtype: 'q4f16' }),
     );
     // 'q8' is a valid artifact but never a WebGPU preference — reject it too.
     await expect(loadSettings()).resolves.toEqual(
-      expect.objectContaining({ nerWebGpuDtype: 'q4f16' })
+      expect.objectContaining({ nerWebGpuDtype: 'q4f16' }),
     );
   });
 
@@ -200,7 +196,7 @@ describe('settings storage', () => {
     });
 
     await expect(loadSettings()).resolves.toEqual(
-      expect.objectContaining({ clipboardInterceptEnabled: true })
+      expect.objectContaining({ clipboardInterceptEnabled: true }),
     );
   });
 
@@ -220,13 +216,15 @@ describe('settings storage', () => {
     const { cancelDetectionBehavior: _omitted, ...storedBeforeFlag } = DEFAULT_SETTINGS;
     (chrome.storage.local.get as jest.Mock)
       .mockResolvedValueOnce({ pg_settings: storedBeforeFlag })
-      .mockResolvedValueOnce({ pg_settings: { ...DEFAULT_SETTINGS, cancelDetectionBehavior: 'banana' } });
+      .mockResolvedValueOnce({
+        pg_settings: { ...DEFAULT_SETTINGS, cancelDetectionBehavior: 'banana' },
+      });
 
     await expect(loadSettings()).resolves.toEqual(
-      expect.objectContaining({ cancelDetectionBehavior: 'ask' })
+      expect.objectContaining({ cancelDetectionBehavior: 'ask' }),
     );
     await expect(loadSettings()).resolves.toEqual(
-      expect.objectContaining({ cancelDetectionBehavior: 'ask' })
+      expect.objectContaining({ cancelDetectionBehavior: 'ask' }),
     );
   });
 
@@ -243,7 +241,12 @@ describe('settings storage', () => {
   });
 
   test('normalizes Local AI runtime lifecycle settings', async () => {
-    const { localAiUnloadTimeoutMs: _timeout, keepLocalAiLoadedWhileActive: _keep, autoWarmLocalAiOnActiveSupportedPage: _warm, ...storedBeforeFlags } = DEFAULT_SETTINGS;
+    const {
+      localAiUnloadTimeoutMs: _timeout,
+      keepLocalAiLoadedWhileActive: _keep,
+      autoWarmLocalAiOnActiveSupportedPage: _warm,
+      ...storedBeforeFlags
+    } = DEFAULT_SETTINGS;
     (chrome.storage.local.get as jest.Mock)
       .mockResolvedValueOnce({ pg_settings: storedBeforeFlags })
       .mockResolvedValueOnce({
@@ -260,14 +263,14 @@ describe('settings storage', () => {
         localAiUnloadTimeoutMs: 600000,
         keepLocalAiLoadedWhileActive: true,
         autoWarmLocalAiOnActiveSupportedPage: true,
-      })
+      }),
     );
     await expect(loadSettings()).resolves.toEqual(
       expect.objectContaining({
         localAiUnloadTimeoutMs: 600000,
         keepLocalAiLoadedWhileActive: true,
         autoWarmLocalAiOnActiveSupportedPage: true,
-      })
+      }),
     );
   });
 

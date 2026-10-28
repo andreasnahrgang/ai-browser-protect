@@ -1,16 +1,14 @@
 #!/usr/bin/env node
 
 const path = require('path');
-const {
-  prepareLocalNerModel,
-} = require('./prepare-ai4privacy-model');
+const { prepareLocalNerModel } = require('./prepare-ai4privacy-model');
 
 const DEFAULT_MODEL_ID = 'bardsai/eu-pii-anonimization-multilang';
 const DEFAULT_OUTPUT_DIR = path.join(
   'generated',
   'models',
   'ner',
-  'bardsai-eu-pii-anonimization-multilang'
+  'bardsai-eu-pii-anonimization-multilang',
 );
 
 function usage() {

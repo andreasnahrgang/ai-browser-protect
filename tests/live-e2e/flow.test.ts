@@ -46,14 +46,70 @@ describe('provider-neutral live E2E flow', () => {
   });
 
   test.each([
-    ['navigation', { navigate: jest.fn(async () => { throw new LiveE2EError('incompatible', 'navigation', 'failed'); }) }],
-    ['blockers', { handleKnownBlockers: jest.fn(async () => { throw new LiveE2EError('incompatible', 'blockers', 'failed'); }) }],
-    ['composer', { findComposer: jest.fn(async () => { throw new LiveE2EError('incompatible', 'composer', 'failed'); }) }],
-    ['paste', { pasteWithSystemClipboard: jest.fn(async () => { throw new LiveE2EError('incompatible', 'paste', 'failed'); }) }],
-    ['replacement', { confirmReview: jest.fn(async () => { throw new LiveE2EError('incompatible', 'replacement', 'failed'); }) }],
-    ['submit', { submit: jest.fn(async () => { throw new LiveE2EError('incompatible', 'submit', 'failed'); }) }],
-    ['sent-message', { assertSentMessage: jest.fn(async () => { throw new LiveE2EError('incompatible', 'sent-message', 'failed'); }) }],
-    ['response', { waitForResponse: jest.fn(async () => { throw new LiveE2EError('incompatible', 'response', 'failed'); }) }],
+    [
+      'navigation',
+      {
+        navigate: jest.fn(async () => {
+          throw new LiveE2EError('incompatible', 'navigation', 'failed');
+        }),
+      },
+    ],
+    [
+      'blockers',
+      {
+        handleKnownBlockers: jest.fn(async () => {
+          throw new LiveE2EError('incompatible', 'blockers', 'failed');
+        }),
+      },
+    ],
+    [
+      'composer',
+      {
+        findComposer: jest.fn(async () => {
+          throw new LiveE2EError('incompatible', 'composer', 'failed');
+        }),
+      },
+    ],
+    [
+      'paste',
+      {
+        pasteWithSystemClipboard: jest.fn(async () => {
+          throw new LiveE2EError('incompatible', 'paste', 'failed');
+        }),
+      },
+    ],
+    [
+      'replacement',
+      {
+        confirmReview: jest.fn(async () => {
+          throw new LiveE2EError('incompatible', 'replacement', 'failed');
+        }),
+      },
+    ],
+    [
+      'submit',
+      {
+        submit: jest.fn(async () => {
+          throw new LiveE2EError('incompatible', 'submit', 'failed');
+        }),
+      },
+    ],
+    [
+      'sent-message',
+      {
+        assertSentMessage: jest.fn(async () => {
+          throw new LiveE2EError('incompatible', 'sent-message', 'failed');
+        }),
+      },
+    ],
+    [
+      'response',
+      {
+        waitForResponse: jest.fn(async () => {
+          throw new LiveE2EError('incompatible', 'response', 'failed');
+        }),
+      },
+    ],
   ] as const)('preserves a %s phase failure', async (phase, override) => {
     await expect(executeCommonFlow(fakeFlow(override))).rejects.toMatchObject({ phase });
   });

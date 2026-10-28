@@ -22,14 +22,15 @@ const SUPPORTED_ENTITY_TYPES: readonly CompanySecretEntityType[] = [
 ];
 
 function isSupportedEntityType(value: unknown): value is CompanySecretEntityType {
-  return typeof value === 'string'
-    && (SUPPORTED_ENTITY_TYPES as readonly string[]).includes(value);
+  return typeof value === 'string' && (SUPPORTED_ENTITY_TYPES as readonly string[]).includes(value);
 }
 
 function looksLikeCompanySecretRule(value: unknown): value is CompanySecretRule {
-  return Boolean(value)
-    && typeof (value as CompanySecretRule).pattern === 'string'
-    && typeof (value as CompanySecretRule).entityType === 'string';
+  return (
+    Boolean(value) &&
+    typeof (value as CompanySecretRule).pattern === 'string' &&
+    typeof (value as CompanySecretRule).entityType === 'string'
+  );
 }
 
 /**
@@ -145,7 +146,8 @@ export class CompanySecretsSync {
     // 1. chrome.storage.managed (Intune policy)
     try {
       const managed = await chrome.storage.managed.get(COMPANY_SECRET_STORAGE_KEYS.MANAGED);
-      const managedConfig = managed[COMPANY_SECRET_STORAGE_KEYS.MANAGED] as Partial<CompanySecretsConfig> | undefined;
+      const managedConfig = managed[COMPANY_SECRET_STORAGE_KEYS.MANAGED] as
+        Partial<CompanySecretsConfig> | undefined;
       if (managedConfig && typeof managedConfig === 'object') {
         return { ...COMPANY_SECRET_DEFAULTS, ...managedConfig };
       }
@@ -156,7 +158,8 @@ export class CompanySecretsSync {
     // 2. Fallback to chrome.storage.sync (user settings — not for enterprise)
     try {
       const synced = await chrome.storage.sync.get(COMPANY_SECRET_STORAGE_KEYS.CONFIG);
-      const syncedConfig = synced[COMPANY_SECRET_STORAGE_KEYS.CONFIG] as Partial<CompanySecretsConfig> | undefined;
+      const syncedConfig = synced[COMPANY_SECRET_STORAGE_KEYS.CONFIG] as
+        Partial<CompanySecretsConfig> | undefined;
       if (syncedConfig && typeof syncedConfig === 'object') {
         return { ...COMPANY_SECRET_DEFAULTS, ...syncedConfig };
       }
@@ -185,10 +188,9 @@ export class CompanySecretsSync {
   /** Native-host rules; empty when the host is unavailable (normal outside Intune). */
   private async readNativeRules(errors: string[]): Promise<CompanySecretRule[]> {
     try {
-      const response = (await chrome.runtime.sendNativeMessage(
-        NATIVE_MESSAGING_HOST,
-        { type: 'GET_RULES' },
-      )) as { success?: boolean; rules?: unknown } | undefined;
+      const response = (await chrome.runtime.sendNativeMessage(NATIVE_MESSAGING_HOST, {
+        type: 'GET_RULES',
+      })) as { success?: boolean; rules?: unknown } | undefined;
       if (response?.success && Array.isArray(response.rules)) {
         return response.rules.filter(looksLikeCompanySecretRule);
       }
@@ -211,12 +213,15 @@ export class CompanySecretsSync {
       const cache = result[COMPANY_SECRET_STORAGE_KEYS.CACHE];
       if (!cache?.rules?.length) return null;
 
-      const lastSuccessfulSync = typeof cache.lastSuccessfulSync === 'number' ? cache.lastSuccessfulSync : 0;
+      const lastSuccessfulSync =
+        typeof cache.lastSuccessfulSync === 'number' ? cache.lastSuccessfulSync : 0;
       const ageHours = (Date.now() - lastSuccessfulSync) / 3_600_000;
       if (ageHours > this.config.maxCacheAgeHours) {
         console.log('[CompanySecrets] Cache expired, purging');
         await chrome.storage.local.remove(COMPANY_SECRET_STORAGE_KEYS.CACHE);
-        errors.push(`Cache expired (${Math.round(ageHours)}h old, limit ${this.config.maxCacheAgeHours}h)`);
+        errors.push(
+          `Cache expired (${Math.round(ageHours)}h old, limit ${this.config.maxCacheAgeHours}h)`,
+        );
         return null;
       }
 
@@ -296,7 +301,9 @@ export class CompanySecretsSync {
   }
 
   private hashConfig(config: CompanySecretsConfig): number {
-    return JSON.stringify(config).split('').reduce((a, c) => a + c.charCodeAt(0), 0);
+    return JSON.stringify(config)
+      .split('')
+      .reduce((a, c) => a + c.charCodeAt(0), 0);
   }
 
   private async logSyncResult(result: CompanySecretsSyncResult): Promise<void> {

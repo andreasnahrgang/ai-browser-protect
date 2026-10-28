@@ -1,6 +1,9 @@
 /** @jest-environment jsdom */
 
-import { PasteInterceptor, type PasteInterceptorCallbacks } from '../../src/content/paste-interceptor';
+import {
+  PasteInterceptor,
+  type PasteInterceptorCallbacks,
+} from '../../src/content/paste-interceptor';
 import type { SiteAdapter } from '../../src/content/site-adapters/adapter-interface';
 import { DEFAULT_SETTINGS } from '../../src/shared/constants';
 
@@ -62,7 +65,9 @@ describe('PasteInterceptor', () => {
 
     const paste = new Event('paste', { bubbles: true, cancelable: true }) as ClipboardEvent;
     Object.defineProperty(paste, 'clipboardData', {
-      value: { getData: () => 'Synthetic private text that needs a review before it can be pasted.' },
+      value: {
+        getData: () => 'Synthetic private text that needs a review before it can be pasted.',
+      },
     });
     input.dispatchEvent(paste);
 
@@ -139,7 +144,10 @@ describe('PasteInterceptor', () => {
     await Promise.resolve();
 
     expect(callbacks.onError).toHaveBeenCalledWith('Initial state could not be restored');
-    expect(failingAdapter.insertText).toHaveBeenCalledWith(input, 'Synthetic private text that must not be silently lost.');
+    expect(failingAdapter.insertText).toHaveBeenCalledWith(
+      input,
+      'Synthetic private text that must not be silently lost.',
+    );
 
     interceptor.stop();
   });
@@ -166,7 +174,7 @@ describe('PasteInterceptor', () => {
             ner_model: 'bardsai',
           }),
         }),
-      })
+      }),
     );
   });
 
@@ -176,7 +184,7 @@ describe('PasteInterceptor', () => {
 
     interceptor.pasteOriginal = jest.fn();
     (chrome.runtime.sendMessage as jest.Mock).mockRejectedValueOnce(
-      new Error('Extension context invalidated.')
+      new Error('Extension context invalidated.'),
     );
 
     const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => {});
@@ -185,7 +193,7 @@ describe('PasteInterceptor', () => {
     await interceptor.analyze('secret text');
 
     expect(callbacks.onError).toHaveBeenCalledWith(
-      'Extension reloaded. Refresh this page and paste again.'
+      'Extension reloaded. Refresh this page and paste again.',
     );
     expect(interceptor.pasteOriginal).not.toHaveBeenCalled();
     expect(warnSpy).toHaveBeenCalled();
@@ -201,7 +209,7 @@ describe('PasteInterceptor', () => {
 
     interceptor.pasteOriginal = jest.fn();
     (chrome.runtime.sendMessage as jest.Mock).mockRejectedValueOnce(
-      new Error('Unexpected detection failure')
+      new Error('Unexpected detection failure'),
     );
 
     const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
@@ -239,7 +247,7 @@ describe('PasteInterceptor', () => {
       expect.objectContaining({
         type: 'CANCEL_DETECTION',
         payload: expect.objectContaining({ requestId: expect.stringMatching(/^pg_/) }),
-      })
+      }),
     );
     expect(callbacks.onCanceled).toHaveBeenCalledWith(true);
     expect(callbacks.onCanceled).toHaveBeenCalledTimes(1);
@@ -255,7 +263,10 @@ describe('PasteInterceptor', () => {
 
     (chrome.runtime.sendMessage as jest.Mock).mockImplementation((message) => {
       if (message.type === 'DETECT_PII') return new Promise(() => undefined);
-      return Promise.resolve({ type: 'DETECTION_CANCELED', payload: { requestId: message.payload.requestId } });
+      return Promise.resolve({
+        type: 'DETECTION_CANCELED',
+        payload: { requestId: message.payload.requestId },
+      });
     });
 
     interceptor.pasteOriginal = jest.fn();
@@ -277,7 +288,10 @@ describe('PasteInterceptor', () => {
 
     (chrome.runtime.sendMessage as jest.Mock).mockImplementation((message) => {
       if (message.type === 'DETECT_PII') return new Promise(() => undefined);
-      return Promise.resolve({ type: 'DETECTION_CANCELED', payload: { requestId: message.payload.requestId } });
+      return Promise.resolve({
+        type: 'DETECTION_CANCELED',
+        payload: { requestId: message.payload.requestId },
+      });
     });
 
     interceptor.pasteOriginal = jest.fn();
@@ -300,9 +314,14 @@ describe('PasteInterceptor', () => {
 
     (chrome.runtime.sendMessage as jest.Mock).mockImplementation((message) => {
       if (message.type === 'DETECT_PII') {
-        return new Promise((resolve) => { resolveDetection = resolve; });
+        return new Promise((resolve) => {
+          resolveDetection = resolve;
+        });
       }
-      return Promise.resolve({ type: 'DETECTION_CANCELED', payload: { requestId: message.payload.requestId } });
+      return Promise.resolve({
+        type: 'DETECTION_CANCELED',
+        payload: { requestId: message.payload.requestId },
+      });
     });
 
     const detection = interceptor.analyze('secret text');
@@ -310,7 +329,15 @@ describe('PasteInterceptor', () => {
     interceptor.cancelActiveDetection();
     await Promise.resolve();
 
-    resolveDetection({ type: 'PII_RESULT', payload: { requestId: 'late', spans: [{ start: 0, end: 6, entity_type: 'PERSON', score: 1, text: 'secret', source: 'manual' }] } });
+    resolveDetection({
+      type: 'PII_RESULT',
+      payload: {
+        requestId: 'late',
+        spans: [
+          { start: 0, end: 6, entity_type: 'PERSON', score: 1, text: 'secret', source: 'manual' },
+        ],
+      },
+    });
     await detection;
 
     expect(callbacks.onPiiDetected).not.toHaveBeenCalled();
@@ -516,10 +543,7 @@ describe('PasteInterceptor', () => {
 
       interceptor.pasteAnonymized('Redacted [PERSON_1] text.');
 
-      expect(insertingAdapter.insertText).toHaveBeenCalledWith(
-        input,
-        'Redacted [PERSON_1] text.',
-      );
+      expect(insertingAdapter.insertText).toHaveBeenCalledWith(input, 'Redacted [PERSON_1] text.');
       expect(callbacks.onComposerLookup).not.toHaveBeenCalledWith('none');
     });
 

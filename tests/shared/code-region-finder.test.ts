@@ -19,7 +19,10 @@ const CASES: [string, string, Array<{ start: number; end: number }>][] = [
   [
     'multiple fenced blocks',
     '```\nfoo\n```\nprose\n```\nbar\n```',
-    [{ start: 0, end: 11 }, { start: 18, end: 29 }],
+    [
+      { start: 0, end: 11 },
+      { start: 18, end: 29 },
+    ],
   ],
 
   // --- Unclosed fence ---
@@ -46,11 +49,7 @@ const CASES: [string, string, Array<{ start: number; end: number }>][] = [
   ['html pre with attributes', '<pre class="sh">cmd</pre>', [{ start: 0, end: 25 }]],
 
   // --- Mixed prose + fenced code ---
-  [
-    'prose before and after fenced block',
-    'hello\n```\ncode\n```\nworld',
-    [{ start: 6, end: 18 }],
-  ],
+  ['prose before and after fenced block', 'hello\n```\ncode\n```\nworld', [{ start: 6, end: 18 }]],
 
   // --- Fenced block longer than 3 backticks ---
   ['4-backtick fence', '````\nhello\n````', [{ start: 0, end: 15 }]],

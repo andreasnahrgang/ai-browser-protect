@@ -42,7 +42,7 @@ export interface VaultAnonymizeResult extends AnonymizeResult {
 export function anonymize(
   originalText: string,
   spans: PiiSpan[],
-  existingMap?: EntityMap
+  existingMap?: EntityMap,
 ): AnonymizeResult {
   const entityMap = existingMap || new EntityMap();
 

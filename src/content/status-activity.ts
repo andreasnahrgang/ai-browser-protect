@@ -92,14 +92,20 @@ export class StatusCoordinator {
     window.addEventListener('paste', this.reportUserActivity, options);
     window.addEventListener('focus', this.reportVisibility, options);
     window.addEventListener('blur', () => this.reportSupportedPageActivity(false, true), options);
-    window.addEventListener('pagehide', () => this.reportSupportedPageActivity(false, true), options);
+    window.addEventListener(
+      'pagehide',
+      () => this.reportSupportedPageActivity(false, true),
+      options,
+    );
     document.addEventListener('visibilitychange', this.reportVisibility);
     this.reportVisibility();
   }
 
   async maybeShowCriticalLocalAiModal(): Promise<void> {
     try {
-      const response = await chrome.runtime.sendMessage({ type: 'GET_SYSTEM_COMPATIBILITY_STATUS' }) as SystemCompatibilityStatusResponse;
+      const response = (await chrome.runtime.sendMessage({
+        type: 'GET_SYSTEM_COMPATIBILITY_STATUS',
+      })) as SystemCompatibilityStatusResponse;
       const status = response?.payload;
       if (!shouldShowCriticalLocalAiModal(status)) {
         return;
@@ -138,7 +144,10 @@ export class StatusCoordinator {
       nerStatus: this.lastNerStatus,
       composerMissing: this.composerMatch === 'none',
     });
-    chip.update(reason, reason ? chipReasonMessageForStatus(reason, this.lastSystemStatus) : undefined);
+    chip.update(
+      reason,
+      reason ? chipReasonMessageForStatus(reason, this.lastSystemStatus) : undefined,
+    );
   }
 
   /**
@@ -157,9 +166,9 @@ export class StatusCoordinator {
       // reached the page without review, or reviewed text never landed. The
       // page's own UI shows nothing either way.
       console.warn(
-        '[PG:content] No message box found on this page — neither the one this '
-          + 'site adapter knows nor the target of the paste. Text here is not '
-          + 'reviewed, and reviewed text has nowhere to be inserted.',
+        '[PG:content] No message box found on this page — neither the one this ' +
+          'site adapter knows nor the target of the paste. Text here is not ' +
+          'reviewed, and reviewed text has nowhere to be inserted.',
       );
 
       // The chip owns this surface: it appears on this same paste and says the
@@ -194,13 +203,16 @@ export class StatusCoordinator {
     // (WebGPU vs CPU/WASM). When Local AI is off or the model has not been
     // initialized, skip the probe — the chip should not cause an offscreen
     // boot or a model load just to render a status string.
-    const safeToProbe = this.lastSystemStatus?.localAiState !== 'off-user-choice'
-      && this.lastSystemStatus?.localAiState !== 'off-low-memory-auto'
-      && this.lastSystemStatus?.localAiState !== 'off-load-failure'
-      && this.lastSystemStatus?.runtimeState === 'ready';
+    const safeToProbe =
+      this.lastSystemStatus?.localAiState !== 'off-user-choice' &&
+      this.lastSystemStatus?.localAiState !== 'off-low-memory-auto' &&
+      this.lastSystemStatus?.localAiState !== 'off-load-failure' &&
+      this.lastSystemStatus?.runtimeState === 'ready';
     if (!safeToProbe) return;
     try {
-      const response = await chrome.runtime.sendMessage({ type: 'GET_NER_STATUS' }) as NerStatusResponse;
+      const response = (await chrome.runtime.sendMessage({
+        type: 'GET_NER_STATUS',
+      })) as NerStatusResponse;
       this.lastNerStatus = response?.payload ?? null;
       this.refreshChip();
     } catch {
@@ -211,7 +223,9 @@ export class StatusCoordinator {
 
   async refreshSystemStatusFromBackground(): Promise<void> {
     try {
-      const response = await chrome.runtime.sendMessage({ type: 'GET_SYSTEM_COMPATIBILITY_STATUS' }) as SystemCompatibilityStatusResponse;
+      const response = (await chrome.runtime.sendMessage({
+        type: 'GET_SYSTEM_COMPATIBILITY_STATUS',
+      })) as SystemCompatibilityStatusResponse;
       this.lastSystemStatus = response?.payload ?? null;
       this.refreshChip();
       void this.probeNerStatusIfSafe();

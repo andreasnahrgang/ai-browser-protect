@@ -82,7 +82,9 @@ test('detects a provider dialog that covers the page', async ({ page }) => {
   const driver = new ChatGptLiveSurfaceDriver(page);
   expect(await driver.providerBlockerVisible()).toBe(false);
 
-  await page.evaluate(() => (document.getElementById('hidden-sheet') as HTMLDialogElement).showModal());
+  await page.evaluate(() =>
+    (document.getElementById('hidden-sheet') as HTMLDialogElement).showModal(),
+  );
   expect(await driver.providerBlockerVisible()).toBe(true);
 });
 
@@ -106,7 +108,9 @@ test('detects a non-modal provider dialog over the middle of the page', async ({
   expect(await driver.providerBlockerVisible()).toBe(true);
 });
 
-test('clicks a real pointer target inside nested closed extension shadow roots', async ({ page }) => {
+test('clicks a real pointer target inside nested closed extension shadow roots', async ({
+  page,
+}) => {
   await page.setContent('<div id="pg-review-overlay-host" style="position:fixed;inset:0"></div>');
   await page.evaluate(() => {
     const host = document.getElementById('pg-review-overlay-host')!;
@@ -118,7 +122,9 @@ test('clicks a real pointer target inside nested closed extension shadow roots',
     button.id = 'pg-confirm-btn';
     button.textContent = 'Replace & paste';
     button.style.cssText = 'position:absolute;left:40px;top:40px;width:180px;height:50px';
-    button.addEventListener('click', () => { document.body.dataset.clicked = 'yes'; });
+    button.addEventListener('click', () => {
+      document.body.dataset.clicked = 'yes';
+    });
     nested.appendChild(button);
   });
 
@@ -137,7 +143,9 @@ test('ignores a provider control with the same ID outside the extension host', a
     const button = document.createElement('button');
     button.id = 'pg-confirm-btn';
     button.style.cssText = 'position:absolute;left:40px;top:40px;width:180px;height:50px';
-    button.addEventListener('click', () => { document.body.dataset.clicked = 'extension'; });
+    button.addEventListener('click', () => {
+      document.body.dataset.clicked = 'extension';
+    });
     root.appendChild(button);
   });
 
@@ -159,7 +167,9 @@ test('rejects a missing closed-shadow control', async ({ page }) => {
 test('rejects an ambiguous closed-shadow control', async ({ page }) => {
   await page.setContent('<div id="pg-review-overlay-host"></div>');
   await page.evaluate(() => {
-    const root = document.getElementById('pg-review-overlay-host')!.attachShadow({ mode: 'closed' });
+    const root = document
+      .getElementById('pg-review-overlay-host')!
+      .attachShadow({ mode: 'closed' });
     for (let index = 0; index < 2; index += 1) {
       const button = document.createElement('button');
       button.id = 'pg-confirm-btn';
@@ -172,7 +182,9 @@ test('rejects an ambiguous closed-shadow control', async ({ page }) => {
   ).rejects.toThrow('ambiguous');
 });
 
-test('clicks an explicitly selected extension host when several banners exist', async ({ page }) => {
+test('clicks an explicitly selected extension host when several banners exist', async ({
+  page,
+}) => {
   await page.setContent(`
     <div class="pg-deanon-host"></div>
     <div class="pg-deanon-host"></div>
@@ -183,23 +195,23 @@ test('clicks an explicitly selected extension host when several banners exist', 
       const button = document.createElement('button');
       button.id = 'pg-reveal-btn';
       button.style.cssText = `position:absolute;left:${40 + index * 220}px;top:40px;width:180px;height:50px`;
-      button.addEventListener('click', () => { document.body.dataset.clicked = String(index); });
+      button.addEventListener('click', () => {
+        document.body.dataset.clicked = String(index);
+      });
       root.appendChild(button);
     });
   });
 
-  await clickExtensionShadowControl(
-    page,
-    '.pg-deanon-host',
-    { id: 'pg-reveal-btn', hostIndex: 1 },
-  );
+  await clickExtensionShadowControl(page, '.pg-deanon-host', { id: 'pg-reveal-btn', hostIndex: 1 });
   expect(await page.locator('body').getAttribute('data-clicked')).toBe('1');
 });
 
 test('rejects a covered closed-shadow control', async ({ page }) => {
   await page.setContent('<div id="pg-review-overlay-host" style="position:fixed;inset:0"></div>');
   await page.evaluate(() => {
-    const root = document.getElementById('pg-review-overlay-host')!.attachShadow({ mode: 'closed' });
+    const root = document
+      .getElementById('pg-review-overlay-host')!
+      .attachShadow({ mode: 'closed' });
     const button = document.createElement('button');
     button.id = 'pg-confirm-btn';
     button.style.cssText = 'position:absolute;left:40px;top:40px;width:180px;height:50px';
@@ -220,9 +232,14 @@ test('rejects closed-shadow access outside Privacy Guardrail surfaces', async ({
   ).rejects.toMatchObject({ kind: 'harness-error' });
 });
 
-test('failure diagnostics create a screenshot, trace, and minimized structure data', async ({ page, context }, testInfo) => {
+test('failure diagnostics create a screenshot, trace, and minimized structure data', async ({
+  page,
+  context,
+}, testInfo) => {
   await context.tracing.start({ screenshots: false, snapshots: false, sources: false });
-  await page.setContent('<main><div role="dialog"><textarea style="width:100px;height:50px"></textarea></div></main>');
+  await page.setContent(
+    '<main><div role="dialog"><textarea style="width:100px;height:50px"></textarea></div></main>',
+  );
   const directory = testInfo.outputPath('intentional-failure');
   const diagnostics = new FailureDiagnostics(page, 'chatgpt', directory, ['SECRET']);
   const result = await diagnostics.captureFailure();
@@ -230,7 +247,9 @@ test('failure diagnostics create a screenshot, trace, and minimized structure da
 
   await access(path.join(directory, 'failure.png'));
   await access(path.join(directory, 'trace.zip'));
-  const fingerprint = JSON.parse(await readFile(path.join(directory, 'fingerprint.json'), 'utf8')) as { dialogCount: number };
+  const fingerprint = JSON.parse(
+    await readFile(path.join(directory, 'fingerprint.json'), 'utf8'),
+  ) as { dialogCount: number };
   expect(fingerprint.dialogCount).toBe(1);
   expect(result.tracePath).toBe(path.join(directory, 'trace.zip'));
   await rm(directory, { recursive: true, force: true });

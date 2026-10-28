@@ -1,14 +1,7 @@
-import {
-  MAX_TEXT_LENGTH,
-  type NerModelDefinition,
-} from '../shared/constants';
+import { MAX_TEXT_LENGTH, type NerModelDefinition } from '../shared/constants';
 import { byteLength } from '../shared/text-offsets';
 import { debugLog } from './debug';
-import {
-  alignTokensToText,
-  alignmentCoverage,
-  type TokenCharRange,
-} from './token-offsets';
+import { alignTokensToText, alignmentCoverage, type TokenCharRange } from './token-offsets';
 import type { NerTokenizerLike } from './ner-provider';
 
 export interface NerTextChunk {
@@ -31,7 +24,12 @@ export const DEFAULT_NER_CHUNK_OVERLAP_TOKENS = 64;
 
 export const FALLBACK_MAX_CHUNK_CHARS = 800;
 
-function chunkBoundaryEnd(text: string, start: number, targetEnd: number, maxChunkChars: number): number {
+function chunkBoundaryEnd(
+  text: string,
+  start: number,
+  targetEnd: number,
+  maxChunkChars: number,
+): number {
   if (targetEnd >= text.length) return text.length;
 
   const minEnd = Math.min(targetEnd, start + Math.max(1, Math.floor(maxChunkChars * 0.6)));
@@ -52,10 +50,7 @@ function codePointBoundaryAtOrBefore(text: string, index: number): number {
     : index;
 }
 
-export function chunkTextForNer(
-  text: string,
-  options: NerChunkingOptions = {}
-): NerTextChunk[] {
+export function chunkTextForNer(text: string, options: NerChunkingOptions = {}): NerTextChunk[] {
   if (text.length === 0) return [];
 
   const maxChunkChars = options.maxChunkChars ?? MAX_TEXT_LENGTH;
@@ -74,9 +69,13 @@ export function chunkTextForNer(
   while (startChar < text.length) {
     const targetEnd = Math.min(text.length, startChar + maxChunkChars);
     const firstCodePointEnd = startChar + String.fromCodePoint(text.codePointAt(startChar)!).length;
-    const endChar = Math.max(firstCodePointEnd, codePointBoundaryAtOrBefore(
-      text, chunkBoundaryEnd(text, startChar, targetEnd, maxChunkChars)
-    ));
+    const endChar = Math.max(
+      firstCodePointEnd,
+      codePointBoundaryAtOrBefore(
+        text,
+        chunkBoundaryEnd(text, startChar, targetEnd, maxChunkChars),
+      ),
+    );
     const startByte = byteLength(text.slice(0, startChar));
     const endByte = byteLength(text.slice(0, endChar));
     chunks.push({
@@ -88,7 +87,10 @@ export function chunkTextForNer(
     });
 
     if (endChar >= text.length) break;
-    startChar = codePointBoundaryAtOrBefore(text, Math.max(firstCodePointEnd, endChar - boundedOverlap));
+    startChar = codePointBoundaryAtOrBefore(
+      text,
+      Math.max(firstCodePointEnd, endChar - boundedOverlap),
+    );
   }
 
   return chunks;
@@ -116,7 +118,11 @@ export function safeTokenize(tokenizer: NerTokenizerLike, text: string): string[
 
 export function tokenLimitFor(tokenizer: NerTokenizerLike): number {
   const modelMax = tokenizer.model_max_length;
-  if (typeof modelMax !== 'number' || !Number.isFinite(modelMax) || modelMax <= SPECIAL_TOKEN_BUDGET) {
+  if (
+    typeof modelMax !== 'number' ||
+    !Number.isFinite(modelMax) ||
+    modelMax <= SPECIAL_TOKEN_BUDGET
+  ) {
     return DEFAULT_NER_MAX_TOKENS_PER_CHUNK;
   }
 
@@ -145,7 +151,7 @@ function chunkStartChar(ranges: readonly (TokenCharRange | null)[], index: numbe
 function chunkBoundaryIndex(
   ranges: readonly (TokenCharRange | null)[],
   tokenStart: number,
-  tokenEnd: number
+  tokenEnd: number,
 ): number {
   for (let i = Math.min(tokenEnd, ranges.length - 1); i > tokenStart; i -= 1) {
     if (ranges[i]) return i;
@@ -159,12 +165,15 @@ function chunkBoundaryIndex(
 export function chunkTextByTokens(
   text: string,
   tokenizer: NerTokenizerLike,
-  options: NerTokenChunkingOptions = {}
+  options: NerTokenChunkingOptions = {},
 ): NerTextChunk[] | null {
   if (text.length === 0) return [];
 
   const maxTokens = options.maxTokens ?? DEFAULT_NER_MAX_TOKENS_PER_CHUNK;
-  const overlapTokens = Math.min(options.overlapTokens ?? DEFAULT_NER_CHUNK_OVERLAP_TOKENS, maxTokens - 1);
+  const overlapTokens = Math.min(
+    options.overlapTokens ?? DEFAULT_NER_CHUNK_OVERLAP_TOKENS,
+    maxTokens - 1,
+  );
   if (maxTokens < 1) throw new Error('NER maxTokens must be at least 1.');
   if (overlapTokens < 0) throw new Error('NER overlapTokens must be non-negative.');
 
@@ -200,7 +209,8 @@ export function chunkTextByTokens(
     const tokenEnd = Math.min(pieces.length, tokenStart + maxTokens);
     // Close on the *next* chunk's first token: characters between tokens have no
     // boundary of their own and would otherwise land in no chunk at all.
-    const boundary = tokenEnd >= pieces.length ? pieces.length : chunkBoundaryIndex(ranges, tokenStart, tokenEnd);
+    const boundary =
+      tokenEnd >= pieces.length ? pieces.length : chunkBoundaryIndex(ranges, tokenStart, tokenEnd);
     const startChar = tokenStart === 0 ? 0 : chunkStartChar(ranges, tokenStart);
     const endChar = boundary >= pieces.length ? text.length : ranges[boundary]!.start;
 
@@ -223,7 +233,7 @@ export function chunkTextByTokens(
 export function fitChunkToTokenBudget(
   chunk: NerTextChunk,
   tokenizer: NerTokenizerLike,
-  maxPositions: number
+  maxPositions: number,
 ): NerTextChunk[] {
   const pieces = safeTokenize(tokenizer, chunk.text);
   if (!pieces) throw new Error('Unable to verify the Local AI input token limit.');
@@ -234,11 +244,17 @@ export function fitChunkToTokenBudget(
     throw new Error('A source character exceeds the Local AI input token limit.');
   }
   const middle = Math.floor(characters.length / 2);
-  const overlap = Math.min(Math.floor(DEFAULT_NER_CHUNK_OVERLAP_CHARS / 2), Math.floor(characters.length / 4));
+  const overlap = Math.min(
+    Math.floor(DEFAULT_NER_CHUNK_OVERLAP_CHARS / 2),
+    Math.floor(characters.length / 4),
+  );
   const leftEnd = characters.slice(0, middle + overlap).join('').length;
   const rightStart = characters.slice(0, middle - overlap).join('').length;
 
-  return [[0, leftEnd], [rightStart, chunk.text.length]].flatMap(([start, end]) => {
+  return [
+    [0, leftEnd],
+    [rightStart, chunk.text.length],
+  ].flatMap(([start, end]) => {
     const part: NerTextChunk = {
       text: chunk.text.slice(start, end),
       startChar: chunk.startChar + start,

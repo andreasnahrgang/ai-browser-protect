@@ -187,14 +187,18 @@ async function fetchDatasetInfo(dataset, revision, activeFetch = globalThis.fetc
 async function downloadFile(url, targetPath, activeFetch = globalThis.fetch) {
   const response = await activeFetch(url);
   if (!response.ok || !response.body) {
-    throw new Error(`Failed to download ${url}: HTTP ${response.status} ${response.statusText ?? ''}`.trim());
+    throw new Error(
+      `Failed to download ${url}: HTTP ${response.status} ${response.statusText ?? ''}`.trim(),
+    );
   }
 
   const tempPath = `${targetPath}.tmp`;
   try {
     fs.mkdirSync(path.dirname(targetPath), { recursive: true });
   } catch (error) {
-    throw new Error(`Unable to prepare download directory ${path.dirname(targetPath)}: ${error.message}`);
+    throw new Error(
+      `Unable to prepare download directory ${path.dirname(targetPath)}: ${error.message}`,
+    );
   }
 
   try {

@@ -5,7 +5,10 @@ export interface LiveTestCase {
 }
 
 function suffix(runId: string): string {
-  return runId.toLowerCase().replace(/[^a-z0-9]/g, '').slice(-10);
+  return runId
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, '')
+    .slice(-10);
 }
 
 export function patternTestCase(runId: string): LiveTestCase {

@@ -57,11 +57,13 @@ export function degradedStateFlags(
       ? settings.nerProvider === 'off' || localAiState === 'off-user-choice'
       : localAiState === 'off-user-choice',
 
-    'running-on-cpu': nerStatus?.device === 'wasm' && nerStatus.state === 'ready'
+    'running-on-cpu':
+      nerStatus?.device === 'wasm' &&
+      nerStatus.state === 'ready' &&
       // Restricted to a plainly enabled state: an overridden or off state
       // must not show this. The popup reaches its CPU branch only after
       // those return first, so this restriction is a no-op for it.
-      && localAiState === 'enabled',
+      localAiState === 'enabled',
 
     'low-memory-warning': status?.tier === 'warning',
     'unknown-memory': status?.tier === 'unknown',

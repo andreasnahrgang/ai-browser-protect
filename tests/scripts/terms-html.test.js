@@ -14,7 +14,7 @@ describe('terms HTML renderer', () => {
         '',
         '- First point',
         '- Second point with https://example.invalid/terms',
-      ].join('\n')
+      ].join('\n'),
     );
 
     expect(html).toContain('<!doctype html>');
@@ -23,6 +23,8 @@ describe('terms HTML renderer', () => {
     expect(html).toContain('<h2 id="sprachhinweis-language-notice">');
     expect(html).toContain('English Translation (For Convenience Only)');
     expect(html).toContain('<li>First point</li>');
-    expect(html).toContain('<a href="https://example.invalid/terms" target="_blank" rel="noopener noreferrer">https://example.invalid/terms</a>');
+    expect(html).toContain(
+      '<a href="https://example.invalid/terms" target="_blank" rel="noopener noreferrer">https://example.invalid/terms</a>',
+    );
   });
 });

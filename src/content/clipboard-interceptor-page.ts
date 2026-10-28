@@ -42,9 +42,7 @@ interface ReplaceMessage {
   // instance. All replacement writes go through this reference so the
   // patch never observes its own writes.
   const originalWriteText =
-    typeof clipboard.writeText === 'function'
-      ? clipboard.writeText.bind(clipboard)
-      : null;
+    typeof clipboard.writeText === 'function' ? clipboard.writeText.bind(clipboard) : null;
   if (!originalWriteText) return;
 
   let nextId = 1;
@@ -107,10 +105,7 @@ interface ReplaceMessage {
   // Extract the text/plain blob if present and notify.
   if (typeof clipboard.write === 'function') {
     const originalWrite = clipboard.write.bind(clipboard);
-    const patchedWrite = function (
-      this: unknown,
-      items: ClipboardItem[],
-    ): Promise<void> {
+    const patchedWrite = function (this: unknown, items: ClipboardItem[]): Promise<void> {
       const result = originalWrite(items);
       try {
         for (const item of items || []) {

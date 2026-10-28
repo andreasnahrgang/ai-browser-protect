@@ -26,7 +26,7 @@ describe('detection config from settings', () => {
         ner_model: 'hikmaai',
         ner_webgpu_dtype: 'q4f16',
         ner_enabled: true,
-      })
+      }),
     );
   });
 
@@ -39,14 +39,14 @@ describe('detection config from settings', () => {
   test('lets explicit request config override the persisted provider mode', () => {
     const config = detectionOptionsFromSettings(
       { ...DEFAULT_SETTINGS, nerProvider: 'fixture' },
-      { ner_provider: 'off', ner_enabled: true }
+      { ner_provider: 'off', ner_enabled: true },
     );
 
     expect(config).toEqual(
       expect.objectContaining({
         ner_provider: 'off',
         ner_enabled: false,
-      })
+      }),
     );
   });
 

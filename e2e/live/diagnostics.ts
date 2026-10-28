@@ -34,23 +34,36 @@ export class FailureDiagnostics {
   }
 
   async fingerprint(): Promise<StructureFingerprint> {
-    return this.page.evaluate(() => {
-      const visible = (element: Element): boolean => {
-        const html = element as HTMLElement;
-        const rect = html.getBoundingClientRect();
-        const style = getComputedStyle(html);
-        return rect.width > 0 && rect.height > 0 && style.display !== 'none' && style.visibility !== 'hidden';
-      };
-      return {
-        urlOrigin: location.origin,
-        pathShape: location.pathname,
-        dialogCount: Array.from(document.querySelectorAll('[role="dialog"], dialog')).filter(visible).length,
-        visibleTextboxCount: Array.from(
-          document.querySelectorAll('textarea, input[type="text"], [contenteditable="true"], [role="textbox"]'),
-        ).filter(visible).length,
-        visibleButtonCount: Array.from(document.querySelectorAll('button, [role="button"]')).filter(visible).length,
-      };
-    }).then((result) => ({ ...result, pathShape: safePathShape(result.pathShape) }));
+    return this.page
+      .evaluate(() => {
+        const visible = (element: Element): boolean => {
+          const html = element as HTMLElement;
+          const rect = html.getBoundingClientRect();
+          const style = getComputedStyle(html);
+          return (
+            rect.width > 0 &&
+            rect.height > 0 &&
+            style.display !== 'none' &&
+            style.visibility !== 'hidden'
+          );
+        };
+        return {
+          urlOrigin: location.origin,
+          pathShape: location.pathname,
+          dialogCount: Array.from(document.querySelectorAll('[role="dialog"], dialog')).filter(
+            visible,
+          ).length,
+          visibleTextboxCount: Array.from(
+            document.querySelectorAll(
+              'textarea, input[type="text"], [contenteditable="true"], [role="textbox"]',
+            ),
+          ).filter(visible).length,
+          visibleButtonCount: Array.from(
+            document.querySelectorAll('button, [role="button"]'),
+          ).filter(visible).length,
+        };
+      })
+      .then((result) => ({ ...result, pathShape: safePathShape(result.pathShape) }));
   }
 
   async captureFailure(): Promise<{

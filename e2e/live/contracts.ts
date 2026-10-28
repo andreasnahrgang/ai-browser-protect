@@ -6,11 +6,7 @@ export const DEFAULT_PROVIDERS = ['chatgpt', 'gemini'] as const;
 
 export type ProviderName = (typeof PROVIDERS)[number];
 export type LiveStatus =
-  | 'passed'
-  | 'incompatible'
-  | 'unavailable'
-  | 'vendor-error'
-  | 'harness-error';
+  'passed' | 'incompatible' | 'unavailable' | 'vendor-error' | 'harness-error';
 
 export type LivePhase =
   | 'preflight'

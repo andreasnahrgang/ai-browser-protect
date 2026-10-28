@@ -28,7 +28,10 @@ function writeFixtureProject(root, version = '0.2.0') {
     manifest_version: 3,
     version,
   });
-  fs.writeFileSync(path.join(root, 'CHANGELOG.md'), `# Changelog\n\n## [${version}] - Public Beta\n`);
+  fs.writeFileSync(
+    path.join(root, 'CHANGELOG.md'),
+    `# Changelog\n\n## [${version}] - Public Beta\n`,
+  );
 }
 
 describe('release version tooling', () => {
@@ -46,11 +49,17 @@ describe('release version tooling', () => {
   test('sets package, lockfile, and manifest versions together', () => {
     setVersion('0.3.0', tempRoot);
 
-    expect(JSON.parse(fs.readFileSync(path.join(tempRoot, 'package.json'), 'utf8')).version).toBe('0.3.0');
-    const packageLock = JSON.parse(fs.readFileSync(path.join(tempRoot, 'package-lock.json'), 'utf8'));
+    expect(JSON.parse(fs.readFileSync(path.join(tempRoot, 'package.json'), 'utf8')).version).toBe(
+      '0.3.0',
+    );
+    const packageLock = JSON.parse(
+      fs.readFileSync(path.join(tempRoot, 'package-lock.json'), 'utf8'),
+    );
     expect(packageLock.version).toBe('0.3.0');
     expect(packageLock.packages[''].version).toBe('0.3.0');
-    expect(JSON.parse(fs.readFileSync(path.join(tempRoot, 'manifest.json'), 'utf8')).version).toBe('0.3.0');
+    expect(JSON.parse(fs.readFileSync(path.join(tempRoot, 'manifest.json'), 'utf8')).version).toBe(
+      '0.3.0',
+    );
   });
 
   test('passes when public release metadata is aligned', () => {
@@ -73,7 +82,7 @@ describe('release version tooling', () => {
       expect.arrayContaining([
         'manifest.json version must be 0.2.0; found 0.1.3.',
         'CHANGELOG.md must contain a release heading for [0.2.0].',
-      ])
+      ]),
     );
   });
 
@@ -88,7 +97,7 @@ describe('release version tooling', () => {
       expect.arrayContaining([
         'release/privacy-guardrail-0.1.0.zip carries version 0.1.0; expected 0.2.0.',
         'release/privacy-guardrail-latest.sha256 must be named privacy-guardrail-0.2.0.zip or .sha256.',
-      ])
+      ]),
     );
   });
 

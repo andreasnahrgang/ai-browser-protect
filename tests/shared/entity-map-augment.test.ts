@@ -103,9 +103,7 @@ describe('augmentEntityMap', () => {
   });
 
   test('record with empty syntheticValue — placeholder presence still mirrored cleanly', () => {
-    const vault = makeVault([
-      makeRecord({ placeholder: '[PASSWORD_1]', syntheticValue: '' }),
-    ]);
+    const vault = makeVault([makeRecord({ placeholder: '[PASSWORD_1]', syntheticValue: '' })]);
     const stored = { '[PASSWORD_1]': 'correct-horse' };
     const map = augmentEntityMap(stored, vault, true);
 

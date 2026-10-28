@@ -79,8 +79,9 @@ describe('record shapes', () => {
 
     await saveConversationTokens(CONVERSATION, ['[EMAIL_2]']);
 
-    expect((local.pg_conversation_records as Record<string, unknown>)[CONVERSATION])
-      .toEqual(['[EMAIL_2]']);
+    expect((local.pg_conversation_records as Record<string, unknown>)[CONVERSATION]).toEqual([
+      '[EMAIL_2]',
+    ]);
   });
 
   it('keeps a vault-off write out of durable storage', async () => {

@@ -16,13 +16,14 @@ function escapeHtml(value) {
 }
 
 function slugify(value, usedIds) {
-  const base = value
-    .toLowerCase()
-    .normalize('NFKD')
-    .replace(/[\u0300-\u036f]/g, '')
-    .replace(/§/g, 'section')
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '') || 'section';
+  const base =
+    value
+      .toLowerCase()
+      .normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/§/g, 'section')
+      .replace(/[^a-z0-9]+/g, '-')
+      .replace(/^-+|-+$/g, '') || 'section';
 
   let candidate = base;
   let suffix = 2;
@@ -79,9 +80,8 @@ function markdownToHtml(markdown) {
     if (token.type !== 'heading_open') continue;
 
     const inlineToken = tokens[i + 1];
-    const text = inlineToken && inlineToken.type === 'inline'
-      ? renderInlineContent(inlineToken).trim()
-      : '';
+    const text =
+      inlineToken && inlineToken.type === 'inline' ? renderInlineContent(inlineToken).trim() : '';
     const id = slugify(text, usedIds);
 
     token.attrSet('id', id);

@@ -10,7 +10,9 @@ type SendMessageHandler = (message: any) => unknown;
 interface Harness {
   sendMessage: jest.Mock;
   store: Record<string, unknown>;
-  storageChangedListeners: Array<(changes: Record<string, { newValue?: unknown }>, area: string) => void>;
+  storageChangedListeners: Array<
+    (changes: Record<string, { newValue?: unknown }>, area: string) => void
+  >;
 }
 
 async function setupHarness(opts: {
@@ -51,11 +53,17 @@ async function setupHarness(opts: {
     storage: {
       local: {
         get: jest.fn(async (key: string) => ({ [key]: store[key] })),
-        set: jest.fn(async (value: Record<string, unknown>) => { Object.assign(store, value); }),
-        remove: jest.fn(async (key: string) => { delete store[key]; }),
+        set: jest.fn(async (value: Record<string, unknown>) => {
+          Object.assign(store, value);
+        }),
+        remove: jest.fn(async (key: string) => {
+          delete store[key];
+        }),
       },
       onChanged: {
-        addListener: jest.fn((listener) => { storageChangedListeners.push(listener); }),
+        addListener: jest.fn((listener) => {
+          storageChangedListeners.push(listener);
+        }),
       },
     },
     runtime: {
@@ -65,9 +73,7 @@ async function setupHarness(opts: {
       openOptionsPage: jest.fn(),
     },
     tabs: {
-      query: jest.fn().mockResolvedValue(
-        opts.pageProtection === undefined ? [] : [{ id: 7 }],
-      ),
+      query: jest.fn().mockResolvedValue(opts.pageProtection === undefined ? [] : [{ id: 7 }]),
       create: jest.fn(),
       sendMessage: jest.fn(async () => {
         if (opts.pageProtection === undefined || opts.pageProtection === 'no-page') {
@@ -89,7 +95,9 @@ async function flushInit(): Promise<void> {
 function detectPiiCalls(sendMessage: jest.Mock): unknown[] {
   return sendMessage.mock.calls
     .map(([m]) => m)
-    .filter((m: any) => m?.type === 'DETECT_PII' && m.payload?.requestId?.startsWith?.('popup_warmup_'));
+    .filter(
+      (m: any) => m?.type === 'DETECT_PII' && m.payload?.requestId?.startsWith?.('popup_warmup_'),
+    );
 }
 
 function okStatus(overrides: Partial<SystemCompatibilityStatus> = {}): SystemCompatibilityStatus {
@@ -114,7 +122,9 @@ describe('createAppModels — page protection state', () => {
     // User story 12: the extension says when it is running on a generic match
     // of the page, so the user can tell that something about the site changed.
     await setupHarness({ systemStatus: okStatus(), pageProtection: { composerMatch: 'generic' } });
-    const { createAppModels } = jest.requireActual<typeof import('../../src/popup/popup-model.svelte')>('../../src/popup/popup-model.svelte.ts');
+    const { createAppModels } = jest.requireActual<
+      typeof import('../../src/popup/popup-model.svelte')
+    >('../../src/popup/popup-model.svelte.ts');
     const app = createAppModels();
     await flushInit();
 
@@ -123,7 +133,9 @@ describe('createAppModels — page protection state', () => {
 
   test('says nothing when the adapter is matching the page', async () => {
     await setupHarness({ systemStatus: okStatus(), pageProtection: { composerMatch: 'adapter' } });
-    const { createAppModels } = jest.requireActual<typeof import('../../src/popup/popup-model.svelte')>('../../src/popup/popup-model.svelte.ts');
+    const { createAppModels } = jest.requireActual<
+      typeof import('../../src/popup/popup-model.svelte')
+    >('../../src/popup/popup-model.svelte.ts');
     const app = createAppModels();
     await flushInit();
 
@@ -132,7 +144,9 @@ describe('createAppModels — page protection state', () => {
 
   test('says nothing about a tab that cannot answer', async () => {
     await setupHarness({ systemStatus: okStatus(), pageProtection: 'no-page' });
-    const { createAppModels } = jest.requireActual<typeof import('../../src/popup/popup-model.svelte')>('../../src/popup/popup-model.svelte.ts');
+    const { createAppModels } = jest.requireActual<
+      typeof import('../../src/popup/popup-model.svelte')
+    >('../../src/popup/popup-model.svelte.ts');
     const app = createAppModels();
     await flushInit();
 
@@ -143,8 +157,12 @@ describe('createAppModels — page protection state', () => {
 describe('createAppModels — resource-safe popup', () => {
   test('opens public support and legal links in new tabs', async () => {
     await setupHarness({ systemStatus: okStatus() });
-    const { createAppModels } = jest.requireActual<typeof import('../../src/popup/popup-model.svelte')>('../../src/popup/popup-model.svelte.ts');
-    const { packagedTermsUrl, PUBLIC_PROJECT_LINKS } = jest.requireActual<typeof import('../../src/shared/project-links')>('../../src/shared/project-links');
+    const { createAppModels } = jest.requireActual<
+      typeof import('../../src/popup/popup-model.svelte')
+    >('../../src/popup/popup-model.svelte.ts');
+    const { packagedTermsUrl, PUBLIC_PROJECT_LINKS } = jest.requireActual<
+      typeof import('../../src/shared/project-links')
+    >('../../src/shared/project-links');
     const app = createAppModels();
 
     app.settings.openIssueReport();
@@ -164,7 +182,9 @@ describe('createAppModels — resource-safe popup', () => {
 
   test('OK tier with Local AI on auto-warms the model', async () => {
     const h = await setupHarness({ systemStatus: okStatus() });
-    const { createAppModels } = jest.requireActual<typeof import('../../src/popup/popup-model.svelte')>('../../src/popup/popup-model.svelte.ts');
+    const { createAppModels } = jest.requireActual<
+      typeof import('../../src/popup/popup-model.svelte')
+    >('../../src/popup/popup-model.svelte.ts');
     createAppModels();
     await flushInit();
     expect(detectPiiCalls(h.sendMessage).length).toBeGreaterThan(0);
@@ -174,7 +194,9 @@ describe('createAppModels — resource-safe popup', () => {
     const h = await setupHarness({
       systemStatus: okStatus({ tier: 'warning', browserMemoryGb: 4 }),
     });
-    const { createAppModels } = jest.requireActual<typeof import('../../src/popup/popup-model.svelte')>('../../src/popup/popup-model.svelte.ts');
+    const { createAppModels } = jest.requireActual<
+      typeof import('../../src/popup/popup-model.svelte')
+    >('../../src/popup/popup-model.svelte.ts');
     createAppModels();
     await flushInit();
     expect(detectPiiCalls(h.sendMessage)).toHaveLength(0);
@@ -188,7 +210,9 @@ describe('createAppModels — resource-safe popup', () => {
         localAiState: 'enabled-low-memory-override',
       }),
     });
-    const { createAppModels } = jest.requireActual<typeof import('../../src/popup/popup-model.svelte')>('../../src/popup/popup-model.svelte.ts');
+    const { createAppModels } = jest.requireActual<
+      typeof import('../../src/popup/popup-model.svelte')
+    >('../../src/popup/popup-model.svelte.ts');
     createAppModels();
     await flushInit();
     expect(detectPiiCalls(h.sendMessage)).toHaveLength(0);
@@ -198,7 +222,9 @@ describe('createAppModels — resource-safe popup', () => {
     const h = await setupHarness({
       systemStatus: okStatus({ tier: 'unknown', browserMemoryGb: undefined }),
     });
-    const { createAppModels } = jest.requireActual<typeof import('../../src/popup/popup-model.svelte')>('../../src/popup/popup-model.svelte.ts');
+    const { createAppModels } = jest.requireActual<
+      typeof import('../../src/popup/popup-model.svelte')
+    >('../../src/popup/popup-model.svelte.ts');
     createAppModels();
     await flushInit();
     expect(detectPiiCalls(h.sendMessage)).toHaveLength(0);
@@ -208,7 +234,9 @@ describe('createAppModels — resource-safe popup', () => {
     const h = await setupHarness({
       systemStatus: okStatus({ webGpu: 'unavailable' }),
     });
-    const { createAppModels } = jest.requireActual<typeof import('../../src/popup/popup-model.svelte')>('../../src/popup/popup-model.svelte.ts');
+    const { createAppModels } = jest.requireActual<
+      typeof import('../../src/popup/popup-model.svelte')
+    >('../../src/popup/popup-model.svelte.ts');
     createAppModels();
     await flushInit();
     expect(detectPiiCalls(h.sendMessage)).toHaveLength(0);
@@ -219,7 +247,9 @@ describe('createAppModels — resource-safe popup', () => {
       settings: { nerProvider: 'off' },
       systemStatus: okStatus({ localAiState: 'off-user-choice' }),
     });
-    const { createAppModels } = jest.requireActual<typeof import('../../src/popup/popup-model.svelte')>('../../src/popup/popup-model.svelte.ts');
+    const { createAppModels } = jest.requireActual<
+      typeof import('../../src/popup/popup-model.svelte')
+    >('../../src/popup/popup-model.svelte.ts');
     const app = createAppModels();
     await flushInit();
 
@@ -242,7 +272,9 @@ describe('createAppModels — resource-safe popup', () => {
         localAiState: 'off-low-memory-auto',
       }),
     });
-    const { createAppModels } = jest.requireActual<typeof import('../../src/popup/popup-model.svelte')>('../../src/popup/popup-model.svelte.ts');
+    const { createAppModels } = jest.requireActual<
+      typeof import('../../src/popup/popup-model.svelte')
+    >('../../src/popup/popup-model.svelte.ts');
     const app = createAppModels();
     await flushInit();
     const summary = get(app.protection.resourceSummary);
@@ -254,7 +286,9 @@ describe('createAppModels — resource-safe popup', () => {
     await setupHarness({
       systemStatus: okStatus({ tier: 'warning', browserMemoryGb: 4 }),
     });
-    const { createAppModels } = jest.requireActual<typeof import('../../src/popup/popup-model.svelte')>('../../src/popup/popup-model.svelte.ts');
+    const { createAppModels } = jest.requireActual<
+      typeof import('../../src/popup/popup-model.svelte')
+    >('../../src/popup/popup-model.svelte.ts');
     const app = createAppModels();
     await flushInit();
     const summary = get(app.protection.resourceSummary);
@@ -264,7 +298,9 @@ describe('createAppModels — resource-safe popup', () => {
 
   test('OK tier with Local AI on produces no resource summary copy', async () => {
     await setupHarness({ systemStatus: okStatus() });
-    const { createAppModels } = jest.requireActual<typeof import('../../src/popup/popup-model.svelte')>('../../src/popup/popup-model.svelte.ts');
+    const { createAppModels } = jest.requireActual<
+      typeof import('../../src/popup/popup-model.svelte')
+    >('../../src/popup/popup-model.svelte.ts');
     const app = createAppModels();
     await flushInit();
     expect(get(app.protection.resourceSummary)).toBeNull();

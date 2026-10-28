@@ -1,6 +1,6 @@
 name: Docs issue
 description: Report unclear, missing, or incorrect public documentation.
-title: "[Docs]: "
+title: '[Docs]: '
 body:
   - type: markdown
     attributes:
@@ -17,7 +17,7 @@ body:
     id: location
     attributes:
       label: Page or section
-      placeholder: "README.md, docs/user/..., or URL"
+      placeholder: 'README.md, docs/user/..., or URL'
     validations:
       required: true
   - type: textarea

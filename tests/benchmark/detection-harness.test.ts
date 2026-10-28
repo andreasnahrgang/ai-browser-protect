@@ -74,21 +74,21 @@ describe('benchmark detection harness', () => {
     expect(
       parseBenchmarkCliArgs(
         ['--corpus', 'fixtures/corpus.jsonl', '--model', 'bardsai', '--out', 'out/report.json'],
-        tempRoot
-      )
+        tempRoot,
+      ),
     ).toEqual(
       expect.objectContaining({
         corpusPath: path.join(tempRoot, 'fixtures/corpus.jsonl'),
         model: 'bardsai',
         outputPath: path.join(tempRoot, 'out/report.json'),
         regexOnly: false,
-      })
+      }),
     );
   });
 
   test('rejects unknown model names clearly', () => {
     expect(() => parseBenchmarkCliArgs(['--model', 'missing'], tempRoot)).toThrow(
-      /Unknown model "missing"/
+      /Unknown model "missing"/,
     );
   });
 
@@ -99,13 +99,13 @@ describe('benchmark detection harness', () => {
         ner_model: 'ai4privacy',
         ner_enabled: false,
         min_confidence: expect.any(Number),
-      })
+      }),
     );
   });
 
   test('fails model-backed runs before detection when local model assets are missing', () => {
     expect(() => validateBenchmarkModelAssets(tempRoot, 'ai4privacy')).toThrow(
-      /Missing local NER assets for model "ai4privacy".*--regex-only/
+      /Missing local NER assets for model "ai4privacy".*--regex-only/,
     );
   });
 
@@ -145,7 +145,7 @@ describe('benchmark detection harness', () => {
           modelLabel: 'AI4Privacy prototype',
           message: 'file model.onnx not found locally',
         }),
-      })
+      }),
     ).rejects.toThrow(/NER provider failed to load.*--regex-only/);
     expect(calls).toBe(1);
   });
@@ -167,7 +167,9 @@ describe('benchmark detection harness', () => {
       },
       detector: async (text, config) => {
         calls.push(text);
-        expect(config).toEqual(expect.objectContaining({ ner_provider: 'off', ner_enabled: false }));
+        expect(config).toEqual(
+          expect.objectContaining({ ner_provider: 'off', ner_enabled: false }),
+        );
         const start = stringIndexToByteOffset(text, text.indexOf('Ada Lovelace'));
         return {
           spans: [
@@ -205,7 +207,7 @@ describe('benchmark detection harness', () => {
           expect.objectContaining({ id: 'example-1', spans: [expect.any(Object)] }),
           expect.objectContaining({ id: 'example-2', spans: [expect.any(Object)] }),
         ],
-      })
+      }),
     );
     expect(JSON.parse(fs.readFileSync(outputPath, 'utf8'))).toEqual(
       expect.objectContaining({
@@ -222,7 +224,7 @@ describe('benchmark detection harness', () => {
             timings: expect.objectContaining({ totalMs: 3 }),
           }),
         ]),
-      })
+      }),
     );
   });
 });

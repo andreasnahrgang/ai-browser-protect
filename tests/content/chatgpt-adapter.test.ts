@@ -86,8 +86,12 @@ describe('ChatGptAdapter', () => {
       const live = document.querySelector('#prompt-textarea') as HTMLElement;
 
       // jsdom reports no layout for either, so pin the distinction explicitly.
-      jest.spyOn(hidden, 'getBoundingClientRect').mockReturnValue({ width: 0, height: 0 } as DOMRect);
-      jest.spyOn(live, 'getBoundingClientRect').mockReturnValue({ width: 400, height: 40 } as DOMRect);
+      jest
+        .spyOn(hidden, 'getBoundingClientRect')
+        .mockReturnValue({ width: 0, height: 0 } as DOMRect);
+      jest
+        .spyOn(live, 'getBoundingClientRect')
+        .mockReturnValue({ width: 400, height: 40 } as DOMRect);
 
       expect(adapter.getInputElement()).toBe(live);
     });

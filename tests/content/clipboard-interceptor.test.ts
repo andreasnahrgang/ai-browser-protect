@@ -31,14 +31,12 @@ describe('ClipboardInterceptor', () => {
   beforeEach(() => {
     jest.useFakeTimers();
     document.body.innerHTML = '';
-    jest
-      .spyOn(HTMLElement.prototype, 'attachShadow')
-      .mockImplementation(function attachOpenShadow(
-        this: HTMLElement,
-        init: ShadowRootInit,
-      ): ShadowRoot {
-        return originalAttachShadow.call(this, { ...init, mode: 'open' });
-      });
+    jest.spyOn(HTMLElement.prototype, 'attachShadow').mockImplementation(function attachOpenShadow(
+      this: HTMLElement,
+      init: ShadowRootInit,
+    ): ShadowRoot {
+      return originalAttachShadow.call(this, { ...init, mode: 'open' });
+    });
   });
 
   afterEach(() => {
@@ -190,9 +188,7 @@ describe('ClipboardInterceptor', () => {
   });
 
   it('falls back to the current selection for Ctrl+C / manual copy events', async () => {
-    const resolve = jest.fn((text: string) =>
-      makeMatchResult(text.replace('[PERSON_1]', 'Alice')),
-    );
+    const resolve = jest.fn((text: string) => makeMatchResult(text.replace('[PERSON_1]', 'Alice')));
     jest.spyOn(window, 'getSelection').mockReturnValue({
       toString: () => 'Selected [PERSON_1]',
     } as Selection);

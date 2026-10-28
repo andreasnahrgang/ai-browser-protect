@@ -35,7 +35,7 @@ describe('fp16 conversion script', () => {
         'python',
         '--from-float',
         '--force',
-      ])
+      ]),
     ).toEqual(
       expect.objectContaining({
         model: 'bardsai',
@@ -45,7 +45,7 @@ describe('fp16 conversion script', () => {
         python: 'python',
         fromFloat: true,
         force: true,
-      })
+      }),
     );
   });
 
@@ -75,7 +75,9 @@ describe('fp16 conversion script', () => {
     });
 
     expect(result).toEqual(expect.objectContaining({ method: 'copied-existing-fp16' }));
-    expect(fs.readFileSync(path.join(outputDir, 'onnx', 'model_fp16.onnx'), 'utf8')).toBe('fake-fp16');
+    expect(fs.readFileSync(path.join(outputDir, 'onnx', 'model_fp16.onnx'), 'utf8')).toBe(
+      'fake-fp16',
+    );
     expect(fs.existsSync(path.join(outputDir, 'fp16-conversion-manifest.json'))).toBe(true);
   });
 

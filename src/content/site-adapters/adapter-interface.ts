@@ -50,10 +50,7 @@ export function isTextFormControl(
 ): element is HTMLTextAreaElement | HTMLInputElement {
   if (!element) return false;
   if (element.tagName === 'TEXTAREA') return true;
-  return (
-    element.tagName === 'INPUT' &&
-    TEXT_INPUT_TYPES.has((element as HTMLInputElement).type)
-  );
+  return element.tagName === 'INPUT' && TEXT_INPUT_TYPES.has((element as HTMLInputElement).type);
 }
 
 /**
@@ -78,14 +75,9 @@ function tryExecInsertText(text: string): boolean {
  * cache the last value they wrote (React and friends) still observe the
  * change and do not revert the field on their next render.
  */
-function setFormControlValue(
-  element: HTMLTextAreaElement | HTMLInputElement,
-  value: string,
-): void {
+function setFormControlValue(element: HTMLTextAreaElement | HTMLInputElement, value: string): void {
   const prototype =
-    element.tagName === 'TEXTAREA'
-      ? HTMLTextAreaElement.prototype
-      : HTMLInputElement.prototype;
+    element.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
   const descriptor = Object.getOwnPropertyDescriptor(prototype, 'value');
   if (descriptor?.set) {
     descriptor.set.call(element, value);
@@ -108,10 +100,7 @@ function insertIntoFormControl(
   // Fallback: splice the text in at the caret ourselves.
   const start = element.selectionStart ?? element.value.length;
   const end = element.selectionEnd ?? start;
-  setFormControlValue(
-    element,
-    element.value.slice(0, start) + text + element.value.slice(end),
-  );
+  setFormControlValue(element, element.value.slice(0, start) + text + element.value.slice(end));
 
   const caret = start + text.length;
   try {
@@ -178,7 +167,7 @@ export function insertTextCompat(element: HTMLElement, text: string): void {
         data: text,
         bubbles: true,
         cancelable: true,
-      })
+      }),
     );
   }
 }

@@ -293,10 +293,12 @@ describe('identity-vault', () => {
         }
         return result;
       });
-      (chrome.storage.local.set as jest.Mock).mockImplementation(async (data: Record<string, unknown>) => {
-        savedSetCalls.push(data);
-        Object.assign(storageBacking, data);
-      });
+      (chrome.storage.local.set as jest.Mock).mockImplementation(
+        async (data: Record<string, unknown>) => {
+          savedSetCalls.push(data);
+          Object.assign(storageBacking, data);
+        },
+      );
       (chrome.storage.local.remove as jest.Mock).mockImplementation(async (key: string) => {
         delete storageBacking[key];
       });

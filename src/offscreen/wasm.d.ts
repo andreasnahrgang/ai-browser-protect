@@ -7,7 +7,11 @@ interface WasmModuleExports {
   // Named exports
   init: () => void;
   detect_pii: (text: string, config_json: string) => string;
-  detect_pii_with_external_spans: (text: string, config_json: string, external_spans_json: string) => string;
+  detect_pii_with_external_spans: (
+    text: string,
+    config_json: string,
+    external_spans_json: string,
+  ) => string;
   default_config: () => string;
   update_company_rules: (rules_json: string) => void;
 }

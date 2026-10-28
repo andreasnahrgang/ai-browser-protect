@@ -41,18 +41,25 @@ import {
   normalizeKey,
 } from '../shared/identity-vault';
 import { placeholder as makePlaceholder } from '../shared/constants';
-import {
-  generateSyntheticValue,
-  supportsSynthetic,
-} from '../shared/synthetic-pool';
+import { generateSyntheticValue, supportsSynthetic } from '../shared/synthetic-pool';
 import type { PreviewResolverFactory } from '../ui/overlay/overlay';
-import {
-  computeAdaptiveThresholds,
-} from '../shared/feedback';
+import { computeAdaptiveThresholds } from '../shared/feedback';
 import { prepareReviewSpans } from './review-spans';
 import { resolveThreshold } from '../shared/sensitivity-resolver';
-import { CONVERSATION_URL_POLL_MS, NO_PII_INDICATOR_MS, RESPONSE_DEBOUNCE_MS, CHIP_FADE_MS } from '../shared/constants';
-import type { PiiSpan, FeedbackEntry, Settings, AllowlistEntry, CancelDetectionBehavior, SystemCompatibilityStatus } from '../shared/message-types';
+import {
+  CONVERSATION_URL_POLL_MS,
+  NO_PII_INDICATOR_MS,
+  RESPONSE_DEBOUNCE_MS,
+  CHIP_FADE_MS,
+} from '../shared/constants';
+import type {
+  PiiSpan,
+  FeedbackEntry,
+  Settings,
+  AllowlistEntry,
+  CancelDetectionBehavior,
+  SystemCompatibilityStatus,
+} from '../shared/message-types';
 
 // --- Adapter selection ---
 
@@ -93,7 +100,6 @@ const statusActivity = new StatusCoordinator({
   showIndicator,
 });
 
-
 function showIndicator(text: string, durationMs: number): void {
   const existing = document.getElementById('pg-indicator');
   if (existing) existing.remove();
@@ -108,9 +114,7 @@ function showIndicator(text: string, durationMs: number): void {
   const background = isLight ? '#ffffff' : '#1a1a2e';
   const color = isLight ? '#1f2933' : '#e0e0e0';
   const border = isLight ? '1px solid #e4e6eb' : 'none';
-  const shadow = isLight
-    ? '0 1px 4px rgba(15, 23, 42, 0.08)'
-    : '0 2px 12px rgba(0,0,0,0.3)';
+  const shadow = isLight ? '0 1px 4px rgba(15, 23, 42, 0.08)' : '0 2px 12px rgba(0,0,0,0.3)';
   el.style.cssText = `
     position: fixed; bottom: 80px; left: 50%; transform: translateX(-50%);
     background: ${background}; color: ${color}; padding: 8px 16px;
@@ -244,17 +248,16 @@ function showReviewOverlay(
         // The ledger just grew, so what may be resolved on this page grew
         // with it — before anything has been written anywhere.
         conversationScope.rebuildScope();
-        void conversationScope.recordEmittedTokens().catch((err) =>
-          console.warn('[PG:content] token filing failed', err),
-        );
+        void conversationScope
+          .recordEmittedTokens()
+          .catch((err) => console.warn('[PG:content] token filing failed', err));
 
-        showIndicator(
-          `\u{1F512} ${approvedSpans.length} item(s) replaced`,
-          CHIP_FADE_MS,
-        );
+        showIndicator(`\u{1F512} ${approvedSpans.length} item(s) replaced`, CHIP_FADE_MS);
 
         if (settings.debug && timings) {
-          console.log(`[PG:content] Detection: ${timings.totalMs}ms, anonymized ${approvedSpans.length} spans`);
+          console.log(
+            `[PG:content] Detection: ${timings.totalMs}ms, anonymized ${approvedSpans.length} spans`,
+          );
         }
       },
 
@@ -268,7 +271,9 @@ function showReviewOverlay(
             interceptor.pasteOriginal(originalText);
           }
           if (settings.debug) {
-            console.log(`[PG:content] Overlay cancelled, ${decision === 'paste-original' ? 'original pasted' : 'nothing pasted'}`);
+            console.log(
+              `[PG:content] Overlay cancelled, ${decision === 'paste-original' ? 'original pasted' : 'nothing pasted'}`,
+            );
           }
         });
       },
@@ -307,7 +312,9 @@ function showReviewOverlay(
       },
 
       onEditDetails: (text: string) => {
-        const url = chrome.runtime.getURL(`options/options.html?allowlist=${encodeURIComponent(text)}`);
+        const url = chrome.runtime.getURL(
+          `options/options.html?allowlist=${encodeURIComponent(text)}`,
+        );
         sendRuntimeMessageBestEffort({ type: 'OPEN_OPTIONS_PAGE', payload: { url } });
       },
     },
@@ -342,9 +349,8 @@ async function chooseAfterExplicitScanCancel(): Promise<'paste-original' | 'drop
 
   const result = await new CancelDecisionDialog(settings?.theme ?? 'dark').show();
   if (result.remember && !result.dismissed) {
-    const nextBehavior: CancelDetectionBehavior = result.decision === 'paste-original'
-      ? 'paste-original'
-      : 'drop';
+    const nextBehavior: CancelDetectionBehavior =
+      result.decision === 'paste-original' ? 'paste-original' : 'drop';
     await saveSettings({ cancelDetectionBehavior: nextBehavior });
     settings = { ...settings, cancelDetectionBehavior: nextBehavior };
   }
@@ -358,48 +364,52 @@ async function chooseAfterExplicitScanCancel(): Promise<'paste-original' | 'drop
   return result.decision;
 }
 
-const interceptor = new PasteInterceptor(adapter, {
-  onAnalyzing: () => {
-    scanningIndicator?.stop();
-    scanningIndicator = new ScanningIndicator(settings.theme, () => {
-      interceptor.cancelActiveDetection();
-    });
-    scanningIndicator.start();
+const interceptor = new PasteInterceptor(
+  adapter,
+  {
+    onAnalyzing: () => {
+      scanningIndicator?.stop();
+      scanningIndicator = new ScanningIndicator(settings.theme, () => {
+        interceptor.cancelActiveDetection();
+      });
+      scanningIndicator.start();
+    },
+
+    onNoPii: (text) => {
+      scanningIndicator?.stop();
+      scanningIndicator = null;
+      showIndicator('\u2713 No personal data found', NO_PII_INDICATOR_MS);
+      interceptor.pasteOriginal(text);
+    },
+
+    onPiiDetected: (text, spans, timings) => {
+      scanningIndicator?.stop();
+      scanningIndicator = null;
+      showReviewOverlay(text, spans, timings);
+    },
+
+    onError: (error) => {
+      scanningIndicator?.stop();
+      scanningIndicator = null;
+      showIndicator(`\u26A0 Privacy Guardrail error: ${error}`, 3000);
+    },
+
+    onCanceled: (explicitUserCancel) => {
+      scanningIndicator?.stop();
+      scanningIndicator = null;
+      if (!explicitUserCancel) {
+        showIndicator('Detection canceled', NO_PII_INDICATOR_MS);
+      }
+    },
+
+    onExplicitCancelDecision: async () => chooseAfterExplicitScanCancel(),
+
+    onComposerLookup: (match) => statusActivity.reportComposerLookup(match),
   },
-
-  onNoPii: (text) => {
-    scanningIndicator?.stop();
-    scanningIndicator = null;
-    showIndicator('\u2713 No personal data found', NO_PII_INDICATOR_MS);
-    interceptor.pasteOriginal(text);
+  {
+    waitForReady: () => pasteInterceptorReady,
   },
-
-  onPiiDetected: (text, spans, timings) => {
-    scanningIndicator?.stop();
-    scanningIndicator = null;
-    showReviewOverlay(text, spans, timings);
-  },
-
-  onError: (error) => {
-    scanningIndicator?.stop();
-    scanningIndicator = null;
-    showIndicator(`\u26A0 Privacy Guardrail error: ${error}`, 3000);
-  },
-
-  onCanceled: (explicitUserCancel) => {
-    scanningIndicator?.stop();
-    scanningIndicator = null;
-    if (!explicitUserCancel) {
-      showIndicator('Detection canceled', NO_PII_INDICATOR_MS);
-    }
-  },
-
-  onExplicitCancelDecision: async () => chooseAfterExplicitScanCancel(),
-
-  onComposerLookup: (match) => statusActivity.reportComposerLookup(match),
-}, {
-  waitForReady: () => pasteInterceptorReady,
-});
+);
 
 // Register synchronously at document_start so page scripts cannot win the
 // capture-phase race while this content script restores local state.
@@ -449,14 +459,12 @@ function applySettingsChange(next: Settings, source: 'message' | 'storage'): voi
   settings = next;
   interceptor.setEnabled(settings.enabled);
   if (vaultToggled) {
-    void conversationScope.reloadVaultAndScope().catch((err) =>
-      console.warn('[PG:content] vault/scope reload failed', err),
-    );
+    void conversationScope
+      .reloadVaultAndScope()
+      .catch((err) => console.warn('[PG:content] vault/scope reload failed', err));
   }
   clipboardInterceptor.setTheme(settings.theme);
-  clipboardInterceptor.setEnabled(
-    settings.enabled && settings.clipboardInterceptEnabled,
-  );
+  clipboardInterceptor.setEnabled(settings.enabled && settings.clipboardInterceptEnabled);
   pageStatusChip?.setTheme(settings.theme);
   if (!settings.enabled || settings.nerProvider === 'off') {
     statusActivity.reportSupportedPageActivity(false, true);
@@ -545,7 +553,8 @@ async function init(): Promise<void> {
         // System-check storage updates carry the freshest tier, localAiState,
         // and modal pending/dismissed flags. Re-derive the chip without
         // sending another message to the background.
-        const next = changes[SYSTEM_CHECK_STORAGE_KEY].newValue as SystemCompatibilityStatus | undefined;
+        const next = changes[SYSTEM_CHECK_STORAGE_KEY].newValue as
+          SystemCompatibilityStatus | undefined;
         statusActivity.handleSystemStatusRecord(next);
       }
     });
@@ -561,7 +570,9 @@ async function init(): Promise<void> {
   clipboardInterceptor.start();
 
   if (settings.debug) {
-    console.log(`[PG:content] Privacy Guardrail active on ${adapter.name} (${window.location.hostname})`);
+    console.log(
+      `[PG:content] Privacy Guardrail active on ${adapter.name} (${window.location.hostname})`,
+    );
     console.log(`[PG:content] Adaptive thresholds:`, adaptiveThresholds);
     console.log(`[PG:content] Conversation scope size: ${conversationScope.getScopeSize()}`);
     console.log(`[PG:content] Vault size: ${conversationScope.getVaultRecordCount()}`);
@@ -584,8 +595,8 @@ void init().catch((error) => {
   // failed). A privacy tool that has stopped reviewing pastes must say so
   // rather than let the user keep pasting while believing they are covered.
   console.error(
-    '[PG:content] Initialization failed — paste review is OFF for this page. '
-      + 'Reload the page to retry.',
+    '[PG:content] Initialization failed — paste review is OFF for this page. ' +
+      'Reload the page to retry.',
     error,
   );
 

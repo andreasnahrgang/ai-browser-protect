@@ -22,12 +22,9 @@ function cell(value: string, width: number): string {
 
 export function renderConsoleSummary(report: LiveReport): string {
   const rows = report.results.map((result) =>
-    [
-      cell(result.provider, 10),
-      cell(result.status, 14),
-      cell(result.phase, 18),
-      result.cause,
-    ].join('  '),
+    [cell(result.provider, 10), cell(result.status, 14), cell(result.phase, 18), result.cause].join(
+      '  ',
+    ),
   );
   const mode = report.metadata.authoritative ? 'authoritative' : 'diagnostic';
   return [

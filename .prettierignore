@@ -1,0 +1,7 @@
+dist/
+crate/pkg/
+crate/target/
+coverage/
+node_modules/
+package-lock.json
+*.md

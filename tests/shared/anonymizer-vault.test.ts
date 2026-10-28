@@ -6,10 +6,7 @@
  */
 
 import { anonymizeWithVault } from '../../src/shared/anonymizer';
-import {
-  deAnonymizeWithVault,
-  hasReversibleContent,
-} from '../../src/shared/de-anonymizer';
+import { deAnonymizeWithVault, hasReversibleContent } from '../../src/shared/de-anonymizer';
 import { emptyVaultData, updateRecord } from '../../src/shared/identity-vault';
 import { EntityMap } from '../../src/shared/entity-map';
 import type { PiiSpan } from '../../src/shared/message-types';
@@ -22,10 +19,7 @@ describe('anonymizeWithVault', () => {
   test('default placeholder mode mirrors the legacy anonymizer output', () => {
     const vault = emptyVaultData();
     const text = 'Hi, I am Alice and you can reach me at alice@test.com';
-    const spans = [
-      makeSpan(9, 14, 'PERSON', 'Alice'),
-      makeSpan(39, 53, 'EMAIL', 'alice@test.com'),
-    ];
+    const spans = [makeSpan(9, 14, 'PERSON', 'Alice'), makeSpan(39, 53, 'EMAIL', 'alice@test.com')];
 
     const r = anonymizeWithVault(text, spans, vault, 'placeholder');
 
@@ -60,20 +54,14 @@ describe('anonymizeWithVault', () => {
   test('cross-session: re-anonymising the same paste reuses placeholders', () => {
     const vault = emptyVaultData();
     const text1 = 'Alice met Bob.';
-    const spans1 = [
-      makeSpan(0, 5, 'PERSON', 'Alice'),
-      makeSpan(10, 13, 'PERSON', 'Bob'),
-    ];
+    const spans1 = [makeSpan(0, 5, 'PERSON', 'Alice'), makeSpan(10, 13, 'PERSON', 'Bob')];
     const r1 = anonymizeWithVault(text1, spans1, vault, 'placeholder');
     expect(r1.text).toBe('[PERSON_1] met [PERSON_2].');
 
     // Simulate: user closes browser, opens later, pastes same text in a
     // different LLM. Same vault is loaded.
     const text2 = 'Hi Alice and Bob!';
-    const spans2 = [
-      makeSpan(3, 8, 'PERSON', 'Alice'),
-      makeSpan(13, 16, 'PERSON', 'Bob'),
-    ];
+    const spans2 = [makeSpan(3, 8, 'PERSON', 'Alice'), makeSpan(13, 16, 'PERSON', 'Bob')];
     const r2 = anonymizeWithVault(text2, spans2, vault, 'placeholder');
     expect(r2.text).toBe('Hi [PERSON_1] and [PERSON_2]!');
 
@@ -84,10 +72,7 @@ describe('anonymizeWithVault', () => {
   test('round-trip: anonymize → de-anonymize with mixed modes', () => {
     const vault = emptyVaultData();
     const text = 'My friend Alice lives in Berlin.';
-    const spans = [
-      makeSpan(10, 15, 'PERSON', 'Alice'),
-      makeSpan(25, 31, 'LOCATION', 'Berlin'),
-    ];
+    const spans = [makeSpan(10, 15, 'PERSON', 'Alice'), makeSpan(25, 31, 'LOCATION', 'Berlin')];
 
     // First call uses placeholder mode by default.
     const r = anonymizeWithVault(text, spans, vault, 'placeholder');
@@ -130,7 +115,12 @@ describe('anonymizeWithVault', () => {
 
   test('whole-word matching prevents false positives for synthetic substrings', () => {
     const vault = emptyVaultData();
-    const r = anonymizeWithVault('Alice', [makeSpan(0, 5, 'PERSON', 'Alice')], vault, 'placeholder');
+    const r = anonymizeWithVault(
+      'Alice',
+      [makeSpan(0, 5, 'PERSON', 'Alice')],
+      vault,
+      'placeholder',
+    );
     void r; // anchor compile
 
     const aliceRec = vault.records[0];
@@ -152,45 +142,27 @@ describe('anonymizeWithVault', () => {
   test('mangled placeholders are restored via the vault path', () => {
     const vault = emptyVaultData();
     const text = 'Alice met Bob.';
-    const spans = [
-      makeSpan(0, 5, 'PERSON', 'Alice'),
-      makeSpan(10, 13, 'PERSON', 'Bob'),
-    ];
+    const spans = [makeSpan(0, 5, 'PERSON', 'Alice'), makeSpan(10, 13, 'PERSON', 'Bob')];
     anonymizeWithVault(text, spans, vault, 'placeholder');
 
     // Each form the LLM might emit is reversed.
-    expect(deAnonymizeWithVault('Hi PERSON 1 and PERSON_2!', vault)).toBe(
-      'Hi Alice and Bob!',
-    );
-    expect(deAnonymizeWithVault('Hi [person_1] and [PERSON 2]!', vault)).toBe(
-      'Hi Alice and Bob!',
-    );
-    expect(deAnonymizeWithVault('Hi PERSON1 and PERSON2!', vault)).toBe(
-      'Hi Alice and Bob!',
-    );
+    expect(deAnonymizeWithVault('Hi PERSON 1 and PERSON_2!', vault)).toBe('Hi Alice and Bob!');
+    expect(deAnonymizeWithVault('Hi [person_1] and [PERSON 2]!', vault)).toBe('Hi Alice and Bob!');
+    expect(deAnonymizeWithVault('Hi PERSON1 and PERSON2!', vault)).toBe('Hi Alice and Bob!');
     // Mixed canonical + mangled in one response.
-    expect(deAnonymizeWithVault('[PERSON_1] and PERSON 2.', vault)).toBe(
-      'Alice and Bob.',
-    );
+    expect(deAnonymizeWithVault('[PERSON_1] and PERSON 2.', vault)).toBe('Alice and Bob.');
   });
 
   test('mangled pass does not interfere with synthetic pass', () => {
     const vault = emptyVaultData();
-    anonymizeWithVault(
-      'Alice here',
-      [makeSpan(0, 5, 'PERSON', 'Alice')],
-      vault,
-      'placeholder',
-    );
+    anonymizeWithVault('Alice here', [makeSpan(0, 5, 'PERSON', 'Alice')], vault, 'placeholder');
     const aliceRec = vault.records[0];
     updateRecord(vault, aliceRec.id, { replacementMode: 'synthetic' });
     const synth = aliceRec.syntheticValue;
 
     // Response contains both the synthetic value and a mangled placeholder.
     const response = `Hi PERSON 1, also known as ${synth}.`;
-    expect(deAnonymizeWithVault(response, vault)).toBe(
-      'Hi Alice, also known as Alice.',
-    );
+    expect(deAnonymizeWithVault(response, vault)).toBe('Hi Alice, also known as Alice.');
   });
 
   test('externally-provided EntityMap mirrors vault choices', () => {

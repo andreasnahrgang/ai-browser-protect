@@ -48,9 +48,7 @@ describe('ConversationFiler', () => {
     h.visible.add('[PERSON_1]');
     await h.filer.run();
 
-    expect(h.moves).toEqual([
-      { from: NEW_CHAT, to: CONVERSATION, tokens: ['[PERSON_1]'] },
-    ]);
+    expect(h.moves).toEqual([{ from: NEW_CHAT, to: CONVERSATION, tokens: ['[PERSON_1]'] }]);
   });
 
   it('leaves a token alone until it is actually seen there', async () => {
@@ -75,9 +73,7 @@ describe('ConversationFiler', () => {
     h.visible.add('[PERSON_1]');
     await h.filer.run();
 
-    expect(h.moves).toEqual([
-      { from: NEW_CHAT, to: CONVERSATION, tokens: ['[PERSON_1]'] },
-    ]);
+    expect(h.moves).toEqual([{ from: NEW_CHAT, to: CONVERSATION, tokens: ['[PERSON_1]'] }]);
   });
 
   it('empties every key this tab filed under', async () => {

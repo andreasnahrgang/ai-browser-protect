@@ -1,5 +1,9 @@
 import { shouldAutoWarmLocalAi } from '../../src/shared/local-ai-warmup-gate';
-import type { NerStatus, Settings, SystemCompatibilityStatus } from '../../src/shared/message-types';
+import type {
+  NerStatus,
+  Settings,
+  SystemCompatibilityStatus,
+} from '../../src/shared/message-types';
 import { DEFAULT_SETTINGS } from '../../src/shared/constants';
 
 const baseSettings: Settings = {
@@ -36,15 +40,25 @@ describe('shouldAutoWarmLocalAi', () => {
   });
 
   test('does not warm on warning tier', () => {
-    expect(shouldAutoWarmLocalAi(baseSettings, { ...baseStatus, tier: 'warning', browserMemoryGb: 4 })).toBe(false);
+    expect(
+      shouldAutoWarmLocalAi(baseSettings, { ...baseStatus, tier: 'warning', browserMemoryGb: 4 }),
+    ).toBe(false);
   });
 
   test('does not warm on critical tier', () => {
-    expect(shouldAutoWarmLocalAi(baseSettings, { ...baseStatus, tier: 'critical', browserMemoryGb: 2 })).toBe(false);
+    expect(
+      shouldAutoWarmLocalAi(baseSettings, { ...baseStatus, tier: 'critical', browserMemoryGb: 2 }),
+    ).toBe(false);
   });
 
   test('does not warm on unknown memory', () => {
-    expect(shouldAutoWarmLocalAi(baseSettings, { ...baseStatus, tier: 'unknown', browserMemoryGb: undefined })).toBe(false);
+    expect(
+      shouldAutoWarmLocalAi(baseSettings, {
+        ...baseStatus,
+        tier: 'unknown',
+        browserMemoryGb: undefined,
+      }),
+    ).toBe(false);
   });
 
   test('does not warm on enabled-low-memory-override', () => {
@@ -65,7 +79,9 @@ describe('shouldAutoWarmLocalAi', () => {
   });
 
   test('does not warm when WebGPU is unavailable', () => {
-    expect(shouldAutoWarmLocalAi(baseSettings, { ...baseStatus, webGpu: 'unavailable' })).toBe(false);
+    expect(shouldAutoWarmLocalAi(baseSettings, { ...baseStatus, webGpu: 'unavailable' })).toBe(
+      false,
+    );
   });
 
   test('does not warm when runtime already on wasm fallback', () => {

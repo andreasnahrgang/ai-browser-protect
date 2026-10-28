@@ -14,7 +14,7 @@ function makeSpan(
   end: number,
   entityType: string,
   text: string,
-  score = 0.9
+  score = 0.9,
 ): PiiSpan {
   return {
     start,
@@ -42,7 +42,7 @@ function spanForText(originalText: string, entityType: string, piiText: string):
 
 function spansForFixture(fixture: AnonymizationFixture): PiiSpan[] {
   return fixture.entities.map(([entityType, piiText]) =>
-    spanForText(fixture.text, entityType, piiText)
+    spanForText(fixture.text, entityType, piiText),
   );
 }
 
@@ -55,8 +55,7 @@ function expectNoOriginals(anonymizedText: string, originals: string[]): void {
 const multilingualPiiFixtures: AnonymizationFixture[] = [
   {
     name: 'English support request',
-    text:
-      'David Smith from Acme Corp lives in Berlin. Email david.smith@example.com or call +1 212-555-1234. His card 4111-1111-1111-1111, SSN 123-45-6789, IBAN GB29NWBK60161331926819, IP 192.168.1.1, and birthday 1990-01-15 are in the ticket.',
+    text: 'David Smith from Acme Corp lives in Berlin. Email david.smith@example.com or call +1 212-555-1234. His card 4111-1111-1111-1111, SSN 123-45-6789, IBAN GB29NWBK60161331926819, IP 192.168.1.1, and birthday 1990-01-15 are in the ticket.',
     entities: [
       ['PERSON', 'David Smith'],
       ['ORGANIZATION', 'Acme Corp'],
@@ -74,8 +73,7 @@ const multilingualPiiFixtures: AnonymizationFixture[] = [
   },
   {
     name: 'German support request with Unicode text',
-    text:
-      'Kundin Anna Müller von Beispiel GmbH wohnt in München. E-Mail anna.mueller@example.de, Telefon +49 30 12345678, Kreditkarte 5500 0000 0000 0004, IBAN DE89 3704 0044 0532 0130 00, Server 10.0.0.5, Geburtsdatum 15.01.1990.',
+    text: 'Kundin Anna Müller von Beispiel GmbH wohnt in München. E-Mail anna.mueller@example.de, Telefon +49 30 12345678, Kreditkarte 5500 0000 0000 0004, IBAN DE89 3704 0044 0532 0130 00, Server 10.0.0.5, Geburtsdatum 15.01.1990.',
     entities: [
       ['PERSON', 'Anna Müller'],
       ['ORGANIZATION', 'Beispiel GmbH'],
@@ -92,8 +90,7 @@ const multilingualPiiFixtures: AnonymizationFixture[] = [
   },
   {
     name: 'NER taxonomy support request',
-    text:
-      'Ship to 42 Cedar St, Boston. Open https://portal.example/private, user alice_admin, password correct-horse, bank account 1234567890.',
+    text: 'Ship to 42 Cedar St, Boston. Open https://portal.example/private, user alice_admin, password correct-horse, bank account 1234567890.',
     entities: [
       ['ADDRESS', '42 Cedar St'],
       ['LOCATION', 'Boston'],
@@ -134,20 +131,14 @@ describe('anonymize basic behavior', () => {
 
   test('numbers entities of same type incrementally', () => {
     const text = 'Alice and Bob';
-    const spans = [
-      makeSpan(0, 5, 'PERSON', 'Alice'),
-      makeSpan(10, 13, 'PERSON', 'Bob'),
-    ];
+    const spans = [makeSpan(0, 5, 'PERSON', 'Alice'), makeSpan(10, 13, 'PERSON', 'Bob')];
     const result = anonymize(text, spans);
     expect(result.text).toBe('[PERSON_1] and [PERSON_2]');
   });
 
   test('reuses placeholder for duplicate text', () => {
     const text = 'Alice met Alice';
-    const spans = [
-      makeSpan(0, 5, 'PERSON', 'Alice'),
-      makeSpan(10, 15, 'PERSON', 'Alice'),
-    ];
+    const spans = [makeSpan(0, 5, 'PERSON', 'Alice'), makeSpan(10, 15, 'PERSON', 'Alice')];
     const result = anonymize(text, spans);
     expect(result.text).toBe('[PERSON_1] met [PERSON_1]');
   });

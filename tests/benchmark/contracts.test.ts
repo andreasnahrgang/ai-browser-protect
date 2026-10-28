@@ -120,7 +120,7 @@ function generatedOpenPiiFixture(): string {
           split: 'validation',
           sourceRow: index,
         },
-      })
+      }),
     );
   }
 
@@ -135,11 +135,11 @@ describe('benchmark corpus contracts', () => {
     expect(corpus.metadata.spanOffsetUnit).toBe('utf8-bytes');
     expect(corpus.examples).toHaveLength(500);
     expect(corpus.examples.map((record) => record.language)).toEqual(
-      expect.arrayContaining(['en', 'de'])
+      expect.arrayContaining(['en', 'de']),
     );
-    expect(corpus.examples.every((record) => record.lengthBucket === lengthBucketForText(record.text))).toBe(
-      true
-    );
+    expect(
+      corpus.examples.every((record) => record.lengthBucket === lengthBucketForText(record.text)),
+    ).toBe(true);
   });
 
   test('parses a synthetic example and validates non-ASCII UTF-8 byte offsets', () => {
@@ -151,7 +151,7 @@ describe('benchmark corpus contracts', () => {
         language: 'en',
         lengthBucket: 'short',
         goldSpans: [expect.objectContaining({ text: 'Björn Müller', entity_type: 'PERSON' })],
-      })
+      }),
     );
   });
 
@@ -163,8 +163,8 @@ describe('benchmark corpus contracts', () => {
           id: 'negative-1',
           text: 'This sentence has no personal data.',
           goldSpans: [],
-        })
-      )
+        }),
+      ),
     );
 
     expect(parsed.examples[0].goldSpans).toEqual([]);
@@ -173,16 +173,16 @@ describe('benchmark corpus contracts', () => {
   test('requires exactly one metadata record', () => {
     expect(() => parseBenchmarkCorpusJsonl(jsonl(example()))).toThrow(/missing a metadata record/i);
     expect(() => parseBenchmarkCorpusJsonl(jsonl(metadata(), metadata(), example()))).toThrow(
-      /exactly one metadata record/
+      /exactly one metadata record/,
     );
   });
 
   test('rejects malformed JSONL and unknown record types with line numbers', () => {
     expect(() => parseBenchmarkCorpusJsonl(`${JSON.stringify(metadata())}\n{nope}\n`)).toThrow(
-      /line 2: Malformed JSONL record/
+      /line 2: Malformed JSONL record/,
     );
     expect(() => parseBenchmarkCorpusJsonl(jsonl(metadata(), { recordType: 'surprise' }))).toThrow(
-      /line 2: Unknown recordType "surprise"/
+      /line 2: Unknown recordType "surprise"/,
     );
   });
 
@@ -191,13 +191,13 @@ describe('benchmark corpus contracts', () => {
     delete (badExample as Partial<BenchmarkExample>).source;
 
     expect(() => parseBenchmarkCorpusJsonl(jsonl(metadata(), badExample))).toThrow(
-      /line 2: source must be an object/
+      /line 2: source must be an object/,
     );
   });
 
   test('rejects unsupported languages and entity types', () => {
     expect(() =>
-      parseBenchmarkCorpusJsonl(jsonl(metadata(), { ...example(), language: 'fr' }))
+      parseBenchmarkCorpusJsonl(jsonl(metadata(), { ...example(), language: 'fr' })),
     ).toThrow(/Unsupported language "fr"/);
 
     expect(() =>
@@ -205,8 +205,8 @@ describe('benchmark corpus contracts', () => {
         jsonl(metadata(), {
           ...example(),
           goldSpans: [{ ...example().goldSpans[0], entity_type: 'PASSPORT' }],
-        })
-      )
+        }),
+      ),
     ).toThrow(/unsupported entity_type "PASSPORT"/);
   });
 
@@ -216,8 +216,8 @@ describe('benchmark corpus contracts', () => {
         jsonl(metadata(), {
           ...example(),
           goldSpans: [{ ...example().goldSpans[0], start: 6, end: 5 }],
-        })
-      )
+        }),
+      ),
     ).toThrow(/invalid UTF-8 byte span range/);
 
     expect(() =>
@@ -225,8 +225,8 @@ describe('benchmark corpus contracts', () => {
         jsonl(metadata(), {
           ...example(),
           goldSpans: [{ ...example().goldSpans[0], start: 8, end: 20 }],
-        })
-      )
+        }),
+      ),
     ).toThrow(/text mismatch for UTF-8 byte offsets/);
   });
 
@@ -241,8 +241,8 @@ describe('benchmark corpus contracts', () => {
           ...example(),
           text,
           goldSpans: [{ start, end: badEnd, entity_type: 'MISC', text: '😀' }],
-        })
-      )
+        }),
+      ),
     ).toThrow(/align to UTF-8 character boundaries/);
   });
 });

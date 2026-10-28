@@ -19,7 +19,12 @@ describe('live E2E build preflight', () => {
   test('builds once with strict model resources and records source state', async () => {
     const deps = dependencies();
     const result = await runPreflight(
-      { providers: ['chatgpt', 'claude'], headless: false, deepDiagnostics: false, skipBuild: false },
+      {
+        providers: ['chatgpt', 'claude'],
+        headless: false,
+        deepDiagnostics: false,
+        skipBuild: false,
+      },
       deps,
     );
 

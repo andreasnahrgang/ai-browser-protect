@@ -44,10 +44,7 @@ const NON_CONTENT_TAGS = new Set(['SCRIPT', 'STYLE', 'NOSCRIPT', 'TEMPLATE']);
  * Returns `''` for a missing root rather than throwing: this runs on a timer
  * and during navigation, and a page mid-teardown is an ordinary case.
  */
-export function readTranscriptText(
-  root: HTMLElement | null,
-  composer: HTMLElement | null,
-): string {
+export function readTranscriptText(root: HTMLElement | null, composer: HTMLElement | null): string {
   if (!root) return '';
 
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
@@ -76,10 +73,7 @@ export function readTranscriptText(
  * matching would be evidence of nothing more than the page containing words
  * that look like it.
  */
-export function visibleTokens(
-  tokens: Iterable<string>,
-  transcriptText: string,
-): string[] {
+export function visibleTokens(tokens: Iterable<string>, transcriptText: string): string[] {
   const found: string[] = [];
   for (const token of tokens) {
     if (token.length > 0 && transcriptText.includes(token)) found.push(token);

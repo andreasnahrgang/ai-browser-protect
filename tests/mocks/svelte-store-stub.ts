@@ -48,9 +48,8 @@ export function get<T>(store: Readable<T>): T {
 }
 
 type Stores = Readable<unknown> | Array<Readable<unknown>>;
-type StoresValues<T> = T extends Readable<infer U>
-  ? U
-  : { [K in keyof T]: T[K] extends Readable<infer U> ? U : never };
+type StoresValues<T> =
+  T extends Readable<infer U> ? U : { [K in keyof T]: T[K] extends Readable<infer U> ? U : never };
 
 export function derived<S extends Stores, T>(
   stores: S,

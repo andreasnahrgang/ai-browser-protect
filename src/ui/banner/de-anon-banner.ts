@@ -58,10 +58,7 @@ function collectFormControls(root: HTMLElement): FormControl[] {
 /** Concatenate the response's textContent with the current `.value` of
  *  every descendant form control. Newline-separated so placeholders
  *  embedded in different fields cannot fuse into spurious tokens. */
-function buildCombinedText(
-  root: HTMLElement,
-  controls: FormControl[],
-): string {
+function buildCombinedText(root: HTMLElement, controls: FormControl[]): string {
   const parts: string[] = [root.textContent || ''];
   for (const control of controls) {
     if (control.value) parts.push(control.value);
@@ -177,16 +174,23 @@ export function attachDeAnonBanner(
     // Re-collect at click time so any user edits to artifact text fields
     // are reflected in what gets copied.
     const deAnon = resolve(currentText()).deAnonText;
-    navigator.clipboard.writeText(deAnon).then(() => {
-      copyBtn.textContent = 'Copied!';
-      setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1500);
-    }).catch((err) => {
-      // Clipboard writes fail when the document lost focus or the
-      // permission is missing; tell the user instead of failing silently.
-      console.warn('[PG:ui] Copy to clipboard failed:', err);
-      copyBtn.textContent = 'Copy failed';
-      setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1500);
-    });
+    navigator.clipboard
+      .writeText(deAnon)
+      .then(() => {
+        copyBtn.textContent = 'Copied!';
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy';
+        }, 1500);
+      })
+      .catch((err) => {
+        // Clipboard writes fail when the document lost focus or the
+        // permission is missing; tell the user instead of failing silently.
+        console.warn('[PG:ui] Copy to clipboard failed:', err);
+        copyBtn.textContent = 'Copy failed';
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy';
+        }, 1500);
+      });
   });
 
   // Insert banner before the response element. The claim is rolled back if
@@ -292,10 +296,7 @@ function replacePlaceholdersInSubtree(root: ParentNode, resolve: TokenResolver):
   }
 }
 
-function buildReplacementFragment(
-  text: string,
-  resolve: TokenResolver,
-): DocumentFragment | null {
+function buildReplacementFragment(text: string, resolve: TokenResolver): DocumentFragment | null {
   const { matches } = resolve(text);
   if (matches.length === 0) return null;
 
@@ -347,9 +348,10 @@ function applyRevealHighlight(element: HTMLElement, typeClass: string): void {
   element.style.color = colors.color;
 }
 
-function hideOriginalContent(
-  responseElement: HTMLElement,
-): { hiddenElements: HiddenElementState[]; hiddenTextNodes: HiddenTextState[] } {
+function hideOriginalContent(responseElement: HTMLElement): {
+  hiddenElements: HiddenElementState[];
+  hiddenTextNodes: HiddenTextState[];
+} {
   const hiddenElements: HiddenElementState[] = [];
   const hiddenTextNodes: HiddenTextState[] = [];
 

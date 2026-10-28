@@ -40,12 +40,9 @@ const ENTITY_TO_EXPECTED_GROUP: [EntityType, string][] = [
 ];
 
 describe('groupForEntity', () => {
-  test.each(ENTITY_TO_EXPECTED_GROUP)(
-    '%s → %s',
-    (entityType, expectedGroup) => {
-      expect(groupForEntity(entityType)).toBe(expectedGroup);
-    }
-  );
+  test.each(ENTITY_TO_EXPECTED_GROUP)('%s → %s', (entityType, expectedGroup) => {
+    expect(groupForEntity(entityType)).toBe(expectedGroup);
+  });
 
   test('MISC → Low-signal', () => {
     expect(groupForEntity('MISC')).toBe('Low-signal');
@@ -203,11 +200,7 @@ describe('filterByGroup', () => {
   });
 
   test('Company Secrets group can be disabled like any other', () => {
-    const spans = [
-      makeSpan('PROJECT_CODE'),
-      makeSpan('CUSTOM_SECRET'),
-      makeSpan('EMAIL'),
-    ];
+    const spans = [makeSpan('PROJECT_CODE'), makeSpan('CUSTOM_SECRET'), makeSpan('EMAIL')];
     const groupsEnabled = defaultGroupsEnabled();
     groupsEnabled['Company Secrets'] = false;
     const result = filterByGroup(spans, groupsEnabled);

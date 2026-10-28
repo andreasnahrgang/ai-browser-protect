@@ -7,7 +7,11 @@
  */
 
 import type { ThemeSetting } from '../../shared/message-types';
-import { chipReasonMessage, type ChipMessage, type ChipReason } from '../../shared/page-status-chip-reason';
+import {
+  chipReasonMessage,
+  type ChipMessage,
+  type ChipReason,
+} from '../../shared/page-status-chip-reason';
 
 const CHIP_STYLES = `
   :host { all: initial; }
@@ -120,10 +124,11 @@ export class PageStatusChip {
   /** Update the displayed reason; pass null to remove the chip. */
   update(reason: ChipReason | null, message?: ChipMessage): void {
     if (
-      reason === this.currentReason
-      && (reason === null) === !this.mounted
-      && sameMessage(message ?? null, this.currentMessage)
-    ) return;
+      reason === this.currentReason &&
+      (reason === null) === !this.mounted &&
+      sameMessage(message ?? null, this.currentMessage)
+    )
+      return;
     this.currentReason = reason;
     this.currentMessage = message ?? null;
 
@@ -224,12 +229,18 @@ function writeSessionMinimized(minimized: boolean): void {
 function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (ch) => {
     switch (ch) {
-      case '&': return '&amp;';
-      case '<': return '&lt;';
-      case '>': return '&gt;';
-      case '"': return '&quot;';
-      case "'": return '&#39;';
-      default: return ch;
+      case '&':
+        return '&amp;';
+      case '<':
+        return '&lt;';
+      case '>':
+        return '&gt;';
+      case '"':
+        return '&quot;';
+      case "'":
+        return '&#39;';
+      default:
+        return ch;
     }
   });
 }

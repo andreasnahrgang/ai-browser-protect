@@ -1,4 +1,7 @@
-import type { PassiveSystemSignals, WebGpuAvailability } from '../shared/system-compatibility-policy';
+import type {
+  PassiveSystemSignals,
+  WebGpuAvailability,
+} from '../shared/system-compatibility-policy';
 
 interface NavigatorWithPassiveHardwareSignals extends Navigator {
   deviceMemory?: number;
@@ -7,7 +10,9 @@ interface NavigatorWithPassiveHardwareSignals extends Navigator {
   };
 }
 
-async function collectPassiveWebGpuAvailability(navigatorLike: NavigatorWithPassiveHardwareSignals): Promise<WebGpuAvailability> {
+async function collectPassiveWebGpuAvailability(
+  navigatorLike: NavigatorWithPassiveHardwareSignals,
+): Promise<WebGpuAvailability> {
   if (!navigatorLike.gpu) return 'unavailable';
   if (typeof navigatorLike.gpu.requestAdapter !== 'function') return 'available';
   try {
@@ -21,9 +26,10 @@ async function collectPassiveWebGpuAvailability(navigatorLike: NavigatorWithPass
 export async function collectPassiveSystemSignals(
   navigatorLike: NavigatorWithPassiveHardwareSignals = navigator as NavigatorWithPassiveHardwareSignals,
 ): Promise<PassiveSystemSignals> {
-  const browserMemoryGb = typeof navigatorLike.deviceMemory === 'number' && Number.isFinite(navigatorLike.deviceMemory)
-    ? navigatorLike.deviceMemory
-    : undefined;
+  const browserMemoryGb =
+    typeof navigatorLike.deviceMemory === 'number' && Number.isFinite(navigatorLike.deviceMemory)
+      ? navigatorLike.deviceMemory
+      : undefined;
 
   return {
     browserMemoryGb,

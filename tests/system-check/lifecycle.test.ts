@@ -1,7 +1,10 @@
 import { readFileSync } from 'fs';
 import { join } from 'path';
 
-import { SYSTEM_CHECK_STORAGE_KEY, buildSystemCheckResult } from '../../src/shared/system-check-storage';
+import {
+  SYSTEM_CHECK_STORAGE_KEY,
+  buildSystemCheckResult,
+} from '../../src/shared/system-check-storage';
 import { DEFAULT_SETTINGS } from '../../src/shared/constants';
 
 const SRC_ROOT = join(__dirname, '..', '..', 'src');
@@ -47,13 +50,15 @@ describe('passive system-check release-readiness invariants', () => {
     });
 
     test('passive-signals returns unknown WebGPU when navigator.gpu is missing', async () => {
-      const { collectPassiveSystemSignals } = await import('../../src/system-check/passive-signals');
+      const { collectPassiveSystemSignals } =
+        await import('../../src/system-check/passive-signals');
       const signals = await collectPassiveSystemSignals({} as Navigator);
       expect(signals).toEqual({ webGpu: 'unavailable' });
     });
 
     test('passive-signals returns unknown WebGPU when requestAdapter rejects', async () => {
-      const { collectPassiveSystemSignals } = await import('../../src/system-check/passive-signals');
+      const { collectPassiveSystemSignals } =
+        await import('../../src/system-check/passive-signals');
       const signals = await collectPassiveSystemSignals({
         gpu: { requestAdapter: jest.fn().mockRejectedValue(new Error('boom')) },
       } as unknown as Navigator);
@@ -63,7 +68,9 @@ describe('passive system-check release-readiness invariants', () => {
 
   describe('background offscreen lifecycle around passive system-check', () => {
     let store: Record<string, unknown>;
-    let messageListener: ((message: unknown, sender: unknown, sendResponse: (response: unknown) => void) => boolean) | undefined;
+    let messageListener:
+      | ((message: unknown, sender: unknown, sendResponse: (response: unknown) => void) => boolean)
+      | undefined;
     let sendMessage: jest.Mock;
     let createDocument: jest.Mock;
     let closeDocument: jest.Mock;
@@ -82,14 +89,22 @@ describe('passive system-check release-readiness invariants', () => {
         storage: {
           local: {
             get: jest.fn(async (key: string) => ({ [key]: store[key] })),
-            set: jest.fn(async (value: Record<string, unknown>) => { store = { ...store, ...value }; }),
-            remove: jest.fn(async (key: string) => { delete store[key]; }),
+            set: jest.fn(async (value: Record<string, unknown>) => {
+              store = { ...store, ...value };
+            }),
+            remove: jest.fn(async (key: string) => {
+              delete store[key];
+            }),
           },
           onChanged: { addListener: jest.fn() },
         },
         runtime: {
           sendMessage,
-          onMessage: { addListener: jest.fn((listener) => { messageListener = listener; }) },
+          onMessage: {
+            addListener: jest.fn((listener) => {
+              messageListener = listener;
+            }),
+          },
           onInstalled: { addListener: jest.fn() },
           onStartup: { addListener: jest.fn() },
           getURL: jest.fn((path: string) => `chrome-extension://test/${path}`),
@@ -138,14 +153,19 @@ describe('passive system-check release-readiness invariants', () => {
       });
 
       expect(createDocument).toHaveBeenCalledTimes(1);
-      expect(createDocument.mock.calls[0][0].url).toContain('system-check/system-check-offscreen.html');
+      expect(createDocument.mock.calls[0][0].url).toContain(
+        'system-check/system-check-offscreen.html',
+      );
       expect(closeDocument).toHaveBeenCalled();
     });
 
     test('still closes the system-check offscreen document if COLLECT_SYSTEM_SIGNALS rejects', async () => {
       await importWorker();
       store[SETTINGS_KEY()] = { ...DEFAULT_SETTINGS, nerProvider: 'transformers' };
-      store[SYSTEM_CHECK_STORAGE_KEY] = buildSystemCheckResult({ browserMemoryGb: 32, webGpu: 'available' }, 100);
+      store[SYSTEM_CHECK_STORAGE_KEY] = buildSystemCheckResult(
+        { browserMemoryGb: 32, webGpu: 'available' },
+        100,
+      );
       sendMessage.mockImplementation(async (message) => {
         if (message?.type === 'COLLECT_SYSTEM_SIGNALS') {
           hasDocument.mockResolvedValue(true);
@@ -182,9 +202,13 @@ describe('passive system-check release-readiness invariants', () => {
         messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
       });
 
-      const heavyOffscreenOpens = createDocument.mock.calls.filter(([opts]) => /offscreen\/offscreen\.html$/.test(opts.url));
+      const heavyOffscreenOpens = createDocument.mock.calls.filter(([opts]) =>
+        /offscreen\/offscreen\.html$/.test(opts.url),
+      );
       expect(heavyOffscreenOpens).toHaveLength(0);
-      const nerStatusCalls = sendMessage.mock.calls.filter(([msg]) => msg?.type === 'GET_NER_STATUS' || msg?.type === 'DETECT_PII');
+      const nerStatusCalls = sendMessage.mock.calls.filter(
+        ([msg]) => msg?.type === 'GET_NER_STATUS' || msg?.type === 'DETECT_PII',
+      );
       expect(nerStatusCalls).toHaveLength(0);
     });
   });

@@ -22,9 +22,15 @@ describe('shouldShowCriticalLocalAiModal', () => {
 
   test.each([
     ['dismissed modal', { criticalModal: 'dismissed' as const }],
-    ['warning tier', { tier: 'warning' as const, recommendation: 'warn' as const, browserMemoryGb: 4 }],
+    [
+      'warning tier',
+      { tier: 'warning' as const, recommendation: 'warn' as const, browserMemoryGb: 4 },
+    ],
     ['ok tier', { tier: 'ok' as const, recommendation: 'none' as const, browserMemoryGb: 8 }],
-    ['unknown tier', { tier: 'unknown' as const, recommendation: 'warn' as const, browserMemoryGb: undefined }],
+    [
+      'unknown tier',
+      { tier: 'unknown' as const, recommendation: 'warn' as const, browserMemoryGb: undefined },
+    ],
     ['user-choice off', { localAiState: 'off-user-choice' as const }],
     ['load failure off', { localAiState: 'off-load-failure' as const }],
   ])('does not show for %s', (_name, patch) => {

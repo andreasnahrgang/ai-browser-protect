@@ -32,7 +32,7 @@ describe('extension permission audit', () => {
       validManifest({
         permissions: [...REQUIRED_PERMISSIONS, 'activeTab'],
         host_permissions: [...SUPPORTED_HOST_PERMISSIONS, 'https://example.com/*'],
-      })
+      }),
     );
 
     expect(errors).toEqual(
@@ -40,7 +40,7 @@ describe('extension permission audit', () => {
         expect.stringContaining('permissions must be exactly'),
         'activeTab is not used by the extension and must not be declared.',
         expect.stringContaining('host_permissions must be exactly'),
-      ])
+      ]),
     );
   });
 
@@ -49,14 +49,14 @@ describe('extension permission audit', () => {
       validManifest({
         content_scripts: [{ matches: ['<all_urls>'], js: ['content/content-script.js'] }],
         web_accessible_resources: [{ resources: ['wasm/*.wasm'], matches: ['<all_urls>'] }],
-      })
+      }),
     );
 
     expect(errors).toEqual(
       expect.arrayContaining([
         expect.stringContaining('content_scripts[0].matches must be exactly'),
         expect.stringContaining('web_accessible_resources[0].matches must be exactly'),
-      ])
+      ]),
     );
   });
 });

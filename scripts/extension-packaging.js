@@ -6,7 +6,7 @@ const PREPARED_BARDSAI_MODEL_SOURCE_DIR = path.join(
   'generated',
   'models',
   'ner',
-  'bardsai-eu-pii-anonimization-multilang'
+  'bardsai-eu-pii-anonimization-multilang',
 );
 const PACKAGED_MODEL_DIR = 'models/ner/ai4privacy';
 const PACKAGED_BARDSAI_MODEL_DIR = 'models/ner/bardsai-eu-pii-anonimization-multilang';
@@ -67,7 +67,10 @@ function missingPreparedModelAssets(rootDir = process.cwd()) {
 }
 
 function missingOnnxRuntimeAssets(rootDir = process.cwd()) {
-  const runtimeRoot = resolveFromRoot(rootDir, path.join('node_modules', 'onnxruntime-web', 'dist'));
+  const runtimeRoot = resolveFromRoot(
+    rootDir,
+    path.join('node_modules', 'onnxruntime-web', 'dist'),
+  );
   return ONNX_RUNTIME_ASSETS.filter((fileName) => {
     const candidate = path.join(runtimeRoot, fileName);
     return !fs.existsSync(candidate) || !fs.statSync(candidate).isFile();
@@ -91,7 +94,10 @@ function getNerAssetCopyPatterns(rootDir = process.cwd()) {
       globOptions: { ignore: EXCLUDED_MODEL_ASSET_GLOBS },
     },
     ...ONNX_RUNTIME_ASSETS.map((fileName) => ({
-      from: resolveFromRoot(rootDir, path.join('node_modules', 'onnxruntime-web', 'dist', fileName)),
+      from: resolveFromRoot(
+        rootDir,
+        path.join('node_modules', 'onnxruntime-web', 'dist', fileName),
+      ),
       to: `${PACKAGED_ONNX_RUNTIME_DIR}/[name][ext]`,
     })),
   ];
@@ -108,7 +114,7 @@ class LocalNerAssetsPlugin {
       const missingRuntimeAssets = missingOnnxRuntimeAssets(this.rootDir);
       if (missingRuntimeAssets.length > 0) {
         throw new Error(
-          `Missing ONNX Runtime Web assets in node_modules/onnxruntime-web/dist: ${missingRuntimeAssets.join(', ')}. Run npm install before building.`
+          `Missing ONNX Runtime Web assets in node_modules/onnxruntime-web/dist: ${missingRuntimeAssets.join(', ')}. Run npm install before building.`,
         );
       }
 

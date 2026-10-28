@@ -46,7 +46,9 @@ function runId(now: Date): string {
 
 export function createPreflightDependencies(rootDir = process.cwd()): PreflightDependencies {
   const readJsonVersion = (relativePath: string): string => {
-    const json = JSON.parse(readFileSync(path.join(rootDir, relativePath), 'utf8')) as { version: string };
+    const json = JSON.parse(readFileSync(path.join(rootDir, relativePath), 'utf8')) as {
+      version: string;
+    };
     return json.version;
   };
 
@@ -56,7 +58,9 @@ export function createPreflightDependencies(rootDir = process.cwd()): PreflightD
     readPackageVersion: () => readJsonVersion('manifest.json'),
     readPlaywrightVersion: () => readJsonVersion('node_modules/@playwright/test/package.json'),
     gitCommit: async () => {
-      const { stdout } = await execFile('git', ['rev-parse', '--short=12', 'HEAD'], { cwd: rootDir });
+      const { stdout } = await execFile('git', ['rev-parse', '--short=12', 'HEAD'], {
+        cwd: rootDir,
+      });
       return stdout.trim();
     },
     gitDirty: async () => {

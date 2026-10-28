@@ -1,17 +1,10 @@
 #!/usr/bin/env node
 
 const path = require('path');
-const {
-  prepareLocalNerModel,
-} = require('./prepare-ai4privacy-model');
+const { prepareLocalNerModel } = require('./prepare-ai4privacy-model');
 
 const DEFAULT_MODEL_ID = 'HikmaAI/hikmaai-distilbert-pii';
-const DEFAULT_OUTPUT_DIR = path.join(
-  'generated',
-  'models',
-  'ner',
-  'hikmaai-distilbert-pii'
-);
+const DEFAULT_OUTPUT_DIR = path.join('generated', 'models', 'ner', 'hikmaai-distilbert-pii');
 
 function usage() {
   return `

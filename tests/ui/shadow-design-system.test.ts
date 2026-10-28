@@ -16,14 +16,8 @@ import { join } from 'path';
  */
 
 const ROOT = join(__dirname, '..', '..');
-const TOKENS_CSS = readFileSync(
-  join(ROOT, 'src/shared/styles/tokens.css'),
-  'utf8',
-);
-const SHADOW_TS = readFileSync(
-  join(ROOT, 'src/ui/shared/shadow-design-system.ts'),
-  'utf8',
-);
+const TOKENS_CSS = readFileSync(join(ROOT, 'src/shared/styles/tokens.css'), 'utf8');
+const SHADOW_TS = readFileSync(join(ROOT, 'src/ui/shared/shadow-design-system.ts'), 'utf8');
 
 /**
  * Shadow `--pg-*` token → canonical `--*` token it must equal. Only

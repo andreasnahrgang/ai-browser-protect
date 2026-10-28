@@ -6,21 +6,20 @@ import type { PiiSpan } from '../../src/shared/message-types';
 (global as unknown as { TextEncoder: typeof TextEncoder }).TextEncoder = TextEncoder;
 (global as unknown as { TextDecoder: typeof TextDecoder }).TextDecoder = TextDecoder;
 
-const { ReviewOverlay } = require('../../src/ui/overlay/overlay') as typeof import('../../src/ui/overlay/overlay');
+const { ReviewOverlay } =
+  require('../../src/ui/overlay/overlay') as typeof import('../../src/ui/overlay/overlay');
 
 describe('ReviewOverlay cancellation', () => {
   const originalAttachShadow = HTMLElement.prototype.attachShadow;
 
   beforeEach(() => {
     document.body.innerHTML = '';
-    jest
-      .spyOn(HTMLElement.prototype, 'attachShadow')
-      .mockImplementation(function attachOpenShadow(
-        this: HTMLElement,
-        init: ShadowRootInit,
-      ): ShadowRoot {
-        return originalAttachShadow.call(this, { ...init, mode: 'open' });
-      });
+    jest.spyOn(HTMLElement.prototype, 'attachShadow').mockImplementation(function attachOpenShadow(
+      this: HTMLElement,
+      init: ShadowRootInit,
+    ): ShadowRoot {
+      return originalAttachShadow.call(this, { ...init, mode: 'open' });
+    });
   });
 
   afterEach(() => {

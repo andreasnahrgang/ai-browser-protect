@@ -1,7 +1,24 @@
-import type { Settings, FeedbackEntry, NerModelKey, NerProviderMode, NerWebGpuDtype, GroupName, AllowlistEntry, BlocklistEntry, CancelDetectionBehavior, LocalAiUnloadTimeoutMs } from './message-types';
+import type {
+  Settings,
+  FeedbackEntry,
+  NerModelKey,
+  NerProviderMode,
+  NerWebGpuDtype,
+  GroupName,
+  AllowlistEntry,
+  BlocklistEntry,
+  CancelDetectionBehavior,
+  LocalAiUnloadTimeoutMs,
+} from './message-types';
 import { ENTITY_TYPES } from './message-types';
 import type { CompanySecretsConfig } from './company-secrets';
-import { DEFAULT_CURATED_URLS, DEFAULT_SETTINGS, LOCAL_AI_UNLOAD_TIMEOUT_CHOICES, NER_WEBGPU_DTYPE_CHOICES, runtimeNerModelKey } from './constants';
+import {
+  DEFAULT_CURATED_URLS,
+  DEFAULT_SETTINGS,
+  LOCAL_AI_UNLOAD_TIMEOUT_CHOICES,
+  NER_WEBGPU_DTYPE_CHOICES,
+  runtimeNerModelKey,
+} from './constants';
 import { GROUP_NAMES, GROUP_DEFAULT_ON } from './category-groups';
 
 const SETTINGS_KEY = 'pg_settings';
@@ -35,7 +52,8 @@ function isNerWebGpuDtype(value: unknown): value is NerWebGpuDtype {
 function normalizeGroupsEnabled(raw: unknown): Record<GroupName, boolean> {
   const base: Record<GroupName, boolean> = {} as Record<GroupName, boolean>;
   for (const group of GROUP_NAMES) {
-    const stored = raw && typeof raw === 'object' ? (raw as Record<string, unknown>)[group] : undefined;
+    const stored =
+      raw && typeof raw === 'object' ? (raw as Record<string, unknown>)[group] : undefined;
     base[group] = typeof stored === 'boolean' ? stored : GROUP_DEFAULT_ON[group];
   }
   return base;
@@ -51,20 +69,21 @@ function normalizeCompanySecretsConfig(raw: unknown): CompanySecretsConfig {
   if (!raw || typeof raw !== 'object') return base;
   const candidate = raw as Partial<CompanySecretsConfig>;
   if (typeof candidate.enabled === 'boolean') base.enabled = candidate.enabled;
-  if (typeof candidate.fallbackToCache === 'boolean') base.fallbackToCache = candidate.fallbackToCache;
+  if (typeof candidate.fallbackToCache === 'boolean')
+    base.fallbackToCache = candidate.fallbackToCache;
   if (
-    typeof candidate.syncIntervalMinutes === 'number'
-    && Number.isFinite(candidate.syncIntervalMinutes)
-    && candidate.syncIntervalMinutes >= 1
-    && candidate.syncIntervalMinutes <= 1440
+    typeof candidate.syncIntervalMinutes === 'number' &&
+    Number.isFinite(candidate.syncIntervalMinutes) &&
+    candidate.syncIntervalMinutes >= 1 &&
+    candidate.syncIntervalMinutes <= 1440
   ) {
     base.syncIntervalMinutes = candidate.syncIntervalMinutes;
   }
   if (
-    typeof candidate.maxCacheAgeHours === 'number'
-    && Number.isFinite(candidate.maxCacheAgeHours)
-    && candidate.maxCacheAgeHours >= 1
-    && candidate.maxCacheAgeHours <= 8760
+    typeof candidate.maxCacheAgeHours === 'number' &&
+    Number.isFinite(candidate.maxCacheAgeHours) &&
+    candidate.maxCacheAgeHours >= 1 &&
+    candidate.maxCacheAgeHours <= 8760
   ) {
     base.maxCacheAgeHours = candidate.maxCacheAgeHours;
   }
@@ -93,35 +112,41 @@ function isLocalAiUnloadTimeoutMs(value: unknown): value is LocalAiUnloadTimeout
 
 function normalizeAllowlist(raw: unknown): AllowlistEntry[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((entry): entry is AllowlistEntry =>
-    entry !== null &&
-    typeof entry === 'object' &&
-    typeof entry.pattern === 'string' &&
-    entry.scope === 'any' &&
-    typeof entry.addedAt === 'number' &&
-    (entry.source === 'manual' || entry.source === 'detection')
+  return raw.filter(
+    (entry): entry is AllowlistEntry =>
+      entry !== null &&
+      typeof entry === 'object' &&
+      typeof entry.pattern === 'string' &&
+      entry.scope === 'any' &&
+      typeof entry.addedAt === 'number' &&
+      (entry.source === 'manual' || entry.source === 'detection'),
   );
 }
 
 function normalizeBlocklist(raw: unknown): BlocklistEntry[] {
   if (!Array.isArray(raw)) return [];
-  return raw.filter((entry): entry is BlocklistEntry =>
-    entry !== null &&
-    typeof entry === 'object' &&
-    typeof entry.pattern === 'string' &&
-    (entry.scope === 'any' || (ENTITY_TYPES as readonly string[]).includes(entry.scope)) &&
-    typeof entry.addedAt === 'number' &&
-    (entry.source === 'manual' || entry.source === 'detection')
+  return raw.filter(
+    (entry): entry is BlocklistEntry =>
+      entry !== null &&
+      typeof entry === 'object' &&
+      typeof entry.pattern === 'string' &&
+      (entry.scope === 'any' || (ENTITY_TYPES as readonly string[]).includes(entry.scope)) &&
+      typeof entry.addedAt === 'number' &&
+      (entry.source === 'manual' || entry.source === 'detection'),
   );
 }
 
 function normalizeSettings(raw: unknown): Settings {
-  const candidate = raw && typeof raw === 'object' ? raw as Partial<Settings> : {};
+  const candidate = raw && typeof raw === 'object' ? (raw as Partial<Settings>) : {};
   const settings = { ...DEFAULT_SETTINGS, ...candidate };
   // Inclusive [0, 1]: both popup and options sensitivity sliders have
   // min="0", so 0 is a reachable user value and must survive a reload
   // (previously it snapped back to the default, fighting the UI).
-  if (typeof settings.minConfidence !== 'number' || settings.minConfidence < 0 || settings.minConfidence > 1) {
+  if (
+    typeof settings.minConfidence !== 'number' ||
+    settings.minConfidence < 0 ||
+    settings.minConfidence > 1
+  ) {
     settings.minConfidence = DEFAULT_SETTINGS.minConfidence;
   }
   if (!isNerProviderMode(settings.nerProvider)) {
@@ -171,7 +196,8 @@ function normalizeSettings(raw: unknown): Settings {
     settings.keepLocalAiLoadedWhileActive = DEFAULT_SETTINGS.keepLocalAiLoadedWhileActive;
   }
   if (typeof settings.autoWarmLocalAiOnActiveSupportedPage !== 'boolean') {
-    settings.autoWarmLocalAiOnActiveSupportedPage = DEFAULT_SETTINGS.autoWarmLocalAiOnActiveSupportedPage;
+    settings.autoWarmLocalAiOnActiveSupportedPage =
+      DEFAULT_SETTINGS.autoWarmLocalAiOnActiveSupportedPage;
   }
   // Union the stored list with the current defaults so a chat site added in a
   // later release reaches users who already have settings. A stored array
@@ -310,9 +336,7 @@ function originalsOf(record: StoredConversationRecord | undefined): StoredEntity
  * `chrome.storage.local` under the old key). All three resolve; none is
  * rewritten.
  */
-export async function loadConversationRecord(
-  conversationUrl: string,
-): Promise<ConversationRecord> {
+export async function loadConversationRecord(conversationUrl: string): Promise<ConversationRecord> {
   const [durable, session, legacy] = await Promise.all([
     readRecords(chrome.storage.local, CONVERSATION_RECORDS_KEY),
     readRecords(sessionArea(), CONVERSATION_RECORDS_KEY),
@@ -479,10 +503,7 @@ async function moveWithin(
  * tokens into this conversation. Every writer passes through here so a
  * session only ever stores what it used.
  */
-export function ownedEntries(
-  map: StoredEntityMap,
-  owned: ReadonlySet<string>,
-): StoredEntityMap {
+export function ownedEntries(map: StoredEntityMap, owned: ReadonlySet<string>): StoredEntityMap {
   const result: StoredEntityMap = {};
   for (const [replacement, original] of Object.entries(map)) {
     if (owned.has(replacement)) result[replacement] = original;

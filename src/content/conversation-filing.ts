@@ -83,9 +83,7 @@ export class ConversationFiler {
 
   private async runOnce(): Promise<void> {
     const url = this.deps.currentUrl();
-    const misfiled = [...this.deps.ledger()].filter(
-      (token) => this.filedAt.get(token) !== url,
-    );
+    const misfiled = [...this.deps.ledger()].filter((token) => this.filedAt.get(token) !== url);
     if (misfiled.length === 0) return;
 
     const visible = this.deps.observe(misfiled);

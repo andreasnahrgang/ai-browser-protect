@@ -48,7 +48,9 @@ export interface PasteInterceptorCallbacks {
   onPiiDetected: (text: string, spans: PiiSpan[], timings?: { totalMs: number }) => void;
   onError: (error: string) => void;
   onCanceled: (explicitUserCancel?: boolean) => void;
-  onExplicitCancelDecision?: (text: string) => Promise<CanceledPasteDecision> | CanceledPasteDecision;
+  onExplicitCancelDecision?: (
+    text: string,
+  ) => Promise<CanceledPasteDecision> | CanceledPasteDecision;
   /**
    * Reports how the page's message box was found, each time it matters.
    *
@@ -290,7 +292,9 @@ export class PasteInterceptor {
       const errorMessage = getErrorMessage(err);
 
       if (isExtensionReloadError(errorMessage)) {
-        console.warn('[PG:content] Extension reloaded; refresh this page to reattach Privacy Guardrail.');
+        console.warn(
+          '[PG:content] Extension reloaded; refresh this page to reattach Privacy Guardrail.',
+        );
         this.savedSelection = null;
         this.callbacks.onError('Extension reloaded. Refresh this page and paste again.');
         return;
@@ -407,9 +411,11 @@ function editableHostOf(target: EventTarget | null): HTMLElement | null {
   const element = target as HTMLElement | null;
   if (!element || typeof element.closest !== 'function') return null;
   if (element.tagName === 'TEXTAREA' || element.tagName === 'INPUT') return element;
-  return element.closest<HTMLElement>(
-    '[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]',
-  ) ?? (element.isContentEditable ? element : null);
+  return (
+    element.closest<HTMLElement>(
+      '[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]',
+    ) ?? (element.isContentEditable ? element : null)
+  );
 }
 
 /**
@@ -434,7 +440,9 @@ function isPlausibleComposerTarget(target: EventTarget | null): boolean {
   // host — but it is not implemented everywhere the tests run, so the
   // attribute lookup backs it up.
   if (element.isContentEditable) return true;
-  return element.closest(
-    '[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]',
-  ) !== null;
+  return (
+    element.closest(
+      '[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]',
+    ) !== null
+  );
 }

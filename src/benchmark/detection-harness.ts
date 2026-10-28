@@ -1,6 +1,10 @@
 import * as fs from 'fs';
 import * as path from 'path';
-import { parseBenchmarkCorpusJsonl, type BenchmarkCorpus, type BenchmarkExample } from './contracts';
+import {
+  parseBenchmarkCorpusJsonl,
+  type BenchmarkCorpus,
+  type BenchmarkExample,
+} from './contracts';
 import {
   DEFAULT_NER_MODEL,
   DEFAULT_SETTINGS,
@@ -10,7 +14,11 @@ import {
   nerModelDefinitionFor,
 } from '../shared/constants';
 import type { DetectionOptions, NerModelKey, NerStatus, PiiSpan } from '../shared/message-types';
-import { dtypeForDevice, requiredAssetsForDtype, type NerProvider } from '../offscreen/ner-provider';
+import {
+  dtypeForDevice,
+  requiredAssetsForDtype,
+  type NerProvider,
+} from '../offscreen/ner-provider';
 import { createBenchmarkReport, formatBenchmarkReport } from './reporting';
 
 export interface BenchmarkCliOptions {
@@ -90,7 +98,7 @@ Options:
 
 export function parseBenchmarkCliArgs(
   argv: string[],
-  rootDir = process.cwd()
+  rootDir = process.cwd(),
 ): BenchmarkCliOptions {
   const options: BenchmarkCliOptions = {
     corpusPath: path.resolve(rootDir, DEFAULT_CORPUS_PATH),
@@ -154,14 +162,16 @@ export function createBenchmarkDetectionConfig(options: {
 export function validateBenchmarkModelAssets(
   rootDir: string,
   modelKey: NerModelKey,
-  dtype: NerDtype = defaultBenchmarkDtype(modelKey)
+  dtype: NerDtype = defaultBenchmarkDtype(modelKey),
 ): void {
   const model = nerModelDefinitionFor(modelKey);
   const missing = [
-    ...requiredAssetsForDtype(model, dtype).filter((assetPath) => !fileExists(resolvePackagedAsset(rootDir, assetPath))),
-    ...REQUIRED_RUNTIME_ASSETS
-      .map((fileName) => `vendor/onnxruntime-web/${fileName}`)
-      .filter((assetPath) => !fileExists(resolvePackagedAsset(rootDir, assetPath))),
+    ...requiredAssetsForDtype(model, dtype).filter(
+      (assetPath) => !fileExists(resolvePackagedAsset(rootDir, assetPath)),
+    ),
+    ...REQUIRED_RUNTIME_ASSETS.map((fileName) => `vendor/onnxruntime-web/${fileName}`).filter(
+      (assetPath) => !fileExists(resolvePackagedAsset(rootDir, assetPath)),
+    ),
   ];
 
   if (missing.length > 0) {
@@ -169,18 +179,19 @@ export function validateBenchmarkModelAssets(
       [
         `Missing local NER assets for model "${model.key}" (${model.label}): ${missing.join(', ')}.`,
         'Prepare the model assets before running a model-backed benchmark, or pass --regex-only.',
-      ].join(' ')
+      ].join(' '),
     );
   }
 }
 
 export async function runBenchmarkDetection(
-  options: RunBenchmarkDetectionOptions
+  options: RunBenchmarkDetectionOptions,
 ): Promise<BenchmarkDetectionRunResult> {
   const rootDir = options.rootDir ?? process.cwd();
   const model = options.model ?? DEFAULT_NER_MODEL;
   const regexOnly = Boolean(options.regexOnly);
-  if (!regexOnly) validateBenchmarkModelAssets(rootDir, model, options.dtype ?? defaultBenchmarkDtype(model));
+  if (!regexOnly)
+    validateBenchmarkModelAssets(rootDir, model, options.dtype ?? defaultBenchmarkDtype(model));
 
   installNodeBenchmarkShims(rootDir);
   if (!options.detector) await configureNodeNerProviderFactory(options.dtype);
@@ -203,7 +214,7 @@ export async function runBenchmarkDetection(
             `NER provider failed to load for model "${model}".`,
             `Status: ${providerStatus.state}${providerStatus.message ? ` — ${providerStatus.message}` : ''}.`,
             'Re-prepare the model assets (npm run prepare:model:<key>) or pass --regex-only to run without a model.',
-          ].join(' ')
+          ].join(' '),
         );
       }
     }
@@ -236,7 +247,9 @@ export function formatBenchmarkDetectionSummary(result: BenchmarkDetectionRunRes
 function parseModelKey(value: string): NerModelKey {
   const model = NER_MODELS.find((candidate) => candidate.key === value);
   if (!model) {
-    throw new Error(`Unknown model "${value}". Supported models: ${NER_MODELS.map((item) => item.key).join(', ')}.`);
+    throw new Error(
+      `Unknown model "${value}". Supported models: ${NER_MODELS.map((item) => item.key).join(', ')}.`,
+    );
   }
   return model.key;
 }
@@ -262,7 +275,8 @@ function defaultBenchmarkDtype(modelKey: NerModelKey = DEFAULT_NER_MODEL): NerDt
  */
 async function configureNodeNerProviderFactory(dtype?: NerDtype): Promise<void> {
   const detection = await import('../offscreen/detection');
-  const { createNerProvider, createTransformersNerProvider } = await import('../offscreen/ner-provider');
+  const { createNerProvider, createTransformersNerProvider } =
+    await import('../offscreen/ner-provider');
   const providerCache = new Map<string, NerProvider>();
 
   detection.setNerProviderFactoryForTests((mode, modelKey) => {
@@ -286,7 +300,7 @@ async function detectExample(
   example: BenchmarkExample,
   config: DetectionOptions,
   detector: BenchmarkDetector,
-  now: () => number
+  now: () => number,
 ): Promise<BenchmarkExampleDetectionResult> {
   const startedAt = now();
   const { spans, nerMs } = await detector(example.text, config);
@@ -302,7 +316,7 @@ async function detectExample(
 
 async function defaultDetector(
   text: string,
-  config: DetectionOptions
+  config: DetectionOptions,
 ): Promise<{ spans: PiiSpan[]; nerMs?: number }> {
   const { detectWithExternalNer } = await import('../offscreen/detection');
   return detectWithExternalNer(text, config);
@@ -350,7 +364,15 @@ function resolvePackagedAsset(rootDir: string, assetPath: string): string {
     return path.join(rootDir, 'node_modules', 'onnxruntime-web', 'dist', path.basename(assetPath));
   }
   if (assetPath.startsWith('wasm/')) {
-    return path.join(rootDir, 'crate', 'pkg', assetPath.replace(/^wasm\/privacy_guardrail_wasm_bg\.wasm$/, 'privacy_guardrail_wasm_bg.wasm'));
+    return path.join(
+      rootDir,
+      'crate',
+      'pkg',
+      assetPath.replace(
+        /^wasm\/privacy_guardrail_wasm_bg\.wasm$/,
+        'privacy_guardrail_wasm_bg.wasm',
+      ),
+    );
   }
   return path.join(rootDir, assetPath);
 }
@@ -359,5 +381,6 @@ export function installNodeBenchmarkShims(rootDir: string): void {
   const globalObject = globalThis as typeof globalThis & { chrome?: any };
   globalObject.chrome ??= {};
   globalObject.chrome.runtime ??= {};
-  globalObject.chrome.runtime.getURL = (assetPath: string) => resolvePackagedAsset(rootDir, assetPath);
+  globalObject.chrome.runtime.getURL = (assetPath: string) =>
+    resolvePackagedAsset(rootDir, assetPath);
 }

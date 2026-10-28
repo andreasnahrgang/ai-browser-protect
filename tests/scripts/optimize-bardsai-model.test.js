@@ -41,7 +41,7 @@ describe('BardsAI model optimization command', () => {
         '--python',
         'python3.12',
         '--force',
-      ])
+      ]),
     ).toEqual({
       sourceDir: 'prepared-baseline',
       outputDir: 'optimized-runtime',
@@ -56,20 +56,20 @@ describe('BardsAI model optimization command', () => {
       expect.objectContaining({
         outputDir: DEFAULT_OUTPUT_DIR,
         force: false,
-      })
+      }),
     );
   });
 
   test('requires a prepared baseline and a distinct output directory', () => {
     expect(() => validateOptions(parseArgs([]))).toThrow(/--source-dir/);
     expect(() =>
-      validateOptions(parseArgs(['--source-dir', 'same', '--output-dir', 'same']))
+      validateOptions(parseArgs(['--source-dir', 'same', '--output-dir', 'same'])),
     ).toThrow(/must be distinct/);
   });
 
   test('rejects unknown options', () => {
     expect(() => parseArgs(['--source-dir', 'prepared-baseline', '--unexpected'])).toThrow(
-      /Unknown option/
+      /Unknown option/,
     );
   });
 
@@ -97,10 +97,14 @@ describe('BardsAI model optimization command', () => {
     });
 
     expect(optimizeBardsAiModel({ sourceDir, outputDir, python: 'python' })).toBe(
-      path.resolve(outputDir)
+      path.resolve(outputDir),
     );
-    expect(fs.readFileSync(path.join(sourceDir, 'onnx', 'model_fp16.onnx'), 'utf8')).toBe('fixture');
-    expect(fs.readFileSync(path.join(outputDir, 'onnx', 'model_fp16.onnx'), 'utf8')).toBe('int8-model');
+    expect(fs.readFileSync(path.join(sourceDir, 'onnx', 'model_fp16.onnx'), 'utf8')).toBe(
+      'fixture',
+    );
+    expect(fs.readFileSync(path.join(outputDir, 'onnx', 'model_fp16.onnx'), 'utf8')).toBe(
+      'int8-model',
+    );
     expect(fs.existsSync(path.join(outputDir, 'onnx', 'model_q4f16.onnx.data'))).toBe(true);
 
     fs.rmSync(tempRoot, { recursive: true, force: true });
@@ -114,11 +118,11 @@ describe('BardsAI model optimization command', () => {
     writeFile(path.join(outputDir, 'onnx', 'model_q4f16.onnx.data'), 'previous-model');
     childProcess.spawnSync.mockReturnValue({ status: 1 });
 
-    expect(() => optimizeBardsAiModel({ sourceDir, outputDir, python: 'python', force: true })).toThrow(
-      /failed with exit code 1/
-    );
+    expect(() =>
+      optimizeBardsAiModel({ sourceDir, outputDir, python: 'python', force: true }),
+    ).toThrow(/failed with exit code 1/);
     expect(fs.readFileSync(path.join(outputDir, 'onnx', 'model_q4f16.onnx.data'), 'utf8')).toBe(
-      'previous-model'
+      'previous-model',
     );
 
     fs.rmSync(tempRoot, { recursive: true, force: true });

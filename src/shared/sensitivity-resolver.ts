@@ -11,26 +11,26 @@ interface CategoryThreshold {
 // Slider at 1 → threshold = clamp(baseline - delta, 0, 1) — loosest (most detections)
 // Slider at 0.5 → threshold = baseline
 export const CATEGORY_THRESHOLDS: Record<EntityType, CategoryThreshold> = {
-  PASSWORD:     { baseline: 0.70, delta: 0.05 }, // barely shifts — tight by design
-  CREDIT_CARD:  { baseline: 0.50, delta: 0.15 },
-  SSN:          { baseline: 0.50, delta: 0.15 },
-  IBAN:         { baseline: 0.50, delta: 0.15 },
-  BANK_ACCOUNT: { baseline: 0.50, delta: 0.15 },
-  EMAIL:        { baseline: 0.40, delta: 0.20 },
-  PHONE:        { baseline: 0.40, delta: 0.20 },
-  ADDRESS:      { baseline: 0.50, delta: 0.20 },
-  PERSON:       { baseline: 0.50, delta: 0.20 },
-  USERNAME:     { baseline: 0.50, delta: 0.20 },
-  IP_ADDRESS:   { baseline: 0.50, delta: 0.20 },
-  LOCATION:     { baseline: 0.50, delta: 0.20 },
-  ORGANIZATION: { baseline: 0.50, delta: 0.20 },
-  URL:          { baseline: 0.50, delta: 0.30 }, // loose — shifts a lot
-  DATE:         { baseline: 0.40, delta: 0.30 }, // loose — shifts a lot
-  MISC:         { baseline: 0.50, delta: 0.20 },
-  PROJECT_CODE: { baseline: 0.50, delta: 0.20 }, // company secrets
-  TICKET_ID:    { baseline: 0.50, delta: 0.20 },
-  INTERNAL_REF: { baseline: 0.50, delta: 0.20 },
-  CUSTOM_SECRET:{ baseline: 0.50, delta: 0.20 },
+  PASSWORD: { baseline: 0.7, delta: 0.05 }, // barely shifts — tight by design
+  CREDIT_CARD: { baseline: 0.5, delta: 0.15 },
+  SSN: { baseline: 0.5, delta: 0.15 },
+  IBAN: { baseline: 0.5, delta: 0.15 },
+  BANK_ACCOUNT: { baseline: 0.5, delta: 0.15 },
+  EMAIL: { baseline: 0.4, delta: 0.2 },
+  PHONE: { baseline: 0.4, delta: 0.2 },
+  ADDRESS: { baseline: 0.5, delta: 0.2 },
+  PERSON: { baseline: 0.5, delta: 0.2 },
+  USERNAME: { baseline: 0.5, delta: 0.2 },
+  IP_ADDRESS: { baseline: 0.5, delta: 0.2 },
+  LOCATION: { baseline: 0.5, delta: 0.2 },
+  ORGANIZATION: { baseline: 0.5, delta: 0.2 },
+  URL: { baseline: 0.5, delta: 0.3 }, // loose — shifts a lot
+  DATE: { baseline: 0.4, delta: 0.3 }, // loose — shifts a lot
+  MISC: { baseline: 0.5, delta: 0.2 },
+  PROJECT_CODE: { baseline: 0.5, delta: 0.2 }, // company secrets
+  TICKET_ID: { baseline: 0.5, delta: 0.2 },
+  INTERNAL_REF: { baseline: 0.5, delta: 0.2 },
+  CUSTOM_SECRET: { baseline: 0.5, delta: 0.2 },
 };
 
 type ResolverSettings = Pick<Settings, 'minConfidence' | 'sensitivityMode' | 'groupThresholds'>;

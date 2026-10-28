@@ -1,5 +1,9 @@
 import type { BenchmarkDetectionRunResult } from '../../src/benchmark/detection-harness';
-import type { BenchmarkCorpusMetadata, BenchmarkExample, BenchmarkGoldSpan } from '../../src/benchmark/contracts';
+import type {
+  BenchmarkCorpusMetadata,
+  BenchmarkExample,
+  BenchmarkGoldSpan,
+} from '../../src/benchmark/contracts';
 import { createBenchmarkReport, formatBenchmarkReport } from '../../src/benchmark/reporting';
 import type { EntityType, PiiSpan } from '../../src/shared/message-types';
 
@@ -25,7 +29,13 @@ function gold(start: number, end: number, entityType: EntityType, text: string):
   return { start, end, entity_type: entityType, text };
 }
 
-function detected(start: number, end: number, entityType: EntityType, text: string, score = 0.9): PiiSpan {
+function detected(
+  start: number,
+  end: number,
+  entityType: EntityType,
+  text: string,
+  score = 0.9,
+): PiiSpan {
   return { start, end, entity_type: entityType, text, score, source: 'ner' };
 }
 
@@ -33,7 +43,7 @@ function example(
   id: string,
   text: string,
   goldSpans: BenchmarkGoldSpan[],
-  overrides: Partial<BenchmarkExample> = {}
+  overrides: Partial<BenchmarkExample> = {},
 ): BenchmarkExample {
   return {
     recordType: 'example',
@@ -93,10 +103,7 @@ function runResult(): BenchmarkDetectionRunResult {
     examples: [
       {
         id: 'hit',
-        spans: [
-          detected(0, 3, 'PERSON', 'Ada'),
-          detected(22, 38, 'EMAIL', 'ada@example.test'),
-        ],
+        spans: [detected(0, 3, 'PERSON', 'Ada'), detected(22, 38, 'EMAIL', 'ada@example.test')],
         timings: { totalMs: 20, nerMs: 12 },
       },
       {
@@ -177,7 +184,7 @@ describe('benchmark reporting', () => {
             timings: expect.objectContaining({ totalMs: 20 }),
           }),
         ]),
-      })
+      }),
     );
   });
 });

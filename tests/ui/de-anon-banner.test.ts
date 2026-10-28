@@ -27,14 +27,12 @@ describe('attachDeAnonBanner', () => {
       value: { writeText: writeTextMock },
     });
 
-    jest
-      .spyOn(HTMLElement.prototype, 'attachShadow')
-      .mockImplementation(function attachOpenShadow(
-        this: HTMLElement,
-        init: ShadowRootInit,
-      ): ShadowRoot {
-        return originalAttachShadow.call(this, { ...init, mode: 'open' });
-      });
+    jest.spyOn(HTMLElement.prototype, 'attachShadow').mockImplementation(function attachOpenShadow(
+      this: HTMLElement,
+      init: ShadowRootInit,
+    ): ShadowRoot {
+      return originalAttachShadow.call(this, { ...init, mode: 'open' });
+    });
   });
 
   afterEach(() => {
@@ -102,7 +100,9 @@ describe('attachDeAnonBanner', () => {
 
     revealBtn.click();
 
-    const overlayEl = responseElement.querySelector('.pg-deanon-overlay-container') as HTMLElement | null;
+    const overlayEl = responseElement.querySelector(
+      '.pg-deanon-overlay-container',
+    ) as HTMLElement | null;
     expect(overlayEl).not.toBeNull();
     if (!overlayEl) {
       throw new Error('Expected reveal overlay to exist.');
@@ -119,8 +119,10 @@ describe('attachDeAnonBanner', () => {
     expect(highlighted?.textContent).toBe('Björn');
 
     const directChildren = Array.from(responseElement.children);
-    const originalParagraph = directChildren.find((child) => child.tagName === 'P') as HTMLElement | undefined;
-    const originalList = directChildren.find((child) => child.tagName === 'UL') as HTMLElement | undefined;
+    const originalParagraph = directChildren.find((child) => child.tagName === 'P') as
+      HTMLElement | undefined;
+    const originalList = directChildren.find((child) => child.tagName === 'UL') as
+      HTMLElement | undefined;
     expect(originalParagraph?.style.display).toBe('none');
     expect(originalList?.style.display).toBe('none');
   });
@@ -214,11 +216,15 @@ describe('attachDeAnonBanner', () => {
     expect(host.shadowRoot).not.toBeNull();
     const revealBtn = host.shadowRoot!.getElementById('pg-reveal-btn') as HTMLButtonElement;
     const copyBtn = host.shadowRoot!.getElementById('pg-copy-btn') as HTMLButtonElement;
-    expect(host.shadowRoot!.querySelector('.pg-banner-text')?.textContent).toContain('4 replaced items');
+    expect(host.shadowRoot!.querySelector('.pg-banner-text')?.textContent).toContain(
+      '4 replaced items',
+    );
 
     revealBtn.click();
 
-    const overlayEl = responseElement.querySelector('.pg-deanon-overlay-container') as HTMLElement | null;
+    const overlayEl = responseElement.querySelector(
+      '.pg-deanon-overlay-container',
+    ) as HTMLElement | null;
     expect(overlayEl).not.toBeNull();
     if (!overlayEl) throw new Error('overlay missing');
     // Form controls in the overlay are replaced with static, de-anonymised
@@ -296,8 +302,9 @@ describe('attachDeAnonBanner', () => {
     document.body.appendChild(container);
 
     attachDeAnonBanner(responseElement, resolverFor(entityMap));
-    const revealBtn = (container.firstElementChild as HTMLElement).shadowRoot
-      ?.getElementById('pg-reveal-btn') as HTMLButtonElement;
+    const revealBtn = (container.firstElementChild as HTMLElement).shadowRoot?.getElementById(
+      'pg-reveal-btn',
+    ) as HTMLButtonElement;
     revealBtn.click();
 
     const overlayEl = responseElement.querySelector('.pg-deanon-overlay-container');
@@ -353,8 +360,7 @@ describe('attachDeAnonBanner', () => {
     function artifactReply(): HTMLElement {
       const responseElement = document.createElement('div');
       responseElement.innerHTML = '<p>Draft attached.</p><textarea></textarea>';
-      (responseElement.querySelector('textarea') as HTMLTextAreaElement).value =
-        'Dear [PERSON_1],';
+      (responseElement.querySelector('textarea') as HTMLTextAreaElement).value = 'Dear [PERSON_1],';
       document.body.append(responseElement);
       return responseElement;
     }

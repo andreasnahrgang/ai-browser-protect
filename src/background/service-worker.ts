@@ -11,11 +11,11 @@ import type {
   SystemSignalsResponse,
   UpdateCompanyRulesRequest,
   UpdateCompanyRulesResultResponse,
-} from "../shared/message-types";
-import { loadSettings, saveSettings } from "../shared/storage";
-import { detectionOptionsFromSettings, fallbackNerStatus } from "../shared/detection-config";
-import { DEFAULT_SETTINGS, LOCAL_AI_ACTIVITY_WINDOW_MS } from "../shared/constants";
-import { shouldAutoWarmLocalAi } from "../shared/local-ai-warmup-gate";
+} from '../shared/message-types';
+import { loadSettings, saveSettings } from '../shared/storage';
+import { detectionOptionsFromSettings, fallbackNerStatus } from '../shared/detection-config';
+import { DEFAULT_SETTINGS, LOCAL_AI_ACTIVITY_WINDOW_MS } from '../shared/constants';
+import { shouldAutoWarmLocalAi } from '../shared/local-ai-warmup-gate';
 import {
   buildSystemCheckResult,
   loadSystemCheckResult,
@@ -29,8 +29,8 @@ import {
   recordUserLocalAiOff,
   saveSystemCheckResult,
   type SystemCheckResult,
-} from "../shared/system-check-storage";
-import { CompanySecretsSync } from "./company-secrets-sync";
+} from '../shared/system-check-storage';
+import { CompanySecretsSync } from './company-secrets-sync';
 
 let companySecretsSync: CompanySecretsSync | null = null;
 /**
@@ -43,20 +43,20 @@ let companySecretsSync: CompanySecretsSync | null = null;
  */
 let companyRulesDirty = true;
 
-const OFFSCREEN_URL = "offscreen/offscreen.html";
-const SYSTEM_CHECK_OFFSCREEN_URL = "system-check/system-check-offscreen.html";
-const SETTINGS_KEY = "pg_settings";
+const OFFSCREEN_URL = 'offscreen/offscreen.html';
+const SYSTEM_CHECK_OFFSCREEN_URL = 'system-check/system-check-offscreen.html';
+const SETTINGS_KEY = 'pg_settings';
 const ACTIVE_ICON_PATHS = {
-  16: "/assets/icons/active-16.png",
-  32: "/assets/icons/active-32.png",
-  48: "/assets/icons/active-48.png",
-  128: "/assets/icons/active-128.png",
+  16: '/assets/icons/active-16.png',
+  32: '/assets/icons/active-32.png',
+  48: '/assets/icons/active-48.png',
+  128: '/assets/icons/active-128.png',
 };
 const INACTIVE_ICON_PATHS = {
-  16: "/assets/icons/inactive-16.png",
-  32: "/assets/icons/inactive-32.png",
-  48: "/assets/icons/inactive-48.png",
-  128: "/assets/icons/inactive-128.png",
+  16: '/assets/icons/inactive-16.png',
+  32: '/assets/icons/inactive-32.png',
+  48: '/assets/icons/inactive-48.png',
+  128: '/assets/icons/inactive-128.png',
 };
 let offscreenCreating: Promise<void> | null = null;
 /**
@@ -85,7 +85,7 @@ function clearOffscreenIdleTimer(): void {
 
 function canceledResponse(requestId: string): DetectionCanceledResponse {
   return {
-    type: "DETECTION_CANCELED",
+    type: 'DETECTION_CANCELED',
     payload: { requestId },
   };
 }
@@ -97,7 +97,7 @@ function rememberCanceledDetection(requestId: string): void {
 
 function timeout(ms: number): Promise<never> {
   return new Promise((_, reject) => {
-    setTimeout(() => reject(new Error("Timed out waiting for offscreen cancellation")), ms);
+    setTimeout(() => reject(new Error('Timed out waiting for offscreen cancellation')), ms);
   });
 }
 
@@ -118,19 +118,23 @@ async function closeOffscreenBestEffort(): Promise<void> {
   }
 }
 
-function isSupportedPageUrl(url: string | undefined, settings: Awaited<ReturnType<typeof loadSettings>>): boolean {
+function isSupportedPageUrl(
+  url: string | undefined,
+  settings: Awaited<ReturnType<typeof loadSettings>>,
+): boolean {
   return Boolean(url && settings.curatedUrls.some((curatedUrl) => url.startsWith(curatedUrl)));
 }
 
-async function hasRecentForegroundSupportedPageActivity(settings: Awaited<ReturnType<typeof loadSettings>>): Promise<boolean> {
+async function hasRecentForegroundSupportedPageActivity(
+  settings: Awaited<ReturnType<typeof loadSettings>>,
+): Promise<boolean> {
   if (!settings.keepLocalAiLoadedWhileActive) return false;
   if (!lastSupportedPageActivityTabId) return false;
   if (Date.now() - lastSupportedPageActivityAt > LOCAL_AI_ACTIVITY_WINDOW_MS) return false;
 
   const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
   return Boolean(
-    activeTab?.id === lastSupportedPageActivityTabId
-    && isSupportedPageUrl(activeTab.url, settings),
+    activeTab?.id === lastSupportedPageActivityTabId && isSupportedPageUrl(activeTab.url, settings),
   );
 }
 
@@ -175,12 +179,12 @@ async function withOffscreenOperation<T>(operation: () => Promise<T>): Promise<T
   }
 }
 
-async function persistWarmupOutcome(status: NerStatusResponse["payload"]): Promise<void> {
-  if (status.state === "failed" || status.state === "unavailable") {
-    const reason = status.message ?? "Local AI failed to load.";
+async function persistWarmupOutcome(status: NerStatusResponse['payload']): Promise<void> {
+  if (status.state === 'failed' || status.state === 'unavailable') {
+    const reason = status.message ?? 'Local AI failed to load.';
     const settings = await loadSettings();
-    if (settings.nerProvider === "transformers") {
-      await saveSettings({ nerProvider: "off" });
+    if (settings.nerProvider === 'transformers') {
+      await saveSettings({ nerProvider: 'off' });
     }
     await recordLoadFailure(reason);
     return;
@@ -188,19 +192,21 @@ async function persistWarmupOutcome(status: NerStatusResponse["payload"]): Promi
   await recordRuntimeState(status.state);
 }
 
-async function applyCriticalLocalAiRecommendation(result: SystemCheckResult): Promise<SystemCheckResult> {
-  if (result.recommendation !== "auto-disable-local-ai" || result.lowMemoryOverride) {
+async function applyCriticalLocalAiRecommendation(
+  result: SystemCheckResult,
+): Promise<SystemCheckResult> {
+  if (result.recommendation !== 'auto-disable-local-ai' || result.lowMemoryOverride) {
     return result;
   }
 
   const settings = await loadSettings();
-  if (settings.nerProvider === "transformers") {
-    await saveSettings({ nerProvider: "off" });
+  if (settings.nerProvider === 'transformers') {
+    await saveSettings({ nerProvider: 'off' });
     await closeOffscreenBestEffort();
     return recordLowMemoryAutoDisable(result);
   }
 
-  if (settings.nerProvider === "off" && result.localAiState === "enabled") {
+  if (settings.nerProvider === 'off' && result.localAiState === 'enabled') {
     return recordUserLocalAiOff(result);
   }
 
@@ -234,7 +240,7 @@ async function waitForOffscreenIdle(): Promise<void> {
 async function restoreLocalAiAfterSystemCheck(): Promise<void> {
   try {
     const settings = await loadSettings();
-    if (settings.nerProvider !== "transformers") return;
+    if (settings.nerProvider !== 'transformers') return;
     if (activityWarmupInFlight) return;
     if (!(await hasRecentForegroundSupportedPageActivity(settings))) return;
     const systemStatus = (await ensureSystemCheckResult()).payload;
@@ -246,11 +252,11 @@ async function restoreLocalAiAfterSystemCheck(): Promise<void> {
       activityWarmupInFlight = null;
     });
   } catch (err) {
-    console.warn("[PG:background] Local AI restore after system check failed:", err);
+    console.warn('[PG:background] Local AI restore after system check failed:', err);
   }
 }
 
-async function collectPassiveSignals(): Promise<SystemSignalsResponse["payload"]> {
+async function collectPassiveSignals(): Promise<SystemSignalsResponse['payload']> {
   // Never evict the detection document while a detection is in flight; once
   // idle, the document must go because Chrome allows only one offscreen
   // document at a time and the system check needs its own.
@@ -259,10 +265,12 @@ async function collectPassiveSignals(): Promise<SystemSignalsResponse["payload"]
   try {
     await (chrome.offscreen as any).createDocument({
       url: SYSTEM_CHECK_OFFSCREEN_URL,
-      reasons: ["WORKERS"],
-      justification: "Passive browser memory and WebGPU compatibility check",
+      reasons: ['WORKERS'],
+      justification: 'Passive browser memory and WebGPU compatibility check',
     });
-    const signalsResponse: SystemSignalsResponse = await chrome.runtime.sendMessage({ type: "COLLECT_SYSTEM_SIGNALS" });
+    const signalsResponse: SystemSignalsResponse = await chrome.runtime.sendMessage({
+      type: 'COLLECT_SYSTEM_SIGNALS',
+    });
     return signalsResponse.payload;
   } finally {
     await closeOffscreenBestEffort();
@@ -272,7 +280,10 @@ async function collectPassiveSignals(): Promise<SystemSignalsResponse["payload"]
 async function runPassiveSystemCheck(): Promise<SystemCompatibilityStatusResponse> {
   const previous = await loadSystemCheckResult();
   if (previous) {
-    return { type: "SYSTEM_COMPATIBILITY_STATUS", payload: await reconcileSystemCheckWithSettings(previous) };
+    return {
+      type: 'SYSTEM_COMPATIBILITY_STATUS',
+      payload: await reconcileSystemCheckWithSettings(previous),
+    };
   }
 
   const signals = await collectPassiveSignals();
@@ -281,34 +292,39 @@ async function runPassiveSystemCheck(): Promise<SystemCompatibilityStatusRespons
   // The check evicted the detection document; bring the runtime back before
   // the user's next paste if they are actively working on a supported page.
   await restoreLocalAiAfterSystemCheck();
-  return { type: "SYSTEM_COMPATIBILITY_STATUS", payload: result };
+  return { type: 'SYSTEM_COMPATIBILITY_STATUS', payload: result };
 }
 
 async function ensureSystemCheckResult(): Promise<SystemCompatibilityStatusResponse> {
   const existing = await loadSystemCheckResult();
   if (existing) {
-    return { type: "SYSTEM_COMPATIBILITY_STATUS", payload: await reconcileSystemCheckWithSettings(existing) };
+    return {
+      type: 'SYSTEM_COMPATIBILITY_STATUS',
+      payload: await reconcileSystemCheckWithSettings(existing),
+    };
   }
   return runPassiveSystemCheck();
 }
 
-async function reconcileSystemCheckWithSettings(result: SystemCheckResult): Promise<SystemCheckResult> {
-  if (result.localAiState !== "off-low-memory-auto" || result.tier === "critical") {
+async function reconcileSystemCheckWithSettings(
+  result: SystemCheckResult,
+): Promise<SystemCheckResult> {
+  if (result.localAiState !== 'off-low-memory-auto' || result.tier === 'critical') {
     return result;
   }
 
   const settings = await loadSettings();
-  if (settings.nerProvider !== "off") return result;
+  if (settings.nerProvider !== 'off') return result;
 
   const next: SystemCheckResult = {
     ...result,
-    localAiState: "enabled",
-    criticalModal: "none",
+    localAiState: 'enabled',
+    criticalModal: 'none',
     lowMemoryOverride: false,
     recommendationDeclinedAt: undefined,
     loadFailure: undefined,
   };
-  await saveSettings({ nerProvider: "transformers" });
+  await saveSettings({ nerProvider: 'transformers' });
   await saveSystemCheckResult(next);
   return next;
 }
@@ -317,13 +333,10 @@ async function cancelOffscreenBestEffort(requestId: string): Promise<void> {
   try {
     await ensureOffscreen();
     const request: CancelDetectionRequest = {
-      type: "CANCEL_DETECTION",
+      type: 'CANCEL_DETECTION',
       payload: { requestId },
     };
-    await Promise.race([
-      chrome.runtime.sendMessage(request),
-      timeout(500),
-    ]);
+    await Promise.race([chrome.runtime.sendMessage(request), timeout(500)]);
   } catch {
     // If the offscreen document is busy in a long model/WASM call, it may not
     // process CANCEL_DETECTION promptly. Tear it down so extension UI (popup,
@@ -332,17 +345,23 @@ async function cancelOffscreenBestEffort(requestId: string): Promise<void> {
   }
 }
 
-async function persistResolvedNerModel(config: DetectPiiRequest["payload"]["config"]): Promise<void> {
-  if (config?.ner_provider !== "transformers" || !config.ner_model) return;
+async function persistResolvedNerModel(
+  config: DetectPiiRequest['payload']['config'],
+): Promise<void> {
+  if (config?.ner_provider !== 'transformers' || !config.ner_model) return;
 
   try {
     const request: GetNerStatusRequest = {
-      type: "GET_NER_STATUS",
+      type: 'GET_NER_STATUS',
       payload: { config },
     };
     const response: NerStatusResponse = await chrome.runtime.sendMessage(request);
     const resolvedModel = response?.payload?.model;
-    if (response?.payload?.state === "ready" && resolvedModel && resolvedModel !== config.ner_model) {
+    if (
+      response?.payload?.state === 'ready' &&
+      resolvedModel &&
+      resolvedModel !== config.ner_model
+    ) {
       await saveSettings({ nerModel: resolvedModel });
     }
   } catch {
@@ -361,14 +380,17 @@ async function runLocalAiWarmup(settings: Awaited<ReturnType<typeof loadSettings
   try {
     await withOffscreenOperation(async () => {
       await chrome.runtime.sendMessage({
-        type: "DETECT_PII",
+        type: 'DETECT_PII',
         payload: {
           requestId: `local-ai-active-page-warmup-${Date.now()}`,
-          text: "Alice from Acme visited Berlin.",
+          text: 'Alice from Acme visited Berlin.',
           config,
         },
       } satisfies DetectPiiRequest);
-      const status: NerStatusResponse = await chrome.runtime.sendMessage({ type: "GET_NER_STATUS", payload: { config } });
+      const status: NerStatusResponse = await chrome.runtime.sendMessage({
+        type: 'GET_NER_STATUS',
+        payload: { config },
+      });
       await persistWarmupOutcome(status.payload);
     });
   } catch (err) {
@@ -380,7 +402,9 @@ async function runLocalAiWarmup(settings: Awaited<ReturnType<typeof loadSettings
   }
 }
 
-async function warmUpLocalAiFromActivity(settings: Awaited<ReturnType<typeof loadSettings>>): Promise<void> {
+async function warmUpLocalAiFromActivity(
+  settings: Awaited<ReturnType<typeof loadSettings>>,
+): Promise<void> {
   if (!settings.autoWarmLocalAiOnActiveSupportedPage || activityWarmupInFlight) return;
 
   const systemStatus = (await ensureSystemCheckResult()).payload;
@@ -398,7 +422,7 @@ async function recordSupportedPageActivity(
   visible: boolean,
 ): Promise<void> {
   const tabId = sender.tab?.id;
-  if (typeof tabId !== "number") return;
+  if (typeof tabId !== 'number') return;
 
   if (!visible) {
     if (lastSupportedPageActivityTabId === tabId) {
@@ -409,7 +433,7 @@ async function recordSupportedPageActivity(
   }
 
   const settings = await loadSettings();
-  if (!settings.enabled || settings.nerProvider === "off") return;
+  if (!settings.enabled || settings.nerProvider === 'off') return;
   if (!isSupportedPageUrl(sender.tab?.url, settings)) return;
 
   const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
@@ -432,8 +456,8 @@ async function recordSupportedPageActivity(
 async function waitForOffscreenReady(attempts = 20, delayMs = 50): Promise<void> {
   for (let i = 0; i < attempts; i++) {
     try {
-      const pong = await chrome.runtime.sendMessage({ type: "OFFSCREEN_PING" });
-      if ((pong as { type?: string } | undefined)?.type === "OFFSCREEN_PONG") return;
+      const pong = await chrome.runtime.sendMessage({ type: 'OFFSCREEN_PING' });
+      if ((pong as { type?: string } | undefined)?.type === 'OFFSCREEN_PONG') return;
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       if (!/Receiving end does not exist|message channel closed/i.test(message)) {
@@ -459,31 +483,30 @@ async function pushCompanyRules(): Promise<void> {
   }
   try {
     const request: UpdateCompanyRulesRequest = {
-      type: "UPDATE_COMPANY_RULES",
+      type: 'UPDATE_COMPANY_RULES',
       payload: { rules },
     };
     const response = (await chrome.runtime.sendMessage(request)) as
-      | UpdateCompanyRulesResultResponse
-      | undefined;
-    if (response?.type === "UPDATE_COMPANY_RULES_RESULT") {
+      UpdateCompanyRulesResultResponse | undefined;
+    if (response?.type === 'UPDATE_COMPANY_RULES_RESULT') {
       if (response.payload.error) {
-        console.warn("[PG:background] Company rules update failed:", response.payload.error);
+        console.warn('[PG:background] Company rules update failed:', response.payload.error);
         return; // keep dirty so the next ensureOffscreen retries
       }
       if (response.payload.rejected.length > 0) {
         console.warn(
-          "[PG:background] Company rules partially applied:",
+          '[PG:background] Company rules partially applied:',
           response.payload.accepted,
-          "accepted,",
+          'accepted,',
           response.payload.rejected.length,
-          "rejected:",
-          response.payload.rejected.map((r) => `${r.reason} @#${r.index}`).join("; "),
+          'rejected:',
+          response.payload.rejected.map((r) => `${r.reason} @#${r.index}`).join('; '),
         );
       }
     }
     companyRulesDirty = false;
   } catch (err) {
-    console.warn("[PG:background] Failed to push company rules:", err);
+    console.warn('[PG:background] Failed to push company rules:', err);
   }
 }
 
@@ -502,8 +525,8 @@ async function ensureOffscreen(): Promise<void> {
     } else {
       offscreenCreating = (chrome.offscreen as any).createDocument({
         url: OFFSCREEN_URL,
-        reasons: ["WORKERS"],
-        justification: "WASM PII detection pipeline",
+        reasons: ['WORKERS'],
+        justification: 'WASM PII detection pipeline',
       });
       try {
         await offscreenCreating;
@@ -549,17 +572,19 @@ chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) =>
 });
 
 function isBackgroundRequest(message: Message): boolean {
-  return message.type === "DETECT_PII"
-    || message.type === "CANCEL_DETECTION"
-    || message.type === "GET_NER_STATUS"
-    || message.type === "OPEN_OPTIONS_PAGE"
-    || message.type === "GET_SYSTEM_COMPATIBILITY_STATUS"
-    || message.type === "SET_LOCAL_AI_DETECTION"
-    || message.type === "WARM_UP_LOCAL_AI"
-    || message.type === "SUPPORTED_PAGE_ACTIVITY"
-    || message.type === "DISMISS_CRITICAL_LOCAL_AI_MODAL"
-    || message.type === "RE_RUN_SYSTEM_CHECK"
-    || message.type === "APPLY_CRITICAL_RECOMMENDATION";
+  return (
+    message.type === 'DETECT_PII' ||
+    message.type === 'CANCEL_DETECTION' ||
+    message.type === 'GET_NER_STATUS' ||
+    message.type === 'OPEN_OPTIONS_PAGE' ||
+    message.type === 'GET_SYSTEM_COMPATIBILITY_STATUS' ||
+    message.type === 'SET_LOCAL_AI_DETECTION' ||
+    message.type === 'WARM_UP_LOCAL_AI' ||
+    message.type === 'SUPPORTED_PAGE_ACTIVITY' ||
+    message.type === 'DISMISS_CRITICAL_LOCAL_AI_MODAL' ||
+    message.type === 'RE_RUN_SYSTEM_CHECK' ||
+    message.type === 'APPLY_CRITICAL_RECOMMENDATION'
+  );
 }
 
 async function handleMessage(
@@ -568,7 +593,7 @@ async function handleMessage(
   sendResponse: (response: unknown) => void,
 ): Promise<void> {
   switch (message.type) {
-    case "DETECT_PII": {
+    case 'DETECT_PII': {
       const settings = await loadSettings();
       const config = detectionOptionsFromSettings(settings, message.payload.config);
       const request: DetectPiiRequest = {
@@ -581,7 +606,7 @@ async function handleMessage(
       try {
         const response = await withOffscreenOperation(async () => {
           const forwardedResponse = await chrome.runtime.sendMessage(request);
-          if ((forwardedResponse as PiiResultResponse | undefined)?.type === "PII_RESULT") {
+          if ((forwardedResponse as PiiResultResponse | undefined)?.type === 'PII_RESULT') {
             await persistResolvedNerModel(config);
           }
           return forwardedResponse;
@@ -593,7 +618,7 @@ async function handleMessage(
           break;
         }
         sendResponse({
-          type: "PII_RESULT",
+          type: 'PII_RESULT',
           payload: { requestId: message.payload.requestId, spans: [], timings: { totalMs: 0 } },
           error: err instanceof Error ? err.message : String(err),
         });
@@ -601,7 +626,7 @@ async function handleMessage(
       break;
     }
 
-    case "CANCEL_DETECTION": {
+    case 'CANCEL_DETECTION': {
       const { requestId } = message.payload;
       rememberCanceledDetection(requestId);
       sendResponse(canceledResponse(requestId));
@@ -609,27 +634,29 @@ async function handleMessage(
       break;
     }
 
-    case "GET_NER_STATUS": {
+    case 'GET_NER_STATUS': {
       const settings = await loadSettings();
       const config = detectionOptionsFromSettings(settings, message.payload?.config);
-      if (config.ner_provider === "off") {
+      if (config.ner_provider === 'off') {
         sendResponse({
-          type: "NER_STATUS",
-          payload: fallbackNerStatus("off", "Local AI detection is turned off."),
+          type: 'NER_STATUS',
+          payload: fallbackNerStatus('off', 'Local AI detection is turned off.'),
         } satisfies NerStatusResponse);
         break;
       }
 
       const request: GetNerStatusRequest = {
-        type: "GET_NER_STATUS",
+        type: 'GET_NER_STATUS',
         payload: { config },
       };
       try {
-        const response: NerStatusResponse = await withOffscreenOperation(() => chrome.runtime.sendMessage(request));
+        const response: NerStatusResponse = await withOffscreenOperation(() =>
+          chrome.runtime.sendMessage(request),
+        );
         sendResponse(response);
       } catch (err) {
         sendResponse({
-          type: "NER_STATUS",
+          type: 'NER_STATUS',
           payload: fallbackNerStatus(
             config.ner_provider ?? settings.nerProvider,
             err instanceof Error ? err.message : String(err),
@@ -639,26 +666,26 @@ async function handleMessage(
       break;
     }
 
-    case "OPEN_OPTIONS_PAGE": {
+    case 'OPEN_OPTIONS_PAGE': {
       const req = message as OpenOptionsPageRequest;
       await chrome.tabs.create({ url: req.payload.url });
       sendResponse({ ok: true });
       break;
     }
 
-    case "GET_SYSTEM_COMPATIBILITY_STATUS": {
+    case 'GET_SYSTEM_COMPATIBILITY_STATUS': {
       const response = await ensureSystemCheckResult();
       sendResponse(response);
       break;
     }
 
-    case "WARM_UP_LOCAL_AI": {
+    case 'WARM_UP_LOCAL_AI': {
       const settings = await loadSettings();
       const config = detectionOptionsFromSettings(settings, message.payload?.config);
-      if (config.ner_provider === "off") {
+      if (config.ner_provider === 'off') {
         sendResponse({
-          type: "NER_STATUS",
-          payload: fallbackNerStatus("off", "Local AI detection is turned off."),
+          type: 'NER_STATUS',
+          payload: fallbackNerStatus('off', 'Local AI detection is turned off.'),
         } satisfies NerStatusResponse);
         break;
       }
@@ -666,14 +693,14 @@ async function handleMessage(
       try {
         const status: NerStatusResponse = await withOffscreenOperation(async () => {
           await chrome.runtime.sendMessage({
-            type: "DETECT_PII",
+            type: 'DETECT_PII',
             payload: {
               requestId: `local-ai-warmup-${Date.now()}`,
-              text: "Alice from Acme visited Berlin.",
+              text: 'Alice from Acme visited Berlin.',
               config,
             },
           } satisfies DetectPiiRequest);
-          return chrome.runtime.sendMessage({ type: "GET_NER_STATUS", payload: { config } });
+          return chrome.runtime.sendMessage({ type: 'GET_NER_STATUS', payload: { config } });
         });
         await persistWarmupOutcome(status.payload);
         sendResponse(status);
@@ -683,18 +710,18 @@ async function handleMessage(
           err instanceof Error ? err.message : String(err),
         );
         await persistWarmupOutcome(fallback);
-        sendResponse({ type: "NER_STATUS", payload: fallback } satisfies NerStatusResponse);
+        sendResponse({ type: 'NER_STATUS', payload: fallback } satisfies NerStatusResponse);
       }
       break;
     }
 
-    case "SUPPORTED_PAGE_ACTIVITY": {
+    case 'SUPPORTED_PAGE_ACTIVITY': {
       await recordSupportedPageActivity(sender, message.payload.visible);
       sendResponse({ ok: true });
       break;
     }
 
-    case "RE_RUN_SYSTEM_CHECK": {
+    case 'RE_RUN_SYSTEM_CHECK': {
       const signals = await collectPassiveSignals();
       const previous = await loadSystemCheckResult();
       const rebuilt = buildSystemCheckResult(signals, Date.now(), previous);
@@ -702,71 +729,81 @@ async function handleMessage(
 
       const settings = await loadSettings();
       const pendingCriticalRecommendation =
-        rebuilt.recommendation === "auto-disable-local-ai"
-        && settings.nerProvider === "transformers"
-        && !rebuilt.lowMemoryOverride;
+        rebuilt.recommendation === 'auto-disable-local-ai' &&
+        settings.nerProvider === 'transformers' &&
+        !rebuilt.lowMemoryOverride;
 
       // Restore after persisting: the warm-up path re-reads the stored check.
       await restoreLocalAiAfterSystemCheck();
 
       sendResponse({
-        type: "SYSTEM_COMPATIBILITY_STATUS",
+        type: 'SYSTEM_COMPATIBILITY_STATUS',
         payload: rebuilt,
         pendingCriticalRecommendation,
       });
       break;
     }
 
-    case "APPLY_CRITICAL_RECOMMENDATION": {
+    case 'APPLY_CRITICAL_RECOMMENDATION': {
       const current = await loadSystemCheckResult();
       if (!current) {
-        sendResponse({ error: "No stored system check result" });
+        sendResponse({ error: 'No stored system check result' });
         break;
       }
       if (message.payload.accepted) {
         const settings = await loadSettings();
-        if (settings.nerProvider === "transformers") {
-          await saveSettings({ nerProvider: "off" });
+        if (settings.nerProvider === 'transformers') {
+          await saveSettings({ nerProvider: 'off' });
         }
         await closeOffscreenBestEffort();
         const updated = await recordLowMemoryAutoDisable(current);
-        sendResponse({ type: "SYSTEM_COMPATIBILITY_STATUS", payload: updated } satisfies SystemCompatibilityStatusResponse);
+        sendResponse({
+          type: 'SYSTEM_COMPATIBILITY_STATUS',
+          payload: updated,
+        } satisfies SystemCompatibilityStatusResponse);
       } else {
         const updated = await recordRecommendationDeclined();
         sendResponse({
-          type: "SYSTEM_COMPATIBILITY_STATUS",
+          type: 'SYSTEM_COMPATIBILITY_STATUS',
           payload: updated ?? current,
         } satisfies SystemCompatibilityStatusResponse);
       }
       break;
     }
 
-    case "DISMISS_CRITICAL_LOCAL_AI_MODAL": {
+    case 'DISMISS_CRITICAL_LOCAL_AI_MODAL': {
       const updated = await markCriticalModalDismissed();
       sendResponse({ ok: true, payload: updated });
       break;
     }
 
-    case "SET_LOCAL_AI_DETECTION": {
+    case 'SET_LOCAL_AI_DETECTION': {
       const response = await ensureSystemCheckResult();
       if (message.payload.enabled) {
-        await saveSettings({ nerProvider: "transformers" });
-        const updated = response.payload.tier === "critical"
-          ? await recordLowMemoryOverride()
-          : await recordLocalAiEnabled();
-        sendResponse({ type: "SYSTEM_COMPATIBILITY_STATUS", payload: updated ?? response.payload } satisfies SystemCompatibilityStatusResponse);
+        await saveSettings({ nerProvider: 'transformers' });
+        const updated =
+          response.payload.tier === 'critical'
+            ? await recordLowMemoryOverride()
+            : await recordLocalAiEnabled();
+        sendResponse({
+          type: 'SYSTEM_COMPATIBILITY_STATUS',
+          payload: updated ?? response.payload,
+        } satisfies SystemCompatibilityStatusResponse);
       } else {
-        await saveSettings({ nerProvider: "off" });
+        await saveSettings({ nerProvider: 'off' });
         await closeOffscreenBestEffort();
         const current = await loadSystemCheckResult();
         const updated = current ? await recordUserLocalAiOff(current) : response.payload;
-        sendResponse({ type: "SYSTEM_COMPATIBILITY_STATUS", payload: updated } satisfies SystemCompatibilityStatusResponse);
+        sendResponse({
+          type: 'SYSTEM_COMPATIBILITY_STATUS',
+          payload: updated,
+        } satisfies SystemCompatibilityStatusResponse);
       }
       break;
     }
 
     default:
-      sendResponse({ error: "Unknown message type" });
+      sendResponse({ error: 'Unknown message type' });
   }
 }
 
@@ -792,7 +829,7 @@ function allowContentScriptSessionStorage(): void {
     | undefined;
   if (!session?.setAccessLevel) return;
   void session
-    .setAccessLevel({ accessLevel: "TRUSTED_AND_UNTRUSTED_CONTEXTS" })
+    .setAccessLevel({ accessLevel: 'TRUSTED_AND_UNTRUSTED_CONTEXTS' })
     .catch(() => undefined);
 }
 
@@ -862,7 +899,7 @@ chrome.tabs.onActivated.addListener(async (activeInfo) => {
 });
 
 chrome.tabs.onUpdated.addListener(async (_tabId, _changeInfo, tab) => {
-  if (typeof tab.id === "number" && tab.id === lastSupportedPageActivityTabId) {
+  if (typeof tab.id === 'number' && tab.id === lastSupportedPageActivityTabId) {
     const settings = await loadSettings();
     if (!isSupportedPageUrl(tab.url, settings)) {
       lastSupportedPageActivityTabId = null;
@@ -873,14 +910,14 @@ chrome.tabs.onUpdated.addListener(async (_tabId, _changeInfo, tab) => {
 });
 
 chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === "local" && changes[SETTINGS_KEY]) {
+  if (areaName === 'local' && changes[SETTINGS_KEY]) {
     const previousSettings = changes[SETTINGS_KEY].oldValue;
     const nextSettings = changes[SETTINGS_KEY].newValue;
     // Normalize against the default so the one-time migration that stamps the
     // dtype onto previously-stored settings does not tear down the runtime.
     const previousWebGpuDtype = previousSettings?.nerWebGpuDtype ?? DEFAULT_SETTINGS.nerWebGpuDtype;
     const nextWebGpuDtype = nextSettings?.nerWebGpuDtype ?? DEFAULT_SETTINGS.nerWebGpuDtype;
-    if (nextSettings?.nerProvider === "off") {
+    if (nextSettings?.nerProvider === 'off') {
       void closeOffscreenBestEffort();
     } else if (previousSettings?.enabled !== false && nextSettings?.enabled === false) {
       // The global toggle stops all detection, so keeping the NER model in
@@ -907,7 +944,7 @@ async function updateActiveTabIcon(): Promise<void> {
 }
 
 async function updateIcon(tab: chrome.tabs.Tab): Promise<void> {
-  if (typeof tab.id !== "number") return;
+  if (typeof tab.id !== 'number') return;
 
   const settings = await loadSettings();
   const isMonitored = Boolean(
@@ -916,5 +953,5 @@ async function updateIcon(tab: chrome.tabs.Tab): Promise<void> {
   const iconPath = settings.enabled && isMonitored ? ACTIVE_ICON_PATHS : INACTIVE_ICON_PATHS;
 
   await chrome.action.setIcon({ path: iconPath, tabId: tab.id });
-  await chrome.action.setBadgeText({ text: "", tabId: tab.id });
+  await chrome.action.setBadgeText({ text: '', tabId: tab.id });
 }

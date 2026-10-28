@@ -10,9 +10,7 @@ export class GenericAdapter implements SiteAdapter {
 
   getInputElement(): HTMLElement | null {
     return (
-      document.querySelector<HTMLElement>(
-        '[contenteditable="true"][role="textbox"]'
-      ) ||
+      document.querySelector<HTMLElement>('[contenteditable="true"][role="textbox"]') ||
       document.querySelector<HTMLElement>('[contenteditable="true"]') ||
       document.querySelector<HTMLElement>('textarea')
     );

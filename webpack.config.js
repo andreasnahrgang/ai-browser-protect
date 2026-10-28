@@ -3,10 +3,7 @@ const CopyPlugin = require('copy-webpack-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const sveltePreprocess = require('svelte-preprocess');
-const {
-  LocalNerAssetsPlugin,
-  getNerAssetCopyPatterns,
-} = require('./scripts/extension-packaging');
+const { LocalNerAssetsPlugin, getNerAssetCopyPatterns } = require('./scripts/extension-packaging');
 const { renderTermsHtml } = require('./scripts/terms-html');
 
 class TermsHtmlPlugin {
@@ -27,7 +24,7 @@ class TermsHtmlPlugin {
           const html = renderTermsHtml(markdown);
           compilation.emitAsset('TERMS.html', new compiler.webpack.sources.RawSource(html));
           compilation.fileDependencies.add(sourcePath);
-        }
+        },
       );
     });
   }
@@ -137,7 +134,10 @@ module.exports = (_env = {}) => {
           { from: 'NOTICE', to: '.' },
           { from: 'TERMS.md', to: '.' },
           { from: 'THIRD_PARTY_NOTICES.md', to: '.' },
-          { from: 'docs/assets/logo-privacy-guardrail-black.png', to: 'legal/logo-privacy-guardrail-black.png' },
+          {
+            from: 'docs/assets/logo-privacy-guardrail-black.png',
+            to: 'legal/logo-privacy-guardrail-black.png',
+          },
           { from: 'src/assets', to: 'assets', globOptions: { ignore: ['**/.DS_Store'] } },
           { from: 'src/assets/fonts', to: 'fonts' },
           // Copy the generated wasm-bindgen binary asset for runtime loading.

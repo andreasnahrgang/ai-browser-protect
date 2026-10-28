@@ -31,9 +31,13 @@ export default async function globalSetup(_config: FullConfig): Promise<void> {
   process.env.PG_LIVE_STATE_PATH = statePath;
 
   if (!preflight.metadata.authoritative) {
-    console.warn('Live E2E diagnostic mode: this run is not an authoritative compatibility result.');
+    console.warn(
+      'Live E2E diagnostic mode: this run is not an authoritative compatibility result.',
+    );
   }
   if (preflight.metadata.deepDiagnostics) {
-    console.warn('Deep diagnostics enabled: failure traces may contain additional local page state.');
+    console.warn(
+      'Deep diagnostics enabled: failure traces may contain additional local page state.',
+    );
   }
 }

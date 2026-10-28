@@ -63,7 +63,10 @@ describe('live E2E result classification', () => {
     ['incompatible', 'submit'],
     ['harness-error', 'review'],
   ] as const)('attributes a %s failure under a provider blocker to the provider', (kind, phase) => {
-    const attributed = attributeToProviderBlocker(new LiveE2EError(kind, phase, 'no Send control'), true);
+    const attributed = attributeToProviderBlocker(
+      new LiveE2EError(kind, phase, 'no Send control'),
+      true,
+    );
 
     expect(classifyLiveError(attributed, context)).toMatchObject({
       status: 'unavailable',
@@ -75,7 +78,10 @@ describe('live E2E result classification', () => {
   test('attributes an unclassified exception under a provider blocker to the provider', () => {
     const attributed = attributeToProviderBlocker(new Error('click intercepted'), true);
 
-    expect(classifyLiveError(attributed, context)).toMatchObject({ status: 'unavailable', phase: 'unknown' });
+    expect(classifyLiveError(attributed, context)).toMatchObject({
+      status: 'unavailable',
+      phase: 'unknown',
+    });
   });
 
   test('keeps the original failure when no provider blocker is visible', () => {

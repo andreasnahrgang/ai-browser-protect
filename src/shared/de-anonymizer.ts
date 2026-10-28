@@ -1,11 +1,7 @@
 import { EntityMap } from './entity-map';
 import { PLACEHOLDER_REGEX } from './constants';
 import type { IdentityVaultData } from './identity-vault';
-import {
-  findVariantMatches,
-  parsePlaceholder,
-  type VariantMatch,
-} from './placeholder-variants';
+import { findVariantMatches, parsePlaceholder, type VariantMatch } from './placeholder-variants';
 
 /**
  * De-anonymize text by replacing placeholders with their original values.
@@ -132,10 +128,7 @@ function applyVariantMatches(
  *   2. Mangled-placeholder pass (variant matcher gated by the known set).
  *   3. Synthetic-value substitution (whole-word, Unicode-aware).
  */
-export function deAnonymizeWithVault(
-  text: string,
-  vaultData: IdentityVaultData,
-): string {
+export function deAnonymizeWithVault(text: string, vaultData: IdentityVaultData): string {
   // Pass 1 — strict canonical placeholder substitution.
   let working = text.replace(PLACEHOLDER_REGEX, (match) => {
     const record = vaultData.records.find((r) => r.placeholder === match);
@@ -147,8 +140,7 @@ export function deAnonymizeWithVault(
   working = applyVariantMatches(
     working,
     vaultData.records.map((r) => [r.placeholder, r.originalText] as const),
-    (canonical) =>
-      vaultData.records.find((r) => r.placeholder === canonical)?.originalText,
+    (canonical) => vaultData.records.find((r) => r.placeholder === canonical)?.originalText,
   );
 
   // Pass 3 — synthetic substitution. Walk records sorted by descending
@@ -190,10 +182,7 @@ export function deAnonymizeWithVault(
  *  known synthetic value from the vault. Used by the response observer
  *  to decide whether to attach the de-anon banner. Tolerant of mangled
  *  placeholder forms — see `placeholder-variants`. */
-export function hasReversibleContent(
-  text: string,
-  vaultData: IdentityVaultData,
-): boolean {
+export function hasReversibleContent(text: string, vaultData: IdentityVaultData): boolean {
   const knownPlaceholders = vaultData.records.map((r) => r.placeholder);
   if (findVariantMatches(text, knownPlaceholders).length > 0) return true;
   for (const record of vaultData.records) {

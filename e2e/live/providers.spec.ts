@@ -14,7 +14,12 @@ test('live compatibility contract for configured providers', async ({}, testInfo
     state.metadata.providers,
     async (provider) => {
       console.log(`[live-e2e] ${provider}: starting`);
-      const result = await executeLiveProvider(provider, state.metadata, state.buildDir, state.outputRoot);
+      const result = await executeLiveProvider(
+        provider,
+        state.metadata,
+        state.buildDir,
+        state.outputRoot,
+      );
       console.log(`[live-e2e] ${provider}: ${result.status} (${result.phase})`);
       return result;
     },

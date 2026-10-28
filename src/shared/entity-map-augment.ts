@@ -56,8 +56,7 @@ export function augmentEntityMap(
   for (const record of vaultData.records) {
     const placeholderPresent = augmented[record.placeholder] !== undefined;
     const syntheticPresent =
-      record.syntheticValue.length > 0 &&
-      augmented[record.syntheticValue] !== undefined;
+      record.syntheticValue.length > 0 && augmented[record.syntheticValue] !== undefined;
 
     // Skip records the user has never touched in this conversation.
     if (!placeholderPresent && !syntheticPresent) continue;

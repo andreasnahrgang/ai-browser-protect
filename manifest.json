@@ -3,11 +3,7 @@
   "name": "Privacy Guardrail",
   "version": "0.5.0",
   "description": "Review and replace personal data in text before pasting into LLM chats. Runs locally in your browser. Assistive only.",
-  "permissions": [
-    "storage",
-    "offscreen",
-    "tabs"
-  ],
+  "permissions": ["storage", "offscreen", "tabs"],
   "host_permissions": [
     "https://chat.openai.com/*",
     "https://chatgpt.com/*",
@@ -26,9 +22,7 @@
         "https://claude.ai/*",
         "https://gemini.google.com/*"
       ],
-      "js": [
-        "content/content-script.js"
-      ],
+      "js": ["content/content-script.js"],
       "run_at": "document_start"
     },
     {
@@ -38,9 +32,7 @@
         "https://claude.ai/*",
         "https://gemini.google.com/*"
       ],
-      "js": [
-        "content/clipboard-interceptor-page.js"
-      ],
+      "js": ["content/clipboard-interceptor-page.js"],
       "run_at": "document_start",
       "world": "MAIN"
     }

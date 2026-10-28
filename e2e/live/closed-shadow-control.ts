@@ -30,7 +30,11 @@ export async function clickExtensionShadowControl(
 ): Promise<void> {
   const allowed = ALLOWED_CONTROLS[hostSelector];
   if (!allowed || !allowed.has(target.id)) {
-    throw new LiveE2EError('harness-error', phase, `Closed-shadow access is not allowed for ${hostSelector}`);
+    throw new LiveE2EError(
+      'harness-error',
+      phase,
+      `Closed-shadow access is not allowed for ${hostSelector}`,
+    );
   }
 
   const client = await page.context().newCDPSession(page);
@@ -49,14 +53,21 @@ export async function clickExtensionShadowControl(
       );
     }
     if (target.hostIndex === undefined && hostNodeIds.length !== 1) {
-      throw new LiveE2EError('harness-error', phase, `Extension shadow host ${hostSelector} was ambiguous`);
+      throw new LiveE2EError(
+        'harness-error',
+        phase,
+        `Extension shadow host ${hostSelector} was ambiguous`,
+      );
     }
     const requestedHostIndex = target.hostIndex ?? 0;
-    const hostIndex = requestedHostIndex < 0
-      ? hostNodeIds.length + requestedHostIndex
-      : requestedHostIndex;
+    const hostIndex =
+      requestedHostIndex < 0 ? hostNodeIds.length + requestedHostIndex : requestedHostIndex;
     if (hostIndex < 0 || hostIndex >= hostNodeIds.length) {
-      throw new LiveE2EError('harness-error', phase, `Extension shadow host ${hostSelector} was not found`);
+      throw new LiveE2EError(
+        'harness-error',
+        phase,
+        `Extension shadow host ${hostSelector} was not found`,
+      );
     }
 
     // Describe only the allowlisted extension host. This pierces its closed
@@ -85,7 +96,9 @@ export async function clickExtensionShadowControl(
       throw new LiveE2EError(
         'harness-error',
         phase,
-        matches.length === 0 ? 'Extension shadow control was not found' : 'Extension shadow control was ambiguous',
+        matches.length === 0
+          ? 'Extension shadow control was not found'
+          : 'Extension shadow control was ambiguous',
       );
     }
 
@@ -94,7 +107,11 @@ export async function clickExtensionShadowControl(
     })) as { model?: { content: number[] } };
     const quad = model?.content;
     if (!quad || quad.length < 8) {
-      throw new LiveE2EError('harness-error', phase, 'Extension shadow control has no visible geometry');
+      throw new LiveE2EError(
+        'harness-error',
+        phase,
+        'Extension shadow control has no visible geometry',
+      );
     }
     const x = (quad[0] + quad[2] + quad[4] + quad[6]) / 4;
     const y = (quad[1] + quad[3] + quad[5] + quad[7]) / 4;

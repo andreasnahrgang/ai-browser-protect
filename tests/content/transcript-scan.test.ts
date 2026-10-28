@@ -17,10 +17,9 @@ import {
  * user to whatever they open next, and reading it would file the draft's
  * tokens against an unrelated conversation.
  */
-function buildPage(options: {
-  transcript: string;
-  composerText?: string;
-}): { composer: HTMLElement } {
+function buildPage(options: { transcript: string; composerText?: string }): {
+  composer: HTMLElement;
+} {
   document.body.replaceChildren();
 
   const main = document.createElement('main');
@@ -103,9 +102,9 @@ describe('visibleTokens', () => {
     // what lands on the page, so it is what has to be found.
     const { composer } = buildPage({ transcript: 'Bitte antworte Jordan Park kurz.' });
 
-    expect(
-      visibleTokens(['Jordan Park'], readTranscriptText(document.body, composer)),
-    ).toEqual(['Jordan Park']);
+    expect(visibleTokens(['Jordan Park'], readTranscriptText(document.body, composer))).toEqual([
+      'Jordan Park',
+    ]);
   });
 
   it('ignores an empty token rather than matching everything', () => {

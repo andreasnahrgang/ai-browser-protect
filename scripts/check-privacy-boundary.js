@@ -69,10 +69,11 @@ function lineAt(text, index) {
 }
 
 function isAllowedRuntimeFinding(finding) {
-  return ALLOWED_RUNTIME_FINDINGS.some((allowed) =>
-    allowed.file === finding.file &&
-    allowed.id === finding.id &&
-    finding.lineText.includes(allowed.snippet)
+  return ALLOWED_RUNTIME_FINDINGS.some(
+    (allowed) =>
+      allowed.file === finding.file &&
+      allowed.id === finding.id &&
+      finding.lineText.includes(allowed.snippet),
   );
 }
 
@@ -109,7 +110,7 @@ function dependencyNames(packageJson) {
 
 function scanPackageNames(packageJson) {
   return dependencyNames(packageJson).filter((name) =>
-    FORBIDDEN_PACKAGE_NAME_PATTERNS.some((pattern) => pattern.test(name))
+    FORBIDDEN_PACKAGE_NAME_PATTERNS.some((pattern) => pattern.test(name)),
   );
 }
 
@@ -147,7 +148,9 @@ function checkTransformersLocalOnlyConfig(rootDir) {
 function checkPrivacyBoundary(rootDir = process.cwd()) {
   const packageJson = JSON.parse(fs.readFileSync(path.join(rootDir, 'package.json'), 'utf8'));
   const runtimeFindings = scanRuntimeNetworkPrimitives(rootDir);
-  const unapprovedRuntimeFindings = runtimeFindings.filter((finding) => !isAllowedRuntimeFinding(finding));
+  const unapprovedRuntimeFindings = runtimeFindings.filter(
+    (finding) => !isAllowedRuntimeFinding(finding),
+  );
   const forbiddenPackages = scanPackageNames(packageJson);
   const transformerConfigErrors = checkTransformersLocalOnlyConfig(rootDir);
   const errors = [];
@@ -157,7 +160,9 @@ function checkPrivacyBoundary(rootDir = process.cwd()) {
   }
 
   for (const name of forbiddenPackages) {
-    errors.push(`package.json declares forbidden analytics/telemetry/crash-reporting dependency "${name}".`);
+    errors.push(
+      `package.json declares forbidden analytics/telemetry/crash-reporting dependency "${name}".`,
+    );
   }
 
   errors.push(...transformerConfigErrors);
@@ -166,10 +171,11 @@ function checkPrivacyBoundary(rootDir = process.cwd()) {
     errors,
     allowedRuntimeFindings: runtimeFindings.filter(isAllowedRuntimeFinding).map((finding) => ({
       ...finding,
-      reason: ALLOWED_RUNTIME_FINDINGS.find((allowed) =>
-        allowed.file === finding.file &&
-        allowed.id === finding.id &&
-        finding.lineText.includes(allowed.snippet)
+      reason: ALLOWED_RUNTIME_FINDINGS.find(
+        (allowed) =>
+          allowed.file === finding.file &&
+          allowed.id === finding.id &&
+          finding.lineText.includes(allowed.snippet),
       )?.reason,
     })),
   };
@@ -178,19 +184,21 @@ function checkPrivacyBoundary(rootDir = process.cwd()) {
 function main() {
   const result = checkPrivacyBoundary();
   if (result.errors.length > 0) {
-    console.error(['Privacy boundary check failed:', ...result.errors.map((error) => `- ${error}`)].join('\n'));
+    console.error(
+      ['Privacy boundary check failed:', ...result.errors.map((error) => `- ${error}`)].join('\n'),
+    );
     process.exitCode = 1;
     return;
   }
 
   const allowedSummary = result.allowedRuntimeFindings.map(
-    (finding) => `${finding.file}:${finding.line} ${finding.id} (${finding.reason})`
+    (finding) => `${finding.file}:${finding.line} ${finding.id} (${finding.reason})`,
   );
   console.log(
     [
       'Privacy boundary check passed.',
       ...allowedSummary.map((line) => `Allowed runtime network primitive: ${line}`),
-    ].join('\n')
+    ].join('\n'),
   );
 }
 

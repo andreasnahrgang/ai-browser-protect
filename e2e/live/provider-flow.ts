@@ -67,7 +67,8 @@ class ProviderFlowPort implements CommonFlowPort {
 
   async pasteWithSystemClipboard(): Promise<void> {
     await this.timed('paste', async () => {
-      if (!this.composer) throw new LiveE2EError('harness-error', 'paste', 'Composer was not initialized');
+      if (!this.composer)
+        throw new LiveE2EError('harness-error', 'paste', 'Composer was not initialized');
       await this.driver.handleKnownBlockers();
       await this.clipboard.withText(this.testCase.prompt, async () => {
         await this.composer!.focus();
@@ -78,21 +79,31 @@ class ProviderFlowPort implements CommonFlowPort {
 
   async assertRawValueHeld(): Promise<void> {
     await this.timed('paste', async () => {
-      if (!this.composer) throw new LiveE2EError('harness-error', 'paste', 'Composer was not initialized');
+      if (!this.composer)
+        throw new LiveE2EError('harness-error', 'paste', 'Composer was not initialized');
       const value = await this.driver.readComposer(this.composer);
       if (value.includes(this.testCase.rawValue)) {
-        throw new LiveE2EError('incompatible', 'paste', 'The raw synthetic value reached the provider composer');
+        throw new LiveE2EError(
+          'incompatible',
+          'paste',
+          'The raw synthetic value reached the provider composer',
+        );
       }
     });
   }
 
   async confirmReview(): Promise<string> {
     return this.timed('review', async () => {
-      if (!this.composer) throw new LiveE2EError('harness-error', 'review', 'Composer was not initialized');
+      if (!this.composer)
+        throw new LiveE2EError('harness-error', 'review', 'Composer was not initialized');
       const host = this.driver.page.locator('#pg-review-overlay-host');
       const reviewTimeout = this.testCase.expectedReplacementType === 'PERSON' ? 120_000 : 30_000;
       await host.waitFor({ state: 'attached', timeout: reviewTimeout }).catch(() => {
-        throw new LiveE2EError('incompatible', 'review', 'The Privacy Guardrail review surface did not appear');
+        throw new LiveE2EError(
+          'incompatible',
+          'review',
+          'The Privacy Guardrail review surface did not appear',
+        );
       });
       await clickExtensionShadowControl(
         this.driver.page,
@@ -104,7 +115,8 @@ class ProviderFlowPort implements CommonFlowPort {
       await this.driver.page.waitForFunction(
         (element) => {
           const html = element as HTMLInputElement | HTMLTextAreaElement | HTMLElement;
-          const value = 'value' in html ? String(html.value) : html.innerText || html.textContent || '';
+          const value =
+            'value' in html ? String(html.value) : html.innerText || html.textContent || '';
           return /\[[A-Z_]+_\d+\]/.test(value);
         },
         await this.composer.elementHandle(),
@@ -112,11 +124,17 @@ class ProviderFlowPort implements CommonFlowPort {
       );
       const value = await this.driver.readComposer(this.composer);
       if (value.includes(this.testCase.rawValue)) {
-        throw new LiveE2EError('incompatible', 'replacement', 'The raw synthetic value remained after replacement');
+        throw new LiveE2EError(
+          'incompatible',
+          'replacement',
+          'The raw synthetic value remained after replacement',
+        );
       }
       this.submittedText = value.trim();
       const replacements = Array.from(this.submittedText.matchAll(PLACEHOLDER));
-      const expected = replacements.find((match) => match[1] === this.testCase.expectedReplacementType)?.[0];
+      const expected = replacements.find(
+        (match) => match[1] === this.testCase.expectedReplacementType,
+      )?.[0];
       if (!expected) {
         throw new LiveE2EError(
           'incompatible',
@@ -130,7 +148,8 @@ class ProviderFlowPort implements CommonFlowPort {
 
   async submit(replacement: string): Promise<void> {
     await this.timed('submit', async () => {
-      if (!this.composer) throw new LiveE2EError('harness-error', 'submit', 'Composer was not initialized');
+      if (!this.composer)
+        throw new LiveE2EError('harness-error', 'submit', 'Composer was not initialized');
       await this.driver.submit(this.composer, replacement);
     });
   }
@@ -152,13 +171,21 @@ class ProviderFlowPort implements CommonFlowPort {
   }
 }
 
-async function waitForClipboard(clipboard: ClipboardGuard, expected: string, phase: LivePhase): Promise<void> {
+async function waitForClipboard(
+  clipboard: ClipboardGuard,
+  expected: string,
+  phase: LivePhase,
+): Promise<void> {
   const deadline = Date.now() + 5_000;
   while (Date.now() < deadline) {
     if ((await clipboard.readText()).includes(expected)) return;
     await new Promise((resolve) => setTimeout(resolve, 100));
   }
-  throw new LiveE2EError('incompatible', phase, 'The restored value did not reach the system clipboard');
+  throw new LiveE2EError(
+    'incompatible',
+    phase,
+    'The restored value did not reach the system clipboard',
+  );
 }
 
 async function runChatGptDeepFlow(
@@ -172,10 +199,15 @@ async function runChatGptDeepFlow(
 ): Promise<void> {
   const page = driver.page;
   const patternResponse = patternFlow.response;
-  if (!patternResponse) throw new LiveE2EError('harness-error', 'reveal', 'Pattern response was not retained');
+  if (!patternResponse)
+    throw new LiveE2EError('harness-error', 'reveal', 'Pattern response was not retained');
   const banner = page.locator('.pg-deanon-host').last();
   await banner.waitFor({ state: 'attached', timeout: 20_000 }).catch(() => {
-    throw new LiveE2EError('incompatible', 'reveal', 'The response restoration surface did not appear');
+    throw new LiveE2EError(
+      'incompatible',
+      'reveal',
+      'The response restoration surface did not appear',
+    );
   });
   await clickExtensionShadowControl(
     page,
@@ -183,7 +215,10 @@ async function runChatGptDeepFlow(
     { id: 'pg-reveal-btn', hostIndex: -1 },
     'reveal',
   );
-  await page.getByText(patternFlow.testCase.rawValue, { exact: false }).first().waitFor({ state: 'visible', timeout: 5_000 });
+  await page
+    .getByText(patternFlow.testCase.rawValue, { exact: false })
+    .first()
+    .waitFor({ state: 'visible', timeout: 5_000 });
 
   await clickExtensionShadowControl(
     page,
@@ -201,9 +236,16 @@ async function runChatGptDeepFlow(
   );
   await patternResponse.selectText();
   await page.keyboard.press(copyShortcut());
-  await page.locator('#pg-clipboard-toast-host').waitFor({ state: 'attached', timeout: 5_000 }).catch(() => {
-    throw new LiveE2EError('incompatible', 'clipboard-toast', 'The clipboard restoration toast did not appear');
-  });
+  await page
+    .locator('#pg-clipboard-toast-host')
+    .waitFor({ state: 'attached', timeout: 5_000 })
+    .catch(() => {
+      throw new LiveE2EError(
+        'incompatible',
+        'clipboard-toast',
+        'The clipboard restoration toast did not appear',
+      );
+    });
   await clickExtensionShadowControl(
     page,
     '#pg-clipboard-toast-host',
@@ -237,7 +279,11 @@ async function runChatGptDeepFlow(
         `Transformer flow failed during ${error.phase}: ${error.message}`,
       );
     }
-    throw new LiveE2EError('harness-error', 'transformer', 'The ChatGPT transformer reference flow failed');
+    throw new LiveE2EError(
+      'harness-error',
+      'transformer',
+      'The ChatGPT transformer reference flow failed',
+    );
   } finally {
     timings.transformer = Math.round(performance.now() - transformerStarted);
   }
@@ -274,12 +320,9 @@ export async function executeLiveProvider(
     });
     metadata.browserVersion ??= await harness.browserVersion();
     driver = createLiveSurfaceDriver(provider, harness.page);
-    diagnostics = new FailureDiagnostics(
-      harness.page,
-      provider,
-      path.join(outputRoot, provider),
-      [...redactions],
-    );
+    diagnostics = new FailureDiagnostics(harness.page, provider, path.join(outputRoot, provider), [
+      ...redactions,
+    ]);
     await harness.configure({
       enabled: true,
       nerProvider: 'off',
@@ -321,9 +364,7 @@ export async function executeLiveProvider(
   } catch (error) {
     const blocked = driver ? await driver.providerBlockerVisible().catch(() => false) : false;
     const endedAt = new Date().toISOString();
-    const captured = diagnostics
-      ? await diagnostics.captureFailure().catch(() => null)
-      : null;
+    const captured = diagnostics ? await diagnostics.captureFailure().catch(() => null) : null;
     const traceCreated = harness
       ? await harness.close(captured?.tracePath).catch(() => false)
       : false;

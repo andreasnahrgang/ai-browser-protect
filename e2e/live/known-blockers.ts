@@ -38,7 +38,10 @@ export async function confirmNewChat(page: Page, provider: ProviderName): Promis
   for (const label of NEW_CHAT_CONFIRMATIONS[provider]) {
     // ChatGPT renders "Clear chat" as a link that navigates, not as a button.
     const dialog = page.getByRole('dialog');
-    const button = dialog.getByRole('link', { name: label }).or(dialog.getByRole('button', { name: label })).first();
+    const button = dialog
+      .getByRole('link', { name: label })
+      .or(dialog.getByRole('button', { name: label }))
+      .first();
     const appeared = await button
       .waitFor({ state: 'visible', timeout: 2_000 })
       .then(() => true)

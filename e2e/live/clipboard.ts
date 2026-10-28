@@ -19,7 +19,10 @@ function clipboardCommands(platform: NodeJS.Platform): { read: Command; write: C
   }
   if (platform === 'win32') {
     return {
-      read: { executable: 'powershell.exe', args: ['-NoProfile', '-Command', 'Get-Clipboard -Raw'] },
+      read: {
+        executable: 'powershell.exe',
+        args: ['-NoProfile', '-Command', 'Get-Clipboard -Raw'],
+      },
       write: {
         executable: 'powershell.exe',
         args: ['-NoProfile', '-Command', '$input | Set-Clipboard'],
@@ -42,7 +45,12 @@ function run(command: Command, input?: string): Promise<string> {
     child.on('error', reject);
     child.on('close', (code) => {
       if (code === 0) resolve(Buffer.concat(stdout).toString('utf8'));
-      else reject(new Error(`${command.executable} exited with ${code}: ${Buffer.concat(stderr).toString('utf8').trim()}`));
+      else
+        reject(
+          new Error(
+            `${command.executable} exited with ${code}: ${Buffer.concat(stderr).toString('utf8').trim()}`,
+          ),
+        );
     });
     if (input !== undefined) child.stdin.end(input, 'utf8');
     else child.stdin.end();

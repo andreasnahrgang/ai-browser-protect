@@ -52,7 +52,8 @@ describe('privacy boundary check', () => {
     const root = makeTempRepo({
       'package.json': JSON.stringify({ dependencies: {} }),
       'src/offscreen/ner-provider.ts': LOCAL_ONLY_NER_PROVIDER,
-      'src/background/service-worker.ts': 'navigator.sendBeacon("https://telemetry.example", "{}");',
+      'src/background/service-worker.ts':
+        'navigator.sendBeacon("https://telemetry.example", "{}");',
     });
 
     expect(checkPrivacyBoundary(root).errors).toEqual([
@@ -61,13 +62,15 @@ describe('privacy boundary check', () => {
   });
 
   test('rejects analytics, telemetry, and crash-reporting dependencies', () => {
-    expect(scanPackageNames({
-      dependencies: {
-        '@sentry/browser': '1.0.0',
-        'posthog-js': '1.0.0',
-        svelte: '5.0.0',
-      },
-    })).toEqual(['@sentry/browser', 'posthog-js']);
+    expect(
+      scanPackageNames({
+        dependencies: {
+          '@sentry/browser': '1.0.0',
+          'posthog-js': '1.0.0',
+          svelte: '5.0.0',
+        },
+      }),
+    ).toEqual(['@sentry/browser', 'posthog-js']);
   });
 
   test('rejects remote model configuration changes', () => {
@@ -75,7 +78,7 @@ describe('privacy boundary check', () => {
       'package.json': JSON.stringify({ dependencies: {} }),
       'src/offscreen/ner-provider.ts': LOCAL_ONLY_NER_PROVIDER.replace(
         'transformers.env.allowRemoteModels = false',
-        'transformers.env.allowRemoteModels = true'
+        'transformers.env.allowRemoteModels = true',
       ),
     });
 

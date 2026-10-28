@@ -34,10 +34,7 @@ describe('resolveText — canonical placeholders', () => {
     map.add(makeSpan('PERSON', 'Alice'));
     map.add(makeSpan('EMAIL', 'a@x.com'));
 
-    const { matches, deAnonText } = resolveText(
-      '[PERSON_1] uses [EMAIL_1].',
-      map,
-    );
+    const { matches, deAnonText } = resolveText('[PERSON_1] uses [EMAIL_1].', map);
     expect(matches.map((m) => m.originalText)).toEqual(['Alice', 'a@x.com']);
     expect(matches.map((m) => m.start)).toEqual([0, 16]);
     expect(deAnonText).toBe('Alice uses a@x.com.');
@@ -121,10 +118,7 @@ describe('resolveText — synthetic echoes', () => {
     const map = new EntityMap();
     map.addExternal('Jordan Park', 'John Doe');
 
-    const { matches, deAnonText } = resolveText(
-      'I spoke with Jordan Park yesterday.',
-      map,
-    );
+    const { matches, deAnonText } = resolveText('I spoke with Jordan Park yesterday.', map);
     expect(matches).toHaveLength(1);
     expect(matches[0]).toMatchObject({
       matchText: 'Jordan Park',
@@ -182,10 +176,7 @@ describe('resolveText — overlap precedence', () => {
     map.add(makeSpan('PERSON', 'David'));
     map.addExternal('Jordan Park', 'John Doe');
 
-    const { matches, deAnonText } = resolveText(
-      'Hi [PERSON_1] and Jordan Park.',
-      map,
-    );
+    const { matches, deAnonText } = resolveText('Hi [PERSON_1] and Jordan Park.', map);
     expect(matches).toHaveLength(2);
     expect(matches.map((m) => m.kind)).toEqual(['placeholder', 'synthetic']);
     expect(deAnonText).toBe('Hi David and John Doe.');

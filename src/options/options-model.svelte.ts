@@ -99,7 +99,9 @@ async function broadcastSettings(settings: Settings): Promise<void> {
   const message: SettingsUpdatedMessage = { type: 'SETTINGS_UPDATED', payload: settings };
   const tabs = await chrome.tabs.query({});
   await Promise.all(
-    tabs.map((tab) => (tab.id ? chrome.tabs.sendMessage(tab.id, message).catch(() => undefined) : undefined)),
+    tabs.map((tab) =>
+      tab.id ? chrome.tabs.sendMessage(tab.id, message).catch(() => undefined) : undefined,
+    ),
   );
 }
 
@@ -141,7 +143,9 @@ export function createOptionsModel(): OptionsModel {
 
   async function loadSystemCompatibility(): Promise<void> {
     if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
-    const response: SystemCompatibilityStatusResponse = await chrome.runtime.sendMessage({ type: 'GET_SYSTEM_COMPATIBILITY_STATUS' });
+    const response: SystemCompatibilityStatusResponse = await chrome.runtime.sendMessage({
+      type: 'GET_SYSTEM_COMPATIBILITY_STATUS',
+    });
     if (response?.type === 'SYSTEM_COMPATIBILITY_STATUS') {
       currentSystemCompatibility = response.payload;
       systemCompatibility.set(response.payload);
@@ -156,7 +160,8 @@ export function createOptionsModel(): OptionsModel {
         type: 'WARM_UP_LOCAL_AI',
         payload: { config: { ner_provider: 'transformers', ner_model: currentSettings.nerModel } },
       });
-      const failed = response?.payload?.state === 'failed' || response?.payload?.state === 'unavailable';
+      const failed =
+        response?.payload?.state === 'failed' || response?.payload?.state === 'unavailable';
       localAiWarmupState.set(failed ? 'failed' : 'ready');
     } catch {
       localAiWarmupState.set('failed');
@@ -202,7 +207,9 @@ export function createOptionsModel(): OptionsModel {
 
   async function rerunSystemCheck(): Promise<void> {
     if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
-    const response: ReRunSystemCheckResponse = await chrome.runtime.sendMessage({ type: 'RE_RUN_SYSTEM_CHECK' });
+    const response: ReRunSystemCheckResponse = await chrome.runtime.sendMessage({
+      type: 'RE_RUN_SYSTEM_CHECK',
+    });
     if (response?.type !== 'SYSTEM_COMPATIBILITY_STATUS') return;
     currentSystemCompatibility = response.payload;
     systemCompatibility.set(response.payload);
@@ -272,8 +279,10 @@ export function createOptionsModel(): OptionsModel {
       if (currentSettings?.nerProvider !== 'off') await warmUpLocalAi();
     },
     setLocalAiUnloadTimeoutMs: (value) => saveAndBroadcast({ localAiUnloadTimeoutMs: value }),
-    setKeepLocalAiLoadedWhileActive: (enabled) => saveAndBroadcast({ keepLocalAiLoadedWhileActive: enabled }),
-    setAutoWarmLocalAiOnActiveSupportedPage: (enabled) => saveAndBroadcast({ autoWarmLocalAiOnActiveSupportedPage: enabled }),
+    setKeepLocalAiLoadedWhileActive: (enabled) =>
+      saveAndBroadcast({ keepLocalAiLoadedWhileActive: enabled }),
+    setAutoWarmLocalAiOnActiveSupportedPage: (enabled) =>
+      saveAndBroadcast({ autoWarmLocalAiOnActiveSupportedPage: enabled }),
     setSensitivityMode: (mode) => saveAndBroadcast({ sensitivityMode: mode }),
     setGlobalThreshold: (value) => saveAndBroadcast({ minConfidence: value }),
     setGroupThreshold: async (group, value) => {
@@ -286,10 +295,17 @@ export function createOptionsModel(): OptionsModel {
       if (!pattern || !currentSettings) return false;
       const conflict = findConflictingPattern(pattern, currentSettings.blocklist);
       if (conflict) {
-        allowlistError.set(`"${conflict}" is already on the blocklist. Remove it there before adding it to the allowlist.`);
+        allowlistError.set(
+          `"${conflict}" is already on the blocklist. Remove it there before adding it to the allowlist.`,
+        );
         return false;
       }
-      const entry: AllowlistEntry = { pattern, scope: 'any', addedAt: Date.now(), source: 'manual' };
+      const entry: AllowlistEntry = {
+        pattern,
+        scope: 'any',
+        addedAt: Date.now(),
+        source: 'manual',
+      };
       await saveAndBroadcast({ allowlist: [...currentSettings.allowlist, entry] });
       allowlistError.set(null);
       return true;
@@ -306,7 +322,9 @@ export function createOptionsModel(): OptionsModel {
       if (!pattern || !currentSettings) return false;
       const conflict = findConflictingPattern(pattern, currentSettings.allowlist);
       if (conflict) {
-        blocklistError.set(`"${conflict}" is already on the allowlist. Remove it there before adding it to the blocklist.`);
+        blocklistError.set(
+          `"${conflict}" is already on the allowlist. Remove it there before adding it to the blocklist.`,
+        );
         return false;
       }
       const entry: BlocklistEntry = { pattern, scope, addedAt: Date.now(), source: 'manual' };
@@ -354,7 +372,9 @@ export function createOptionsModel(): OptionsModel {
         if (!parsed || !Array.isArray(parsed.records)) {
           return { error: 'Invalid vault file: missing records array.' };
         }
-        const existingKeys = new Set(currentVault.records.map((r) => `${r.entityType}::${r.normalizedKey}`));
+        const existingKeys = new Set(
+          currentVault.records.map((r) => `${r.entityType}::${r.normalizedKey}`),
+        );
         let imported = 0;
         for (const r of parsed.records) {
           const key = `${r.entityType}::${r.normalizedKey}`;

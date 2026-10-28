@@ -19,7 +19,7 @@ const MODEL_PRESETS = {
       'ner',
       'bardsai-eu-pii-anonimization-multilang',
       'onnx',
-      'model_fp16.onnx'
+      'model_fp16.onnx',
     ),
   },
   hikmaai: {
@@ -32,7 +32,7 @@ const MODEL_PRESETS = {
       'ner',
       'hikmaai-distilbert-pii',
       'onnx',
-      'model_fp16.onnx'
+      'model_fp16.onnx',
     ),
   },
 };
@@ -43,10 +43,7 @@ const FLOAT_ONNX_CANDIDATES = [
   'model.onnx',
 ];
 
-const EXISTING_FP16_CANDIDATES = [
-  path.join('onnx', 'model_fp16.onnx'),
-  'model_fp16.onnx',
-];
+const EXISTING_FP16_CANDIDATES = [path.join('onnx', 'model_fp16.onnx'), 'model_fp16.onnx'];
 
 function usage() {
   return `
@@ -190,7 +187,7 @@ onnx.save(model_fp16, ${outputLiteral})
         details,
       ]
         .filter(Boolean)
-        .join(' ')
+        .join(' '),
     );
   }
 }
@@ -198,11 +195,13 @@ onnx.save(model_fp16, ${outputLiteral})
 function convertOne(options) {
   const sourceRoot = options.sourceDir ? path.resolve(options.sourceDir) : undefined;
   const outputFile = path.resolve(
-    options.outputFile || path.join(options.outputDir, 'onnx', 'model_fp16.onnx')
+    options.outputFile || path.join(options.outputDir, 'onnx', 'model_fp16.onnx'),
   );
 
   if (fs.existsSync(outputFile) && !options.force) {
-    throw new Error(`Output fp16 model already exists: ${outputFile}. Rerun with --force or choose a new --output-dir.`);
+    throw new Error(
+      `Output fp16 model already exists: ${outputFile}. Rerun with --force or choose a new --output-dir.`,
+    );
   }
 
   let method;
@@ -224,7 +223,9 @@ function convertOne(options) {
       inputFile = firstExistingFile(sourceRoot, FLOAT_ONNX_CANDIDATES);
     }
     if (!inputFile) {
-      throw new Error('Missing float ONNX input. Provide --input or a --source-dir containing onnx/model.onnx.');
+      throw new Error(
+        'Missing float ONNX input. Provide --input or a --source-dir containing onnx/model.onnx.',
+      );
     }
     ensureReadableFile(inputFile, 'float ONNX input');
     method = 'converted-float-to-fp16';
@@ -245,8 +246,14 @@ function convertOne(options) {
     result.matchesReference = output.sha256 === reference.sha256;
   }
 
-  const manifestPath = path.join(path.dirname(path.dirname(outputFile)), 'fp16-conversion-manifest.json');
-  fs.writeFileSync(manifestPath, `${JSON.stringify({ generatedAt: new Date().toISOString(), ...result }, null, 2)}\n`);
+  const manifestPath = path.join(
+    path.dirname(path.dirname(outputFile)),
+    'fp16-conversion-manifest.json',
+  );
+  fs.writeFileSync(
+    manifestPath,
+    `${JSON.stringify({ generatedAt: new Date().toISOString(), ...result }, null, 2)}\n`,
+  );
   result.manifestPath = manifestPath;
 
   return result;
@@ -262,23 +269,29 @@ function expandJobs(options) {
 
   if (options.model === 'all') {
     if (options.outputDir || options.outputFile) {
-      throw new Error('Use --model <name> with --output-dir/--output-file, or omit output options for --model all.');
+      throw new Error(
+        'Use --model <name> with --output-dir/--output-file, or omit output options for --model all.',
+      );
     }
     return Object.values(MODEL_PRESETS).map((preset) => ({ ...options, ...preset }));
   }
 
   const preset = MODEL_PRESETS[options.model];
   if (!preset) {
-    throw new Error(`Unknown --model ${options.model}. Expected one of: all, ${Object.keys(MODEL_PRESETS).join(', ')}.`);
+    throw new Error(
+      `Unknown --model ${options.model}. Expected one of: all, ${Object.keys(MODEL_PRESETS).join(', ')}.`,
+    );
   }
 
-  return [{
-    ...options,
-    modelId: preset.modelId,
-    sourceDir: options.sourceDir || preset.sourceDir,
-    outputDir: options.outputDir || preset.outputDir,
-    referenceFile: options.referenceFile || preset.referenceFile,
-  }];
+  return [
+    {
+      ...options,
+      modelId: preset.modelId,
+      sourceDir: options.sourceDir || preset.sourceDir,
+      outputDir: options.outputDir || preset.outputDir,
+      referenceFile: options.referenceFile || preset.referenceFile,
+    },
+  ];
 }
 
 function formatBytes(bytes) {

@@ -10,10 +10,7 @@ const DEFAULT_PYTHON = 'python3';
 
 const REQUIRED_JSON_FILES = ['config.json', 'tokenizer.json', 'tokenizer_config.json'];
 const OPTIONAL_VOCABULARY_FILES = ['vocab.txt', 'special_tokens_map.json'];
-const REQUIRED_OUTPUT_FILES = [
-  ...REQUIRED_JSON_FILES,
-  path.join('onnx', 'model_quantized.onnx'),
-];
+const REQUIRED_OUTPUT_FILES = [...REQUIRED_JSON_FILES, path.join('onnx', 'model_quantized.onnx')];
 
 const QUANTIZED_ONNX_CANDIDATES = [
   path.join('onnx', 'model_quantized.onnx'),
@@ -27,10 +24,7 @@ const FLOAT_ONNX_CANDIDATES = [
   'model.onnx',
 ];
 
-const FP16_ONNX_CANDIDATES = [
-  path.join('onnx', 'model_fp16.onnx'),
-  'model_fp16.onnx',
-];
+const FP16_ONNX_CANDIDATES = [path.join('onnx', 'model_fp16.onnx'), 'model_fp16.onnx'];
 
 function usage() {
   return `
@@ -129,9 +123,11 @@ function ensureReadableFile(filePath, label) {
 }
 
 function firstExistingFile(root, candidates) {
-  return candidates.map((candidate) => resolvePath(root, candidate)).find((candidate) => {
-    return fs.existsSync(candidate) && fs.statSync(candidate).isFile();
-  });
+  return candidates
+    .map((candidate) => resolvePath(root, candidate))
+    .find((candidate) => {
+      return fs.existsSync(candidate) && fs.statSync(candidate).isFile();
+    });
 }
 
 function copyFile(source, destination) {
@@ -163,7 +159,7 @@ quantize_dynamic(${inputLiteral}, ${outputLiteral}, weight_type=QuantType.QInt8)
         details,
       ]
         .filter(Boolean)
-        .join(' ')
+        .join(' '),
     );
   }
 }
@@ -195,7 +191,7 @@ onnx.save(model_fp16, ${outputLiteral})
         details,
       ]
         .filter(Boolean)
-        .join(' ')
+        .join(' '),
     );
   }
 }
@@ -239,7 +235,9 @@ function verifyOutput(outputDir, extraRequiredFiles = []) {
 
 function prepareLocalNerModel(options) {
   if (!options.sourceDir) {
-    throw new Error('Missing --source-dir. Export or download the source model first, then rerun this command.');
+    throw new Error(
+      'Missing --source-dir. Export or download the source model first, then rerun this command.',
+    );
   }
 
   const sourceRoot = path.resolve(options.sourceDir);
@@ -251,7 +249,9 @@ function prepareLocalNerModel(options) {
 
   if (fs.existsSync(outputRoot)) {
     if (!options.force) {
-      throw new Error(`Output directory already exists: ${outputRoot}. Rerun with --force to replace it.`);
+      throw new Error(
+        `Output directory already exists: ${outputRoot}. Rerun with --force to replace it.`,
+      );
     }
     fs.rmSync(outputRoot, { recursive: true, force: true });
   }
@@ -285,7 +285,7 @@ function prepareLocalNerModel(options) {
     const floatSource = firstExistingFile(sourceRoot, FLOAT_ONNX_CANDIDATES);
     if (!floatSource) {
       throw new Error(
-        `Missing ONNX model. Expected one of: ${[...QUANTIZED_ONNX_CANDIDATES, ...FLOAT_ONNX_CANDIDATES].join(', ')}`
+        `Missing ONNX model. Expected one of: ${[...QUANTIZED_ONNX_CANDIDATES, ...FLOAT_ONNX_CANDIDATES].join(', ')}`,
       );
     }
     quantizeOnnxModel(floatSource, quantizedOutput, options.python || DEFAULT_PYTHON);
@@ -299,21 +299,18 @@ function prepareLocalNerModel(options) {
     const floatSource = firstExistingFile(sourceRoot, FLOAT_ONNX_CANDIDATES);
     if (!floatSource) {
       throw new Error(
-        `Missing fp16/float ONNX model. Expected one of: ${[...FP16_ONNX_CANDIDATES, ...FLOAT_ONNX_CANDIDATES].join(', ')}`
+        `Missing fp16/float ONNX model. Expected one of: ${[...FP16_ONNX_CANDIDATES, ...FLOAT_ONNX_CANDIDATES].join(', ')}`,
       );
     }
     convertOnnxModelToFp16(
       floatSource,
       resolvePath(outputRoot, path.join('onnx', 'model_fp16.onnx')),
-      options.python || DEFAULT_PYTHON
+      options.python || DEFAULT_PYTHON,
     );
   }
 
   const files = collectOutputFiles(outputRoot).sort((a, b) => a.path.localeCompare(b.path));
-  verifyOutput(
-    outputRoot,
-    options.requireFp16 ? [path.join('onnx', 'model_fp16.onnx')] : []
-  );
+  verifyOutput(outputRoot, options.requireFp16 ? [path.join('onnx', 'model_fp16.onnx')] : []);
   const manifest = {
     modelId: options.modelId || DEFAULT_MODEL_ID,
     generatedAt: new Date().toISOString(),
@@ -324,7 +321,7 @@ function prepareLocalNerModel(options) {
 
   fs.writeFileSync(
     resolvePath(outputRoot, 'manifest.json'),
-    `${JSON.stringify(manifest, null, 2)}\n`
+    `${JSON.stringify(manifest, null, 2)}\n`,
   );
 
   return manifest;

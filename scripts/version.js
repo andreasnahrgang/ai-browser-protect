@@ -46,7 +46,8 @@ function listReleaseFiles(rootDir) {
   const releaseDir = path.join(rootDir, 'release');
   if (!fs.existsSync(releaseDir)) return [];
 
-  return fs.readdirSync(releaseDir)
+  return fs
+    .readdirSync(releaseDir)
     .filter((fileName) => fileName.endsWith('.zip') || fileName.endsWith('.sha256'))
     .sort();
 }
@@ -91,7 +92,9 @@ function checkVersion(options = {}) {
 
   for (const [label, actualVersion] of Object.entries(versions)) {
     if (actualVersion !== expectedVersion) {
-      errors.push(`${label} version must be ${expectedVersion}; found ${actualVersion || 'missing'}.`);
+      errors.push(
+        `${label} version must be ${expectedVersion}; found ${actualVersion || 'missing'}.`,
+      );
     }
   }
 
@@ -102,7 +105,9 @@ function checkVersion(options = {}) {
   for (const fileName of listReleaseFiles(rootDir)) {
     const match = RELEASE_FILE_PATTERN.exec(fileName);
     if (!match) {
-      errors.push(`release/${fileName} must be named privacy-guardrail-${expectedVersion}.zip or .sha256.`);
+      errors.push(
+        `release/${fileName} must be named privacy-guardrail-${expectedVersion}.zip or .sha256.`,
+      );
       continue;
     }
     if (match[1] !== expectedVersion) {
@@ -115,7 +120,9 @@ function checkVersion(options = {}) {
       errors.push(`Expected Git tag ${expectedTag} does not exist.`);
     }
   } else if (!hasGitTag(rootDir, expectedTag)) {
-    warnings.push(`Expected Git tag for release: ${expectedTag}. Pass --require-tag during final release checks.`);
+    warnings.push(
+      `Expected Git tag for release: ${expectedTag}. Pass --require-tag during final release checks.`,
+    );
   }
 
   return {
@@ -156,12 +163,16 @@ function main(argv = process.argv.slice(2)) {
       console.warn(`Warning: ${warning}`);
     }
     if (result.errors.length > 0) {
-      console.error(['Version check failed:', ...result.errors.map((error) => `- ${error}`)].join('\n'));
+      console.error(
+        ['Version check failed:', ...result.errors.map((error) => `- ${error}`)].join('\n'),
+      );
       process.exitCode = 1;
       return;
     }
 
-    console.log(`Version check passed for ${result.expectedVersion}; expected release tag is ${result.expectedTag}.`);
+    console.log(
+      `Version check passed for ${result.expectedVersion}; expected release tag is ${result.expectedTag}.`,
+    );
     return;
   }
 

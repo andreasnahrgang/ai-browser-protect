@@ -146,7 +146,9 @@ describe('ScanningIndicator', () => {
     jest.advanceTimersByTime(1);
 
     expect(shadow?.textContent).toContain('This is taking unusually long');
-    expect((shadow?.querySelector('.pg-indicator') as HTMLElement | null)?.getAttribute('data-state')).toBe('warning');
+    expect(
+      (shadow?.querySelector('.pg-indicator') as HTMLElement | null)?.getAttribute('data-state'),
+    ).toBe('warning');
     expect(counter?.textContent).toBe(' · 120s');
 
     jest.advanceTimersByTime(5000);

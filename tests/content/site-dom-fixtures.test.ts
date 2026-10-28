@@ -52,10 +52,7 @@ const FIXTURES: Array<{
 ];
 
 function mount(file: string): void {
-  const html = readFileSync(
-    join(__dirname, '..', 'fixtures', 'site-dom', file),
-    'utf8',
-  );
+  const html = readFileSync(join(__dirname, '..', 'fixtures', 'site-dom', file), 'utf8');
   document.body.innerHTML = html;
 }
 

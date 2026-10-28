@@ -3,7 +3,9 @@
 import { PageStatusChip } from '../../src/ui/page-status-chip/page-status-chip';
 
 function getRoot(chip: PageStatusChip): HTMLElement | null | undefined {
-  return document.getElementById('pg-page-status-chip-host')?.shadowRoot?.querySelector('.pg-chip') as HTMLElement | null;
+  return document
+    .getElementById('pg-page-status-chip-host')
+    ?.shadowRoot?.querySelector('.pg-chip') as HTMLElement | null;
 }
 
 describe('PageStatusChip', () => {
@@ -60,7 +62,8 @@ describe('PageStatusChip', () => {
   test('minimize toggle hides the detail and exposes session-local state', () => {
     const chip = new PageStatusChip('dark');
     chip.update('pattern-only');
-    const toggle = document.getElementById('pg-page-status-chip-host')
+    const toggle = document
+      .getElementById('pg-page-status-chip-host')
       ?.shadowRoot?.querySelector('[data-action="toggle"]') as HTMLButtonElement;
     expect(toggle).toBeTruthy();
     toggle.click();

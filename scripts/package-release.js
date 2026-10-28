@@ -35,9 +35,7 @@ const FORBIDDEN_PACKAGE_PREFIXES = [
   'release/',
 ];
 
-const FORBIDDEN_PACKAGE_FILES = new Set([
-  '.DS_Store',
-]);
+const FORBIDDEN_PACKAGE_FILES = new Set(['.DS_Store']);
 
 const REQUIRED_PACKAGE_FILES = [
   'LICENSE',
@@ -76,11 +74,15 @@ function runStep(label, command, args, options = {}) {
 }
 
 function assertCleanGitWorktree(rootDir) {
-  const status = childProcess.execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], {
-    cwd: rootDir,
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
+  const status = childProcess.execFileSync(
+    'git',
+    ['status', '--porcelain', '--untracked-files=all'],
+    {
+      cwd: rootDir,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'pipe'],
+    },
+  );
 
   if (status.trim().length > 0) {
     throw new Error(
@@ -88,7 +90,7 @@ function assertCleanGitWorktree(rootDir) {
         'Official release packaging requires a clean Git worktree.',
         'Commit, stash, or remove local changes before running `npm run package:release`.',
         'For local package-contents checks without the clean-tree guard, run `npm run package:dry-run`.',
-      ].join(' ')
+      ].join(' '),
     );
   }
 }
@@ -97,7 +99,7 @@ function assertPreparedReleaseAssets(rootDir) {
   const missingRuntimeAssets = missingOnnxRuntimeAssets(rootDir);
   if (missingRuntimeAssets.length > 0) {
     throw new Error(
-      `Missing ONNX Runtime Web assets in node_modules/onnxruntime-web/dist: ${missingRuntimeAssets.join(', ')}. Run npm install before packaging.`
+      `Missing ONNX Runtime Web assets in node_modules/onnxruntime-web/dist: ${missingRuntimeAssets.join(', ')}. Run npm install before packaging.`,
     );
   }
 
@@ -110,7 +112,9 @@ function assertPreparedReleaseAssets(rootDir) {
 function assertVersionAligned(rootDir, version) {
   const result = checkVersion({ rootDir, expectedVersion: version });
   if (result.errors.length > 0) {
-    throw new Error(['Version check failed:', ...result.errors.map((error) => `- ${error}`)].join('\n'));
+    throw new Error(
+      ['Version check failed:', ...result.errors.map((error) => `- ${error}`)].join('\n'),
+    );
   }
 }
 
@@ -120,8 +124,11 @@ function isForbiddenPackageEntry(relativePath) {
   // Chrome Web Store rejects any nested file named manifest.json — it treats
   // every one as a competing extension manifest. The prepared NER model dirs
   // contain a metadata manifest.json that is not needed at runtime.
-  if (relativePath !== 'manifest.json' && path.basename(relativePath) === 'manifest.json') return true;
-  return FORBIDDEN_PACKAGE_PREFIXES.some((prefix) => relativePath === prefix.slice(0, -1) || relativePath.startsWith(prefix));
+  if (relativePath !== 'manifest.json' && path.basename(relativePath) === 'manifest.json')
+    return true;
+  return FORBIDDEN_PACKAGE_PREFIXES.some(
+    (prefix) => relativePath === prefix.slice(0, -1) || relativePath.startsWith(prefix),
+  );
 }
 
 function listPackageEntries(distDir) {
@@ -162,9 +169,13 @@ function listPackageEntries(distDir) {
   }
 
   const entryNames = new Set(entries.map((entry) => entry.relativePath));
-  const missingRequiredFiles = REQUIRED_PACKAGE_FILES.filter((fileName) => !entryNames.has(fileName));
+  const missingRequiredFiles = REQUIRED_PACKAGE_FILES.filter(
+    (fileName) => !entryNames.has(fileName),
+  );
   if (missingRequiredFiles.length > 0) {
-    throw new Error(`Package contents must include required legal files: ${missingRequiredFiles.join(', ')}.`);
+    throw new Error(
+      `Package contents must include required legal files: ${missingRequiredFiles.join(', ')}.`,
+    );
   }
 
   return { entries, excluded };
@@ -269,13 +280,17 @@ function parseArgs(argv) {
 function main(argv = process.argv.slice(2)) {
   const options = parseArgs(argv);
   if (!['release', 'dry-run'].includes(options.command)) {
-    throw new Error('Usage: node scripts/package-release.js <release|dry-run> [--version x.y.z] [--skip-build]');
+    throw new Error(
+      'Usage: node scripts/package-release.js <release|dry-run> [--version x.y.z] [--skip-build]',
+    );
   }
 
   const result = createReleasePackage(options);
   if (result.dryRun) {
     console.log(`Package dry run passed for ${result.zipPath}.`);
-    console.log(`Would include ${result.entries.length} files; excluded ${result.excluded.length} generated or source-map files.`);
+    console.log(
+      `Would include ${result.entries.length} files; excluded ${result.excluded.length} generated or source-map files.`,
+    );
     return;
   }
 

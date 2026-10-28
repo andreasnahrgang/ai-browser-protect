@@ -33,9 +33,22 @@ describe('synthetic-pool', () => {
 
     test('SYNTHETIC_CAPABLE_TYPES matches supportsSynthetic', () => {
       const types: EntityType[] = [
-        'PERSON', 'EMAIL', 'PHONE', 'CREDIT_CARD', 'SSN', 'IBAN',
-        'IP_ADDRESS', 'LOCATION', 'ORGANIZATION', 'ADDRESS', 'URL',
-        'USERNAME', 'PASSWORD', 'BANK_ACCOUNT', 'DATE', 'MISC',
+        'PERSON',
+        'EMAIL',
+        'PHONE',
+        'CREDIT_CARD',
+        'SSN',
+        'IBAN',
+        'IP_ADDRESS',
+        'LOCATION',
+        'ORGANIZATION',
+        'ADDRESS',
+        'URL',
+        'USERNAME',
+        'PASSWORD',
+        'BANK_ACCOUNT',
+        'DATE',
+        'MISC',
       ];
       for (const t of types) {
         expect(SYNTHETIC_CAPABLE_TYPES.has(t)).toBe(supportsSynthetic(t));

@@ -1,10 +1,9 @@
 import { alignTokensToText, alignmentCoverage } from '../../src/offscreen/token-offsets';
 
-
 /** Slice `text` by every placed range, for readable assertions. */
 function placed(text: string, tokens: string[]): (string | null)[] {
   return alignTokensToText(text, tokens).map((range) =>
-    range ? text.slice(range.start, range.end) : null
+    range ? text.slice(range.start, range.end) : null,
   );
 }
 
@@ -14,13 +13,47 @@ describe('alignTokensToText — SentencePiece / Metaspace (XLM-R)', () => {
     // characters — the shape that made the old indexOf recovery drift.
     const text = 'Von: Max Muster max.muster@example.invalid';
     const tokens = [
-      '<s>', '▁Von', ':', '▁Max', '▁Must', 'er',
-      '▁max', '.', 'mu', 'ster', '@', 'ex', 'a', 'mple', '.', 'in', 'vali', 'd', '</s>',
+      '<s>',
+      '▁Von',
+      ':',
+      '▁Max',
+      '▁Must',
+      'er',
+      '▁max',
+      '.',
+      'mu',
+      'ster',
+      '@',
+      'ex',
+      'a',
+      'mple',
+      '.',
+      'in',
+      'vali',
+      'd',
+      '</s>',
     ];
 
     expect(placed(text, tokens)).toEqual([
-      null, 'Von', ':', 'Max', 'Must', 'er',
-      'max', '.', 'mu', 'ster', '@', 'ex', 'a', 'mple', '.', 'in', 'vali', 'd', null,
+      null,
+      'Von',
+      ':',
+      'Max',
+      'Must',
+      'er',
+      'max',
+      '.',
+      'mu',
+      'ster',
+      '@',
+      'ex',
+      'a',
+      'mple',
+      '.',
+      'in',
+      'vali',
+      'd',
+      null,
     ]);
   });
 
@@ -31,8 +64,26 @@ describe('alignTokensToText — SentencePiece / Metaspace (XLM-R)', () => {
     // expanded it into the whole German word.
     const text = 'Der Termin fällt aus. Schreibt an t.tester@example.invalid';
     const tokens = [
-      '▁Der', '▁Termin', '▁fällt', '▁aus', '.', '▁Schreib', 't', '▁an',
-      '▁t', '.', 'te', 'ster', '@', 'ex', 'a', 'mple', '.', 'in', 'vali', 'd',
+      '▁Der',
+      '▁Termin',
+      '▁fällt',
+      '▁aus',
+      '.',
+      '▁Schreib',
+      't',
+      '▁an',
+      '▁t',
+      '.',
+      'te',
+      'ster',
+      '@',
+      'ex',
+      'a',
+      'mple',
+      '.',
+      'in',
+      'vali',
+      'd',
     ];
     const ranges = alignTokensToText(text, tokens);
 
@@ -47,7 +98,23 @@ describe('alignTokensToText — SentencePiece / Metaspace (XLM-R)', () => {
 
   test('distinguishes a piece that occurs twice in the same line', () => {
     const text = 'Max Muster max.muster@example.invalid';
-    const tokens = ['▁Max', '▁Must', 'er', '▁max', '.', 'mu', 'ster', '@', 'ex', 'a', 'mple', '.', 'in', 'vali', 'd'];
+    const tokens = [
+      '▁Max',
+      '▁Must',
+      'er',
+      '▁max',
+      '.',
+      'mu',
+      'ster',
+      '@',
+      'ex',
+      'a',
+      'mple',
+      '.',
+      'in',
+      'vali',
+      'd',
+    ];
     const ranges = alignTokensToText(text, tokens);
 
     // "Muster" the surname, then "muster" the local part — same folded text.
@@ -59,8 +126,20 @@ describe('alignTokensToText — SentencePiece / Metaspace (XLM-R)', () => {
   test('covers every non-whitespace character of the source text', () => {
     const text = 'Der Termin fällt leider aus und kommt frühestens im Oktober wieder.';
     const tokens = [
-      '▁Der', '▁Termin', '▁fällt', '▁leider', '▁aus', '▁und', '▁kommt',
-      '▁früh', 'esten', 's', '▁im', '▁Oktober', '▁wieder', '.',
+      '▁Der',
+      '▁Termin',
+      '▁fällt',
+      '▁leider',
+      '▁aus',
+      '▁und',
+      '▁kommt',
+      '▁früh',
+      'esten',
+      's',
+      '▁im',
+      '▁Oktober',
+      '▁wieder',
+      '.',
     ];
 
     const covered = new Set<number>();
@@ -69,16 +148,46 @@ describe('alignTokensToText — SentencePiece / Metaspace (XLM-R)', () => {
       for (let i = range.start; i < range.end; i += 1) covered.add(i);
     }
 
-    const missed = [...text].map((char, i) => (covered.has(i) || /\s/.test(char) ? '' : char)).join('');
+    const missed = [...text]
+      .map((char, i) => (covered.has(i) || /\s/.test(char) ? '' : char))
+      .join('');
     expect(missed).toBe('');
   });
 
   test('consumes runs of whitespace, tabs and newlines between words', () => {
     const text = 'Von:\tMax\n\nAn:   info@example.invalid';
-    const tokens = ['▁Von', ':', '▁Max', '▁An', ':', '▁info', '@', 'ex', 'a', 'mple', '.', 'in', 'vali', 'd'];
+    const tokens = [
+      '▁Von',
+      ':',
+      '▁Max',
+      '▁An',
+      ':',
+      '▁info',
+      '@',
+      'ex',
+      'a',
+      'mple',
+      '.',
+      'in',
+      'vali',
+      'd',
+    ];
 
     expect(placed(text, tokens)).toEqual([
-      'Von', ':', 'Max', 'An', ':', 'info', '@', 'ex', 'a', 'mple', '.', 'in', 'vali', 'd',
+      'Von',
+      ':',
+      'Max',
+      'An',
+      ':',
+      'info',
+      '@',
+      'ex',
+      'a',
+      'mple',
+      '.',
+      'in',
+      'vali',
+      'd',
     ]);
   });
 
@@ -86,10 +195,36 @@ describe('alignTokensToText — SentencePiece / Metaspace (XLM-R)', () => {
     // `▁` alone stands for whitespace, not content: it consumes the space so the
     // next piece starts correctly, but claims no characters of its own.
     const text = 'Grüße 👋 „Testfall" — 12 € an Muster';
-    const tokens = ['▁Grüße', '▁', '👋', '▁„', 'Test', 'fall', '"', '▁—', '▁12', '▁€', '▁an', '▁Must', 'er'];
+    const tokens = [
+      '▁Grüße',
+      '▁',
+      '👋',
+      '▁„',
+      'Test',
+      'fall',
+      '"',
+      '▁—',
+      '▁12',
+      '▁€',
+      '▁an',
+      '▁Must',
+      'er',
+    ];
 
     expect(placed(text, tokens)).toEqual([
-      'Grüße', null, '👋', '„', 'Test', 'fall', '"', '—', '12', '€', 'an', 'Must', 'er',
+      'Grüße',
+      null,
+      '👋',
+      '„',
+      'Test',
+      'fall',
+      '"',
+      '—',
+      '12',
+      '€',
+      'an',
+      'Must',
+      'er',
     ]);
   });
 });
@@ -97,10 +232,30 @@ describe('alignTokensToText — SentencePiece / Metaspace (XLM-R)', () => {
 describe('alignTokensToText — WordPiece (uncased DistilBERT)', () => {
   test('folds case and accents so uncased pieces map onto the original text', () => {
     const text = 'Erika Muster works at Muster GmbH';
-    const tokens = ['[CLS]', 'erika', 'must', '##er', 'works', 'at', 'must', '##er', 'gmbh', '[SEP]'];
+    const tokens = [
+      '[CLS]',
+      'erika',
+      'must',
+      '##er',
+      'works',
+      'at',
+      'must',
+      '##er',
+      'gmbh',
+      '[SEP]',
+    ];
 
     expect(placed(text, tokens)).toEqual([
-      null, 'Erika', 'Must', 'er', 'works', 'at', 'Must', 'er', 'GmbH', null,
+      null,
+      'Erika',
+      'Must',
+      'er',
+      'works',
+      'at',
+      'Must',
+      'er',
+      'GmbH',
+      null,
     ]);
   });
 
@@ -122,10 +277,34 @@ describe('alignTokensToText — WordPiece (uncased DistilBERT)', () => {
 describe('alignTokensToText — resilience', () => {
   test('resyncs after an unknown token rather than derailing the rest of the sequence', () => {
     const text = 'Kontakt ⛾ info@example.invalid heute';
-    const tokens = ['▁Kontakt', '<unk>', '▁info', '@', 'ex', 'a', 'mple', '.', 'in', 'vali', 'd', '▁heute'];
+    const tokens = [
+      '▁Kontakt',
+      '<unk>',
+      '▁info',
+      '@',
+      'ex',
+      'a',
+      'mple',
+      '.',
+      'in',
+      'vali',
+      'd',
+      '▁heute',
+    ];
 
     expect(placed(text, tokens)).toEqual([
-      'Kontakt', null, 'info', '@', 'ex', 'a', 'mple', '.', 'in', 'vali', 'd', 'heute',
+      'Kontakt',
+      null,
+      'info',
+      '@',
+      'ex',
+      'a',
+      'mple',
+      '.',
+      'in',
+      'vali',
+      'd',
+      'heute',
     ]);
   });
 
@@ -156,7 +335,18 @@ describe('alignTokensToText — resilience', () => {
 describe('literal special tokens', () => {
   test('consumes a literal mask before locating the following word', () => {
     const text = 'Bob <mask> mask Müller ist heute hier.';
-    const tokens = ['<s>', '▁Bob', '<mask>', '▁mask', '▁Müller', '▁ist', '▁heute', '▁hier', '.', '</s>'];
+    const tokens = [
+      '<s>',
+      '▁Bob',
+      '<mask>',
+      '▁mask',
+      '▁Müller',
+      '▁ist',
+      '▁heute',
+      '▁hier',
+      '.',
+      '</s>',
+    ];
     expect(alignTokensToText(text, tokens)[3]).toEqual({ start: 11, end: 15 });
   });
 
@@ -169,8 +359,10 @@ describe('literal special tokens', () => {
   test('consumes literal boundary tokens when post-processing was disabled', () => {
     const text = '<s> s Anna';
     const tokens = ['<s>', '▁s', '▁Anna'];
-    expect(alignTokensToText(text, tokens, { addSpecialTokens: false })[1])
-      .toEqual({ start: 4, end: 5 });
+    expect(alignTokensToText(text, tokens, { addSpecialTokens: false })[1]).toEqual({
+      start: 4,
+      end: 5,
+    });
   });
 
   test('consumes a literal end token before a matching word', () => {

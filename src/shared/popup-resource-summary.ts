@@ -57,7 +57,8 @@ export function deriveResourceSummary(
     return {
       tone: 'info',
       title: 'Local AI detection off',
-      detail: 'Pattern detection remains active. Names, organizations, locations, and context-only PII may be missed.',
+      detail:
+        'Pattern detection remains active. Names, organizations, locations, and context-only PII may be missed.',
     };
   }
 
@@ -81,7 +82,8 @@ export function deriveResourceSummary(
     return {
       tone: 'warning',
       title: 'Compatibility uncertain',
-      detail: 'Browser-reported memory is unavailable, so Local AI compatibility could not be fully assessed.',
+      detail:
+        'Browser-reported memory is unavailable, so Local AI compatibility could not be fully assessed.',
     };
   }
 

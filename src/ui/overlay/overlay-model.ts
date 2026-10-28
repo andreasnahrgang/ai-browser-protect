@@ -10,10 +10,7 @@
 
 import { derived, get, writable, type Readable, type Writable } from 'svelte/store';
 import type { EntityType, FeedbackEntry, PiiSpan } from '../../shared/message-types';
-import {
-  byteOffsetToStringIndex,
-  stringIndexToByteOffset,
-} from '../../shared/text-offsets';
+import { byteOffsetToStringIndex, stringIndexToByteOffset } from '../../shared/text-offsets';
 
 export interface OverlayCallbacks {
   onConfirm: (approvedSpans: PiiSpan[]) => void;
@@ -89,8 +86,7 @@ export class OverlayModel {
     this.previewResolverFactory = previewResolverFactory ?? null;
     this.originalText = originalText;
     this.callbacks = callbacks;
-    this.thresholdFn =
-      typeof confidenceThreshold === 'function' ? confidenceThreshold : null;
+    this.thresholdFn = typeof confidenceThreshold === 'function' ? confidenceThreshold : null;
     const initialThreshold = this.thresholdFn
       ? spans.length
         ? Math.min(...spans.map((s) => this.thresholdFn!(s)))
@@ -101,8 +97,7 @@ export class OverlayModel {
       spans.map((s) => ({
         span: s,
         enabled:
-          !s.inCodeBlock &&
-          s.score >= (this.thresholdFn ? this.thresholdFn(s) : initialThreshold),
+          !s.inCodeBlock && s.score >= (this.thresholdFn ? this.thresholdFn(s) : initialThreshold),
         entityType: s.entity_type,
         manualOverride: false,
         whitelisted: false,
@@ -122,19 +117,13 @@ export class OverlayModel {
       [this.spanStates, this.manualSpans],
       ([states, manuals]) => states.filter((s) => s.enabled).length + manuals.length,
     );
-    this.highlightedHtml = derived(
-      [this.spanStates, this.manualSpans],
-      ([states, manuals]) => buildHighlightedHtml(this.originalText, states, manuals),
+    this.highlightedHtml = derived([this.spanStates, this.manualSpans], ([states, manuals]) =>
+      buildHighlightedHtml(this.originalText, states, manuals),
     );
-    this.previewText = derived(
-      [this.spanStates, this.manualSpans],
-      ([states, manuals]) => {
-        const resolver = this.previewResolverFactory
-          ? this.previewResolverFactory()
-          : null;
-        return buildPreview(this.originalText, states, manuals, resolver);
-      },
-    );
+    this.previewText = derived([this.spanStates, this.manualSpans], ([states, manuals]) => {
+      const resolver = this.previewResolverFactory ? this.previewResolverFactory() : null;
+      return buildPreview(this.originalText, states, manuals, resolver);
+    });
     this.mainIndices = derived(this.spanStates, (states) => {
       const out: number[] = [];
       for (let i = 0; i < states.length; i++) if (!states[i].span.inCodeBlock) out.push(i);
@@ -278,10 +267,10 @@ export class OverlayModel {
   private resolveManualStart(text: string): number {
     const recorded = this.selectedSnippetStart;
     if (
-      recorded !== null
-      && recorded >= 0
-      && recorded + text.length <= this.originalText.length
-      && this.originalText.slice(recorded, recorded + text.length) === text
+      recorded !== null &&
+      recorded >= 0 &&
+      recorded + text.length <= this.originalText.length &&
+      this.originalText.slice(recorded, recorded + text.length) === text
     ) {
       return recorded;
     }
@@ -301,8 +290,7 @@ export class OverlayModel {
           ? s
           : {
               ...s,
-              enabled:
-                !s.span.inCodeBlock && s.span.score >= this.thresholdFor(s.span),
+              enabled: !s.span.inCodeBlock && s.span.score >= this.thresholdFor(s.span),
             },
       ),
     );
@@ -356,8 +344,7 @@ function buildHighlightedHtml(
   manuals: PiiSpan[],
 ): string {
   type Marker =
-    | { kind: 'detected'; index: number; state: SpanState }
-    | { kind: 'manual'; span: PiiSpan };
+    { kind: 'detected'; index: number; state: SpanState } | { kind: 'manual'; span: PiiSpan };
   const markers: Marker[] = [];
   states.forEach((state, index) => {
     if (state.span.inCodeBlock) return;
@@ -374,8 +361,7 @@ function buildHighlightedHtml(
   let cursor = 0;
   for (const marker of markers) {
     const span = marker.kind === 'detected' ? marker.state.span : marker.span;
-    const type =
-      marker.kind === 'detected' ? marker.state.entityType : span.entity_type;
+    const type = marker.kind === 'detected' ? marker.state.entityType : span.entity_type;
     const start = byteOffsetToStringIndex(originalText, span.start);
     const end = byteOffsetToStringIndex(originalText, span.end);
     if (start < cursor) continue;
@@ -383,8 +369,7 @@ function buildHighlightedHtml(
     const enabled = marker.kind === 'detected' ? marker.state.enabled : true;
     const classes = ['pg-highlight', `pg-highlight-${type.toLowerCase()}`];
     if (!enabled) classes.push('pg-highlight-off');
-    const dataAttr =
-      marker.kind === 'detected' ? ` data-pg-span-index="${marker.index}"` : '';
+    const dataAttr = marker.kind === 'detected' ? ` data-pg-span-index="${marker.index}"` : '';
     result +=
       `<span class="${classes.join(' ')}"${dataAttr} ` +
       `title="${type} (${(span.score * 100).toFixed(0)}%)">` +
@@ -414,9 +399,7 @@ function buildPreview(
     if (start < cursor) continue;
     result += escapeHtml(originalText.slice(cursor, start));
     counters[span.entity_type] = (counters[span.entity_type] || 0) + 1;
-    const token = resolver
-      ? resolver(span)
-      : `[${span.entity_type}_${counters[span.entity_type]}]`;
+    const token = resolver ? resolver(span) : `[${span.entity_type}_${counters[span.entity_type]}]`;
     result +=
       `<span class="pg-highlight pg-highlight-${span.entity_type.toLowerCase()}" ` +
       `title="${span.entity_type} (${(span.score * 100).toFixed(0)}%)">` +

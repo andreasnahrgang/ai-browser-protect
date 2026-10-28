@@ -22,7 +22,12 @@ describe('system-check storage', () => {
   test('normalizes missing and older schema state to null', () => {
     expect(normalizeSystemCheckResult(undefined)).toBeNull();
     expect(normalizeSystemCheckResult({ schemaVersion: 0 })).toBeNull();
-    expect(normalizeSystemCheckResult({ ...buildSystemCheckResult({ webGpu: 'available' }), policyVersion: 0 })).toBeNull();
+    expect(
+      normalizeSystemCheckResult({
+        ...buildSystemCheckResult({ webGpu: 'available' }),
+        policyVersion: 0,
+      }),
+    ).toBeNull();
   });
 
   test('normalizes older policy versions through the current memory thresholds', () => {
@@ -33,12 +38,14 @@ describe('system-check storage', () => {
       recommendation: 'auto-disable-local-ai',
     });
 
-    expect(result).toEqual(expect.objectContaining({
-      policyVersion: 2,
-      browserMemoryGb: 8,
-      tier: 'ok',
-      recommendation: 'none',
-    }));
+    expect(result).toEqual(
+      expect.objectContaining({
+        policyVersion: 2,
+        browserMemoryGb: 8,
+        tier: 'ok',
+        recommendation: 'none',
+      }),
+    );
   });
 
   test('builds and persists a versioned compatibility result separately from settings', async () => {
@@ -59,7 +66,9 @@ describe('system-check storage', () => {
 
   test('loads normalized valid state', async () => {
     const result = buildSystemCheckResult({ browserMemoryGb: 16, webGpu: 'unavailable' }, 456);
-    (chrome.storage.local.get as jest.Mock).mockResolvedValueOnce({ [SYSTEM_CHECK_STORAGE_KEY]: result });
+    (chrome.storage.local.get as jest.Mock).mockResolvedValueOnce({
+      [SYSTEM_CHECK_STORAGE_KEY]: result,
+    });
 
     await expect(loadSystemCheckResult()).resolves.toEqual(expect.objectContaining({ tier: 'ok' }));
   });
@@ -68,7 +77,9 @@ describe('system-check storage', () => {
     const base = buildSystemCheckResult({ browserMemoryGb: 2, webGpu: 'unknown' }, 100);
     (chrome.storage.local.get as jest.Mock)
       .mockResolvedValueOnce({ [SYSTEM_CHECK_STORAGE_KEY]: { ...base, criticalModal: 'pending' } })
-      .mockResolvedValueOnce({ [SYSTEM_CHECK_STORAGE_KEY]: { ...base, localAiState: 'off-user-choice' } })
+      .mockResolvedValueOnce({
+        [SYSTEM_CHECK_STORAGE_KEY]: { ...base, localAiState: 'off-user-choice' },
+      })
       .mockResolvedValueOnce({ [SYSTEM_CHECK_STORAGE_KEY]: base })
       .mockResolvedValueOnce({ [SYSTEM_CHECK_STORAGE_KEY]: base });
 
@@ -86,16 +97,25 @@ describe('system-check storage', () => {
       [SYSTEM_CHECK_STORAGE_KEY]: expect.objectContaining({ localAiState: 'enabled' }),
     });
     expect(chrome.storage.local.set).toHaveBeenNthCalledWith(3, {
-      [SYSTEM_CHECK_STORAGE_KEY]: expect.objectContaining({ localAiState: 'enabled-low-memory-override', lowMemoryOverride: true }),
+      [SYSTEM_CHECK_STORAGE_KEY]: expect.objectContaining({
+        localAiState: 'enabled-low-memory-override',
+        lowMemoryOverride: true,
+      }),
     });
     expect(chrome.storage.local.set).toHaveBeenNthCalledWith(4, {
-      [SYSTEM_CHECK_STORAGE_KEY]: expect.objectContaining({ localAiState: 'off-low-memory-auto', criticalModal: 'pending' }),
+      [SYSTEM_CHECK_STORAGE_KEY]: expect.objectContaining({
+        localAiState: 'off-low-memory-auto',
+        criticalModal: 'pending',
+      }),
     });
     expect(chrome.storage.local.set).toHaveBeenNthCalledWith(5, {
       [SYSTEM_CHECK_STORAGE_KEY]: expect.objectContaining({ localAiState: 'off-user-choice' }),
     });
     expect(chrome.storage.local.set).toHaveBeenNthCalledWith(6, {
-      [SYSTEM_CHECK_STORAGE_KEY]: expect.objectContaining({ localAiState: 'off-load-failure', runtimeState: 'failed' }),
+      [SYSTEM_CHECK_STORAGE_KEY]: expect.objectContaining({
+        localAiState: 'off-load-failure',
+        runtimeState: 'failed',
+      }),
     });
   });
 
@@ -114,10 +134,16 @@ describe('system-check storage', () => {
     await recordLowMemoryOverride();
 
     expect(chrome.storage.local.set).toHaveBeenNthCalledWith(1, {
-      [SYSTEM_CHECK_STORAGE_KEY]: expect.objectContaining({ localAiState: 'enabled', loadFailure: undefined }),
+      [SYSTEM_CHECK_STORAGE_KEY]: expect.objectContaining({
+        localAiState: 'enabled',
+        loadFailure: undefined,
+      }),
     });
     expect(chrome.storage.local.set).toHaveBeenNthCalledWith(2, {
-      [SYSTEM_CHECK_STORAGE_KEY]: expect.objectContaining({ localAiState: 'enabled-low-memory-override', loadFailure: undefined }),
+      [SYSTEM_CHECK_STORAGE_KEY]: expect.objectContaining({
+        localAiState: 'enabled-low-memory-override',
+        loadFailure: undefined,
+      }),
     });
   });
 
@@ -144,14 +170,18 @@ describe('system-check storage', () => {
       ...buildSystemCheckResult({ browserMemoryGb: 2, webGpu: 'available' }, 100),
       localAiState: 'enabled' as const,
     };
-    (chrome.storage.local.get as jest.Mock).mockResolvedValueOnce({ [SYSTEM_CHECK_STORAGE_KEY]: base });
+    (chrome.storage.local.get as jest.Mock).mockResolvedValueOnce({
+      [SYSTEM_CHECK_STORAGE_KEY]: base,
+    });
 
     const result = await recordRecommendationDeclined(777);
 
-    expect(result).toEqual(expect.objectContaining({
-      localAiState: 'enabled',
-      recommendationDeclinedAt: 777,
-    }));
+    expect(result).toEqual(
+      expect.objectContaining({
+        localAiState: 'enabled',
+        recommendationDeclinedAt: 777,
+      }),
+    );
     expect(chrome.storage.local.set).toHaveBeenCalledWith({
       [SYSTEM_CHECK_STORAGE_KEY]: expect.objectContaining({ recommendationDeclinedAt: 777 }),
     });

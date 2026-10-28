@@ -120,13 +120,13 @@ describe('extension NER asset packaging', () => {
         runtimeFile('ort-wasm-simd-threaded.wasm'),
         runtimeFile('ort-wasm-simd-threaded.asyncify.mjs'),
         runtimeFile('ort-wasm-simd-threaded.asyncify.wasm'),
-      ])
+      ]),
     );
   });
 
   test('declares packaged NER assets as extension resources', () => {
     const manifest = JSON.parse(
-      fs.readFileSync(path.resolve(__dirname, '../../manifest.json'), 'utf8')
+      fs.readFileSync(path.resolve(__dirname, '../../manifest.json'), 'utf8'),
     );
     const resources = manifest.web_accessible_resources.flatMap((entry) => entry.resources);
 
@@ -135,19 +135,16 @@ describe('extension NER asset packaging', () => {
         'models/ner/bardsai-eu-pii-anonimization-multilang/*',
         'models/ner/bardsai-eu-pii-anonimization-multilang/onnx/*',
         'vendor/onnxruntime-web/*',
-      ])
+      ]),
     );
     expect(resources).not.toEqual(
-      expect.arrayContaining([
-        'models/ner/ai4privacy/*',
-        'models/ner/hikmaai-distilbert-pii/*',
-      ])
+      expect.arrayContaining(['models/ner/ai4privacy/*', 'models/ner/hikmaai-distilbert-pii/*']),
     );
   });
 
   test('scopes web-accessible resources to monitored chat hosts', () => {
     const manifest = JSON.parse(
-      fs.readFileSync(path.resolve(__dirname, '../../manifest.json'), 'utf8')
+      fs.readFileSync(path.resolve(__dirname, '../../manifest.json'), 'utf8'),
     );
     const monitoredHosts = [
       'https://chat.openai.com/*',
@@ -161,13 +158,13 @@ describe('extension NER asset packaging', () => {
         expect.objectContaining({
           matches: monitoredHosts,
         }),
-      ])
+      ]),
     );
   });
 
   test('injects paste guards before page scripts on every monitored chat host', () => {
     const manifest = JSON.parse(
-      fs.readFileSync(path.resolve(__dirname, '../../manifest.json'), 'utf8')
+      fs.readFileSync(path.resolve(__dirname, '../../manifest.json'), 'utf8'),
     );
     const monitoredHosts = [
       'https://chat.openai.com/*',
@@ -176,10 +173,10 @@ describe('extension NER asset packaging', () => {
       'https://gemini.google.com/*',
     ];
     const isolatedScript = manifest.content_scripts.find((entry) =>
-      entry.js.includes('content/content-script.js')
+      entry.js.includes('content/content-script.js'),
     );
     const pageScript = manifest.content_scripts.find((entry) =>
-      entry.js.includes('content/clipboard-interceptor-page.js')
+      entry.js.includes('content/clipboard-interceptor-page.js'),
     );
 
     expect(isolatedScript).toMatchObject({
@@ -202,7 +199,9 @@ describe('extension NER asset packaging', () => {
     compiler.runHook('beforeRun');
 
     expect(compiler.warnings).toHaveLength(1);
-    expect(compiler.warnings[0]).toContain('Prepared BardsAI transformer NER model assets are missing');
+    expect(compiler.warnings[0]).toContain(
+      'Prepared BardsAI transformer NER model assets are missing',
+    );
     expect(compiler.warnings[0]).toContain('npm run prepare:model:bardsai');
   });
 
@@ -217,7 +216,7 @@ describe('extension NER asset packaging', () => {
     plugin.apply(compiler);
 
     expect(() => compiler.runHook('beforeRun')).toThrow(
-      /Prepared BardsAI transformer NER model assets are missing/
+      /Prepared BardsAI transformer NER model assets are missing/,
     );
   });
 

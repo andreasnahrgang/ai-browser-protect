@@ -1,6 +1,11 @@
 import { prepareReviewSpans } from '../../src/content/review-spans';
 import { DEFAULT_SETTINGS } from '../../src/shared/constants';
-import type { AllowlistEntry, BlocklistEntry, PiiSpan, Settings } from '../../src/shared/message-types';
+import type {
+  AllowlistEntry,
+  BlocklistEntry,
+  PiiSpan,
+  Settings,
+} from '../../src/shared/message-types';
 
 function span(
   text: string,

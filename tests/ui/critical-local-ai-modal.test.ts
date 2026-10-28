@@ -16,7 +16,8 @@ describe('CriticalLocalAiModal', () => {
     modal.show();
 
     expect(modal.isMounted()).toBe(true);
-    const text = document.getElementById('pg-critical-local-ai-modal-host')?.shadowRoot?.textContent;
+    const text = document.getElementById('pg-critical-local-ai-modal-host')?.shadowRoot
+      ?.textContent;
     expect(text).toContain('Local AI detection is off');
     expect(text).toContain('browser-reported memory');
     expect(text).toContain('Pattern detection remains active');
@@ -127,7 +128,9 @@ describe('CriticalLocalAiModal', () => {
 
     // Tab from the last button wraps to the first.
     buttons[buttons.length - 1].focus();
-    shadow.host.dispatchEvent(new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, composed: true }));
+    shadow.host.dispatchEvent(
+      new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, composed: true }),
+    );
 
     const active = shadow.activeElement;
     expect(buttons).toContain(active);

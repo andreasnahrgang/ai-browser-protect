@@ -31,9 +31,8 @@ export function isInEditableRegion(
   node: Node | null,
   composer: HTMLElement | null = null,
 ): boolean {
-  const start = node?.nodeType === Node.ELEMENT_NODE
-    ? (node as HTMLElement)
-    : node?.parentElement ?? null;
+  const start =
+    node?.nodeType === Node.ELEMENT_NODE ? (node as HTMLElement) : (node?.parentElement ?? null);
 
   for (let el: HTMLElement | null = start; el; el = el.parentElement) {
     if (composer && el === composer) return true;

@@ -46,11 +46,19 @@ export class ExtensionHarness {
         context.serviceWorkers()[0] ??
         (await context.waitForEvent('serviceworker', { timeout: 20_000 }).catch(() => null));
       if (!serviceWorker) {
-        throw new LiveE2EError('harness-error', 'browser', 'Extension service worker did not start');
+        throw new LiveE2EError(
+          'harness-error',
+          'browser',
+          'Extension service worker did not start',
+        );
       }
       const match = /^chrome-extension:\/\/([^/]+)\//.exec(serviceWorker.url());
       if (!match) {
-        throw new LiveE2EError('harness-error', 'browser', 'Could not derive the unpacked extension ID');
+        throw new LiveE2EError(
+          'harness-error',
+          'browser',
+          'Could not derive the unpacked extension ID',
+        );
       }
 
       const pages = context.pages();

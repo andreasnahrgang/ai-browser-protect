@@ -1,4 +1,7 @@
-import { classifyBrowserMemory, decideSystemCompatibility } from '../../src/shared/system-compatibility-policy';
+import {
+  classifyBrowserMemory,
+  decideSystemCompatibility,
+} from '../../src/shared/system-compatibility-policy';
 
 describe('system compatibility policy', () => {
   test.each([

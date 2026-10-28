@@ -5,7 +5,7 @@ describe('ReviewOverlay entity taxonomy', () => {
   test('uses the shared entity list for detected retyping and manual marking controls', () => {
     expect(OVERLAY_ENTITY_TYPES).toBe(ENTITY_TYPES);
     expect(OVERLAY_ENTITY_TYPES).toEqual(
-      expect.arrayContaining(['ADDRESS', 'URL', 'USERNAME', 'PASSWORD', 'BANK_ACCOUNT'])
+      expect.arrayContaining(['ADDRESS', 'URL', 'USERNAME', 'PASSWORD', 'BANK_ACCOUNT']),
     );
   });
 });

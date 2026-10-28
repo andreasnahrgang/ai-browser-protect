@@ -1,9 +1,6 @@
 /** @jest-environment jsdom */
 
-import {
-  blockAncestorFor,
-  findLooseTokenAnchors,
-} from '../../src/content/banner-anchor';
+import { blockAncestorFor, findLooseTokenAnchors } from '../../src/content/banner-anchor';
 
 /**
  * Where a reveal banner may go when the adapter's reply selectors no longer
@@ -30,8 +27,8 @@ function textNodeContaining(root: HTMLElement, needle: string): Text {
 describe('blockAncestorFor', () => {
   it('returns the nearest block the token sits in', () => {
     const root = mount(
-      '<section><p id="turn">Ask <em>[PERSON_1]</em> today.</p></section>'
-      + `<div>${'padding '.repeat(60)}</div>`,
+      '<section><p id="turn">Ask <em>[PERSON_1]</em> today.</p></section>' +
+        `<div>${'padding '.repeat(60)}</div>`,
     );
     const node = textNodeContaining(root, '[PERSON_1]');
 
@@ -42,8 +39,8 @@ describe('blockAncestorFor', () => {
     // Revealing rewrites what it annotates. In a message box that would put
     // originals into text about to be sent.
     const root = mount(
-      '<div contenteditable="true"><p>Ask [PERSON_1] today.</p></div>'
-      + `<div>${'padding '.repeat(60)}</div>`,
+      '<div contenteditable="true"><p>Ask [PERSON_1] today.</p></div>' +
+        `<div>${'padding '.repeat(60)}</div>`,
     );
     const node = textNodeContaining(root, '[PERSON_1]');
 
@@ -52,8 +49,8 @@ describe('blockAncestorFor', () => {
 
   it('refuses a token inside the adapter’s composer even when nothing marks it editable', () => {
     const root = mount(
-      '<div id="composer"><p>Ask [PERSON_1] today.</p></div>'
-      + `<div>${'padding '.repeat(60)}</div>`,
+      '<div id="composer"><p>Ask [PERSON_1] today.</p></div>' +
+        `<div>${'padding '.repeat(60)}</div>`,
     );
     const composer = root.querySelector('#composer') as HTMLElement;
     const node = textNodeContaining(root, '[PERSON_1]');
@@ -65,8 +62,10 @@ describe('blockAncestorFor', () => {
     // A single wrapper around the whole transcript is not an annotation of
     // anything, so the banner does not go there.
     const root = mount(
-      '<div id="all"><span>[PERSON_1]</span>'
-      + '<span>' + 'lorem ipsum '.repeat(50) + '</span></div>',
+      '<div id="all"><span>[PERSON_1]</span>' +
+        '<span>' +
+        'lorem ipsum '.repeat(50) +
+        '</span></div>',
     );
     const node = textNodeContaining(root, '[PERSON_1]');
 
@@ -94,8 +93,9 @@ describe('findLooseTokenAnchors', () => {
     `);
     const turns = [root.querySelector('#known') as HTMLElement];
 
-    expect(findLooseTokenAnchors(root, turns, null, hasToken).map((el) => el.id))
-      .toEqual(['loose']);
+    expect(findLooseTokenAnchors(root, turns, null, hasToken).map((el) => el.id)).toEqual([
+      'loose',
+    ]);
   });
 
   it('leaves tokens inside a matched turn to that turn', () => {
@@ -114,8 +114,7 @@ describe('findLooseTokenAnchors', () => {
       <div>${'padding '.repeat(60)}</div>
     `);
 
-    expect(findLooseTokenAnchors(root, [], null, hasToken).map((el) => el.id))
-      .toEqual(['loose']);
+    expect(findLooseTokenAnchors(root, [], null, hasToken).map((el) => el.id)).toEqual(['loose']);
   });
 
   it('never anchors inside an editable region', () => {

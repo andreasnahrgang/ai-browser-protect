@@ -52,7 +52,9 @@ describe('system clipboard guard', () => {
       async () => undefined,
     );
 
-    expect(failures).toEqual(['Could not restore the previous clipboard text: clipboard unavailable']);
+    expect(failures).toEqual([
+      'Could not restore the previous clipboard text: clipboard unavailable',
+    ]);
     expect(failures.join(' ')).not.toContain('SECRET');
   });
 
