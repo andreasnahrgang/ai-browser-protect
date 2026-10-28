@@ -25,6 +25,7 @@
     "package:release": "node scripts/package-release.js release",
     "package:dry-run": "node scripts/package-release.js dry-run",
     "test": "jest --config jest.config.js",
+    "test:components": "node --experimental-vm-modules node_modules/jest/bin/jest.js --config tests/components/jest.svelte.config.js",
     "test:e2e:live": "node scripts/run-live-e2e.js",
     "test:e2e:harness": "playwright test --config e2e/live/playwright.harness.config.ts",
     "test:rust": "cd crate && cargo test",
@@ -42,6 +43,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.62.1",
+    "@testing-library/svelte": "^5.4.2",
     "@types/jest": "^30.0.0",
     "adm-zip": "^0.5.17",
     "chrome-types": "^0.1.297",
@@ -54,6 +56,7 @@
     "mini-css-extract-plugin": "^2.9.1",
     "svelte": "5.55.5",
     "svelte-check": "4.4.8",
+    "svelte-jester": "^5.0.0",
     "svelte-loader": "3.2.4",
     "svelte-preprocess": "6.0.3",
     "ts-jest": "^29.2.5",

@@ -20,4 +20,7 @@ module.exports = {
   },
   // Chrome API mocks are set up in test setup file
   setupFiles: ['<rootDir>/tests/setup.ts'],
+  // Component tests run under tests/components/jest.svelte.config.js (ESM +
+  // jsdom + real Svelte compile); the CJS pipeline cannot run them.
+  testPathIgnorePatterns: ['/node_modules/', '<rootDir>/tests/components/'],
 };
