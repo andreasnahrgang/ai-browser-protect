@@ -12,9 +12,9 @@ import { ChatGptAdapter } from './site-adapters/chatgpt-adapter';
 import { ClaudeAdapter } from './site-adapters/claude-adapter';
 import { GeminiAdapter } from './site-adapters/gemini-adapter';
 import { GenericAdapter } from './site-adapters/generic-adapter';
-import { PasteInterceptor, type ComposerMatch } from './paste-interceptor';
+import { PasteInterceptor } from './paste-interceptor';
 import { sendRuntimeMessageBestEffort } from './runtime-messaging';
-import { shouldShowCriticalLocalAiModal } from './critical-local-ai-modal-status';
+import { StatusCoordinator } from './status-activity';
 import { ResponseObserver } from './response-observer';
 import { ConversationFiler } from './conversation-filing';
 import { findLooseTokenAnchors } from './banner-anchor';
@@ -28,9 +28,7 @@ import { ClipboardInterceptor } from './clipboard-interceptor';
 import { ReviewOverlay } from '../ui/overlay/overlay';
 import { ScanningIndicator } from '../ui/scanning-indicator/scanning-indicator';
 import { CancelDecisionDialog } from '../ui/cancel-decision-dialog/cancel-decision-dialog';
-import { CriticalLocalAiModal } from '../ui/critical-local-ai-modal/critical-local-ai-modal';
 import { PageStatusChip } from '../ui/page-status-chip/page-status-chip';
-import { chipReasonMessageForStatus, deriveChipReason } from '../shared/page-status-chip-reason';
 import { SYSTEM_CHECK_STORAGE_KEY } from '../shared/system-check-storage';
 import { attachDeAnonBanner, type AttachedBanner } from '../ui/banner/de-anon-banner';
 import { anonymize, anonymizeWithVault } from '../shared/anonymizer';
@@ -74,8 +72,8 @@ import {
 } from '../shared/feedback';
 import { prepareReviewSpans } from './review-spans';
 import { resolveThreshold } from '../shared/sensitivity-resolver';
-import { CONVERSATION_URL_POLL_MS, LOCAL_AI_ACTIVITY_HEARTBEAT_MS, NO_PII_INDICATOR_MS, RESPONSE_DEBOUNCE_MS, CHIP_FADE_MS } from '../shared/constants';
-import type { PiiSpan, FeedbackEntry, Settings, AllowlistEntry, CancelDetectionBehavior, NerStatus, NerStatusResponse, SystemCompatibilityStatus, SystemCompatibilityStatusResponse } from '../shared/message-types';
+import { CONVERSATION_URL_POLL_MS, NO_PII_INDICATOR_MS, RESPONSE_DEBOUNCE_MS, CHIP_FADE_MS } from '../shared/constants';
+import type { PiiSpan, FeedbackEntry, Settings, AllowlistEntry, CancelDetectionBehavior, SystemCompatibilityStatus } from '../shared/message-types';
 
 // --- Adapter selection ---
 
@@ -148,16 +146,6 @@ function normalizeConversationUrl(href: string): string {
 }
 let scanningIndicator: ScanningIndicator | null = null;
 let pageStatusChip: PageStatusChip | null = null;
-let lastSystemStatus: SystemCompatibilityStatus | null = null;
-let lastNerStatus: NerStatus | null = null;
-/**
- * How this page's message box was last found, or null before any paste has
- * asked. Set from the paste interceptor, which is the only place that finds
- * out — and only at the moment it matters. See `reportComposerLookup`.
- */
-let composerMatch: ComposerMatch | null = null;
-let activityListenersStarted = false;
-let lastActivityHeartbeatAt = 0;
 let releasePasteInterceptor: (() => void) | null = null;
 const pasteInterceptorReady = new Promise<void>((resolve) => {
   releasePasteInterceptor = resolve;
@@ -169,161 +157,18 @@ const pasteInterceptorReady = new Promise<void>((resolve) => {
  */
 let identityVault: IdentityVaultData = emptyVaultData();
 
-function reportSupportedPageActivity(visible: boolean, force = false): void {
-  if (visible && !settings?.enabled) return;
-  const now = Date.now();
-  if (visible && !force && now - lastActivityHeartbeatAt < LOCAL_AI_ACTIVITY_HEARTBEAT_MS) return;
-  lastActivityHeartbeatAt = now;
-  sendRuntimeMessageBestEffort({
-    type: 'SUPPORTED_PAGE_ACTIVITY',
-    payload: { visible },
-  });
-}
+// --- Status + activity orchestration ---
+// Delegates to StatusCoordinator (see status-activity.ts). The coordinator
+// is created here because its deps (chip, indicator) live in this module;
+// all its own state (composer match, cached statuses, heartbeat timing)
+// lives in the class.
 
-function reportUserActivity(): void {
-  if (document.visibilityState !== 'visible') return;
-  reportSupportedPageActivity(true);
-}
+const statusActivity = new StatusCoordinator({
+  getSettings: () => settings,
+  getChip: () => pageStatusChip,
+  showIndicator,
+});
 
-function reportVisibility(): void {
-  reportSupportedPageActivity(document.visibilityState === 'visible', true);
-}
-
-function startSupportedPageActivityHeartbeat(): void {
-  if (activityListenersStarted) return;
-  activityListenersStarted = true;
-  const options: AddEventListenerOptions = { passive: true };
-  window.addEventListener('pointermove', reportUserActivity, options);
-  window.addEventListener('pointerdown', reportUserActivity, options);
-  window.addEventListener('keydown', reportUserActivity, options);
-  window.addEventListener('scroll', reportUserActivity, options);
-  window.addEventListener('touchstart', reportUserActivity, options);
-  window.addEventListener('paste', reportUserActivity, options);
-  window.addEventListener('focus', reportVisibility, options);
-  window.addEventListener('blur', () => reportSupportedPageActivity(false, true), options);
-  window.addEventListener('pagehide', () => reportSupportedPageActivity(false, true), options);
-  document.addEventListener('visibilitychange', reportVisibility);
-  reportVisibility();
-}
-
-// --- UI indicator ---
-
-async function maybeShowCriticalLocalAiModal(): Promise<void> {
-  try {
-    const response = await chrome.runtime.sendMessage({ type: 'GET_SYSTEM_COMPATIBILITY_STATUS' }) as SystemCompatibilityStatusResponse;
-    const status = response?.payload;
-    if (!shouldShowCriticalLocalAiModal(status)) {
-      return;
-    }
-
-    const modal = new CriticalLocalAiModal(settings.theme, {
-      onDismiss: async () => {
-        await chrome.runtime.sendMessage({ type: 'DISMISS_CRITICAL_LOCAL_AI_MODAL' });
-      },
-      onOpenSettings: async () => {
-        const url = chrome.runtime.getURL('options/options.html');
-        await chrome.runtime.sendMessage({ type: 'OPEN_OPTIONS_PAGE', payload: { url } });
-      },
-    });
-    modal.show();
-  } catch (err) {
-    if (settings?.debug) {
-      console.warn('[PG:content] Failed to show Local AI resource modal', err);
-    }
-  }
-}
-
-/**
- * Refresh the chip from the latest cached system-compatibility + NER state.
- * This must never trigger model loading or any other heavy probe — callers
- * pass status they already received from background broadcasts/storage
- * events or from the lightweight GET_SYSTEM_COMPATIBILITY_STATUS read.
- */
-function refreshPageStatusChip(): void {
-  if (!pageStatusChip) return;
-  const reason = deriveChipReason({
-    status: lastSystemStatus,
-    nerStatus: lastNerStatus,
-    composerMissing: composerMatch === 'none',
-  });
-  pageStatusChip.update(reason, reason ? chipReasonMessageForStatus(reason, lastSystemStatus) : undefined);
-}
-
-/**
- * Record how this page's message box was found.
- *
- * A site can change its DOM at any time, and the worst failure mode available
- * to a privacy tool is the silent one: initialization succeeds, the chip
- * stays green, and every paste goes through unreviewed with nothing said.
- * Three outcomes are distinguished because they mean three different things
- * to the user — protected, protected on a guess, and not protected — and the
- * strongest warning keeps its meaning only if the middle case has its own.
- */
-function reportComposerLookup(match: ComposerMatch): void {
-  if (match === 'none') {
-    // Unconditional, NOT behind `settings.debug`: reaching here means text
-    // reached the page without review, or reviewed text never landed. The
-    // page's own UI shows nothing either way.
-    console.warn(
-      '[PG:content] No message box found on this page — neither the one this '
-        + 'site adapter knows nor the target of the paste. Text here is not '
-        + 'reviewed, and reviewed text has nowhere to be inserted.',
-    );
-
-    // The chip owns this surface: it appears on this same paste and says the
-    // same thing, and a centred indicator on top of it only covers the text
-    // it duplicates. Fall back to the indicator when there is no chip to
-    // speak through — a paste that beats `init()` to the chip, or an `init()`
-    // that failed before building one.
-    if (!pageStatusChip) {
-      showIndicator(
-        '⚠ Privacy Guardrail could not find this page’s message box',
-        INIT_FAILURE_INDICATOR_MS,
-      );
-    }
-  }
-
-  if (composerMatch === match) return;
-  composerMatch = match;
-  refreshPageStatusChip();
-}
-
-async function probeNerStatusIfSafe(): Promise<void> {
-  // Probe only when the model is already loaded so we can read its device
-  // (WebGPU vs CPU/WASM). When Local AI is off or the model has not been
-  // initialized, skip the probe — the chip should not cause an offscreen
-  // boot or a model load just to render a status string.
-  const safeToProbe = lastSystemStatus?.localAiState !== 'off-user-choice'
-    && lastSystemStatus?.localAiState !== 'off-low-memory-auto'
-    && lastSystemStatus?.localAiState !== 'off-load-failure'
-    && lastSystemStatus?.runtimeState === 'ready';
-  if (!safeToProbe) return;
-  try {
-    const response = await chrome.runtime.sendMessage({ type: 'GET_NER_STATUS' }) as NerStatusResponse;
-    lastNerStatus = response?.payload ?? null;
-    refreshPageStatusChip();
-  } catch {
-    // Ignore probe failures — the chip continues to render whatever
-    // SystemCompatibilityStatus already justifies.
-  }
-}
-
-async function refreshSystemStatusFromBackground(): Promise<void> {
-  try {
-    const response = await chrome.runtime.sendMessage({ type: 'GET_SYSTEM_COMPATIBILITY_STATUS' }) as SystemCompatibilityStatusResponse;
-    lastSystemStatus = response?.payload ?? null;
-    refreshPageStatusChip();
-    void probeNerStatusIfSafe();
-  } catch {
-    // Background unavailable; chip will appear on the next storage update.
-  }
-}
-
-/**
- * Longer than the routine indicators: this one reports that protection is
- * off, so it must survive a glance away from the screen.
- */
-const INIT_FAILURE_INDICATOR_MS = 8000;
 
 function showIndicator(text: string, durationMs: number): void {
   const existing = document.getElementById('pg-indicator');
@@ -961,7 +806,7 @@ const interceptor = new PasteInterceptor(adapter, {
 
   onExplicitCancelDecision: async () => chooseAfterExplicitScanCancel(),
 
-  onComposerLookup: reportComposerLookup,
+  onComposerLookup: (match) => statusActivity.reportComposerLookup(match),
 }, {
   waitForReady: () => pasteInterceptorReady,
 });
@@ -1024,9 +869,9 @@ function applySettingsChange(next: Settings, source: 'message' | 'storage'): voi
   );
   pageStatusChip?.setTheme(settings.theme);
   if (!settings.enabled || settings.nerProvider === 'off') {
-    reportSupportedPageActivity(false, true);
+    statusActivity.reportSupportedPageActivity(false, true);
   } else {
-    reportVisibility();
+    statusActivity.reportVisibility();
   }
 
   if (settings.debug) {
@@ -1042,7 +887,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse): undefined
     // claiming anything about a lookup that never happened.
     sendResponse({
       type: 'PAGE_PROTECTION_STATE',
-      payload: { composerMatch },
+      payload: { composerMatch: statusActivity.getComposerMatch() },
     });
     return undefined;
   }
@@ -1070,10 +915,10 @@ async function init(): Promise<void> {
   }
 
   await waitForDocumentBody();
-  await maybeShowCriticalLocalAiModal();
+  await statusActivity.maybeShowCriticalLocalAiModal();
 
   pageStatusChip = new PageStatusChip(settings.theme);
-  await refreshSystemStatusFromBackground();
+  await statusActivity.refreshSystemStatusFromBackground();
 
   adaptiveThresholds = await computeAdaptiveThresholds(settings.minConfidence);
 
@@ -1116,14 +961,13 @@ async function init(): Promise<void> {
         // and modal pending/dismissed flags. Re-derive the chip without
         // sending another message to the background.
         const next = changes[SYSTEM_CHECK_STORAGE_KEY].newValue as SystemCompatibilityStatus | undefined;
-        lastSystemStatus = next ?? null;
-        refreshPageStatusChip();
+        statusActivity.handleSystemStatusRecord(next);
       }
     });
   }
 
   // Start observation and clipboard restoration after the DOM is available.
-  startSupportedPageActivityHeartbeat();
+  statusActivity.startActivityHeartbeat();
   watchConversationUrl();
   watchTranscript();
   responseObserver.start();
@@ -1163,7 +1007,7 @@ void init().catch((error) => {
   void waitForDocumentBody().then(() => {
     showIndicator(
       '\u26A0 Privacy Guardrail is off for this page \u2014 reload to retry',
-      INIT_FAILURE_INDICATOR_MS,
+      StatusCoordinator.INIT_FAILURE_INDICATOR_MS,
     );
   });
 });
