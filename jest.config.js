@@ -20,6 +20,18 @@ module.exports = {
   },
   // Chrome API mocks are set up in test setup file
   setupFiles: ['<rootDir>/tests/setup.ts'],
+  // Phase 6 coverage ratchet: thresholds match the Phase 0 baseline
+  // (stmts 77.02 / branch 63.14 / funcs 78.16 / lines 79.22), rounded down
+  // so normal noise does not flake the gate — but any regression below the
+  // baseline fails. Raise these numbers as Phase 7 attacks the gaps.
+  coverageThreshold: {
+    global: {
+      statements: 77,
+      branches: 63,
+      functions: 78,
+      lines: 79,
+    },
+  },
   // Component tests run under tests/components/jest.svelte.config.js (ESM +
   // jsdom + real Svelte compile); the CJS pipeline cannot run them.
   testPathIgnorePatterns: ['/node_modules/', '<rootDir>/tests/components/'],
