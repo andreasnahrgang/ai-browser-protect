@@ -19,6 +19,18 @@ Recorded on the `refactor/phase-plan` branch before any refactoring change of th
 
 Scope note: this machine has no Rust toolchain (no cargo/wasm-bindgen-cli), so `test:rust`, `build:wasm`, and the full `validate:ci` gate were **not re-run** here; the numbers above are Jest-only and directly above the ratchet (77/63/78/79). The last verified full `validate:ci` remains the Phase 6/7 gate run.
 
+## Phase R1.1 (commit `b35f37a`)
+
+Deleted `src/shared/de-anonymizer.ts` (decision Q4: one restoration engine — `placeholder-resolver.ts`); all behavior expectations were ported to production-path tests, no case weakened. After the run:
+
+| Metric | Value |
+|--------|-------|
+| Suites | **84 passed** (one deleted with its module) |
+| Tests | **998/998 passed** |
+| Statements | 77.02% / Branches 63.14% / Functions 78.16% / Lines 79.22% — above ratchet |
+
+Scope note unchanged: Jest-only on this machine; full `validate:ci` still requires the Rust toolchain.
+
 ## Executive summary
 
 | Suite | Command | Result |
