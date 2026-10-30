@@ -44,13 +44,6 @@ describe('EntityMap', () => {
     expect(map.getOriginal('[PERSON_99]')).toBeUndefined();
   });
 
-  test('getPlaceholder returns correct placeholder', () => {
-    const map = new EntityMap();
-    map.add(makeSpan('PERSON', 'Alice'));
-    expect(map.getPlaceholder('Alice')).toBe('[PERSON_1]');
-    expect(map.getPlaceholder('Unknown')).toBeUndefined();
-  });
-
   test('serialization roundtrip', () => {
     const map = new EntityMap();
     map.add(makeSpan('PERSON', 'Alice'));

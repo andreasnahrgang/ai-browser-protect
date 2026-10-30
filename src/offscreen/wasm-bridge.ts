@@ -90,17 +90,6 @@ export async function detectPii(
 }
 
 /**
- * Get the default pipeline configuration from WASM.
- */
-export async function getDefaultConfig(): Promise<
-  Required<Omit<DetectionOptions, 'ner_provider'>>
-> {
-  await ensureWasm();
-  const json = wasmModule!.default_config();
-  return JSON.parse(json) as Required<Omit<DetectionOptions, 'ner_provider'>>;
-}
-
-/**
  * Update company secret rules in the WASM module and report the outcome
  * (accepted count + per-rule rejections from the Rust pipeline).
  */

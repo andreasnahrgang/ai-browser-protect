@@ -192,8 +192,10 @@ describe('anonymize multilingual PII fixtures', () => {
 
     expect(result.text).toBe(fixture.expectedText);
     expectNoOriginals(result.text, originals);
-    for (const original of originals) {
-      expect(result.entityMap.getPlaceholder(original)).toBeDefined();
-    }
+    // Every original got a placeholder: each original text is used as a value
+    // in the stored map (the map's forward direction is placeholder →
+    // original; a reverse lookup accessor is deliberately not kept).
+    const stored = result.entityMap.toStored();
+    expect(Object.values(stored)).toEqual(expect.arrayContaining(originals));
   });
 });

@@ -40,7 +40,6 @@ export type ListError = string | null;
 
 export type OptionsModel = {
   settings: Writable<Settings | null>;
-  vaultData: Writable<IdentityVaultData>;
   vaultRecords: Writable<IdentityRecord[]>;
   allowlistError: Writable<ListError>;
   blocklistError: Writable<ListError>;
@@ -107,7 +106,6 @@ async function broadcastSettings(settings: Settings): Promise<void> {
 
 export function createOptionsModel(): OptionsModel {
   const settings = writable<Settings | null>(null);
-  const vaultData = writable<IdentityVaultData>(emptyVaultData());
   const vaultRecords = writable<IdentityRecord[]>([]);
   const allowlistError = writable<ListError>(null);
   const blocklistError = writable<ListError>(null);
@@ -125,7 +123,6 @@ export function createOptionsModel(): OptionsModel {
 
   function applyVault(next: IdentityVaultData): void {
     currentVault = next;
-    vaultData.set(next);
     vaultRecords.set(recordsByRecency(next));
   }
 
@@ -258,7 +255,6 @@ export function createOptionsModel(): OptionsModel {
 
   return {
     settings,
-    vaultData,
     vaultRecords,
     allowlistError,
     blocklistError,

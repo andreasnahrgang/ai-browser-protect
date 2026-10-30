@@ -60,11 +60,6 @@ export class EntityMap {
     return this.toOriginal.get(ph);
   }
 
-  /** Get the placeholder for an original value. */
-  getPlaceholder(original: string): string | undefined {
-    return this.toPlaceholder.get(original);
-  }
-
   /**
    * Add an externally-chosen replacement string for an original value
    * without consulting the per-type counter. This is the path used when

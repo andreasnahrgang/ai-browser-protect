@@ -4,7 +4,6 @@ import {
   GROUP_MEMBERS,
   GROUP_DEFAULT_ON,
   groupForEntity,
-  entitiesForGroup,
   defaultGroupsEnabled,
   filterByGroup,
 } from '../../src/shared/category-groups';
@@ -50,55 +49,6 @@ describe('groupForEntity', () => {
 });
 
 // --- Group → entity types + default state ---
-
-describe('entitiesForGroup', () => {
-  test('Identity contains PERSON and USERNAME', () => {
-    expect(entitiesForGroup('Identity')).toEqual(expect.arrayContaining(['PERSON', 'USERNAME']));
-    expect(entitiesForGroup('Identity')).toHaveLength(2);
-  });
-
-  test('Contact contains EMAIL, PHONE, ADDRESS', () => {
-    const members = entitiesForGroup('Contact');
-    expect(members).toEqual(expect.arrayContaining(['EMAIL', 'PHONE', 'ADDRESS']));
-    expect(members).toHaveLength(3);
-  });
-
-  test('Financial contains CREDIT_CARD, IBAN, BANK_ACCOUNT, SSN', () => {
-    const members = entitiesForGroup('Financial');
-    expect(members).toEqual(expect.arrayContaining(['CREDIT_CARD', 'IBAN', 'BANK_ACCOUNT', 'SSN']));
-    expect(members).toHaveLength(4);
-  });
-
-  test('Network contains IP_ADDRESS only', () => {
-    expect(entitiesForGroup('Network')).toEqual(['IP_ADDRESS']);
-  });
-
-  test('Location contains LOCATION only', () => {
-    expect(entitiesForGroup('Location')).toEqual(['LOCATION']);
-  });
-
-  test('Password contains PASSWORD only', () => {
-    expect(entitiesForGroup('Password')).toEqual(['PASSWORD']);
-  });
-
-  test('Organization contains ORGANIZATION only', () => {
-    expect(entitiesForGroup('Organization')).toEqual(['ORGANIZATION']);
-  });
-
-  test('Low-signal contains URL, DATE, and MISC', () => {
-    const members = entitiesForGroup('Low-signal');
-    expect(members).toEqual(expect.arrayContaining(['URL', 'DATE', 'MISC']));
-    expect(members).toHaveLength(3);
-  });
-
-  test('Company Secrets contains the enterprise rule entity types', () => {
-    const members = entitiesForGroup('Company Secrets');
-    expect(members).toEqual(
-      expect.arrayContaining(['PROJECT_CODE', 'TICKET_ID', 'INTERNAL_REF', 'CUSTOM_SECRET']),
-    );
-    expect(members).toHaveLength(4);
-  });
-});
 
 // --- Default on/off state ---
 
