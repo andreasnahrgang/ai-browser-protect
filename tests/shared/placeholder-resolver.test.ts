@@ -229,3 +229,90 @@ describe('resolveText — empty / degenerate inputs', () => {
     expect(deAnonText).toBe('');
   });
 });
+
+// Phase R1.1: expected behaviors of the deleted `de-anonymizer.ts` module,
+// ported onto the production resolver. `deAnonymize(text, map)` was exactly
+// `resolveText(text, map).deAnonText` (its strict pass + variant pass were the
+// same two passes, gated by the same canonical set) — these cases pin the
+// mangled-input contract in resolver terms.
+describe('resolveText — LLM-mangled forms (ported from de-anonymizer)', () => {
+  test('restores every observed mangled form gated by the entity map', () => {
+    const map = new EntityMap();
+    map.add(makeSpan('PERSON', 'David'));
+    map.add(makeSpan('EMAIL', 'david@corp.com'));
+
+    const cases: { text: string; expected: string }[] = [
+      { text: 'Hi PERSON_1!', expected: 'Hi David!' },
+      { text: 'Hi PERSON 1!', expected: 'Hi David!' },
+      { text: 'Hi [PERSON 1]!', expected: 'Hi David!' },
+      { text: 'Hi [person_1]!', expected: 'Hi David!' },
+      { text: 'Hi PERSON1!', expected: 'Hi David!' },
+      { text: 'Hi [PERSON_1!', expected: 'Hi David!' },
+      { text: 'Hi PERSON_1]!', expected: 'Hi David!' },
+      {
+        text: 'Mail email_1, then [EMAIL_1] again',
+        expected: 'Mail david@corp.com, then david@corp.com again',
+      },
+    ];
+    for (const { text, expected } of cases) {
+      expect(resolveText(text, map).deAnonText).toBe(expected);
+    }
+  });
+
+  test('mixes canonical and mangled placeholders in one response', () => {
+    const map = new EntityMap();
+    map.add(makeSpan('PERSON', 'Alice'));
+    map.add(makeSpan('EMAIL', 'alice@test.com'));
+    const text = 'PERSON 1 wrote to email_1 about [PERSON_1].';
+    expect(resolveText(text, map).deAnonText).toBe('Alice wrote to alice@test.com about Alice.');
+  });
+
+  test('replaces placeholders of every NER-backed entity type', () => {
+    const map = new EntityMap();
+    map.add(makeSpan('ADDRESS', '42 Cedar St'));
+    map.add(makeSpan('URL', 'https://portal.example/private'));
+    map.add(makeSpan('USERNAME', 'alice_admin'));
+    map.add(makeSpan('PASSWORD', 'correct-horse'));
+    map.add(makeSpan('BANK_ACCOUNT', '1234567890'));
+
+    const { deAnonText } = resolveText(
+      'Use [URL_1] for [USERNAME_1] at [ADDRESS_1]; password [PASSWORD_1], account [BANK_ACCOUNT_1].',
+      map,
+    );
+    expect(deAnonText).toBe(
+      'Use https://portal.example/private for alice_admin at 42 Cedar St; password correct-horse, account 1234567890.',
+    );
+  });
+
+  test('longest-index wins — PERSON_12 over PERSON_1', () => {
+    const map = new EntityMap();
+    // Force per-type counter so we get PERSON_1 and PERSON_12 (skip 2-11)
+    for (let i = 0; i < 12; i += 1) {
+      map.add(makeSpan('PERSON', `Person${i + 1}`));
+    }
+    const text = 'Talk to PERSON 12 about PERSON_1.';
+    expect(resolveText(text, map).deAnonText).toBe('Talk to Person12 about Person1.');
+  });
+
+  test('ignores arbitrary all-caps tokens that are not in the map', () => {
+    const map = new EntityMap();
+    map.add(makeSpan('PERSON', 'David'));
+    expect(resolveText('See HTTP_2, ASCII_1, GMAIL_OAUTH_1', map).deAnonText).toBe(
+      'See HTTP_2, ASCII_1, GMAIL_OAUTH_1',
+    );
+  });
+
+  test('rejects type-suffix collisions and digit-bleed', () => {
+    const map = new EntityMap();
+    map.add(makeSpan('EMAIL', 'foo@bar.com'));
+    map.add(makeSpan('PERSON', 'David'));
+    // GMAILEMAIL_1 must not match EMAIL_1 (left side is a letter)
+    expect(resolveText('Send to GMAILEMAIL_1', map).deAnonText).toBe('Send to GMAILEMAIL_1');
+    // PERSON_10 must not partially restore PERSON_1
+    expect(resolveText('We saw PERSON_10', map).deAnonText).toBe('We saw PERSON_10');
+  });
+
+  test('returns text unchanged when entity map is empty', () => {
+    expect(resolveText('Hi PERSON_1', new EntityMap()).deAnonText).toBe('Hi PERSON_1');
+  });
+});

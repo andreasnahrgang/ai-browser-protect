@@ -329,7 +329,7 @@ export function deleteRecord(data: IdentityVaultData, id: string): boolean {
  * Note: synthetic values can collide with strings naturally appearing in
  * model output ("Riley Bennett" might also be the name of a real person
  * the user is asking about). Caller must use word-boundary matching to
- * minimise false positives — see `de-anonymizer.ts` for the wrapping.
+ * minimise false positives — see `placeholder-resolver.ts` for the wrapping.
  */
 export function buildReverseIndex(data: IdentityVaultData): Map<string, IdentityRecord> {
   const map = new Map<string, IdentityRecord>();

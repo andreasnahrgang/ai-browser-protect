@@ -154,11 +154,26 @@ export function findVariantMatches(
  * substring that could plausibly be a placeholder variant. Cheap pre-gate
  * for the response observer, which doesn't have direct access to the
  * conversation's entity map. False positives are harmless because the
- * banner-attach path re-checks against the known set.
+ * banner-attach path re-checks against the known set — but they are not
+ * free (the observer callback does a storage read), so the heuristic
+ * avoids the shapes ordinary prose naturally has.
+ *
+ * Three signals, from strongest to weakest:
+ *   1. Bracketed, any case (`[PERSON_1]`, `[person 1]`) — brackets are rare
+ *      in prose, so the type may be lowercased and space-separated.
+ *   2. Underscore separator, any case (`PERSON_3`, `person_3`) — underscores
+ *      adjacent to digits are rare in prose.
+ *   3. The original all-caps heuristic (`PERSON 1`, `PERSON1`) — without
+ *      brackets or an underscore only uppercase carries signal;
+ *      lowercased prose ("Absatz 2") must NOT trip the gate, or every
+ *      streaming heading triggers a needless callback (see the response
+ *      observer's streaming tests). A response whose ONLY reversible
+ *      content is a lowercase space-separated mangle (`person 1`) stays
+ *      ungated — that residual gap needs entity-type knowledge this
+ *      intentionally type-blind gate does not have.
  */
 export function hasPotentialPlaceholderShape(text: string): boolean {
-  // Require at least two leading uppercase letters so single-letter
-  // tokens (`A1`, `B_2`) don't trigger the gate. Type-internal
-  // underscores are still permitted (`BANK_ACCOUNT_1`).
-  return /\[?[A-Z]{2,}[A-Z_]*[_ ]?\d+(?!\d)\]?/.test(text);
+  return /(?:\[[A-Za-z]{2,}[A-Za-z_]*[_ ]?\d+\]|[A-Za-z]{2,}[A-Za-z_]*_\d+(?!\d)|\[?[A-Z]{2,}[A-Z_]*[_ ]?\d+(?!\d)\]?)/.test(
+    text,
+  );
 }

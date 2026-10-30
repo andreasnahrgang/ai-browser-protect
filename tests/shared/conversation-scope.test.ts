@@ -219,3 +219,29 @@ describe('emptyScope', () => {
     expect(scope.resolve('[PERSON_1]')).toEqual({ matches: [], deAnonText: '[PERSON_1]' });
   });
 });
+
+// Phase R1.1: the gate behavior of the deleted `hasReversibleContent`, ported
+// onto `mightResolve`. The old function ran a full tolerant variant scan on
+// the vault's placeholders; the pre-gate is deliberately cheaper (shape
+// heuristic + literal synthetic check) and answers "maybe" instead — which is
+// what the banner-attach path re-checks anyway.
+describe('mightResolve — vault-only scope (ported from de-anonymizer)', () => {
+  it('treats uppercased and lowercased mangled shapes as candidates', () => {
+    const vault = vaultWith(vaultRecord('[PERSON_1]', 'Alice'));
+    const scope = buildConversationScope(sources({ recordTokens: ['[PERSON_1]'], vault }));
+
+    expect(scope.mightResolve('PERSON 1 said hi')).toBe(true);
+    expect(scope.mightResolve('person_1 said hi')).toBe(true);
+    expect(scope.mightResolve('Nothing here')).toBe(false);
+  });
+
+  it('notices a synthetic value literally, without a shape', () => {
+    const vault = vaultWith(vaultRecord('[PERSON_1]', 'Alice', { synthetic: 'Riley Cooper' }));
+    const scope = buildConversationScope(sources({ recordTokens: ['[PERSON_1]'], vault }));
+
+    expect(scope.mightResolve('Hi Riley Cooper')).toBe(true);
+    // Coarse literal check: substring is enough at this stage; whole-word
+    // evaluation happens in resolve.
+    expect(scope.mightResolve('Not exactly RileyCooper')).toBe(false);
+  });
+});

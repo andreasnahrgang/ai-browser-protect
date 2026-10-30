@@ -1,7 +1,30 @@
+/**
+ * Round-trip integration test: `anonymize()` → model response → restore.
+ *
+ * Phase R1.1: restoration goes through `buildConversationScope` — the deleted
+ * `deAnonymize(text, map)` was exactly the "ledger-only, whole map tolerant"
+ * scope, which is what this file's map comes from: `anonymize()`'s entity map
+ * IS the ledger a conversation emits into a composer.
+ */
+
 import { anonymize } from '../../src/shared/anonymizer';
-import { deAnonymize } from '../../src/shared/de-anonymizer';
-import { EntityMap } from '../../src/shared/entity-map';
+import { buildConversationScope } from '../../src/shared/conversation-scope';
+import { emptyVaultData } from '../../src/shared/identity-vault';
 import type { PiiSpan } from '../../src/shared/message-types';
+
+/** A ledger-only scope: every map key resolves at tolerant strength. */
+function restoreFromLedger(stored: Record<string, string>, text: string): string {
+  return buildConversationScope({
+    recordTokens: [],
+    recordOriginals: {},
+    ledger: stored,
+    observed: [],
+    vault: emptyVaultData(),
+    // Vault explicitly off: `anonymize()`'s map carries its own originals, so
+    // this path must not depend on vault contents.
+    vaultEnabled: false,
+  }).resolve(text).deAnonText;
+}
 
 function makeSpan(
   start: number,
@@ -37,7 +60,7 @@ describe('round-trip: anonymize → de-anonymize', () => {
     // Simulate AI response that uses the placeholders
     const aiResponse =
       'Hello [PERSON_1], I can help you with your [EMAIL_1] account in [LOCATION_1].';
-    const restored = deAnonymize(aiResponse, anonymized.entityMap);
+    const restored = restoreFromLedger(anonymized.entityMap.toStored(), aiResponse);
     expect(restored).toBe(
       'Hello David Smith, I can help you with your david@corp.com account in Berlin.',
     );
@@ -58,7 +81,7 @@ describe('round-trip: anonymize → de-anonymize', () => {
     );
 
     const aiResponse = '[PERSON_1] should visit [LOCATION_2] with [PERSON_2].';
-    const restored = deAnonymize(aiResponse, anonymized.entityMap);
+    const restored = restoreFromLedger(anonymized.entityMap.toStored(), aiResponse);
     expect(restored).toBe('Alice should visit London with Bob.');
   });
 
@@ -69,10 +92,10 @@ describe('round-trip: anonymize → de-anonymize', () => {
     const anonymized = anonymize(original, spans);
     const stored = anonymized.entityMap.toStored();
 
-    // Simulate loading in a new context
-    const restoredMap = new EntityMap(stored);
+    // Simulate loading in a new context: the stored plain-object map is all
+    // the next context would have.
     const aiResponse = 'Dear [PERSON_1], your email [EMAIL_1] is confirmed.';
-    const restored = deAnonymize(aiResponse, restoredMap);
+    const restored = restoreFromLedger(stored, aiResponse);
     expect(restored).toBe('Dear David, your email david@test.com is confirmed.');
   });
 
@@ -92,10 +115,9 @@ describe('round-trip: anonymize → de-anonymize', () => {
       'Ship to [ADDRESS_1]. Use [URL_1] with [USERNAME_1] and password [PASSWORD_1]. Bank account [BANK_ACCOUNT_1].',
     );
 
-    const restoredMap = new EntityMap(anonymized.entityMap.toStored());
     const aiResponse =
       'Confirmed: [ADDRESS_1], [URL_1], [USERNAME_1], [PASSWORD_1], [BANK_ACCOUNT_1].';
-    const restored = deAnonymize(aiResponse, restoredMap);
+    const restored = restoreFromLedger(anonymized.entityMap.toStored(), aiResponse);
 
     expect(restored).toBe(
       'Confirmed: 42 Cedar St, https://portal.example/private, alice_admin, correct-horse, 1234567890.',
@@ -113,9 +135,9 @@ describe('round-trip: anonymize → de-anonymize', () => {
     const anonymized = anonymize(original, spans);
     expect(anonymized.text).toBe('[PERSON_1] works at [ORGANIZATION_1] in [LOCATION_1].');
 
-    const restored = deAnonymize(
+    const restored = restoreFromLedger(
+      anonymized.entityMap.toStored(),
       'Draft reply for [PERSON_1] at [ORGANIZATION_1] in [LOCATION_1].',
-      new EntityMap(anonymized.entityMap.toStored()),
     );
 
     expect(restored).toBe('Draft reply for Ada Lovelace at Acme Corp in Berlin.');
@@ -126,7 +148,7 @@ describe('round-trip: anonymize → de-anonymize', () => {
     const anonymized = anonymize(text, []);
     expect(anonymized.text).toBe(text);
 
-    const restored = deAnonymize(anonymized.text, anonymized.entityMap);
+    const restored = restoreFromLedger(anonymized.entityMap.toStored(), anonymized.text);
     expect(restored).toBe(text);
   });
 });

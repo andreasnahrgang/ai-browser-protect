@@ -11,6 +11,7 @@ import {
   hasPotentialPlaceholderShape,
   parsePlaceholder,
 } from '../../src/shared/placeholder-variants';
+import { PLACEHOLDER_REGEX } from '../../src/shared/constants';
 
 describe('parsePlaceholder', () => {
   test('parses canonical placeholders', () => {
@@ -181,8 +182,82 @@ describe('hasPotentialPlaceholderShape', () => {
     expect(hasPotentialPlaceholderShape('PERSON1')).toBe(true);
   });
 
+  test('triggers on lowercased mangles with a distinctive shape (R1.1 — banner-attach parity)', () => {
+    // Models mangle `[PERSON_1]` into lowercase forms that DO resolve via
+    // findVariantMatches; the cheap pre-gate must not filter them out or the
+    // response observer silently skips attaching the de-anon banner.
+    // Brackets and the underscore separator carry enough signal to accept
+    // any case:
+    expect(hasPotentialPlaceholderShape('[person_1]')).toBe(true);
+    expect(hasPotentialPlaceholderShape('[person 1]')).toBe(true);
+    expect(hasPotentialPlaceholderShape('person_1')).toBe(true);
+  });
+
   test('ignores plain prose', () => {
     expect(hasPotentialPlaceholderShape('Just a sentence.')).toBe(false);
     expect(hasPotentialPlaceholderShape('A1')).toBe(false);
+  });
+
+  test('does not gate lowercased space-separated shapes — that is prose territory', () => {
+    // "word 5" with no brackets or underscore is how ordinary text talks
+    // ("Absatz 2", "in 5 minutes"); the observer callback behind the gate
+    // does a storage read per settle, so it must not fire on every streaming
+    // heading. Case-blind space tolerance is therefore limited to brackets.
+    // Known gap (declared): a response whose ONLY reversible content is the
+    // lowercase space-separated mangle stays ungated.
+    expect(hasPotentialPlaceholderShape('person 1')).toBe(false);
+    expect(hasPotentialPlaceholderShape('Absatz 2 — Kontaktdaten')).toBe(false);
+    expect(hasPotentialPlaceholderShape('in 5 minutes')).toBe(false);
+  });
+});
+
+describe('canonical placeholder registry (ported from de-anonymizer)', () => {
+  // The deleted `findPlaceholders`/`hasPlaceholders` accessors were pure
+  // passes over `PLACEHOLDER_REGEX`; the shape itself is what these tests
+  // lock. Each helper builds a fresh regex because `PLACEHOLDER_REGEX` is
+  // stateful (`g` flag): reusing the exported instance with `.test` would
+  // quietly alternate true/false via `lastIndex`.
+  function findCanonicalPlaceholders(text: string): string[] {
+    return [...text.matchAll(new RegExp(PLACEHOLDER_REGEX.source, 'g'))].map((m) => m[0]);
+  }
+
+  function hasCanonicalPlaceholder(text: string): boolean {
+    return new RegExp(PLACEHOLDER_REGEX.source).test(text);
+  }
+
+  test('finds all placeholders in text', () => {
+    const text = '[PERSON_1] emailed [EMAIL_1] about [LOCATION_2]';
+    expect(findCanonicalPlaceholders(text)).toEqual(['[PERSON_1]', '[EMAIL_1]', '[LOCATION_2]']);
+  });
+
+  test('finds placeholders of every NER-backed entity type', () => {
+    const text = '[ADDRESS_1] [URL_1] [USERNAME_1] [PASSWORD_1] [BANK_ACCOUNT_1]';
+    expect(findCanonicalPlaceholders(text)).toEqual([
+      '[ADDRESS_1]',
+      '[URL_1]',
+      '[USERNAME_1]',
+      '[PASSWORD_1]',
+      '[BANK_ACCOUNT_1]',
+    ]);
+  });
+
+  test('returns empty list for no placeholders', () => {
+    expect(findCanonicalPlaceholders('Hello world')).toEqual([]);
+  });
+
+  test('reports presence and stays stateless on repeated calls', () => {
+    expect(hasCanonicalPlaceholder('Hello [PERSON_1]')).toBe(true);
+    expect(hasCanonicalPlaceholder('Hello [PERSON_1]')).toBe(true);
+    expect(hasCanonicalPlaceholder('Hello [PERSON_1]')).toBe(true);
+  });
+
+  test('reports absence — including bracket-like and strict-mangled shapes', () => {
+    expect(hasCanonicalPlaceholder('Hello world')).toBe(false);
+    expect(hasCanonicalPlaceholder('[not a placeholder]')).toBe(false);
+    // Strict canonical semantics: mangled forms must NOT trip this check;
+    // tolerant detection lives in findVariantMatches.
+    expect(hasCanonicalPlaceholder('PERSON_1')).toBe(false);
+    expect(hasCanonicalPlaceholder('PERSON 1')).toBe(false);
+    expect(hasCanonicalPlaceholder('[person_1]')).toBe(false);
   });
 });
