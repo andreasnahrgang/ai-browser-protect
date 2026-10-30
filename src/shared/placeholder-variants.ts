@@ -15,8 +15,8 @@
  * arbitrary all-caps tokens (`HTTP_2`, `ASCII_1`) are never touched.
  */
 
-/** Strict canonical shape used to validate / parse a placeholder. */
-const CANONICAL_PLACEHOLDER_REGEX = /^\[([A-Z][A-Z_]*)_(\d+)\]$/;
+import { PLACEHOLDER_REGEX } from './constants';
+import { escapeRegExp, isWordChar } from './regex-utils';
 
 export interface ParsedPlaceholder {
   /** Bracket-stripped type, e.g. `PERSON` or `BANK_ACCOUNT`. */
@@ -25,27 +25,19 @@ export interface ParsedPlaceholder {
   index: number;
 }
 
+/** `parsePlaceholder` needs the canonical shape anchored, without the `g`
+ *  flag (stateful). Both derive from the single source in `constants`. */
+const ANCHORED_PLACEHOLDER_REGEX = new RegExp(`^${PLACEHOLDER_REGEX.source}$`);
+
 /**
  * Parse `[TYPE_N]` into its parts. Returns null when the string is not
  * a strict canonical placeholder — synthetic-value EntityMap keys and
  * arbitrary text are filtered out this way.
  */
 export function parsePlaceholder(canonical: string): ParsedPlaceholder | null {
-  const m = canonical.match(CANONICAL_PLACEHOLDER_REGEX);
+  const m = canonical.match(ANCHORED_PLACEHOLDER_REGEX);
   if (!m) return null;
   return { type: m[1], index: parseInt(m[2], 10) };
-}
-
-function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** Unicode-aware word-character predicate. Mirrors the helper used by the
- *  synthetic-substitution pass: letters of any script, digits, and `_`. */
-const WORD_CHAR_RE = /[\p{L}\p{N}_]/u;
-
-function isWordChar(ch: string | undefined): boolean {
-  return ch !== undefined && WORD_CHAR_RE.test(ch);
 }
 
 /**

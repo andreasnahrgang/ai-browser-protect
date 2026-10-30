@@ -16,12 +16,10 @@
  * minus everything the user can type into is coarse, and coarse is the point.
  */
 
+import { PLACEHOLDER_REGEX } from '../shared/constants';
 import { ENTITY_TYPES } from '../shared/message-types';
 import { parsePlaceholder } from '../shared/placeholder-variants';
 import { isInEditableRegion } from '../ui/shared/editable-region';
-
-/** Strict canonical replacement tokens, as this extension emits them. */
-const CANONICAL_TOKEN_REGEX = /\[[A-Z][A-Z_]*_\d+\]/g;
 
 const KNOWN_ENTITY_TYPES = new Set<string>(ENTITY_TYPES);
 
@@ -94,7 +92,8 @@ export function visibleTokens(tokens: Iterable<string>, transcriptText: string):
  */
 export function observedTokens(transcriptText: string): string[] {
   const found = new Set<string>();
-  const regex = new RegExp(CANONICAL_TOKEN_REGEX.source, 'g');
+  // Fresh instance: the canonical shape's exported instance is stateful.
+  const regex = new RegExp(PLACEHOLDER_REGEX.source, 'g');
   let match: RegExpExecArray | null;
   while ((match = regex.exec(transcriptText)) !== null) {
     const parsed = parsePlaceholder(match[0]);

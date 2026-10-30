@@ -1,5 +1,5 @@
 import type { EntityType, PiiSpan } from './message-types';
-import { placeholder } from './constants';
+import { PLACEHOLDER_REGEX, placeholder } from './constants';
 import type { StoredEntityMap } from './storage';
 
 /**
@@ -17,12 +17,15 @@ export class EntityMap {
 
   /** Create an EntityMap, optionally restoring from a stored map. */
   constructor(stored?: StoredEntityMap) {
+    // Non-global derivation of the canonical shape: `.exec` on a global
+    // regex is stateful, and this runs once per restored key.
+    const phParse = new RegExp(PLACEHOLDER_REGEX.source);
     if (stored) {
       for (const [ph, original] of Object.entries(stored)) {
         this.toOriginal.set(ph, original);
         this.toPlaceholder.set(original, ph);
         // Reconstruct counters from existing placeholders
-        const match = ph.match(/\[([A-Z_]+)_(\d+)\]/);
+        const match = phParse.exec(ph);
         if (match) {
           const type = match[1];
           const idx = parseInt(match[2], 10);

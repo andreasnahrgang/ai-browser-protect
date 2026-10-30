@@ -614,25 +614,15 @@ function isJoinableGap(gap: string): boolean {
   return gap.length <= MAX_JOINABLE_GAP_CHARS && JOINABLE_GAP_PATTERN.test(gap);
 }
 
-function isWordCharacter(char: string): boolean {
-  return /^[\p{L}\p{N}_]$/u.test(char);
-}
+import { isWordChar } from '../shared/regex-utils';
 
 function completePartialWord(text: string, range: TokenCharRange): TokenCharRange {
   let { start, end } = range;
 
-  while (
-    start > 0 &&
-    isWordCharacter(text.charAt(start)) &&
-    isWordCharacter(text.charAt(start - 1))
-  ) {
+  while (start > 0 && isWordChar(text.charAt(start)) && isWordChar(text.charAt(start - 1))) {
     start -= 1;
   }
-  while (
-    end < text.length &&
-    isWordCharacter(text.charAt(end - 1)) &&
-    isWordCharacter(text.charAt(end))
-  ) {
+  while (end < text.length && isWordChar(text.charAt(end - 1)) && isWordChar(text.charAt(end))) {
     end += 1;
   }
 

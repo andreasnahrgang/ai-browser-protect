@@ -295,5 +295,15 @@ export function placeholder(type: string, index: number): string {
   return `[${type}_${index}]`;
 }
 
-/** Regex to match placeholders in text (e.g., [PERSON_1], [EMAIL_2]). */
-export const PLACEHOLDER_REGEX = /\[([A-Z_]+)_(\d+)\]/g;
+/**
+ * Canonical placeholder shape: `[TYPE_N]` — TYPE is a letter-led uppercase
+ * underscore word, N a decimal index (e.g. `[PERSON_1]`, `[BANK_ACCOUNT_2]`).
+ * Single source of truth for every consumer of the canonical shape.
+ *
+ * Consumers must build fresh regexes from `.source` when they need different
+ * flags or anchoring (`new RegExp(PLACEHOLDER_REGEX.source)` without flags,
+ * or with `'g'` for scanning): the exported instance is stateful (`g` flag),
+ * so reusing it with `.test`/`.exec` would quietly alternate results via
+ * `lastIndex`.
+ */
+export const PLACEHOLDER_REGEX = /\[([A-Z][A-Z_]*)_(\d+)\]/g;
