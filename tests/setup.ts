@@ -1,10 +1,16 @@
 // Mock Chrome extension APIs for testing
+// Phase R0 (refactor plan §2): the stub covers the API surface production code
+// touches. Individual tests override or extend these parts with richer mocks.
 (globalThis as any).chrome = {
   storage: {
     local: {
       get: jest.fn().mockResolvedValue({}),
       set: jest.fn().mockResolvedValue(undefined),
       remove: jest.fn().mockResolvedValue(undefined),
+      getBytesInUse: jest
+        .fn()
+        .mockRejectedValue(new Error('chrome.storage.local.getBytesInUse is not mocked')),
+      clear: jest.fn().mockResolvedValue(undefined),
     },
     // Where conversation records go for a profile with cross-session memory
     // switched off. Present here because production code must degrade rather
@@ -16,10 +22,33 @@
       remove: jest.fn().mockResolvedValue(undefined),
       setAccessLevel: jest.fn().mockResolvedValue(undefined),
     },
+    // Managed storage (Intune policy). No value by default — tests that need
+    // tenant rules mock `get` themselves.
+    managed: {
+      get: jest.fn().mockResolvedValue({}),
+    },
+    sync: {
+      get: jest.fn().mockResolvedValue({}),
+      set: jest.fn().mockResolvedValue(undefined),
+      remove: jest.fn().mockResolvedValue(undefined),
+      clear: jest.fn().mockResolvedValue(undefined),
+    },
+    onChanged: {
+      addListener: jest.fn(),
+    },
   },
   runtime: {
     getURL: jest.fn((path: string) => `chrome-extension://test/${path}`),
     sendMessage: jest.fn().mockResolvedValue({}),
+    onMessage: {
+      addListener: jest.fn(),
+    },
+    // Native messaging (Company Secrets tenant rules). No host is registered
+    // in the test environment; tests that exercise the native path replace
+    // this dynamically.
+    sendNativeMessage: jest
+      .fn()
+      .mockRejectedValue(new Error('Native messaging host not registered')),
   },
   tabs: {
     query: jest.fn().mockResolvedValue([]),
@@ -27,6 +56,7 @@
   },
   alarms: {
     create: jest.fn(),
+    clear: jest.fn().mockResolvedValue(undefined),
     onAlarm: {
       addListener: jest.fn(),
     },

@@ -1,8 +1,23 @@
 # Test Report — Privacy Guardrail
 
-**Latest gate:** Phase 6/7 refactoring run, 2026-10
+**Latest gate:** Phase 6/7 refactoring run, 2026-10 (full `validate:ci`); Phase R0 baseline addendum, 2026-10-29 — see below
 **Version:** package.json version 0.5.0
 **This report is maintained by hand.** It states what the current validation runs actually report — no projected numbers, no claims without a matching command.
+
+## Phase R0 baseline (refactor/phase-plan)
+
+Recorded on the `refactor/phase-plan` branch before any refactoring change of the plan documented in `.opencode/plans/refactoring-plan.md` (decision approval 2026-10-28). Locally executed (`npx jest --config jest.config.js --coverage`):
+
+| Metric | Value |
+|--------|-------|
+| Suites | **85 passed** (83 previous + `tests/protocol/golden-messages`, `tests/release/manifest-contract`) |
+| Tests | **1002/1002 passed** (967 previous + 35 new protocol/manifest tests) |
+| Statements | 77.99% |
+| Branches | 63.68% |
+| Functions | 78.36% |
+| Lines | 79.91% |
+
+Scope note: this machine has no Rust toolchain (no cargo/wasm-bindgen-cli), so `test:rust`, `build:wasm`, and the full `validate:ci` gate were **not re-run** here; the numbers above are Jest-only and directly above the ratchet (77/63/78/79). The last verified full `validate:ci` remains the Phase 6/7 gate run.
 
 ## Executive summary
 
