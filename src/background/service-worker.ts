@@ -12,7 +12,7 @@ import type {
   UpdateCompanyRulesRequest,
   UpdateCompanyRulesResultResponse,
 } from '../shared/message-types';
-import { loadSettings, saveSettings } from '../shared/storage';
+import { loadSettings, saveSettings, SETTINGS_KEY } from '../shared/storage';
 import { detectionOptionsFromSettings, fallbackNerStatus } from '../shared/detection-config';
 import { DEFAULT_SETTINGS, LOCAL_AI_ACTIVITY_WINDOW_MS } from '../shared/constants';
 import { shouldAutoWarmLocalAi } from '../shared/local-ai-warmup-gate';
@@ -45,7 +45,6 @@ let companyRulesDirty = true;
 
 const OFFSCREEN_URL = 'offscreen/offscreen.html';
 const SYSTEM_CHECK_OFFSCREEN_URL = 'system-check/system-check-offscreen.html';
-const SETTINGS_KEY = 'pg_settings';
 const ACTIVE_ICON_PATHS = {
   16: '/assets/icons/active-16.png',
   32: '/assets/icons/active-32.png',

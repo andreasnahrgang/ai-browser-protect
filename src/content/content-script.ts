@@ -28,6 +28,7 @@ import {
   loadSettings,
   saveSettings,
   logFeedback,
+  SETTINGS_KEY,
   type ConversationRecord,
 } from '../shared/storage';
 import { findConflictingPattern } from '../shared/list-conflicts';
@@ -39,6 +40,7 @@ import {
   findRecord,
   activeReplacement,
   normalizeKey,
+  VAULT_STORAGE_KEY,
 } from '../shared/identity-vault';
 import { placeholder as makePlaceholder } from '../shared/constants';
 import { generateSyntheticValue, supportsSynthetic } from '../shared/synthetic-pool';
@@ -534,8 +536,8 @@ async function init(): Promise<void> {
   if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== 'local') return;
-      if (changes['pg_identity_vault']) {
-        const next = changes['pg_identity_vault'].newValue;
+      if (changes[VAULT_STORAGE_KEY]) {
+        const next = changes[VAULT_STORAGE_KEY].newValue;
         if (next && Array.isArray(next.records)) {
           conversationScope.adoptVaultFromStorage(next);
           if (settings.debug) {
@@ -543,8 +545,8 @@ async function init(): Promise<void> {
           }
         }
       }
-      if (changes['pg_settings']) {
-        const next = changes['pg_settings'].newValue as Settings | undefined;
+      if (changes[SETTINGS_KEY]) {
+        const next = changes[SETTINGS_KEY].newValue as Settings | undefined;
         if (next) {
           applySettingsChange(next, 'storage');
         }

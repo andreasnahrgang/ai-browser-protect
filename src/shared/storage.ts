@@ -21,8 +21,9 @@ import {
 } from './constants';
 import { GROUP_NAMES, GROUP_DEFAULT_ON } from './category-groups';
 
-const SETTINGS_KEY = 'pg_settings';
-const FEEDBACK_KEY = 'pg_feedback';
+/** Local settings record; cross-context consumers import this key. */
+export const SETTINGS_KEY = 'pg_settings';
+export const FEEDBACK_KEY = 'pg_feedback';
 
 /** Load extension settings from chrome.storage.local. */
 export async function loadSettings(): Promise<Settings> {

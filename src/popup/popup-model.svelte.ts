@@ -43,7 +43,9 @@ import {
   getFeedbackLog,
   loadSettings,
   saveSettings,
+  SETTINGS_KEY,
 } from '../shared/storage';
+import { VAULT_STORAGE_KEY } from '../shared/identity-vault';
 
 export type TabId = 'protect' | 'detect' | 'test' | 'settings';
 export type TabDefinition = { id: TabId; label: string };
@@ -586,11 +588,11 @@ export function createAppModels(): AppModels {
   if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== 'local') return;
-      if (changes['pg_settings']?.newValue) {
-        applySettings(changes['pg_settings'].newValue as Settings);
+      if (changes[SETTINGS_KEY]?.newValue) {
+        applySettings(changes[SETTINGS_KEY].newValue as Settings);
         void refreshStats();
       }
-      if (changes['pg_identity_vault']) void refreshStats();
+      if (changes[VAULT_STORAGE_KEY]) void refreshStats();
       if (changes[SYSTEM_CHECK_STORAGE_KEY]) {
         const next = changes[SYSTEM_CHECK_STORAGE_KEY].newValue as
           SystemCompatibilityStatus | undefined;

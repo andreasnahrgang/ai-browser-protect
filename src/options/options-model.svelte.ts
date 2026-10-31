@@ -25,9 +25,10 @@ import {
   recordsByRecency,
   saveIdentityVault,
   updateRecord,
+  VAULT_STORAGE_KEY,
 } from '../shared/identity-vault';
 import { parseNerModelChoice, runtimeNerModelKey } from '../shared/constants';
-import { loadSettings, saveSettings } from '../shared/storage';
+import { loadSettings, saveSettings, SETTINGS_KEY } from '../shared/storage';
 import {
   buildSystemCheckResult,
   loadSystemCheckResult,
@@ -241,11 +242,11 @@ export function createOptionsModel(): OptionsModel {
   if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName !== 'local') return;
-      if (changes['pg_settings']?.newValue) {
-        applySettings(changes['pg_settings'].newValue as Settings);
+      if (changes[SETTINGS_KEY]?.newValue) {
+        applySettings(changes[SETTINGS_KEY].newValue as Settings);
       }
-      if (changes['pg_identity_vault']?.newValue) {
-        const next = changes['pg_identity_vault'].newValue as IdentityVaultData;
+      if (changes[VAULT_STORAGE_KEY]?.newValue) {
+        const next = changes[VAULT_STORAGE_KEY].newValue as IdentityVaultData;
         if (next && Array.isArray(next.records)) applyVault(next);
       }
     });

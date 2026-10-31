@@ -76,7 +76,8 @@ export interface IdentityVaultData {
   version: number;
 }
 
-const VAULT_STORAGE_KEY = 'pg_identity_vault';
+/** chrome.storage.local key for the identity vault. */
+export const VAULT_STORAGE_KEY = 'pg_identity_vault';
 const CURRENT_SCHEMA_VERSION = 1;
 
 /** Fresh, empty vault state. */

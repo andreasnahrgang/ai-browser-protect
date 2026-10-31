@@ -1,4 +1,4 @@
-const SETTINGS_KEY = 'pg_settings';
+import { SETTINGS_KEY } from '../shared/storage';
 
 let debugEnabled = false;
 
