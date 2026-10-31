@@ -46,6 +46,7 @@ import {
   SETTINGS_KEY,
 } from '../shared/storage';
 import { VAULT_STORAGE_KEY } from '../shared/identity-vault';
+import { generateSyntheticValue } from '../shared/synthetic-pool';
 
 export type TabId = 'protect' | 'detect' | 'test' | 'settings';
 export type TabDefinition = { id: TabId; label: string };
@@ -132,7 +133,7 @@ export type AppModels = {
 export const tabs: TabDefinition[] = [
   { id: 'protect', label: 'Protect' },
   { id: 'detect', label: 'Detect' },
-  { id: 'test', label: 'Test' },
+  { id: 'test', label: 'Self-test' },
   { id: 'settings', label: 'Settings' },
 ];
 
@@ -221,7 +222,16 @@ export function createAppModels(): AppModels {
   const consistentReplacementMode = writable(true);
   const mappingCount = writable(0);
 
-  const testInput = writable("Hi, I'm Dana Reyes (dana@acme.io), card 4242 4242 4242 4242.");
+  // Self-test sample built from the same synthetic pool the vault uses — no
+  // hardcoded "sample person" that could read as a real identity in docs or
+  // screenshots. Deterministic pool indices keep the sample stable.
+  const SAMPLE_PERSON = generateSyntheticValue('PERSON', 0) ?? 'Jordan Park';
+  const SAMPLE_EMAIL =
+    generateSyntheticValue('EMAIL', 0, { personSeed: SAMPLE_PERSON }) ?? 'jordan.park@example.com';
+  const SAMPLE_CARD = generateSyntheticValue('CREDIT_CARD', 0) ?? '4111 1111 1111 1111';
+  const testInput = writable(
+    `Hi, I'm ${SAMPLE_PERSON} (${SAMPLE_EMAIL}). My card is ${SAMPLE_CARD}.`,
+  );
   const isRunning = writable(false);
   const resultText = writable('');
   const feedbackCounts = writable<FeedbackCounts>({ confirmed: 0, ignored: 0, pending: 0 });

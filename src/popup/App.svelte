@@ -5,7 +5,7 @@
   import PGLogo from "./components/PGLogo.svelte";
   import ProtectTab from "./components/ProtectTab.svelte";
   import SettingsTab from "./components/SettingsTab.svelte";
-  import TestTab from "./components/TestTab.svelte";
+  import SelfTestTab from "./components/SelfTestTab.svelte";
   import Toggle from "./components/Toggle.svelte";
 
   const { navigation, protection, categories, vault, test, settings } = createAppModels();
@@ -66,7 +66,7 @@
       {:else if $activeTab === "detect"}
         <DetectTab {categories} />
       {:else if $activeTab === "test"}
-        <TestTab
+        <SelfTestTab
           testInput={test.testInput}
           isRunning={test.isRunning}
           resultText={test.resultText}

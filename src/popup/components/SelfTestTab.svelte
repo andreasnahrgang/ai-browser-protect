@@ -25,7 +25,7 @@
 
 <div class="test-stack">
 	<article class="card">
-		<CardHeading title="Test detection" hint={`${$enabledCount} categories`} />
+		<CardHeading title="Detect self-test" hint={`${$enabledCount} categories`} />
 		<div class="body">
 			<textarea bind:value={$testInput} aria-label="Sample text to test for sensitive data" placeholder="Paste sample text…"></textarea>
 			<button type="button" disabled={$isRunning || !$testInput.trim()} onclick={runDetection}>{$isRunning ? 'Detecting…' : 'Run detection'}</button>
