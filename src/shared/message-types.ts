@@ -287,7 +287,7 @@ export interface ReRunSystemCheckRequest {
 }
 
 export interface ReRunSystemCheckResponse {
-  type: 'SYSTEM_COMPATIBILITY_STATUS';
+  type: 'RE_RUN_SYSTEM_CHECK';
   payload: SystemCompatibilityStatus;
   /**
    * True when the freshly-collected status recommends auto-disabling Local AI

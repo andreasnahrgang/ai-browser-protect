@@ -426,7 +426,7 @@ describe('background system compatibility orchestration', () => {
       messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
     });
 
-    expect(response.type).toBe('SYSTEM_COMPATIBILITY_STATUS');
+    expect(response.type).toBe('RE_RUN_SYSTEM_CHECK');
     expect(response.payload).toEqual(expect.objectContaining({ tier: 'warning' }));
     expect(response.pendingCriticalRecommendation).toBe(false);
     expect(store[SETTINGS_KEY]).toEqual(expect.objectContaining({ nerProvider: 'transformers' }));

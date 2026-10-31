@@ -6,10 +6,10 @@
 //     JSON-serializable — the messages cross `chrome.runtime.postMessage` /
 //     `sendMessage` boundaries, so a non-serializable payload (class instance,
 //     Map, `undefined`-valued required field) would silently arrive mangled.
-//  2. The duplicate-discriminant table: two union members currently share
-//     `'SYSTEM_COMPATIBILITY_STATUS'` (plan finding C3). R2.1 fixes this by
-//     renaming the discriminant — when that lands, update the duplicate table
-//     and the discriminant uniqueness assertion, NOT by deleting the samples.
+//  2. Discriminant uniqueness: every union member has its own `type` value.
+//     (Phase R2.1 renamed ReRunSystemCheckResponse from the duplicated
+//     `'SYSTEM_COMPATIBILITY_STATUS'` to `'RE_RUN_SYSTEM_CHECK'`; the registry
+//     tests below keep it that way.)
 
 import type { DetectPiiRequest } from '../../src/shared/message-types';
 import type { DismissCriticalLocalAiModalRequest } from '../../src/shared/message-types';
@@ -171,11 +171,8 @@ const systemSignals: SystemSignalsResponse = {
 
 const reRunSystemCheck: ReRunSystemCheckRequest = { type: 'RE_RUN_SYSTEM_CHECK' };
 
-// NOTE: duplicate discriminant with SystemCompatibilityStatusResponse (C3).
-// The pendingCriticalRecommendation field is currently the ONLY structural
-// difference a receiver can observe.
 const reRunSystemCheckResponse: ReRunSystemCheckResponse = {
-  type: 'SYSTEM_COMPATIBILITY_STATUS',
+  type: 'RE_RUN_SYSTEM_CHECK',
   payload: { ...systemCompatibilityStatus.payload },
   pendingCriticalRecommendation: false,
 };
@@ -257,9 +254,10 @@ const SAMPLES = [
 ] as const satisfies readonly Message[];
 
 /**
- * The `Message` union currently has 26 members (message-types.ts:440-466);
- * two of them share the `SYSTEM_COMPATIBILITY_STATUS` discriminant, so there
- * are 25 distinct discriminants.
+ * The `Message` union has 26 members (message-types.ts), each with its own
+ * discriminant since Phase R2.1 gave ReRunSystemCheckResponse its own
+ * `RE_RUN_SYSTEM_CHECK` value (previously it duplicated
+ * `SYSTEM_COMPATIBILITY_STATUS`).
  */
 const EXPECTED_MESSAGE_KINDS = 26;
 
@@ -276,7 +274,7 @@ const COVERAGE = {
   OFFSCREEN_PONG: [offscreenPong],
   SETTINGS_UPDATED: [settingsUpdated],
   OPEN_OPTIONS_PAGE: [openOptionsPage],
-  SYSTEM_COMPATIBILITY_STATUS: [systemCompatibilityStatus, reRunSystemCheckResponse],
+  SYSTEM_COMPATIBILITY_STATUS: [systemCompatibilityStatus],
   GET_SYSTEM_COMPATIBILITY_STATUS: [getSystemCompatibilityStatus],
   SET_LOCAL_AI_DETECTION: [setLocalAiDetection],
   WARM_UP_LOCAL_AI: [warmUpLocalAi],
@@ -284,7 +282,7 @@ const COVERAGE = {
   DISMISS_CRITICAL_LOCAL_AI_MODAL: [dismissCriticalLocalAiModal],
   COLLECT_SYSTEM_SIGNALS: [collectSystemSignals],
   SYSTEM_SIGNALS: [systemSignals],
-  RE_RUN_SYSTEM_CHECK: [reRunSystemCheck],
+  RE_RUN_SYSTEM_CHECK: [reRunSystemCheck, reRunSystemCheckResponse],
   APPLY_CRITICAL_RECOMMENDATION: [applyCriticalRecommendation],
   GET_PAGE_PROTECTION_STATE: [getPageProtectionState],
   PAGE_PROTECTION_STATE: [pageProtectionState],
@@ -337,20 +335,40 @@ describe('discriminant registry', () => {
   }
 
   test('counts the expected number of distinct discriminants', () => {
-    expect(byType.size).toBe(EXPECTED_MESSAGE_KINDS - 1);
+    // EXPECTED_MESSAGE_KINDS members minus the one shared request/response
+    // pair — see DUPLICATED_ALLOWED below.
+    expect(byType.size).toBe(EXPECTED_MESSAGE_KINDS - DUPLICATED_ALLOWED.size);
   });
 
-  test('documents the KNOWN duplicate discriminant (fixed in Phase R2.1)', () => {
-    expect(byType.get('SYSTEM_COMPATIBILITY_STATUS')).toBe(2);
+  /**
+   * Phase R2.1 renamed `ReRunSystemCheckResponse` from the duplicated
+   * `'SYSTEM_COMPATIBILITY_STATUS'` (two RESPONSE types colliding — a real
+   * hazard, since a receiver switching on inbound messages could not tell
+   * which response it got) to `'RE_RUN_SYSTEM_CHECK'`. Request/response pairs
+   * sharing a discriminant are safe by construction: they travel in opposite
+   * directions (`onMessage` inbound vs. `sendResponse`/`sendMessage` reply),
+   * so no receiver branches on an ambiguous union. Any NEW duplicate must be
+   * added here with the same justification.
+   */
+  const DUPLICATED_ALLOWED = new Set(['RE_RUN_SYSTEM_CHECK']);
+
+  test('every discriminant is unique except the allowed request/response pair', () => {
+    const duplicated = [...byType.entries()].filter(([, count]) => count > 1);
+    expect(duplicated.map(([type]) => type).sort()).toEqual([...DUPLICATED_ALLOWED].sort());
+    for (const count of byType.values()) {
+      expect(count >= 1 && count <= 2).toBe(true);
+    }
   });
 });
 
 function labelFor(sample: Message): string {
   switch ((sample as { type: string }).type) {
     case 'SYSTEM_COMPATIBILITY_STATUS':
+      return 'SYSTEM_COMPATIBILITY_STATUS (GET_SYSTEM_COMPATIBILITY_STATUS response)';
+    case 'RE_RUN_SYSTEM_CHECK':
       return 'pendingCriticalRecommendation' in sample
         ? 'RE_RUN_SYSTEM_CHECK (response)'
-        : 'GET_SYSTEM_COMPATIBILITY_STATUS (response)';
+        : 'RE_RUN_SYSTEM_CHECK (request)';
     default:
       return (sample as { type: string }).type;
   }

@@ -208,7 +208,7 @@ export function createOptionsModel(): OptionsModel {
     const response: ReRunSystemCheckResponse = await chrome.runtime.sendMessage({
       type: 'RE_RUN_SYSTEM_CHECK',
     });
-    if (response?.type !== 'SYSTEM_COMPATIBILITY_STATUS') return;
+    if (response?.type !== 'RE_RUN_SYSTEM_CHECK') return;
     currentSystemCompatibility = response.payload;
     systemCompatibility.set(response.payload);
 

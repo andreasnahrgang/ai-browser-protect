@@ -736,7 +736,7 @@ async function handleMessage(
       await restoreLocalAiAfterSystemCheck();
 
       sendResponse({
-        type: 'SYSTEM_COMPATIBILITY_STATUS',
+        type: 'RE_RUN_SYSTEM_CHECK',
         payload: rebuilt,
         pendingCriticalRecommendation,
       });
