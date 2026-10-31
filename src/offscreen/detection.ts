@@ -86,16 +86,6 @@ function regexOnlyConfig(config: DetectionOptions | undefined): DetectionOptions
   };
 }
 
-function transformerModelFallbackOrder(
-  selected: NonNullable<DetectionOptions['ner_model']>,
-): NonNullable<DetectionOptions['ner_model']>[] {
-  const normalizedSelected = runtimeNerModelKey(selected);
-  return [
-    normalizedSelected,
-    ...ACTIVE_NER_MODELS.map((model) => model.key).filter((model) => model !== normalizedSelected),
-  ];
-}
-
 export function getNerStatus(config?: DetectionOptions): NerStatus {
   const mode = providerMode(config);
   const model = providerModel(config);
@@ -155,7 +145,10 @@ async function externalNerSpansFor(
   }
 
   const startedAt = performance.now();
-  const modelsToTry = mode === 'transformers' ? transformerModelFallbackOrder(model) : [model];
+  // Single-model mode: ACTIVE_NER_MODELS currently holds exactly one model,
+  // so a "fallback order" collapsed to the selected model anyway. Reintroduce
+  // a real fallback list here if a second model ever becomes active again.
+  const modelsToTry: NonNullable<DetectionOptions['ner_model']>[] = [model];
   let lastProvider: NerProvider | null = null;
   let lastError: unknown;
   let selectedProvider: NerProvider | null = null;

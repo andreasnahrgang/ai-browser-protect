@@ -199,9 +199,7 @@ describe('extension NER asset packaging', () => {
     compiler.runHook('beforeRun');
 
     expect(compiler.warnings).toHaveLength(1);
-    expect(compiler.warnings[0]).toContain(
-      'Prepared BardsAI transformer NER model assets are missing',
-    );
+    expect(compiler.warnings[0]).toContain('BardsAI EU multilingual (bardsai) NER model assets');
     expect(compiler.warnings[0]).toContain('npm run prepare:model:bardsai');
   });
 
@@ -216,7 +214,7 @@ describe('extension NER asset packaging', () => {
     plugin.apply(compiler);
 
     expect(() => compiler.runHook('beforeRun')).toThrow(
-      /Prepared BardsAI transformer NER model assets are missing/,
+      /BardsAI EU multilingual \(bardsai\) NER model assets/,
     );
   });
 

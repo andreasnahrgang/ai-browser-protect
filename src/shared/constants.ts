@@ -6,6 +6,7 @@ import type {
 } from './message-types';
 import { defaultGroupsEnabled } from './category-groups';
 import { COMPANY_SECRET_DEFAULTS } from './company-secrets';
+import nerModelCatalog from './ner-model-catalog.json';
 
 /** Curated LLM chat URLs where paste interception is active. */
 export const DEFAULT_CURATED_URLS = [
@@ -92,86 +93,17 @@ export interface NerModelDefinition {
   webGpuArtifacts?: Partial<Readonly<Record<NerDtype, NerWebGpuArtifact>>>;
 }
 
-export const DEFAULT_NER_MODEL: NerModelKey = 'bardsai';
+export const DEFAULT_NER_MODEL: NerModelKey = nerModelCatalog.defaultNerModel as NerModelKey;
 
-export const NER_MODELS: readonly NerModelDefinition[] = [
-  {
-    key: 'ai4privacy',
-    label: 'AI4Privacy prototype',
-    modelId: 'ner/ai4privacy',
-    assetBasePath: 'models/ner/ai4privacy',
-    requiredAssets: [
-      'models/ner/ai4privacy/config.json',
-      'models/ner/ai4privacy/tokenizer.json',
-      'models/ner/ai4privacy/tokenizer_config.json',
-      'models/ner/ai4privacy/onnx/model_quantized.onnx',
-    ],
-  },
-  {
-    key: 'bardsai',
-    label: 'BardsAI EU multilingual',
-    modelId: 'ner/bardsai-eu-pii-anonimization-multilang',
-    assetBasePath: 'models/ner/bardsai-eu-pii-anonimization-multilang',
-    requiredAssets: [
-      'models/ner/bardsai-eu-pii-anonimization-multilang/config.json',
-      'models/ner/bardsai-eu-pii-anonimization-multilang/tokenizer.json',
-      'models/ner/bardsai-eu-pii-anonimization-multilang/tokenizer_config.json',
-      'models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_quantized.onnx',
-    ],
-    // The active CPU/WebGPU artifacts ship as ONNX external data: an embedded-weights
-    // protobuf forces ORT to copy all weights through the wasm heap several
-    // times during session init (JS fetch buffer, wasm-heap copy,
-    // protobuf-parsed initializers, optimizer copies) and wasm memory never
-    // shrinks — with the 555 MB embedded fp16 build the offscreen document
-    // sat at multiple GB afterwards. With external data the parsed graph is
-    // ~330 KB and the weight buffer is handed to ORT separately and uploaded
-    // to the selected execution provider.
-    wasmDtype: 'q4f16',
-    webGpuDtype: 'q4f16',
-    webGpuArtifacts: {
-      q4f16: {
-        requiredAssets: [
-          'models/ner/bardsai-eu-pii-anonimization-multilang/config.json',
-          'models/ner/bardsai-eu-pii-anonimization-multilang/tokenizer.json',
-          'models/ner/bardsai-eu-pii-anonimization-multilang/tokenizer_config.json',
-          'models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_q4f16.onnx',
-          'models/ner/bardsai-eu-pii-anonimization-multilang/onnx/model_q4f16.onnx.data',
-        ],
-        externalData: [
-          {
-            path: 'model_q4f16.onnx.data',
-            data: 'onnx/model_q4f16.onnx.data',
-          },
-        ],
-      },
-    },
-  },
-  {
-    key: 'hikmaai',
-    label: 'HikmaAI DistilBERT PII',
-    modelId: 'ner/hikmaai-distilbert-pii',
-    assetBasePath: 'models/ner/hikmaai-distilbert-pii',
-    requiredAssets: [
-      'models/ner/hikmaai-distilbert-pii/config.json',
-      'models/ner/hikmaai-distilbert-pii/tokenizer.json',
-      'models/ner/hikmaai-distilbert-pii/tokenizer_config.json',
-      'models/ner/hikmaai-distilbert-pii/onnx/model_quantized.onnx',
-    ],
-    webGpuDtype: 'fp16',
-    // Inactive model; its fp16 artifact still ships weights embedded in the
-    // protobuf. Repackage as external data before reactivating.
-    webGpuArtifacts: {
-      fp16: {
-        requiredAssets: [
-          'models/ner/hikmaai-distilbert-pii/config.json',
-          'models/ner/hikmaai-distilbert-pii/tokenizer.json',
-          'models/ner/hikmaai-distilbert-pii/tokenizer_config.json',
-          'models/ner/hikmaai-distilbert-pii/onnx/model_fp16.onnx',
-        ],
-      },
-    },
-  },
-] as const;
+/**
+ * The NER model catalog itself lives in `ner-model-catalog.json` — the one
+ * file the runtime, `scripts/extension-packaging.js`, and release tooling all
+ * read. This export adds the static typing; `_comment` metadata keys are
+ * structural noise from the JSON and do not surface here.
+ */
+export const NER_MODELS: readonly NerModelDefinition[] = nerModelCatalog.models.map(
+  ({ _comment, ...definition }) => definition,
+) as readonly NerModelDefinition[];
 
 export const ACTIVE_NER_MODELS: readonly NerModelDefinition[] = NER_MODELS.filter(
   (model) => model.key === DEFAULT_NER_MODEL,

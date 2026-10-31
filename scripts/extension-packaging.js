@@ -1,27 +1,30 @@
 const fs = require('fs');
 const path = require('path');
 
-const PREPARED_MODEL_SOURCE_DIR = path.join('generated', 'models', 'ner', 'ai4privacy');
-const PREPARED_BARDSAI_MODEL_SOURCE_DIR = path.join(
-  'generated',
-  'models',
-  'ner',
-  'bardsai-eu-pii-anonimization-multilang',
-);
-const PACKAGED_MODEL_DIR = 'models/ner/ai4privacy';
-const PACKAGED_BARDSAI_MODEL_DIR = 'models/ner/bardsai-eu-pii-anonimization-multilang';
-const PACKAGED_ONNX_RUNTIME_DIR = 'vendor/onnxruntime-web';
-const ACTIVE_PREPARED_MODEL_SOURCE_DIR = PREPARED_BARDSAI_MODEL_SOURCE_DIR;
-const ACTIVE_PACKAGED_MODEL_DIR = PACKAGED_BARDSAI_MODEL_DIR;
+// ---------------------------------------------------------------------------
+// Single source of truth for NER models: src/shared/ner-model-catalog.json.
+// The runtime (src/shared/constants.ts) consumes the same file; this script
+// derives the packaged/p prepared paths and the required asset list from the
+// ACTIVE model instead of hand-replicating them.
+// ---------------------------------------------------------------------------
+const {
+  defaultNerModel,
+  models: NER_MODEL_CATALOG,
+} = require('../src/shared/ner-model-catalog.json');
 
-const REQUIRED_MODEL_ASSETS = [
-  'config.json',
-  'tokenizer.json',
-  'tokenizer_config.json',
-  // CPU/WASM fallback and WebGPU default: q4f16 external data.
-  path.join('onnx', 'model_q4f16.onnx'),
-  path.join('onnx', 'model_q4f16.onnx.data'),
-];
+const ACTIVE_MODEL = NER_MODEL_CATALOG.find((model) => model.key === defaultNerModel);
+if (!ACTIVE_MODEL) {
+  throw new Error(`NER model catalog has no entry matching defaultNerModel "${defaultNerModel}".`);
+}
+
+// The packaged model directory is the catalog's assetBasePath; the prepared
+// copy of the same model lives under generated/ at the same sub-path.
+const ACTIVE_PACKAGED_MODEL_DIR = ACTIVE_MODEL.assetBasePath;
+const ACTIVE_PREPARED_MODEL_SOURCE_DIR = path.join('generated', ACTIVE_MODEL.assetBasePath);
+
+// Active model in the catalog; its packaged dir is `assetBasePath`, its
+// prepared copy is mirrored under generated/.
+const PACKAGED_ONNX_RUNTIME_DIR = 'vendor/onnxruntime-web';
 
 // Conversion inputs/intermediates and inactive artifacts that may sit next to
 // the prepared model assets but must never ship in the extension.
@@ -58,6 +61,41 @@ function resolveFromRoot(rootDir, relativePath) {
   return path.resolve(rootDir, relativePath);
 }
 
+// Asset paths in the catalog are repo-relative from the model root. Convert
+// to paths relative to the model dir, so the packaging checks are anchored
+// at the packaged model directory.
+function relativeToModelAsset(assetPath) {
+  return path.posix.relative(ACTIVE_MODEL.assetBasePath, toPosixPath(assetPath));
+}
+
+// The shipped packaging contract for the ACTIVE model: its canonical assets
+// plus the curated artifacts of the dtype it runs on, minus anything the
+// exclusion globs ban from the bundle (e.g. the q8 `model_quantized.onnx`
+// conversion input that `requiredAssets` lists for completeness).
+function activeRequiredModelAssets() {
+  const dtypeKey = ACTIVE_MODEL.webGpuDtype ?? 'q8';
+  const curated = (ACTIVE_MODEL.webGpuArtifacts && ACTIVE_MODEL.webGpuArtifacts[dtypeKey]) || {
+    requiredAssets: [],
+  };
+  const combined = [...ACTIVE_MODEL.requiredAssets, ...curated.requiredAssets];
+  const seen = new Set();
+  const assets = [];
+  for (const asset of combined) {
+    const relative = relativeToModelAsset(asset);
+    if (seen.has(relative)) continue;
+    seen.add(relative);
+    const basename = path.posix.basename(relative);
+    const excluded = EXCLUDED_MODEL_ASSET_GLOBS.some(
+      (glob) => glob === `**/${basename}` || `**/${relative}` === glob,
+    );
+    if (excluded) continue;
+    assets.push(relative);
+  }
+  return assets;
+}
+
+const REQUIRED_MODEL_ASSETS = activeRequiredModelAssets();
+
 function missingPreparedModelAssets(rootDir = process.cwd()) {
   const sourceRoot = resolveFromRoot(rootDir, ACTIVE_PREPARED_MODEL_SOURCE_DIR);
   return REQUIRED_MODEL_ASSETS.filter((relativePath) => {
@@ -79,9 +117,9 @@ function missingOnnxRuntimeAssets(rootDir = process.cwd()) {
 
 function modelAssetStatusMessage(missingAssets) {
   return [
-    'Prepared BardsAI transformer NER model assets are missing, so the extension build will package regex/fixture NER support only.',
+    `Prepared ${ACTIVE_MODEL.label} (${defaultNerModel}) NER model assets are missing, so the extension build will package regex/fixture NER support only.`,
     `Missing from ${ACTIVE_PREPARED_MODEL_SOURCE_DIR}: ${missingAssets.join(', ')}.`,
-    'Run `npm run prepare:model:bardsai -- --source-dir <dir>` before building to package the local model.',
+    `Run \`npm run prepare:model:${defaultNerModel} -- --source-dir <dir>\` before building to package the local model.`,
   ].join(' ');
 }
 
@@ -142,16 +180,15 @@ class LocalNerAssetsPlugin {
 }
 
 module.exports = {
+  ACTIVE_MODEL_LABEL: ACTIVE_MODEL.label,
   ACTIVE_PACKAGED_MODEL_DIR,
   ACTIVE_PREPARED_MODEL_SOURCE_DIR,
+  DEFAULT_NER_MODEL_KEY: defaultNerModel,
   EXCLUDED_MODEL_ASSET_GLOBS,
   LocalNerAssetsPlugin,
+  NER_MODEL_CATALOG,
   ONNX_RUNTIME_ASSETS,
-  PACKAGED_BARDSAI_MODEL_DIR,
-  PACKAGED_MODEL_DIR,
   PACKAGED_ONNX_RUNTIME_DIR,
-  PREPARED_BARDSAI_MODEL_SOURCE_DIR,
-  PREPARED_MODEL_SOURCE_DIR,
   REQUIRED_MODEL_ASSETS,
   getNerAssetCopyPatterns,
   missingOnnxRuntimeAssets,
