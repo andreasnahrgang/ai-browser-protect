@@ -1,6 +1,6 @@
 # Threat Model
 
-Privacy Guardrail is a public beta Chrome extension for local, assistive PII review before text is pasted into supported LLM chat apps. This document describes the intended security and privacy boundary for the public source at `git@github.com:dfki-dsa/pii-guardrail-browser-extension.git`.
+Privacy Guardrail is a public beta Chrome extension for local, assistive PII review before text is pasted into supported LLM chat apps. This document describes the intended security and privacy boundary for the public source at `git@github.com:andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets.git`.
 
 ## Assets
 

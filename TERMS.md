@@ -22,7 +22,7 @@ Diese Nutzungsbedingungen treten neben die Apache License, Version 2.0 (nachfolg
 
 (1) Diese Nutzungsbedingungen gelten für die Bereitstellung der Software durch das DFKI und die Anwendung durch den Nutzer. Nutzer ist jede natürliche oder juristische Person, die die Software herunterlädt, installiert oder verwendet.
 
-(2) Die Software wird unter der Apache-2.0-Lizenz lizenziert. Der vollständige Lizenztext ist dem Quellcode-Repository beigefügt und unter https://github.com/dfki-dsa/pii-guardrail-browser-extension abrufbar. Die Nutzungsrechte an der Software ergeben sich ausschließlich aus der Apache-2.0-Lizenz.
+(2) Die Software wird unter der Apache-2.0-Lizenz lizenziert. Der vollständige Lizenztext ist dem Quellcode-Repository beigefügt und unter https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets abrufbar. Die Nutzungsrechte an der Software ergeben sich ausschließlich aus der Apache-2.0-Lizenz.
 
 (3) Diese Nutzungsbedingungen lassen die Rechte des Nutzers aus der Apache-2.0-Lizenz unberührt. Soweit Regelungen dieser Nutzungsbedingungen einer zwingenden Bestimmung der Apache-2.0-Lizenz widersprechen sollten, geht die Apache-2.0-Lizenz im Umfang des Widerspruchs vor; im Übrigen bleiben diese Nutzungsbedingungen wirksam.
 
@@ -115,7 +115,7 @@ Ohne WebGPU erfolgt die Ausführung über CPU/WASM und ist merklich langsamer. D
 
 ## § 10 Quelloffenheit und Transparenz
 
-(1) Die Software ist quelloffen. Der Nutzer kann den Quellcode einsehen, die Erweiterung selbst erstellen und die SHA-256-Prüfsumme jedes Releases anhand der dem jeweiligen GitHub-Release beigefügten ZIP-Datei verifizieren. Beiträge, Fehlermeldungen und Rückmeldungen sind über das Quellcode-Repository unter https://github.com/dfki-dsa/pii-guardrail-browser-extension willkommen.
+(1) Die Software ist quelloffen. Der Nutzer kann den Quellcode einsehen, die Erweiterung selbst erstellen und die SHA-256-Prüfsumme jedes Releases anhand der dem jeweiligen GitHub-Release beigefügten ZIP-Datei verifizieren. Beiträge, Fehlermeldungen und Rückmeldungen sind über das Quellcode-Repository unter https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets willkommen.
 
 (2) Stellt der Nutzer auf Grundlage der Apache-2.0-Lizenz eine eigene, abgewandelte oder weiterverbreitete Fassung der Software her oder bereit, geschieht dies in seiner eigenen Verantwortung. Das DFKI haftet nicht für veränderte oder von Dritten weiterverbreitete Fassungen.
 
@@ -129,7 +129,7 @@ Ohne WebGPU erfolgt die Ausführung über CPU/WASM und ist merklich langsamer. D
 
 (1) Die Software verarbeitet eingefügte Inhalte ausschließlich lokal auf dem Gerät des Nutzers. Kein eingefügter Text wird an einen externen Server übermittelt. Das Transformer-Modell und die Platzhalterzuordnung werden ausschließlich im lokalen Browser-Speicher abgelegt. Es findet keine Telemetrie, keine Datenerfassung, kein Benutzerkonto und kein Tracking statt.
 
-(2) Setzt der Nutzer die Software im Rahmen eigener Verarbeitungsvorgänge ein, ist er hierfür datenschutzrechtlich Verantwortlicher im Sinne der DSGVO. Einzelheiten ergeben sich aus der Datenschutzerklärung des Projekts unter https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/PRIVACY.md.
+(2) Setzt der Nutzer die Software im Rahmen eigener Verarbeitungsvorgänge ein, ist er hierfür datenschutzrechtlich Verantwortlicher im Sinne der DSGVO. Einzelheiten ergeben sich aus der Datenschutzerklärung des Projekts unter https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/blob/main/PRIVACY.md.
 
 ## § 13 Bereitstellung und Beendigung
 
@@ -151,11 +151,11 @@ Ohne WebGPU erfolgt die Ausführung über CPU/WASM und ist merklich langsamer. D
 
 Deutsches Forschungszentrum für Künstliche Intelligenz GmbH (DFKI), Trippstadter Str. 122, 67663 Kaiserslautern
 
-Impressum (§ 5 DDG): https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/IMPRESSUM.md
+Impressum (§ 5 DDG): https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/blob/main/IMPRESSUM.md
 
-Datenschutzerklärung: https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/PRIVACY.md
+Datenschutzerklärung: https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/blob/main/PRIVACY.md
 
-Quellcode & Releases: https://github.com/dfki-dsa/pii-guardrail-browser-extension
+Quellcode & Releases: https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets
 
 
 
@@ -174,7 +174,7 @@ These Terms of Use apply in addition to the Apache License, Version 2.0 (hereina
 
 (1) These Terms of Use apply to the provision of the Software by DFKI and to its use by the user. A user is any natural or legal person who downloads, installs, or uses the Software.
 
-(2) The Software is licensed under the Apache 2.0 License. The complete license text is included in the source code repository and is available at https://github.com/dfki-dsa/pii-guardrail-browser-extension. The usage rights to the Software arise exclusively from the Apache 2.0 License.
+(2) The Software is licensed under the Apache 2.0 License. The complete license text is included in the source code repository and is available at https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets. The usage rights to the Software arise exclusively from the Apache 2.0 License.
 
 (3) These Terms of Use do not affect the user's rights under the Apache 2.0 License. If any provisions of these Terms of Use conflict with a mandatory provision of the Apache 2.0 License, the Apache 2.0 License shall prevail to the extent of the conflict; otherwise, these Terms of Use remain effective.
 
@@ -267,7 +267,7 @@ Without WebGPU, execution takes place via CPU/WASM and is noticeably slower. The
 
 ### § 10 Open Source Availability and Transparency
 
-(1) The Software is open source. The user can view the source code, build the extension independently, and verify the SHA-256 checksum of each release using the ZIP file attached to the respective GitHub Release. Contributions, bug reports, and feedback are welcome via the source code repository at https://github.com/dfki-dsa/pii-guardrail-browser-extension.
+(1) The Software is open source. The user can view the source code, build the extension independently, and verify the SHA-256 checksum of each release using the ZIP file attached to the respective GitHub Release. Contributions, bug reports, and feedback are welcome via the source code repository at https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets.
 
 (2) If the user creates or provides a modified or redistributed version of the Software on the basis of the Apache 2.0 License, this is done on the user's own responsibility. DFKI is not liable for modified versions or versions redistributed by third parties.
 
@@ -281,7 +281,7 @@ Without WebGPU, execution takes place via CPU/WASM and is noticeably slower. The
 
 (1) The Software processes pasted content exclusively locally on the user's device. No pasted text is transmitted to an external server. The transformer model and the placeholder mapping are stored exclusively in local browser storage. There is no telemetry, no data collection, no user account, and no tracking.
 
-(2) If the user uses the Software as part of the user's own processing operations, the user is the controller within the meaning of the GDPR. Details are set out in the project's privacy policy at https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/PRIVACY.md.
+(2) If the user uses the Software as part of the user's own processing operations, the user is the controller within the meaning of the GDPR. Details are set out in the project's privacy policy at https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/blob/main/PRIVACY.md.
 
 ### § 13 Provision and Termination
 
@@ -303,8 +303,8 @@ Without WebGPU, execution takes place via CPU/WASM and is noticeably slower. The
 
 Deutsches Forschungszentrum für Künstliche Intelligenz GmbH (DFKI), Trippstadter Str. 122, 67663 Kaiserslautern
 
-Impressum / Legal notice (§ 5 DDG): https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/IMPRESSUM.md
+Impressum / Legal notice (§ 5 DDG): https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/blob/main/IMPRESSUM.md
 
-Privacy policy: https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/PRIVACY.md
+Privacy policy: https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/blob/main/PRIVACY.md
 
-Source code & releases: https://github.com/dfki-dsa/pii-guardrail-browser-extension
+Source code & releases: https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets

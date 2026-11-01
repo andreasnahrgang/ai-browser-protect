@@ -9,7 +9,7 @@ import {
 describe('public project links', () => {
   test('centralizes GitHub public beta URLs under the public repo', () => {
     expect(PUBLIC_PROJECT_REPO_URL).toBe(
-      'https://github.com/dfki-dsa/pii-guardrail-browser-extension',
+      'https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets',
     );
     expect(PUBLIC_PROJECT_LINKS).toEqual({
       repo: PUBLIC_PROJECT_REPO_URL,

@@ -1,6 +1,6 @@
 # Building Privacy Guardrail
 
-This guide covers local development builds for Privacy Guardrail, the public beta Chrome extension source published at `git@github.com:dfki-dsa/pii-guardrail-browser-extension.git`.
+This guide covers local development builds for Privacy Guardrail, the public beta Chrome extension source published at `git@github.com:andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets.git`.
 
 ## Prerequisites
 
