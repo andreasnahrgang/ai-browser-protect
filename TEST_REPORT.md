@@ -1,6 +1,6 @@
 # Test Report — Privacy Guardrail
 
-**Latest gate:** Phase 6/7 refactoring run, 2026-10 (full `validate:ci`); Phase R0 baseline addendum, 2026-10-29 — see below
+**Latest gate:** Phase 6/7 refactoring run, 2026-10 (full `validate:ci`); PR 1 phases R0–R2 + T0/T5 recorded 2026-11-01 — see below
 **Version:** package.json version 0.5.0
 **This report is maintained by hand.** It states what the current validation runs actually report — no projected numbers, no claims without a matching command.
 
@@ -30,6 +30,30 @@ Deleted `src/shared/de-anonymizer.ts` (decision Q4: one restoration engine — `
 | Statements | 77.02% / Branches 63.14% / Functions 78.16% / Lines 79.22% — above ratchet |
 
 Scope note unchanged: Jest-only on this machine; full `validate:ci` still requires the Rust toolchain.
+
+## Phase R1 (commits `b35f37a` … `0888660`)
+
+R1.1 (`b35f37a` + `4a1f7b4`): deleted `src/shared/de-anonymizer.ts` (decision Q4); behaviors ported to production-path tests, no case weakened. R1.2: dead mock-era exports/UPS removed. R1.3: `PLACEHOLDER_REGEX` single source + new `regex-utils.ts`. R1.4: named storage-key constants at every cross-module site. R1.5 (`0e5651c`): `ner-model-catalog.json` is the single NER source of truth consumed by runtime, packaging script, and tooling. R1.6 (`8cc19a1`): self-test naming + synthetic-pool sample. R1.7 (`980fec7`): managed-policy schema contract tests. R1.8 (`0888660`): dead-code gate test (verified to fire on a seeded offender). After the R1 phase:
+
+| Metric | Value |
+|--------|-------|
+| Suites | **84 passed** |
+| Tests | **985/985 passed** |
+| Statements | 77.02% / Branches 63.14% / Functions 78.16% / Lines 79.22% — above ratchet |
+
+## Phase R2 + T5 (commits `d64c289` … `380fa69`)
+
+R2.1 (`d64c289`): `ReRunSystemCheckResponse` got its own `'RE_RUN_SYSTEM_CHECK'` discriminant (plan finding C3); golden tests now allowlist the only legal duplicated discriminant form (request/response mirror pairs). R2.2 (`086a3c4`): ad-hoc background replies typed (`OperationAcknowledged`, `DismissCriticalLocalAiModalResponse`, `BackgroundOperationError`) and the `asMessage()` tolerant guard wired at all three `onMessage` entry points with a runtime `MESSAGE_DISCRIMINANTS` registry kept in sync by a golden test. R2.3 (`5be663f`): the WASM bridge validates every returned span against the `PiiSpan` contract and fails closed on malformed output (22 test cases). R2.4 (`0322baa`): `OPEN_OPTIONS_PAGE` opens only the extension's own options page (URL allowlist resolved from `chrome.runtime` at check time). R2.5 (`f8a1fd3`): canceled-detection tombstones moved to one shared module (`detection-tombstones.ts`). R2.6 (`83136dd`): NER status equality includes `timings` (plan finding C9), pinned directly on the equality seam. T5 (`380fa69`): canonical repo URL sweep (decision Q2 — origin wins, mirror kept in `public-source-boundary.md` + `github-repo-settings.md`) and a permanent doc-references guard (Q2 rule + relative markdown links must resolve). After R2 + T5:
+
+| Metric | Value |
+|--------|-------|
+| Suites | **89 passed** |
+| Tests | **1046/1046 passed** |
+| Statements / Branches / Functions / Lines | ratchet still green (77/63/78/79 thresholds) |
+
+Notable R2 reliability gates: the golden protocol suite grew to cover the renamed discriminant, the three ad-hoc ack shapes, registry-sync, and `asMessage()` pass/reject behavior; the bridge validation suite (`tests/offscreen/wasm-bridge.test.ts`) exercises 15 malformed span shapes and multibyte byte-offset semantics; the allowlist suite (`tests/background/open-options-page.test.ts`) covers allowed bare/query/hash forms and 7 rejection cases.
+
+Scope note unchanged: this machine has no Rust toolchain, so these adds are Jest-only; the full `validate:ci` gate (Rust/WASM included) ran last during Phase 6/7 and needs a re-run on a toolchain machine before merge of the follow-up PRs.
 
 ## Executive summary
 
