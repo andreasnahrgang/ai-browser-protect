@@ -2,6 +2,7 @@ import {
   COMPANY_SECRET_DEFAULTS,
   COMPANY_SECRET_MAX_PATTERN_LENGTH,
   COMPANY_SECRET_STORAGE_KEYS,
+  type CompanyRulesUpdateReport,
   type CompanySecretEntityType,
   type CompanySecretRule,
   type CompanySecretsConfig,
@@ -48,11 +49,20 @@ function looksLikeCompanySecretRule(value: unknown): value is CompanySecretRule 
  *   the local cache (`lastSuccessfulSync`). Serving from the cache reports
  *   `source: 'cache'` and never refreshes the cache age, so a stale cache
  *   ages out instead of perpetuating itself.
+ * - Regex authority (Phase R3.2): the JS `RegExp` pre-check is only a
+ *   *hint* — JS and the Rust `regex` crate differ in dialect (lookarounds
+ *   exist only in JS; Rust named groups use `(?P<name>)`; Rust supports
+ *   POSIX character classes). Sync therefore SUBMITS every structurally
+ *   valid rule to the WASM pipeline even when JS would reject it, and the
+ *   pipeline's authoritative accept/reject report (via
+ *   {@link CompanySecretsSync.applyRuntimeReport}) is what prunes the
+ *   active rule set. A rule is "applied" only once Rust accepted it.
  */
 export class CompanySecretsSync {
   private config: CompanySecretsConfig = { ...COMPANY_SECRET_DEFAULTS };
   private initialized = false;
   private activeRules: WasmCompanyRule[] = [];
+  private lastSyncResultTimestamp: number | null = null;
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
@@ -140,6 +150,56 @@ export class CompanySecretsSync {
     };
     await this.logSyncResult(result);
     return result;
+  }
+
+  /**
+   * Apply the WASM pipeline's authoritative accept/reject report for a batch
+   * that `pushCompanyRules()` sent earlier (Phase R3.2).
+   *
+   * The active rule set is pruned only when it is still exactly the batch the
+   * report describes — a concurrent re-sync may already have replaced it, in
+   * which case the report is stale for the new batch and a fresh runtime
+   * report has to arrive for it. The report itself must be self-consistent
+   * (`accepted + rejected.length === sentRules.length`); anything else is a
+   * bridge/protocol bug and is logged, not acted on.
+   *
+   * After pruning, the newest sync-log entry is amended so `rulesApplied`
+   * states what Rust accepted — a JS RegExp rejection is only a hint, so the
+   * persisted number can only ever drop here, never before.
+   */
+  async applyRuntimeReport(
+    sentRules: readonly WasmCompanyRule[],
+    report: CompanyRulesUpdateReport,
+  ): Promise<void> {
+    if (typeof report?.error === 'string') {
+      console.warn(
+        '[CompanySecrets] Runtime report carries an error; active rules kept as sent:',
+        report.error,
+      );
+      return;
+    }
+    const reportedTotal = report.accepted + report.rejected.length;
+    if (reportedTotal !== sentRules.length) {
+      console.warn(
+        `[CompanySecrets] Runtime report covers ${reportedTotal} of ${sentRules.length} submitted rules — treating it as stale, no pruning`,
+      );
+      return;
+    }
+    if (JSON.stringify(this.activeRules) !== JSON.stringify(sentRules)) {
+      console.warn(
+        '[CompanySecrets] Active rules no longer match the reported batch (likely re-synced) — report ignored',
+      );
+      return;
+    }
+    const rejectedIndices = new Set(report.rejected.map((rejected) => rejected.index));
+    const pruned = this.activeRules.filter((_, index) => !rejectedIndices.has(index));
+    if (pruned.length !== this.activeRules.length) {
+      console.warn(
+        `[CompanySecrets] Runtime pruned ${this.activeRules.length - pruned.length} rule(s) the Rust regex engine rejected`,
+      );
+    }
+    this.activeRules = pruned;
+    await this.recordRuntimeReportInLog(report, pruned.length);
   }
 
   private async loadConfig(): Promise<CompanySecretsConfig> {
@@ -234,9 +294,15 @@ export class CompanySecretsSync {
 
   /**
    * Convert tenant rules to WASM wire rules. Skipped rules (disabled,
-   * malformed, over-length, unsupported type, regex that the JS validator
-   * rejects) are counted via `onSkip` so the audit trail can show exactly
-   * what was dropped and why.
+   * malformed, over-length, unsupported type) are counted via `onSkip` so
+   * the audit trail can show exactly what was dropped and why.
+   *
+   * Dialect note (Phase R3.2): patterns the JS RegExp rejects are still
+   * submitted — the Rust `regex` crate is the authority on what the
+   * pipeline can run, and its dialect differs from JS (see the divergence
+   * table in tests/background/company-secrets-sync.test.ts). Rules that
+   * neither engine accepts are pruned by the runtime report instead, so no
+   * broken pattern ever reaches the active set.
    */
   private toWasmRules(
     rules: CompanySecretRule[],
@@ -261,9 +327,13 @@ export class CompanySecretsSync {
         onSkip(ruleId, `unsupported entity type: ${String(rule.entityType)}`);
         continue;
       }
+      // Fast-path hint only (R3.2): a JS RegExp failure influences nothing
+      // — the rule ships and the Rust report decides. Logged for operators
+      // staring at a pattern that looks broken in their tooling.
       if (!this.isValidRegex(rule.pattern)) {
-        onSkip(ruleId, 'invalid regex');
-        continue;
+        console.warn(
+          `[CompanySecrets] JS-side hint: ${ruleId} is not a valid JS RegExp — submitted for Rust-side validation anyway`,
+        );
       }
       wasmRules.push({
         pattern: rule.pattern,
@@ -309,10 +379,46 @@ export class CompanySecretsSync {
   private async logSyncResult(result: CompanySecretsSyncResult): Promise<void> {
     // Log to chrome.storage.local for audit trail
     const existing = await chrome.storage.local.get(SYNC_LOG_KEY);
-    const log = existing[SYNC_LOG_KEY] || [];
-    log.unshift({ ...result, timestamp: Date.now() });
+    const log = (existing[SYNC_LOG_KEY] || []) as SyncLogEntry[];
+    const entry: SyncLogEntry = { ...result, timestamp: Date.now() };
+    log.unshift(entry);
     // Keep last N entries
     if (log.length > SYNC_LOG_LIMIT) log.length = SYNC_LOG_LIMIT;
     await chrome.storage.local.set({ [SYNC_LOG_KEY]: log });
+    // Pointer for applyRuntimeReport's log amendment (Phase R3.2).
+    this.lastSyncResultTimestamp = entry.timestamp;
   }
+
+  /**
+   * Amend the newest sync-log entry with the runtime report's outcome and
+   * correct `rulesApplied` to the number of rules Rust actually accepted.
+   * Best-effort: a failed write only loses audit detail, never rules.
+   */
+  private async recordRuntimeReportInLog(
+    report: CompanyRulesUpdateReport,
+    rulesApplied: number,
+  ): Promise<void> {
+    if (this.lastSyncResultTimestamp === null) return;
+    try {
+      const existing = await chrome.storage.local.get(SYNC_LOG_KEY);
+      const log = (existing[SYNC_LOG_KEY] || []) as SyncLogEntry[];
+      const entry = log.find((candidate) => candidate.timestamp === this.lastSyncResultTimestamp);
+      if (!entry) {
+        console.warn('[CompanySecrets] Newest sync log entry vanished before the runtime report');
+        return;
+      }
+      entry.rulesApplied = rulesApplied;
+      entry.runtimeRejected = report.rejected;
+      await chrome.storage.local.set({ [SYNC_LOG_KEY]: log });
+    } catch (e) {
+      console.warn('[CompanySecrets] Runtime report log amendment failed:', e);
+    }
+  }
+}
+
+/** Shape of the entries stored under {@link SYNC_LOG_KEY}. */
+interface SyncLogEntry extends CompanySecretsSyncResult {
+  timestamp: number;
+  /** Runtime report correction (Phase R3.2), when the WASM push was answered. */
+  runtimeRejected?: CompanyRulesUpdateReport['rejected'];
 }

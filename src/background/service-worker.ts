@@ -507,6 +507,14 @@ async function pushCompanyRules(): Promise<void> {
           response.payload.rejected.map((r) => `${r.reason} @#${r.index}`).join('; '),
         );
       }
+      // Phase R3.2: the Rust pipeline is the regex authority. Its report is
+      // what prunes JS-side activeRules (a JS RegExp failure is only a hint —
+      // the dialects diverge in both directions). `rules` is still the exact
+      // batch that was sent: getActiveRules() returns the live reference and
+      // applyRuntimeReport replaces (never mutates) the array.
+      if (companySecretsSync) {
+        await companySecretsSync.applyRuntimeReport(rules, response.payload);
+      }
     }
     companyRulesDirty = false;
   } catch (err) {
