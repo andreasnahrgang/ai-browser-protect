@@ -30,6 +30,9 @@ const MIRROR_EXCEPTIONS = new Set([
   join('docs', 'release', 'github-repo-settings.md'),
 ]);
 
+/** This guard quotes the mirror fragment itself as test data. */
+const GUARD_SELF_PATH = join('tests', 'release', 'doc-references.test.ts');
+
 function trackedFiles(): string[] {
   return execFileSync('git', ['ls-files'], { cwd: ROOT, encoding: 'utf8' })
     .split('\n')
@@ -44,7 +47,9 @@ describe('T5 doc-references — canonical repo URL (decision Q2)', () => {
   const tracked = trackedFiles();
 
   test('no tracked source file references the mirror repo outside the exceptions', () => {
-    const scanList = tracked.filter((file) => /\.(md|ts|js|yml|yaml|json|html)$/.test(file));
+    const scanList = tracked.filter(
+      (file) => /\.(md|ts|js|yml|yaml|json|html)$/.test(file) && file !== GUARD_SELF_PATH,
+    );
     const offenders: string[] = [];
     for (const file of scanList) {
       if (MIRROR_EXCEPTIONS.has(file)) continue;
