@@ -10,6 +10,7 @@ import type {
   UpdateCompanyRulesRequest,
   UpdateCompanyRulesResultResponse,
 } from '../shared/message-types';
+import { asMessage } from '../shared/message-types';
 import { debugLog, initDebugFlag } from './debug';
 import { detectWithExternalNer, getNerStatus } from './detection';
 import type { WasmCompanyRule } from '../shared/company-secrets';
@@ -36,7 +37,9 @@ function canceledResponse(requestId: string): DetectionCanceledResponse {
  * call sendResponse when their work settles, matching the pattern used by
  * the service worker and the system-check offscreen document.
  */
-chrome.runtime.onMessage.addListener((message: Message, _sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((rawMessage: unknown, _sender, sendResponse) => {
+  const message = asMessage(rawMessage, 'offscreen');
+  if (!message) return false;
   if (message.type === 'OFFSCREEN_PING') {
     const pong: OffscreenPongResponse = { type: 'OFFSCREEN_PONG' };
     sendResponse(pong);

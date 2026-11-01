@@ -23,15 +23,21 @@ import type {
   SettingsUpdatedMessage,
 } from '../../src/shared/message-types';
 import {
+  asMessage,
+  MESSAGE_DISCRIMINANTS,
   type ApplyCriticalRecommendationRequest,
+  type BackgroundAckResponse,
+  type BackgroundOperationError,
   type CancelDetectionRequest,
   type CollectSystemSignalsRequest,
   type DetectionCanceledResponse,
+  type DismissCriticalLocalAiModalResponse,
   type GetNerStatusRequest,
   type GetSystemCompatibilityStatusRequest,
   type Message,
   type OffscreenPingRequest,
   type OpenOptionsPageRequest,
+  type OperationAcknowledged,
   type PiiResultResponse,
   type ReRunSystemCheckRequest,
   type SetLocalAiDetectionRequest,
@@ -254,6 +260,26 @@ const SAMPLES = [
 ] as const satisfies readonly Message[];
 
 /**
+ * Phase R2.2: the ad-hoc background replies (no discriminant, therefore not
+ * `Message` members) got named types in message-types.ts. They cross the same
+ * `chrome.runtime` channels, so they get the same JSON round-trip pins.
+ */
+const operationAcknowledged = { ok: true } satisfies OperationAcknowledged;
+const dismissCriticalAck = {
+  ok: true,
+  payload: systemCompatibilityStatus.payload,
+} satisfies DismissCriticalLocalAiModalResponse;
+const backgroundOperationError = {
+  error: 'handler failed',
+} satisfies BackgroundOperationError;
+
+const AD_HOC_RESPONSES = [
+  operationAcknowledged,
+  dismissCriticalAck,
+  backgroundOperationError,
+] as const satisfies readonly BackgroundAckResponse[];
+
+/**
  * The `Message` union has 26 members (message-types.ts), each with its own
  * discriminant since Phase R2.1 gave ReRunSystemCheckResponse its own
  * `RE_RUN_SYSTEM_CHECK` value (previously it duplicated
@@ -357,6 +383,47 @@ describe('discriminant registry', () => {
     expect(duplicated.map(([type]) => type).sort()).toEqual([...DUPLICATED_ALLOWED].sort());
     for (const count of byType.values()) {
       expect(count >= 1 && count <= 2).toBe(true);
+    }
+  });
+});
+
+describe('ad-hoc responses + runtime message guard (Phase R2.2)', () => {
+  test.each(
+    AD_HOC_RESPONSES.map((response, index) => [`ad-hoc response #${index}`, response] as const),
+  )('is JSON round-trip stable: %s', (_label, sample) => {
+    const throughWire = JSON.parse(JSON.stringify(sample)) as BackgroundAckResponse;
+    expect(throughWire).toStrictEqual(sample);
+  });
+
+  test('MESSAGE_DISCRIMINANTS mirrors the Message union exactly', () => {
+    // The runtime registry the asMessage guard validates against must cover
+    // every union discriminant — and only those — or inbound traffic gets
+    // dropped that a context has a handler for.
+    const discriminants = new Set(SAMPLES.map((sample) => (sample as { type: string }).type));
+    expect(new Set(MESSAGE_DISCRIMINANTS).size).toBe(discriminants.size);
+    for (const type of discriminants) {
+      expect(MESSAGE_DISCRIMINANTS).toContain(type);
+    }
+  });
+
+  test('asMessage passes canonical samples through unchanged', () => {
+    for (const sample of SAMPLES) {
+      expect(asMessage(JSON.parse(JSON.stringify(sample)), 'test')).toStrictEqual(sample);
+    }
+  });
+
+  test('asMessage rejects malformed traffic tolerantly', () => {
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      expect(asMessage(undefined, 'test')).toBeNull();
+      expect(asMessage(null, 'test')).toBeNull();
+      expect(asMessage(42, 'test')).toBeNull();
+      expect(asMessage({}, 'test')).toBeNull(); // no type
+      expect(asMessage({ type: 7 }, 'test')).toBeNull(); // non-string type
+      expect(asMessage({ type: 'UNKNOWN_LATER_ADDITION' }, 'test')).toBeNull();
+      expect(warnSpy).toHaveBeenCalledTimes(6);
+    } finally {
+      warnSpy.mockRestore();
     }
   });
 });

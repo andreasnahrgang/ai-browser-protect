@@ -1,16 +1,21 @@
-import type {
-  CancelDetectionRequest,
-  DetectPiiRequest,
-  DetectionCanceledResponse,
-  GetNerStatusRequest,
-  Message,
-  NerStatusResponse,
-  OpenOptionsPageRequest,
-  PiiResultResponse,
-  SystemCompatibilityStatusResponse,
-  SystemSignalsResponse,
-  UpdateCompanyRulesRequest,
-  UpdateCompanyRulesResultResponse,
+import {
+  asMessage,
+  type BackgroundAckResponse,
+  type BackgroundOperationError,
+  type CancelDetectionRequest,
+  type DetectPiiRequest,
+  type DetectionCanceledResponse,
+  type DismissCriticalLocalAiModalResponse,
+  type GetNerStatusRequest,
+  type Message,
+  type NerStatusResponse,
+  type OpenOptionsPageRequest,
+  type OperationAcknowledged,
+  type PiiResultResponse,
+  type SystemCompatibilityStatusResponse,
+  type SystemSignalsResponse,
+  type UpdateCompanyRulesRequest,
+  type UpdateCompanyRulesResultResponse,
 } from '../shared/message-types';
 import { loadSettings, saveSettings, SETTINGS_KEY } from '../shared/storage';
 import { detectionOptionsFromSettings, fallbackNerStatus } from '../shared/detection-config';
@@ -548,13 +553,14 @@ async function ensureOffscreen(): Promise<void> {
 }
 
 /** Handle messages from content scripts and popup. */
-chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) => {
-  if (!isBackgroundRequest(message)) {
+chrome.runtime.onMessage.addListener((rawMessage: unknown, sender, sendResponse) => {
+  const message = asMessage(rawMessage, 'background');
+  if (!message || !isBackgroundRequest(message)) {
     return false;
   }
 
   let responded = false;
-  const safeSendResponse = (response: unknown): void => {
+  const safeSendResponse = (response: Message | BackgroundAckResponse): void => {
     responded = true;
     sendResponse(response);
   };
@@ -562,9 +568,7 @@ chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) =>
   handleMessage(message, sender, safeSendResponse).catch((err) => {
     console.error('[PG:background] Message handling failed:', err);
     if (!responded) {
-      safeSendResponse({
-        error: err instanceof Error ? err.message : String(err),
-      });
+      safeSendResponse({ error: err instanceof Error ? err.message : String(err) });
     }
   });
   return true; // keep channel open for async response
@@ -589,7 +593,7 @@ function isBackgroundRequest(message: Message): boolean {
 async function handleMessage(
   message: Message,
   sender: chrome.runtime.MessageSender,
-  sendResponse: (response: unknown) => void,
+  sendResponse: (response: Message | BackgroundAckResponse) => void,
 ): Promise<void> {
   switch (message.type) {
     case 'DETECT_PII': {
@@ -668,7 +672,7 @@ async function handleMessage(
     case 'OPEN_OPTIONS_PAGE': {
       const req = message as OpenOptionsPageRequest;
       await chrome.tabs.create({ url: req.payload.url });
-      sendResponse({ ok: true });
+      sendResponse({ ok: true } satisfies OperationAcknowledged);
       break;
     }
 
@@ -716,7 +720,7 @@ async function handleMessage(
 
     case 'SUPPORTED_PAGE_ACTIVITY': {
       await recordSupportedPageActivity(sender, message.payload.visible);
-      sendResponse({ ok: true });
+      sendResponse({ ok: true } satisfies OperationAcknowledged);
       break;
     }
 
@@ -746,7 +750,7 @@ async function handleMessage(
     case 'APPLY_CRITICAL_RECOMMENDATION': {
       const current = await loadSystemCheckResult();
       if (!current) {
-        sendResponse({ error: 'No stored system check result' });
+        sendResponse({ error: 'No stored system check result' } satisfies BackgroundOperationError);
         break;
       }
       if (message.payload.accepted) {
@@ -772,7 +776,7 @@ async function handleMessage(
 
     case 'DISMISS_CRITICAL_LOCAL_AI_MODAL': {
       const updated = await markCriticalModalDismissed();
-      sendResponse({ ok: true, payload: updated });
+      sendResponse({ ok: true, payload: updated } satisfies DismissCriticalLocalAiModalResponse);
       break;
     }
 
@@ -802,7 +806,7 @@ async function handleMessage(
     }
 
     default:
-      sendResponse({ error: 'Unknown message type' });
+      sendResponse({ error: 'Unknown message type' } satisfies BackgroundOperationError);
   }
 }
 

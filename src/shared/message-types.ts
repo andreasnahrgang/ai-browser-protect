@@ -303,6 +303,37 @@ export interface ApplyCriticalRecommendationRequest {
   payload: { accepted: boolean };
 }
 
+/**
+ * Wire-level ack for background requests whose outcome carries no data
+ * (OPEN_OPTIONS_PAGE, SUPPORTED_PAGE_ACTIVITY). Deliberately not a `Message`
+ * member: these replies are payload-less, so wrapping them in a discriminant
+ * would invent wire traffic no field needs.
+ */
+export interface OperationAcknowledged {
+  ok: true;
+}
+
+/**
+ * Reply to DISMISS_CRITICAL_LOCAL_AI_MODAL: the post-dismiss system check
+ * state (null when nothing is stored yet), reusing the system-check payload
+ * shape (no extra discriminant — the options page already knows what it asked
+ * for).
+ */
+export interface DismissCriticalLocalAiModalResponse {
+  ok: true;
+  payload: SystemCompatibilityStatus | null;
+}
+
+/** Failure reply when a request produced no response object at all
+ * (handler threw, or the request type was not handled). */
+export interface BackgroundOperationError {
+  error: string;
+}
+
+/** Ad-hoc (non-discriminated) replies a background handler may send. */
+export type BackgroundAckResponse =
+  OperationAcknowledged | DismissCriticalLocalAiModalResponse | BackgroundOperationError;
+
 export interface SystemSignalsResponse {
   type: 'SYSTEM_SIGNALS';
   payload: {
@@ -464,3 +495,66 @@ export type Message =
   | PageProtectionStateResponse
   | UpdateCompanyRulesRequest
   | UpdateCompanyRulesResultResponse;
+
+/**
+ * Runtime registry of every `Message` discriminant — the type system knows
+ * the union, but `onMessage` sees untyped bytes over `chrome.runtime`, so the
+ * guard below needs the list too. The golden-message test keeps this in sync
+ * with the union (a member added without a registry entry fails the suite).
+ */
+export const MESSAGE_DISCRIMINANTS = [
+  'DETECT_PII',
+  'CANCEL_DETECTION',
+  'DETECTION_CANCELED',
+  'PII_RESULT',
+  'GET_NER_STATUS',
+  'NER_STATUS',
+  'NER_STATUS_CHANGED',
+  'OFFSCREEN_PING',
+  'OFFSCREEN_PONG',
+  'SETTINGS_UPDATED',
+  'OPEN_OPTIONS_PAGE',
+  'GET_SYSTEM_COMPATIBILITY_STATUS',
+  'SYSTEM_COMPATIBILITY_STATUS',
+  'SET_LOCAL_AI_DETECTION',
+  'WARM_UP_LOCAL_AI',
+  'SUPPORTED_PAGE_ACTIVITY',
+  'DISMISS_CRITICAL_LOCAL_AI_MODAL',
+  'COLLECT_SYSTEM_SIGNALS',
+  'SYSTEM_SIGNALS',
+  'RE_RUN_SYSTEM_CHECK',
+  'APPLY_CRITICAL_RECOMMENDATION',
+  'GET_PAGE_PROTECTION_STATE',
+  'PAGE_PROTECTION_STATE',
+  'UPDATE_COMPANY_RULES',
+  'UPDATE_COMPANY_RULES_RESULT',
+] as const satisfies readonly Message['type'][];
+
+const KNOWN_MESSAGE_TYPES = new Set<string>(MESSAGE_DISCRIMINANTS);
+
+const isRecord = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null;
+
+/**
+ * Runtime validation for inbound runtime messages. Listeners annotated as
+ * `message: Message` trust the channel — but every context shares
+ * `chrome.runtime.onMessage`, so content scripts, extension pages, and the
+ * offscreen documents can (and over time will) receive messages no union
+ * member describes. Malformed traffic must not brick a context or crash a
+ * handler, and it must not be silently swallowed either.
+ *
+ * Tolerant contract: return the message for known types, `null` with a
+ * `console.warn` for anything else — callers `if (!parsed) return;`.
+ */
+export function asMessage(value: unknown, context: string): Message | null {
+  if (!isRecord(value)) {
+    console.warn(`[PG:${context}] ignored non-object runtime message`, value);
+    return null;
+  }
+  const type = value.type;
+  if (typeof type !== 'string' || !KNOWN_MESSAGE_TYPES.has(type)) {
+    console.warn(`[PG:${context}] ignored message with unknown type`, type);
+    return null;
+  }
+  return value as unknown as Message;
+}
