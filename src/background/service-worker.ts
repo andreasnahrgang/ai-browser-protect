@@ -574,6 +574,34 @@ chrome.runtime.onMessage.addListener((rawMessage: unknown, sender, sendResponse)
   return true; // keep channel open for async response
 });
 
+/**
+ * OPEN_OPTIONS_PAGE allowlist (Phase R2.4): the message's URL must be this
+ * extension's own options page. The exact extension origin is resolved at
+ * call time from chrome.runtime so the check stays valid across extension
+ * reloads (the runtime id changes on unpacked builds).
+ */
+export function isAllowlistedOpenOptionsPageUrl(rawUrl: unknown): boolean {
+  if (typeof rawUrl !== 'string' || rawUrl.length > 2048 || rawUrl.length === 0) {
+    return false;
+  }
+  if (typeof chrome === 'undefined' || !chrome.runtime?.getURL) return false;
+  try {
+    const optionsPage = new URL(chrome.runtime.getURL('/options/options.html'));
+    // Normalize away a possible double leading slash (getURL called with an
+    // absolute path, or mocked URLs that concatenate the runtime origin by
+    // simple string interpolation).
+    const normalizedPath = (p: string): string => `/${p.replace(/^\/+/, '')}`;
+    const requested = new URL(rawUrl);
+    return (
+      requested.protocol === optionsPage.protocol &&
+      requested.host === optionsPage.host &&
+      normalizedPath(requested.pathname) === normalizedPath(optionsPage.pathname)
+    );
+  } catch {
+    return false;
+  }
+}
+
 function isBackgroundRequest(message: Message): boolean {
   return (
     message.type === 'DETECT_PII' ||
@@ -671,6 +699,18 @@ async function handleMessage(
 
     case 'OPEN_OPTIONS_PAGE': {
       const req = message as OpenOptionsPageRequest;
+      if (!isAllowlistedOpenOptionsPageUrl(req.payload.url)) {
+        // Defense in depth: the request may come from any context sharing
+        // chrome.runtime. Only our own options page may be opened — anything
+        // else (arbitrary https page, javascript: URL, vendored page) is
+        // logged and rejected instead of opened in a new tab.
+        console.warn(
+          '[PG:background] OPEN_OPTIONS_PAGE blocked non-allowlisted URL:',
+          req.payload.url,
+        );
+        sendResponse({ error: 'OPEN_OPTIONS_PAGE URL is not the options page' });
+        break;
+      }
       await chrome.tabs.create({ url: req.payload.url });
       sendResponse({ ok: true } satisfies OperationAcknowledged);
       break;
