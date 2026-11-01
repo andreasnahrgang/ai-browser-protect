@@ -1,7 +1,9 @@
 import { detectPii } from '../../src/offscreen/wasm-bridge';
+import type { NerStatus, NerTimingInfo } from '../../src/shared/message-types';
 import {
   detectWithExternalNer,
   getNerStatus,
+  nerStatusEqualForTests,
   resetNerProviderStateForTests,
   setNerProviderFactoryForTests,
 } from '../../src/offscreen/detection';
@@ -389,5 +391,69 @@ describe('offscreen detection flow', () => {
       },
     );
     expect(detectPii).not.toHaveBeenCalled();
+  });
+
+  test('nerStatusEqual treats timing-only differences as a change (C9)', () => {
+    const base: NerStatus = {
+      mode: 'transformers',
+      state: 'ready',
+      model: 'bardsai',
+      modelLabel: 'BardsAI EU multilingual',
+      device: 'webgpu',
+      message: 'BardsAI EU multilingual is ready.',
+    };
+    const cold: NerTimingInfo = { totalMs: 10, loadMs: 8, wasCold: true };
+    const warm: NerTimingInfo = { totalMs: 20, loadMs: 0, wasCold: false };
+
+    // Status changes only by timing → NOT equal → setNerStatus broadcasts.
+    expect(nerStatusEqualForTests({ ...base, timings: cold }, { ...base, timings: warm })).toBe(
+      false,
+    );
+    // Identical timings (including absent on both sides) → equal → no broadcast.
+    expect(
+      nerStatusEqualForTests({ ...base, timings: cold }, { ...base, timings: { ...cold } }),
+    ).toBe(true);
+    expect(nerStatusEqualForTests(base, base)).toBe(true);
+    // Timing presence-only changes are also changes.
+    expect(nerStatusEqualForTests({ ...base, timings: cold }, base)).toBe(false);
+  });
+
+  test('a ready→ready timing refresh still broadcasts NER_STATUS_CHANGED (C9)', async () => {
+    const text = 'My name is Ada Lovelace.';
+    const config = { ner_provider: 'fixture' as const };
+
+    const sendMessageCalls: unknown[] = [];
+    jest.spyOn(chrome.runtime, 'sendMessage').mockImplementation((message: unknown) => {
+      sendMessageCalls.push(message);
+      return Promise.resolve({});
+    });
+
+    const firstTimings = { totalMs: 10, loadMs: 8, wasCold: true };
+    const secondTimings = { totalMs: 20, loadMs: 0, wasCold: false };
+    let currentTimings = firstTimings;
+    setNerProviderFactoryForTests(() => ({
+      mode: 'fixture' as const,
+      detect: jest.fn().mockResolvedValue([]),
+      getLastTiming: () => currentTimings,
+    }));
+
+    await detectWithExternalNer(text, config);
+    const broadcastsBeforeSecondRun = sendMessageCalls.filter(
+      (m) => (m as { type?: string }).type === 'NER_STATUS_CHANGED',
+    ).length;
+
+    currentTimings = secondTimings;
+    await detectWithExternalNer(text, config);
+
+    const broadcasts = sendMessageCalls.filter(
+      (m) => (m as { type?: string }).type === 'NER_STATUS_CHANGED',
+    ) as Array<{ type: string; payload: { state: string; timings?: { totalMs: number } } }>;
+
+    // With the fix the second run broadcasts both a loading state and a
+    // ready state whose timings carry the refreshed values.
+    expect(broadcasts.length).toBeGreaterThan(broadcastsBeforeSecondRun);
+    expect(broadcasts.at(-1)?.payload.state).toBe('ready');
+    expect(broadcasts.at(-1)?.payload.timings).toStrictEqual(secondTimings);
+    expect(broadcasts.at(-2)?.payload.state).toBe('loading');
   });
 });

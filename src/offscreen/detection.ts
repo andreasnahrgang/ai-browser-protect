@@ -3,6 +3,7 @@ import type {
   NerProviderMode,
   NerStatus,
   NerStatusChangedBroadcast,
+  NerTimingInfo,
   NerWebGpuDtype,
   PiiSpan,
 } from '../shared/message-types';
@@ -54,6 +55,25 @@ function providerModel(config?: DetectionOptions): NonNullable<DetectionOptions[
   return runtimeNerModelKey(config?.ner_model);
 }
 
+/**
+ * Timing comparison (Phase R2.6, plan finding C9): the broadcast previously
+ * compared everything but `timings`, so a provider that went ready→ready with
+ * fresh timings (e.g. warm vs. cold load, new inference duration) was treated
+ * as a no-op change and the popup never received timing refreshes.
+ */
+function nerTimingsEqual(a?: NerTimingInfo, b?: NerTimingInfo): boolean {
+  if (a === b) return true;
+  if (a === undefined || b === undefined) return false;
+  return (
+    a.totalMs === b.totalMs &&
+    a.loadMs === b.loadMs &&
+    a.inferenceMs === b.inferenceMs &&
+    a.chunkCount === b.chunkCount &&
+    a.textBytes === b.textBytes &&
+    a.wasCold === b.wasCold
+  );
+}
+
 function nerStatusEqual(a: NerStatus, b: NerStatus): boolean {
   return (
     a.mode === b.mode &&
@@ -61,7 +81,8 @@ function nerStatusEqual(a: NerStatus, b: NerStatus): boolean {
     a.model === b.model &&
     a.modelLabel === b.modelLabel &&
     a.device === b.device &&
-    a.message === b.message
+    a.message === b.message &&
+    nerTimingsEqual(a.timings, b.timings)
   );
 }
 
@@ -296,6 +317,11 @@ function reattachNerRawLabels(spans: PiiSpan[], externalNerSpans: PiiSpan[]): vo
 
 export function setNerProviderFactoryForTests(factory: NerProviderFactory): void {
   providerFactory = factory;
+}
+
+/** Test seam for the C9 regression pin (see tests/offscreen/detection.test.ts). */
+export function nerStatusEqualForTests(a: NerStatus, b: NerStatus): boolean {
+  return nerStatusEqual(a, b);
 }
 
 export function resetNerProviderStateForTests(): void {
