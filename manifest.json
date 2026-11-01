@@ -3,7 +3,7 @@
   "name": "Privacy Guardrail",
   "version": "0.5.0",
   "description": "Review and replace personal data in text before pasting into LLM chats. Runs locally in your browser. Assistive only.",
-  "permissions": ["storage", "offscreen", "tabs"],
+  "permissions": ["nativeMessaging", "storage", "offscreen", "tabs"],
   "host_permissions": [
     "https://chat.openai.com/*",
     "https://chatgpt.com/*",

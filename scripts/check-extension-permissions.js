@@ -8,7 +8,11 @@ const SUPPORTED_HOST_PERMISSIONS = [
   'https://gemini.google.com/*',
 ];
 
-const REQUIRED_PERMISSIONS = ['storage', 'offscreen', 'tabs'];
+// `nativeMessaging` was added in Phase R3.1 (approved decision Q1): the
+// company-secrets tenant sync runs through the locally deployed
+// com.privacyguardrail.secrets native host; without the permission the whole
+// B2B feature fails silently. The permission carries no install-time warning.
+const REQUIRED_PERMISSIONS = ['storage', 'offscreen', 'tabs', 'nativeMessaging'];
 
 function readManifest(rootDir = process.cwd()) {
   return JSON.parse(fs.readFileSync(path.join(rootDir, 'manifest.json'), 'utf8'));

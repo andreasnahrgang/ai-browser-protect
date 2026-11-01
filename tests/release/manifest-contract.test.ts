@@ -1,9 +1,8 @@
 // Phase R0 (refactor plan §2): manifest/permissions contract test.
 //
 // Purpose: lock the shipped permission surface as a declared constant so any
-// change is a conscious diff, and pin the *known* native-messaging gap until
-// Phase R3.1 (approved decision Q1: `nativeMessaging` will be added — together
-// with flipping the assertion below). The classic permission audit lives in
+// change is a conscious diff. Native messaging is granted since Phase R3.1
+// (approved decision Q1). The classic permission audit lives in
 // `scripts/check-extension-permissions.js` and runs in `validate:ci`; this
 // test extends it with the chrome-API-usage ↔ permission mapping the audit
 // script cannot express.
@@ -44,7 +43,7 @@ describe('manifest contract', () => {
   });
 });
 
-describe('native messaging contract (Phase R3.1 pending, approved Q1)', () => {
+describe('native messaging contract (granted since Phase R3.1, approved Q1)', () => {
   // company-secrets-sync.ts talks to exactly one native messaging host.
   const SYNC_SOURCE = readSource(resolve('src', 'background', 'company-secrets-sync.ts'));
 
@@ -53,17 +52,15 @@ describe('native messaging contract (Phase R3.1 pending, approved Q1)', () => {
     expect(SYNC_SOURCE).toContain('chrome.runtime.sendNativeMessage(');
   });
 
-  test('nativeMessaging is not yet granted — MUST flip to granted in Phase R3.1', () => {
-    // Locked-in plan state: Q1 approved adding `nativeMessaging`. Until R3.1
-    // lands, the audit script and this test both keep the current manifest
-    // (which silently fails the native path). When R3.1 lands, update BOTH:
-    //   - scripts/check-extension-permissions.js REQUIRED_PERMISSIONS
-    //   - this assertion (`toContain` instead of `not.toContain`)
-    // A mismatch here means the manifest drifted without the decision.
-    expect(manifest.permissions).not.toContain('nativeMessaging');
+  test('nativeMessaging is granted and matches the permission audit', () => {
+    // Approved decision Q1 added `nativeMessaging` in Phase R3.1; company
+    // secrets (the repo's B2B premise) is tenant-activated and silently dead
+    // without it. The audit script's REQUIRED_PERMISSIONS is the single
+    // source for the declared set — the first test pins manifest↔audit, so
+    // this test only pins the conscious inclusion of this permission.
+    expect(manifest.permissions).toContain('nativeMessaging');
 
-    // Guard against drift in the other direction: the usage the decision
-    // refers to must actually still exist.
+    // Guard against drift in the other direction: the usage must exist.
     expect(SYNC_SOURCE).toContain('chrome.runtime.sendNativeMessage(');
   });
 });

@@ -152,6 +152,12 @@ Runs the local PII detection model in an offscreen extension document. Manifest 
 Used for visible extension workflows: opening Privacy/Support/Security and Options pages from the popup, broadcasting settings changes to open supported chat tabs so review behavior stays consistent, and updating the toolbar icon to reflect whether the current tab is a supported site.
 ```
 
+### `nativeMessaging`
+
+```
+Communicates with the Privacy Guardrail native configuration host that your organization deploys on the local machine (for company-managed setups). This lets enrolled tenants deliver their internal company-secret detection rules to the extension. The feature stays off unless your organization deploys and activates the host; there is no communication with any remote server.
+```
+
 ### Host permission justification (one combined entry)
 
 ```

@@ -19,7 +19,8 @@ The check fails if the manifest adds unsupported host permissions, restores the 
 | `storage` | Yes | Stores user settings, local identity-vault mappings, feedback logs, allow/block lists, and local system compatibility state in Chrome extension storage. |
 | `offscreen` | Yes | Runs local WASM/ONNX detection work in an offscreen extension document because Manifest V3 service workers cannot host the long-lived browser APIs needed for model inference. |
 | `tabs` | Yes | Required for visible extension workflows: opening support/privacy/security/options pages, broadcasting settings changes to supported chat tabs, and updating the action icon based on the current supported-site tab. |
-| `activeTab` | No | Removed because the extension does not use temporary active-tab script injection or capture. |
+| `nativeMessaging` | Yes | Talks to the locally deployed Privacy Guardrail native configuration host (`com.privacyguardrail.secrets`) so tenant-managed company-secret detection rules can be synced for enrolled machines. The feature is opt-in per tenant; the permission grants no data exchange without that host being installed locally. Carries no install-time warning. |
+| `activeTab` | No | Not used — the extension does not perform temporary active-tab script injection or capture. |
 
 ## Host Permissions
 
