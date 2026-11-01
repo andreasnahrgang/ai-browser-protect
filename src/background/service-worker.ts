@@ -19,6 +19,7 @@ import {
 } from '../shared/message-types';
 import { loadSettings, saveSettings, SETTINGS_KEY } from '../shared/storage';
 import { detectionOptionsFromSettings, fallbackNerStatus } from '../shared/detection-config';
+import { createCanceledDetectionTombstones } from '../shared/detection-tombstones';
 import { DEFAULT_SETTINGS, LOCAL_AI_ACTIVITY_WINDOW_MS } from '../shared/constants';
 import { shouldAutoWarmLocalAi } from '../shared/local-ai-warmup-gate';
 import {
@@ -69,7 +70,7 @@ let offscreenCreating: Promise<void> | null = null;
  * ensureOffscreen re-handshakes the freshly created document.
  */
 let offscreenReady: Promise<void> | null = null;
-const canceledDetectionIds = new Set<string>();
+const canceledDetectionTombstones = createCanceledDetectionTombstones();
 let offscreenBusyCount = 0;
 let offscreenIdleTimer: ReturnType<typeof setTimeout> | null = null;
 let lastOffscreenActivityAt = 0;
@@ -95,8 +96,7 @@ function canceledResponse(requestId: string): DetectionCanceledResponse {
 }
 
 function rememberCanceledDetection(requestId: string): void {
-  canceledDetectionIds.add(requestId);
-  setTimeout(() => canceledDetectionIds.delete(requestId), 300000);
+  canceledDetectionTombstones.remember(requestId);
 }
 
 function timeout(ms: number): Promise<never> {
@@ -644,7 +644,7 @@ async function handleMessage(
         });
         sendResponse(response);
       } catch (err) {
-        if (canceledDetectionIds.delete(message.payload.requestId)) {
+        if (canceledDetectionTombstones.consume(message.payload.requestId)) {
           sendResponse(canceledResponse(message.payload.requestId));
           break;
         }

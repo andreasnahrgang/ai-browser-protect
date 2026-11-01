@@ -11,6 +11,7 @@ import type {
   UpdateCompanyRulesResultResponse,
 } from '../shared/message-types';
 import { asMessage } from '../shared/message-types';
+import { createCanceledDetectionTombstones } from '../shared/detection-tombstones';
 import { debugLog, initDebugFlag } from './debug';
 import { detectWithExternalNer, getNerStatus } from './detection';
 import type { WasmCompanyRule } from '../shared/company-secrets';
@@ -19,7 +20,7 @@ import { updateCompanyRules as wasmUpdateCompanyRules } from './wasm-bridge';
 initDebugFlag();
 
 const activeDetections = new Map<string, AbortController>();
-const canceledDetections = new Set<string>();
+const canceledDetections = createCanceledDetectionTombstones();
 
 function canceledResponse(requestId: string): DetectionCanceledResponse {
   return {
@@ -53,8 +54,7 @@ chrome.runtime.onMessage.addListener((rawMessage: unknown, _sender, sendResponse
       activeDetection.abort();
       activeDetections.delete(requestId);
     } else {
-      canceledDetections.add(requestId);
-      window.setTimeout(() => canceledDetections.delete(requestId), 300000);
+      canceledDetections.remember(requestId);
     }
     sendResponse(canceledResponse(requestId));
     return false;
@@ -102,7 +102,7 @@ chrome.runtime.onMessage.addListener((rawMessage: unknown, _sender, sendResponse
   if (message.type !== 'DETECT_PII') return false;
 
   const { text, requestId, config } = message.payload;
-  if (canceledDetections.delete(requestId)) {
+  if (canceledDetections.consume(requestId)) {
     sendResponse(canceledResponse(requestId));
     return false;
   }
