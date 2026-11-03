@@ -2,7 +2,7 @@ import { type BackgroundAckResponse, type Message } from '../shared/protocol/mes
 import { asMessage } from '../shared/protocol/message-validation';
 import { loadSettings, saveSettings, SETTINGS_KEY } from '../shared/persistence/storage';
 import { parseSettings } from '../shared/persistence/settings-schema';
-import { errorMessage } from '../shared/protocol/error-message';
+import { backgroundOperationError } from '../shared/protocol/runtime-transport';
 import { SYNC_ALARM } from './company-secrets-sync';
 import {
   initializeCompanySecrets,
@@ -66,7 +66,7 @@ chrome.runtime.onMessage.addListener((rawMessage: unknown, sender, sendResponse)
   handleMessage(message, sender, safeSendResponse).catch((err) => {
     logger.error('Message handling failed:', err);
     if (!responded) {
-      safeSendResponse({ ok: false, error: errorMessage(err) });
+      safeSendResponse(backgroundOperationError(err));
     }
   });
   return true; // keep channel open for async response

@@ -1,6 +1,12 @@
 import { DEFAULT_SETTINGS } from '../../src/shared/protocol/constants';
-import type { NerStatus } from '../../src/shared/protocol/message-types';
+import type {
+  DetectionOptions,
+  ForwardedDetectPiiRequest,
+  NerStatus,
+} from '../../src/shared/protocol/message-types';
 import { Settings } from '../../src/shared/protocol/settings-types';
+import { detectionOptionsFromSettings } from '../../src/shared/detection/detection-config';
+import { BACKGROUND_DETECTION_SCOPE } from '../../src/shared/detection/detection-owner-scope';
 
 import {
   SYSTEM_CHECK_STORAGE_KEY,
@@ -111,14 +117,20 @@ describe('local AI runtime', () => {
       const status = await runLocalAiWarmup(settings);
 
       expect(status).toEqual(READY_STATUS);
-      const firstRequest = mockedSendMessage.mock.calls[0][0] as {
-        type: string;
-        payload: { requestId: string; text: string; config: { ner_provider: string } };
-      };
+      // The warm-up is background-initiated, so it forwards the executor
+      // contract — fully resolved options plus an owner scope — and not the
+      // caller-facing intent shape a content script sends.
+      const firstRequest = mockedSendMessage.mock.calls[0][0] as ForwardedDetectPiiRequest;
       expect(firstRequest.type).toBe('DETECT_PII');
       expect(firstRequest.payload.requestId).toMatch(/^local-ai-warmup-/);
       expect(firstRequest.payload.text).toBe('Alice from Acme visited Berlin.');
+      expect(firstRequest.payload.ownerScope).toBe(BACKGROUND_DETECTION_SCOPE);
       expect(firstRequest.payload.config.ner_provider).toBe('transformers');
+      expect(firstRequest.payload.config).toMatchObject({
+        min_confidence: expect.any(Number),
+        context_boost: settings.contextBoost,
+        context_window: settings.contextWindow,
+      });
       // The reply carried the status, so the run is the only round trip.
       expect(mockedSendMessage).toHaveBeenCalledTimes(1);
       expect(await loadSystemCheckResult()).toEqual(
@@ -223,14 +235,17 @@ describe('local AI runtime', () => {
   });
 
   describe('persistResolvedNerModel', () => {
-    const transformerConfig = {
-      ner_provider: 'transformers' as const,
-      ner_model: 'bardsai' as const,
-    };
+    // The call site hands over the config the background actually forwarded, so
+    // the test builds it with the same resolver instead of a hand-written
+    // partial: a resolved config always names a provider, a model and a dtype.
+    const resolved = (overrides: DetectionOptions) =>
+      detectionOptionsFromSettings(settings, overrides);
+    const transformerConfig = () =>
+      resolved({ ner_provider: 'transformers', ner_model: 'bardsai' });
 
-    test('ignores non-transformer and model-less configs', async () => {
-      await persistResolvedNerModel(READY_STATUS, { ner_provider: 'off' });
-      await persistResolvedNerModel(READY_STATUS, { ner_provider: 'transformers' });
+    test('ignores configs that did not run the transformer provider', async () => {
+      await persistResolvedNerModel(READY_STATUS, resolved({ ner_provider: 'off' }));
+      await persistResolvedNerModel(READY_STATUS, resolved({ ner_provider: 'fixture' }));
 
       expect(mockedStorage.saveSettings).not.toHaveBeenCalled();
       expect(mockedSendMessage).not.toHaveBeenCalled();
@@ -239,16 +254,16 @@ describe('local AI runtime', () => {
     test('stores the active model a stale request resolved to', async () => {
       await persistResolvedNerModel(
         { ...READY_STATUS, model: 'bardsai' },
-        { ner_provider: 'transformers', ner_model: 'hikmaai' },
+        resolved({ ner_provider: 'transformers', ner_model: 'hikmaai' }),
       );
 
       expect(mockedStorage.saveSettings).toHaveBeenCalledWith({ nerModel: 'bardsai' });
     });
 
     test('leaves settings alone when the resolved model matches or is unknown', async () => {
-      await persistResolvedNerModel({ ...READY_STATUS, model: 'bardsai' }, transformerConfig);
-      await persistResolvedNerModel(undefined, transformerConfig);
-      await persistResolvedNerModel({ ...READY_STATUS, state: 'idle' }, transformerConfig);
+      await persistResolvedNerModel({ ...READY_STATUS, model: 'bardsai' }, transformerConfig());
+      await persistResolvedNerModel(undefined, transformerConfig());
+      await persistResolvedNerModel({ ...READY_STATUS, state: 'idle' }, transformerConfig());
 
       expect(mockedStorage.saveSettings).not.toHaveBeenCalled();
     });
@@ -259,7 +274,7 @@ describe('local AI runtime', () => {
       await expect(
         persistResolvedNerModel(
           { ...READY_STATUS, model: 'bardsai' },
-          { ner_provider: 'transformers', ner_model: 'hikmaai' },
+          resolved({ ner_provider: 'transformers', ner_model: 'hikmaai' }),
         ),
       ).resolves.toBeUndefined();
     });

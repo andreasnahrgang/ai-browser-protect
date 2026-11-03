@@ -13,6 +13,8 @@
  */
 
 import {
+  backgroundOperationError,
+  isBackgroundOperationError,
   sendMessageTyped,
   sendRuntimeMessageBestEffort,
   sendTabMessageTyped,
@@ -188,5 +190,30 @@ describe('sendTabMessageTyped reply narrowing', () => {
     await expect(sendTabMessageTyped(7, { type: 'GET_PAGE_PROTECTION_STATE' })).rejects.toThrow(
       'No tab with id: 7.',
     );
+  });
+});
+
+describe('background failure envelope', () => {
+  test('builds the reply its own reader recognizes', () => {
+    const reply = backgroundOperationError(new Error('boom'));
+
+    expect(reply).toEqual({ ok: false, error: 'boom' });
+    expect(isBackgroundOperationError(reply)).toBe(true);
+  });
+
+  test.each([
+    ['a bare string', 'handler refused', 'handler refused'],
+    ['a thrown non-Error', { code: 7 }, '[object Object]'],
+  ] as const)('folds %s to text the decoder can classify', (_label, value, expected) => {
+    expect(backgroundOperationError(value)).toEqual({ ok: false, error: expected });
+  });
+
+  test.each([
+    ['a non-string error field', { ok: false, error: 7 }],
+    ['a stringified flag', { ok: 'false', error: 'boom' }],
+    ['a success reply', { ok: true, error: 'boom' }],
+    ['null', null],
+  ])('does not read %s as the envelope', (_label, reply) => {
+    expect(isBackgroundOperationError(reply)).toBe(false);
   });
 });

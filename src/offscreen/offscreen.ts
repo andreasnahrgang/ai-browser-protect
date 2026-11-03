@@ -1,7 +1,6 @@
 import {
   companyRulesErrorResponse,
   detectionCanceledResponse,
-  type BackgroundOperationError,
   type NerStatusResponse,
   type OffscreenPongResponse,
   type PiiResultResponse,
@@ -9,6 +8,7 @@ import {
   type WasmStatusResponse,
 } from '../shared/protocol/message-types';
 import { asMessage } from '../shared/protocol/message-validation';
+import { backgroundOperationError } from '../shared/protocol/runtime-transport';
 import {
   createOffscreenCallerGate,
   handlerAnswersMessage,
@@ -202,7 +202,7 @@ chrome.runtime.onMessage.addListener((rawMessage: unknown, sender, sendResponse)
       logger.error('Detection error:', err);
       // A failed run is an envelope, not a well-formed result: consumers
       // must treat it as "detection unavailable" rather than as an empty scan.
-      sendResponse({ ok: false, error: errorMessage(err) } satisfies BackgroundOperationError);
+      sendResponse(backgroundOperationError(err));
     }
   })();
 

@@ -1,7 +1,9 @@
 import {
-  type DetectPiiRequest,
+  type DetectionOptions,
+  type ForwardedDetectPiiRequest,
   type NerStatus,
   type NerStatusResponse,
+  type ResolvedDetectionOptions,
 } from '../shared/protocol/message-types';
 import {
   type CatalogNerModelKey,
@@ -110,9 +112,9 @@ async function recordWarmupFailure(
  */
 export async function persistResolvedNerModel(
   status: NerStatus | undefined,
-  requested: DetectPiiRequest['payload']['config'],
+  requested: ResolvedDetectionOptions | undefined,
 ): Promise<void> {
-  if (requested?.ner_provider !== 'transformers' || !requested.ner_model) return;
+  if (requested?.ner_provider !== 'transformers') return;
   if (status?.state !== 'ready' || !status.model) return;
   const resolvedModel = runtimeNerModelKey(status.model);
   if (resolvedModel === requested.ner_model) return;
@@ -138,7 +140,7 @@ export async function persistResolvedNerModel(
  */
 export async function runLocalAiWarmup(
   settings: Settings,
-  configOverride?: DetectPiiRequest['payload']['config'],
+  configOverride?: DetectionOptions,
 ): Promise<NerStatus> {
   const config = detectionOptionsFromSettings(settings, configOverride);
   const provider = config.ner_provider;
@@ -149,7 +151,10 @@ export async function runLocalAiWarmup(
   }
   try {
     return await withDetectionOperation(async () => {
-      const response = await sendMessageTyped({
+      // Warm-up is background-initiated, so it forwards the same executor
+      // contract a routed detection does: resolved options and an owner scope,
+      // not the caller-facing intent shape.
+      const request: ForwardedDetectPiiRequest = {
         type: 'DETECT_PII',
         payload: {
           requestId: `${LOCAL_AI_WARMUP_REQUEST_PREFIX}-${Date.now()}`,
@@ -157,7 +162,8 @@ export async function runLocalAiWarmup(
           config,
           ownerScope: BACKGROUND_DETECTION_SCOPE,
         },
-      });
+      };
+      const response = await sendMessageTyped(request);
       // The reply carries the runtime status that run produced, so it is the
       // answer as well as the load: a GET_NER_STATUS here would ask the
       // pipeline a second time from inside the operation it just served.

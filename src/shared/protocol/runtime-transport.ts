@@ -15,6 +15,7 @@ import type {
   TabRequestType,
 } from './message-types';
 import { REQUEST_REPLY_DISCRIMINANTS } from './message-types';
+import { errorMessage } from './error-message';
 import { isRecord } from './primitive-guards';
 
 type RuntimeRequest<T extends RuntimeRequestType> = Extract<Message, { type: T }>;
@@ -23,6 +24,18 @@ type TabRequest<T extends TabRequestType> = Extract<Message, { type: T }>;
 /** True for the typed failure reply every background handler may send. */
 export function isBackgroundOperationError(reply: unknown): reply is BackgroundOperationError {
   return isRecord(reply) && reply.ok === false && typeof reply.error === 'string';
+}
+
+/**
+ * The one constructor for that failure reply.
+ *
+ * A handler reports a failed run through {@link BackgroundOperationError}, and
+ * the text it carries is what the decoder on the other side classifies — so
+ * the fold from a thrown `unknown` to a message belongs here rather than at
+ * every `sendResponse` site.
+ */
+export function backgroundOperationError(error: unknown): BackgroundOperationError {
+  return { ok: false, error: errorMessage(error) };
 }
 
 /**
@@ -110,9 +123,9 @@ function narrowReply<T extends RequestType>(requestType: T, reply: unknown): Rep
         : typeof reply.type === 'string' && expected.includes(reply.type);
     if (matches) {
       const failure = replyFailure(reply);
-      if (failure) return { ok: false, error: failure };
+      if (failure) return backgroundOperationError(failure);
       return reply as unknown as ReplyFor<T>;
     }
   }
-  return { ok: false, error: `Unexpected reply to ${requestType}` };
+  return backgroundOperationError(`Unexpected reply to ${requestType}`);
 }

@@ -21,7 +21,11 @@ import {
 } from '../shared/protocol/message-types';
 import { type Settings } from '../shared/protocol/settings-types';
 
-import { isBackgroundOperationError, sendMessageTyped } from '../shared/protocol/runtime-transport';
+import {
+  backgroundOperationError,
+  isBackgroundOperationError,
+  sendMessageTyped,
+} from '../shared/protocol/runtime-transport';
 import type { StatusRead } from '../shared/protocol/status-read';
 import { loadSettings, saveSettings } from '../shared/persistence/storage';
 import {
@@ -78,14 +82,16 @@ function systemCheckStatusReply(
 ): SystemCompatibilityStatusResponse | BackgroundOperationError {
   return outcome.ok
     ? { type: 'SYSTEM_COMPATIBILITY_STATUS', payload: outcome.value }
-    : { ok: false, error: outcome.error };
+    : backgroundOperationError(outcome.error);
 }
 
 /** Project a dismissal outcome onto the reply shape its handler sends. */
 function dismissReply(
   outcome: StatusRead<SystemCompatibilityStatus | null>,
 ): DismissCriticalLocalAiModalResponse | BackgroundOperationError {
-  return outcome.ok ? { ok: true, payload: outcome.value } : { ok: false, error: outcome.error };
+  return outcome.ok
+    ? { ok: true, payload: outcome.value }
+    : backgroundOperationError(outcome.error);
 }
 
 async function handleDetectPii(
@@ -133,7 +139,7 @@ async function handleDetectPii(
       sendResponse(detectionCanceledResponse(message.payload.requestId));
       return;
     }
-    sendResponse({ ok: false, error: errorMessage(err) } satisfies BackgroundOperationError);
+    sendResponse(backgroundOperationError(err));
   }
 }
 
@@ -233,7 +239,7 @@ async function handleGetWasmStatus(
   try {
     sendResponse(await sendMessageTyped({ type: 'GET_WASM_STATUS' }));
   } catch (err) {
-    sendResponse({ ok: false, error: errorMessage(err) } satisfies BackgroundOperationError);
+    sendResponse(backgroundOperationError(err));
   }
 }
 
@@ -247,7 +253,7 @@ async function handleOpenOptionsPage(
     // else (arbitrary https page, javascript: URL, vendored page) is
     // logged and rejected instead of opened in a new tab.
     logger.warn('OPEN_OPTIONS_PAGE blocked non-allowlisted URL:', message.payload.url);
-    sendResponse({ ok: false, error: 'OPEN_OPTIONS_PAGE URL is not the options page' });
+    sendResponse(backgroundOperationError('OPEN_OPTIONS_PAGE URL is not the options page'));
     return;
   }
   await chrome.tabs.create({ url: message.payload.url });
@@ -358,7 +364,7 @@ export const BACKGROUND_HANDLERS: { [T in BackgroundRequestType]: HandlerFor<T> 
   RE_RUN_SYSTEM_CHECK: async (_message, _sender, sendResponse) => {
     const outcome = await rerunSystemCheck();
     if (!outcome.ok) {
-      sendResponse({ ok: false, error: outcome.error } satisfies BackgroundOperationError);
+      sendResponse(backgroundOperationError(outcome.error));
       return;
     }
     sendResponse({

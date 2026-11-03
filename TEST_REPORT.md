@@ -63,7 +63,7 @@ All rows except the last two were run locally on 2026-11-03.
 
 | Suite | Command | Result |
 |-------|---------|--------|
-| Main Jest suite (unit/integration) | `npm test` | 174 suites, **2207/2207 passed** |
+| Main Jest suite (unit/integration) | `npm test` | 174 suites, **2214/2214 passed** |
 | Svelte component tests | `npm run test:components` | 10 suites, **90/90 passed** |
 | Svelte + TypeScript checks | `npm run check:svelte` | 0 errors, 0 warnings |
 | ESLint / Prettier | `npm run lint` / `npm run fmt:check` | 0 errors, 0 warnings; all files formatted |
@@ -80,14 +80,14 @@ Collected via `npm test -- --coverage` over the whole source tree on 2026-11-03.
 
 | Metric | Value |
 |--------|-------|
-| Statements | 96.27% (6411/6659) |
-| Branches | 87.96% (2031/2309) |
-| Functions | 97.88% (1344/1373) |
-| Lines | 97.93% (5872/5996) |
+| Statements | 96.24% (6414/6664) |
+| Branches | 87.90% (2028/2307) |
+| Functions | 97.88% (1345/1374) |
+| Lines | 97.90% (5875/6001) |
 
 The coverage ratchet is `coverageThreshold` in `jest.config.js` — that file is the source of truth for the current floors, so the values are not restated here. Coverage below a floor fails the gate; the floors rise as coverage work continues and are never lowered.
 
-The lowest line coverage in this run sits in `src/shared/detection/pattern-matcher.ts` (88.2%), `src/offscreen/offscreen.ts` (90.9%), `src/content/site-adapters/site-adapter.ts` (91.1%), `src/content/ui/page-status-chip/page-status-chip.ts` (91.4%), and `src/content/interception/paste-interceptor.ts` (91.9%). The uncovered lines are narrow, not diffuse: `pattern-matcher.ts` misses only the zero-length-match guard (the `regex.lastIndex` bump that stops an infinite scan), `offscreen.ts` misses the early return for a type this document does not answer plus the `OFFSCREEN_PING` and `GET_NER_STATUS` replies, `site-adapter.ts` misses the `execCommand` insert fallbacks and the value-descriptor `else` branch, `page-status-chip.ts` misses the mounted `setTheme` re-render, message-equality branches and the `sessionStorage` guards, and `paste-interceptor.ts` misses the empty-selection paths, the disabled-preference restore insert and the canceled-detection cleanup. The decision seams around them all have direct unit tests.
+The lowest line coverage in this run sits in `src/shared/detection/pattern-matcher.ts` (88.2%), `src/offscreen/offscreen.ts` (91.0%), `src/content/site-adapters/site-adapter.ts` (91.1%), `src/content/ui/page-status-chip/page-status-chip.ts` (91.4%), and `src/content/interception/paste-interceptor.ts` (91.9%). The uncovered lines are narrow, not diffuse: `pattern-matcher.ts` misses only the zero-length-match guard (the `regex.lastIndex` bump that stops an infinite scan), `offscreen.ts` misses the early return for a type this document does not answer plus the `OFFSCREEN_PING` and `GET_NER_STATUS` replies, `site-adapter.ts` misses the `execCommand` insert fallbacks and the value-descriptor `else` branch, `page-status-chip.ts` misses the mounted `setTheme` re-render, message-equality branches and the `sessionStorage` guards, and `paste-interceptor.ts` misses the empty-selection paths, the disabled-preference restore insert and the canceled-detection cleanup. The decision seams around them all have direct unit tests.
 
 ## What the tests cover (highlights)
 
@@ -97,6 +97,7 @@ The lowest line coverage in this run sits in `src/shared/detection/pattern-match
 - **System compatibility**: auto-disable on critical memory, low-memory override, re-enable after auto-disable, critical modal presentation/dedup, system-check restore busy-guard, re-run.
 - **Content script correctness** (regression suites from the Phase 1 fix round): composer-lookup reporting, critical modal dispose/Escape/focus, `insertTextCompat` caret-preserving insert, de-anon banner claim rollback and copy-failure handling, overlay manual-mark placement from the recorded selection offset, clipboard-interceptor payload validation.
 - **Content session wiring**: `tests/content/session/content-session-wiring.test.ts` boots the module's session and drives adapter selection, state restoration, storage re-application, caller authorization, and the paste/review/clipboard callbacks; the confirm/cancel decisions are pinned separately in `content-session-confirm.test.ts`.
+- **Message-protocol contracts**: `tests/shared/protocol/runtime-transport.test.ts` narrows every reply shape through the single transport seam — a top-level `error` on an otherwise well-formed reply and an unexpected reply shape both fold into the typed `{ok: false, error}` envelope produced by `backgroundOperationError()`, while a transport rejection propagates un-narrowed so callers can tell "handler failed" from "nobody answered". The background-initiated warm-up request shape is pinned in `tests/background/local-ai-runtime.test.ts`, which asserts the forwarded payload carries resolved options and the background owner scope rather than the caller-facing intent payload.
 - **Documentation contracts**: `tests/release/doc-references.test.ts` pins the architecture doc's ownership and import-direction sentences (the widget-leaf `site-adapters` ban, the MAIN-world page patch's chrome-free imports, the single-module role-package exception), fails on a dead `src/...` mention in docs or source comments, and rejects any non-canonical repo URL. Both architecture pins were confirmed to fire on a seeded wording regression.
 - **Svelte components**: Toggle switch semantics, Segmented radiogroup behavior, protection-status card pill rendering, and the popup/options cards (allowlist, blocklist, sensitivity, vault, system compatibility, debug system check).
 
