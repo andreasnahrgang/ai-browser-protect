@@ -1,218 +1,269 @@
 <script lang="ts">
-	import { onMount } from 'svelte';
-	import DFKILogo from '../popup/components/DFKILogo.svelte';
-	import PGLogo from '../popup/components/PGLogo.svelte';
-	import { createOptionsModel } from './options-model.svelte';
-	import AllowlistCard from './components/AllowlistCard.svelte';
-	import BlocklistCard from './components/BlocklistCard.svelte';
-	import CancelDetectionCard from './components/CancelDetectionCard.svelte';
-	import CodeBlocksCard from './components/CodeBlocksCard.svelte';
-	import DebugSystemCheckCard from './components/DebugSystemCheckCard.svelte';
-	import PublicSupportCard from './components/PublicSupportCard.svelte';
-	import SensitivityCard from './components/SensitivityCard.svelte';
-	import SystemCompatibilityCard from './components/SystemCompatibilityCard.svelte';
-	import VaultCard from './components/VaultCard.svelte';
+  import { onMount } from 'svelte';
+  import AppHeader from '../ui/shared/components/AppHeader.svelte';
+  import LoadErrorAlert from '../ui/shared/components/LoadErrorAlert.svelte';
+  import { createOptionsModel } from './options-model';
+  import AllowlistCard from './components/AllowlistCard.svelte';
+  import BlocklistCard from './components/BlocklistCard.svelte';
+  import CancelDetectionCard from './components/CancelDetectionCard.svelte';
+  import CodeBlocksCard from './components/CodeBlocksCard.svelte';
+  import DebugSystemCheckCard from './components/DebugSystemCheckCard.svelte';
+  import PublicSupportCard from './components/PublicSupportCard.svelte';
+  import SensitivityCard from './components/SensitivityCard.svelte';
+  import SystemCompatibilityCard from './components/SystemCompatibilityCard.svelte';
+  import VaultCard from './components/VaultCard.svelte';
 
-	const model = createOptionsModel();
-	let allowlistCard: AllowlistCard | undefined = $state();
+  const model = createOptionsModel();
+  const { loadError, saveError } = model;
+  let allowlistCard: AllowlistCard | undefined = $state();
 
-	onMount(() => {
-		const params = new URLSearchParams(window.location.search);
-		const prefill = params.get('allowlist');
-		if (prefill) {
-			queueMicrotask(() => {
-				allowlistCard?.prefill(prefill);
-				document.getElementById('allowlist-section')?.scrollIntoView({ behavior: 'smooth' });
-			});
-		}
-		const hash = window.location.hash.replace(/^#/, '');
-		if (hash) {
-			requestAnimationFrame(() => {
-				document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-			});
-		}
-	});
+  onMount(() => {
+    const params = new URLSearchParams(window.location.search);
+    const prefill = params.get('allowlist');
+    if (prefill) {
+      queueMicrotask(() => {
+        allowlistCard?.prefill(prefill);
+        document.getElementById('allowlist-section')?.scrollIntoView({ behavior: 'smooth' });
+      });
+    }
+    const hash = window.location.hash.replace(/^#/, '');
+    if (hash) {
+      requestAnimationFrame(() => {
+        document.getElementById(hash)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+    }
+  });
 </script>
 
 <div class="page">
-	<header class="page-header">
-		<div class="brand-row">
-			<div class="logo-box"><PGLogo size={24} /></div>
-			<div class="brand-copy">
-				<h1>Privacy Guardrail <span class="beta-badge" title="Public beta — features may change">BETA</span></h1>
-				<p>Extension Settings</p>
-			</div>
-			<a
-				class="dfki-mark"
-				href="https://www.dfki.de"
-				target="_blank"
-				rel="noopener noreferrer"
-				aria-label="by DFKI"
-				title="by DFKI"
-			>
-				<span class="dfki-by">by</span>
-				<DFKILogo height={32} />
-			</a>
-		</div>
-	</header>
+  <header class="page-header">
+    <AppHeader subtitle="Extension Settings" byline />
+  </header>
 
-	<main class="content">
-		<SystemCompatibilityCard
-			settings={model.settings}
-			status={model.systemCompatibility}
-			warmupState={model.localAiWarmupState}
-			setLocalAiDetection={model.setLocalAiDetection}
-			retryLocalAi={model.retryLocalAi}
-			rerunSystemCheck={model.rerunSystemCheck}
-			setNerModelChoice={model.setNerModelChoice}
-			setLocalAiUnloadTimeoutMs={model.setLocalAiUnloadTimeoutMs}
-			setKeepLocalAiLoadedWhileActive={model.setKeepLocalAiLoadedWhileActive}
-			setAutoWarmLocalAiOnActiveSupportedPage={model.setAutoWarmLocalAiOnActiveSupportedPage}
-		/>
+  <main class="content">
+    <LoadErrorAlert loadError={$loadError} saveError={$saveError} />
+    <SystemCompatibilityCard
+      settings={model.settings}
+      status={model.systemCompatibility}
+      warmupState={model.localAiWarmupState}
+      error={model.compatibilityError}
+      setLocalAiDetection={model.setLocalAiDetection}
+      retryLocalAi={model.retryLocalAi}
+      rerunSystemCheck={model.rerunSystemCheck}
+      setNerModelChoice={model.setNerModelChoice}
+      setLocalAiUnloadTimeoutMs={model.setLocalAiUnloadTimeoutMs}
+      setKeepLocalAiLoadedWhileActive={model.setKeepLocalAiLoadedWhileActive}
+      setAutoWarmLocalAiOnActiveSupportedPage={model.setAutoWarmLocalAiOnActiveSupportedPage}
+    />
 
-		<SensitivityCard
-			settings={model.settings}
-			groupNames={model.groupNames}
-			setSensitivityMode={model.setSensitivityMode}
-			setGlobalThreshold={model.setGlobalThreshold}
-			setGroupThreshold={model.setGroupThreshold}
-		/>
+    <SensitivityCard
+      settings={model.settings}
+      groupNames={model.groupNames}
+      setSensitivityMode={model.setSensitivityMode}
+      setGlobalSensitivity={model.setGlobalSensitivity}
+      setGroupSensitivity={model.setGroupSensitivity}
+    />
 
-		<AllowlistCard
-			bind:this={allowlistCard}
-			settings={model.settings}
-			error={model.allowlistError}
-			addEntry={model.addAllowlistEntry}
-			removeEntry={model.removeAllowlistEntry}
-			clearError={model.clearAllowlistError}
-		/>
+    <AllowlistCard
+      bind:this={allowlistCard}
+      settings={model.settings}
+      addEntry={model.addAllowlistEntry}
+      removeEntry={model.removeAllowlistEntry}
+    />
 
-		<BlocklistCard
-			settings={model.settings}
-			error={model.blocklistError}
-			addEntry={model.addBlocklistEntry}
-			removeEntry={model.removeBlocklistEntry}
-			updateCategory={model.updateBlocklistCategory}
-			clearError={model.clearBlocklistError}
-		/>
+    <BlocklistCard
+      settings={model.settings}
+      addEntry={model.addBlocklistEntry}
+      removeEntry={model.removeBlocklistEntry}
+      updateCategory={model.updateBlocklistCategory}
+    />
 
-		<VaultCard
-			settings={model.settings}
-			records={model.vaultRecords}
-			setVaultEnabled={model.setVaultEnabled}
-			setDefaultReplacementMode={model.setDefaultReplacementMode}
-			updateRecord={model.updateVaultRecord}
-			deleteRecord={model.deleteVaultRecord}
-			exportVault={model.exportVault}
-			importVault={model.importVault}
-			clearUnpinned={model.clearUnpinned}
-		/>
+    <VaultCard
+      settings={model.settings}
+      records={model.vaultRecords}
+      setVaultEnabled={model.setVaultEnabled}
+      setDefaultReplacementMode={model.setDefaultReplacementMode}
+      updateVaultRecord={model.updateVaultRecord}
+      removeVaultRecord={model.removeVaultRecord}
+      exportVault={model.exportVault}
+      importVault={model.importVault}
+      clearUnpinned={model.clearUnpinned}
+      confirm={model.confirmAction}
+    />
 
-		<CancelDetectionCard settings={model.settings} setValue={model.setCancelDetectionBehavior} />
+    <CancelDetectionCard settings={model.settings} setValue={model.setCancelDetectionBehavior} />
 
-		<CodeBlocksCard settings={model.settings} setValue={model.setSkipCodeBlocks} />
+    <CodeBlocksCard settings={model.settings} setValue={model.setSkipCodeBlocks} />
 
-		<PublicSupportCard />
+    <PublicSupportCard />
 
-		<DebugSystemCheckCard
-			settings={model.settings}
-			status={model.systemCompatibility}
-			setDebug={model.setDebug}
-			applyScenario={model.applyDebugSystemCheckScenario}
-			clearOverride={model.clearDebugSystemCheck}
-		/>
-	</main>
+    <DebugSystemCheckCard
+      settings={model.settings}
+      status={model.systemCompatibility}
+      setDebug={model.setDebug}
+      applyScenario={model.applyDebugSystemCheckScenario}
+      clearOverride={model.clearDebugSystemCheck}
+    />
+  </main>
 </div>
 
 <style>
-	:global(html), :global(body) {
-		margin: 0;
-		min-height: 100vh;
-		background: var(--color-surface);
-		color: var(--color-ink);
-		font-family: var(--font-sans);
-	}
+  :global(html),
+  :global(body) {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+  }
 
-	.page {
-		max-width: 760px;
-		margin: 0 auto;
-		padding: 0 0 64px;
-	}
+  /* Card shell shared by every options card component. */
+  :global(.pg-card) {
+    margin-bottom: 12px;
+    overflow: hidden;
+    border: var(--border-hairline);
+    border-radius: var(--radius-lg);
+    background: var(--color-card);
+  }
 
-	.page-header {
-		margin: 0 -24px 24px;
-		padding: 16px 24px;
-		background: var(--color-header);
-		color: white;
-	}
-	@media (min-width: 808px) {
-		.page-header {
-			margin-left: 0;
-			margin-right: 0;
-			padding-left: 20px;
-			padding-right: 20px;
-			border-radius: 0 0 var(--radius-lg) var(--radius-lg);
-		}
-	}
+  /* Entry tables shared by the allowlist and blocklist cards. */
+  :global(.pg-list-table) {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  :global(.pg-list-table thead th) {
+    padding: 0 8px 8px;
+    text-align: left;
+    border-bottom: 1px solid var(--color-border);
+    color: var(--color-muted);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  :global(.pg-list-table thead th:last-child) {
+    width: 36px;
+  }
+  :global(.pg-list-table tbody tr) {
+    border-bottom: 1px solid var(--color-border);
+  }
+  :global(.pg-list-table tbody tr:last-child) {
+    border-bottom: none;
+  }
 
-	.brand-row {
-		display: flex;
-		align-items: center;
-		gap: 12px;
-	}
-	.logo-box {
-		width: 36px;
-		height: 36px;
-		display: grid;
-		place-items: center;
-		border-radius: 8px;
-		flex-shrink: 0;
-	}
-	.brand-copy { flex: 1; min-width: 0; }
-	.brand-copy h1 {
-		margin: 0;
-		font-size: 20px;
-		font-weight: 300;
-		letter-spacing: -0.1px;
-		display: inline-flex;
-		align-items: center;
-		gap: 8px;
-	}
-	.beta-badge {
-		display: inline-block;
-		padding: 2px 7px;
-		border-radius: 999px;
-		background: var(--color-glow, #f59e0b);
-		color: #fff;
-		text-shadow: 0 0 1px #000;
-		font-size: 10px;
-		font-weight: 700;
-		letter-spacing: 0.6px;
-		line-height: 1.4;
-		text-transform: uppercase;
-		vertical-align: middle;
-	}
-	.brand-copy p {
-		margin: 2px 0 0;
-		color: rgb(255 255 255 / 65%);
-		font-size: 12px;
-	}
-	.dfki-mark {
-		display: inline-flex;
-		align-items: center;
-		gap: 5px;
-		color: rgb(255 255 255 / 80%);
-		text-decoration: none;
-		flex-shrink: 0;
-	}
-	.dfki-mark:hover, .dfki-mark:focus-visible { color: white; outline: none; }
-	.dfki-by {
-		font-size: 10px;
-		font-weight: 400;
-		letter-spacing: 0.3px;
-		color: rgb(255 255 255 / 60%);
-		text-transform: lowercase;
-	}
+  /* Entry editor and cells shared by the allowlist, blocklist and vault cards. */
+  :global(.pg-list-body) {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 14px;
+  }
+  :global(.pg-list-form) {
+    display: flex;
+    gap: 8px;
+  }
+  :global(.pg-list-input) {
+    flex: 1;
+    padding: 8px 12px;
+    border: var(--border-hairline);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-size: 13px;
+    outline: none;
+    transition: border-color 120ms ease;
+  }
+  :global(.pg-list-input:focus) {
+    border-color: var(--color-accent);
+  }
+  :global(.pg-list-input[aria-invalid='true']) {
+    border-color: var(--color-danger);
+  }
+  :global(.pg-list-input::placeholder) {
+    color: var(--color-subtle);
+  }
+  :global(.pg-list-add) {
+    padding: 8px 16px;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--color-accent);
+    color: white;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+  }
+  :global(.pg-list-add:hover) {
+    background: var(--color-accent-hover);
+  }
+  :global(.pg-list-error) {
+    margin: 0;
+    color: var(--color-danger);
+    font-size: 12px;
+  }
+  :global(.pg-list-empty) {
+    margin: 0;
+    color: var(--color-subtle);
+    font-size: 13px;
+    font-style: italic;
+  }
+  :global(.pg-list-cell-pattern) {
+    padding: 9px 8px;
+    color: var(--color-ink);
+    font-family: var(--font-mono);
+    font-size: 12px;
+  }
+  :global(.pg-list-cell-meta) {
+    padding: 9px 8px;
+    color: var(--color-muted);
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  :global(.pg-list-cell-action) {
+    padding: 4px 4px 4px 8px;
+    text-align: right;
+  }
+  :global(.pg-list-delete) {
+    padding: 2px 6px;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--color-subtle);
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    transition:
+      color 120ms ease,
+      background 120ms ease;
+  }
+  :global(.pg-list-delete:hover) {
+    color: var(--color-danger);
+    background: rgb(239 68 68 / 8%);
+  }
 
-	.content { padding: 0 24px; }
+  .page {
+    max-width: 760px;
+    margin: 0 auto;
+    padding: 0 0 64px;
+  }
+
+  .page-header {
+    margin: 0 -24px 24px;
+    padding: 16px 24px;
+    background: var(--color-header);
+    color: white;
+  }
+  @media (min-width: 808px) {
+    .page-header {
+      margin-left: 0;
+      margin-right: 0;
+      padding-left: 20px;
+      padding-right: 20px;
+      border-radius: 0 0 var(--radius-lg) var(--radius-lg);
+    }
+  }
+
+  .content {
+    padding: 0 24px;
+  }
 </style>

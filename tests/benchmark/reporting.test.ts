@@ -1,11 +1,24 @@
-import type { BenchmarkDetectionRunResult } from '../../src/benchmark/detection-harness';
 import type {
   BenchmarkCorpusMetadata,
+  BenchmarkDetectionRunResult,
   BenchmarkExample,
   BenchmarkGoldSpan,
-} from '../../src/benchmark/contracts';
-import { createBenchmarkReport, formatBenchmarkReport } from '../../src/benchmark/reporting';
-import type { EntityType, PiiSpan } from '../../src/shared/message-types';
+} from '../../scripts/benchmark/lib/contracts';
+import {
+  createBenchmarkReport,
+  formatBenchmarkReport,
+} from '../../scripts/benchmark/lib/reporting';
+import type { PiiSpan } from '../../src/shared/protocol/message-types';
+import type { EntityType } from '../../src/shared/protocol/entity-types';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+function installedVersion(packageName: string): string {
+  const manifest = JSON.parse(
+    readFileSync(join(__dirname, '../../node_modules', packageName, 'package.json'), 'utf8'),
+  ) as { version: string };
+  return manifest.version;
+}
 
 function metadata(): BenchmarkCorpusMetadata {
   return {
@@ -89,7 +102,7 @@ function runResult(): BenchmarkDetectionRunResult {
       context_window: 5,
       ner_provider: 'transformers',
       ner_model: 'ai4privacy',
-      ner_enabled: true,
+      ner_webgpu_dtype: 'q4f16',
     },
     provider: {
       mode: 'transformers',
@@ -132,8 +145,13 @@ describe('benchmark reporting', () => {
 
     expect(summary).toContain('OpenPII benchmark');
     expect(summary).toContain('Corpus: report-fixture (4 examples, schema 1)');
-    expect(summary).toContain('Provider: transformers; model: ai4privacy; NER enabled: yes');
+    expect(summary).toContain('Provider: transformers; model: ai4privacy');
     expect(summary).toContain('Micro span P/R/F1: 66.7% / 66.7% / 66.7%');
+    expect(summary).toContain(`onnxruntime-node ${installedVersion('onnxruntime-node')}`);
+    expect(summary).toContain('native CPU EP (produced these numbers)');
+    expect(summary).toContain(
+      `shipping engine onnxruntime-web ${installedVersion('onnxruntime-web')}`,
+    );
     expect(summary).toContain('Type accuracy on matched spans: 100.0% (2/2)');
     expect(summary).toContain('Language: en');
     expect(summary).toContain('Length: short');
@@ -164,6 +182,16 @@ describe('benchmark reporting', () => {
             falseNegatives: 1,
           }),
         }),
+        runtime: {
+          benchmark: expect.objectContaining({
+            name: 'onnxruntime-node',
+            version: expect.any(String),
+          }),
+          shipping: expect.objectContaining({
+            name: 'onnxruntime-web',
+            version: expect.any(String),
+          }),
+        },
         latency: expect.objectContaining({
           totalWallMs: 100,
           perExampleMs: expect.objectContaining({ averageMs: 25, p95Ms: 40 }),

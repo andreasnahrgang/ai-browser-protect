@@ -1,11 +1,11 @@
 import { access, readFile, rm } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
-import { clickExtensionShadowControl } from './closed-shadow-control';
-import { discoverComposer } from './composer';
-import { FailureDiagnostics } from './diagnostics';
-import { handleKnownBlockers } from './known-blockers';
-import { ChatGptLiveSurfaceDriver } from './surface-driver';
+import { clickExtensionShadowControl } from './harness/closed-shadow-control';
+import { discoverComposer } from './harness/composer';
+import { FailureDiagnostics } from './harness/diagnostics';
+import { handleKnownBlockers } from './harness/known-blockers';
+import { ChatGptLiveSurfaceDriver } from './harness/surface-driver';
 
 test('discovers the accessible visible composer without product selectors', async ({ page }) => {
   await page.setContent(`

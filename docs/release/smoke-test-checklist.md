@@ -81,6 +81,12 @@ A fixture that no longer matches is the signal to update the adapter. A
 fixture that still matches is the only evidence a release has that the
 adapters are current.
 
+The fixtures are currently reconstructed from the adapter contracts, so this
+step is mandatory, not optional: `npm run validate:release-strict` runs
+`npm run check:site-fixtures` and fails while any fixture says
+`not yet captured` or is older than 180 days. That failure is expected until
+this pass is complete; do not work around it.
+
 ### Diagnostic probes
 
 Run these with **Debug** enabled in extension settings, on each supported
@@ -93,8 +99,9 @@ pass is that a release looks at them.
 3. Switch to another conversation and back. Confirm a debug line reporting the
    tab ledger cleared on the switch, and that the reveal banner returns.
 4. Set the console to show **Verbose** and look for
-   `is on this page but no original is known for it`. Any such line names a
-   placeholder the user can see and the extension will not resolve.
+   `Placeholders with no known original appeared on this page`. Any such line
+   means the page shows placeholders the extension will not resolve; neither the
+   placeholder text nor a count of them is logged.
 5. Open the popup on each site. Confirm it does **not** show the generic-match
    line — that line means the site's markup has moved and the adapter needs
    updating before release.

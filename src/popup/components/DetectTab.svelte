@@ -1,24 +1,25 @@
 <script lang="ts">
-	import type { CategoriesModel } from '../popup-model.svelte';
-	import DetectionRulesCard from './DetectionRulesCard.svelte';
-	import SharedConfigCard from './SharedConfigCard.svelte';
+  import type { AppModels } from '../view-models';
+  import DetectionRulesCard from './DetectionRulesCard.svelte';
+  import SharedConfigCard from './SharedConfigCard.svelte';
 
-	let { categories }: { categories: CategoriesModel } = $props();
+  type DetectTabProps = Pick<AppModels, 'categories'>;
+
+  let { categories }: DetectTabProps = $props();
 </script>
 
 <div class="detect-stack">
-	<DetectionRulesCard
-		categories={categories.categories}
-		enabledCount={categories.enabledCount}
-		setCategoryEnabled={categories.setCategoryEnabled}
-	/>
-	<SharedConfigCard />
+  <DetectionRulesCard
+    categories={categories.categories}
+    setCategoryEnabled={categories.setCategoryEnabled}
+  />
+  <SharedConfigCard />
 </div>
 
 <style>
-	.detect-stack {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-	}
+  .detect-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
 </style>

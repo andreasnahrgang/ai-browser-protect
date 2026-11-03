@@ -1,0 +1,12 @@
+# Python environment for preparing the model artifacts shipped in release
+# packages. See docs/developer/model-assets.md.
+#
+# Pins keep conversion output reproducible: quantization settings and the
+# resulting ONNX graph can change between ONNX Runtime releases. Versions are
+# 3.10-compatible (onnxruntime 1.24+ requires 3.11+).
+onnx==1.23.2
+onnxruntime==1.23.2
+numpy==2.2.6
+tokenizers==0.23.3
+sympy==1.14.0
+huggingface_hub==2.4.0

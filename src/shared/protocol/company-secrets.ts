@@ -1,0 +1,197 @@
+import type { EntityType } from './entity-types';
+
+/**
+ * Company Secret Rule — extends ai-protect's schema with PG-specific fields
+ * Source: Intune device configuration profile (JSON) via Native Messaging Host
+ */
+export interface CompanySecretRule {
+  // ─── ai-protect compatible fields ───
+  id: string;
+  pattern: string;
+  entityType: CompanySecretEntityType;
+  /**
+   * Replacement template (e.g. `ANON_PROJECT_CODE_$1`). Carried through the
+   * sync pipeline and WASM wire format for contract compatibility, but the
+   * anonymizer currently always applies vault placeholders/synthetics;
+   * templates are not yet substituted at insert time.
+   */
+  replacementTemplate: string;
+  priority: number;
+  enabled: boolean;
+
+  // ─── PG extensions ───
+  source: 'intune';
+  lastSynced: number;
+  version: number;
+}
+
+/**
+ * The entity types tenant rules may target. The tuple is the source and must
+ * stay inside the canonical union; the type is derived from it.
+ */
+export const COMPANY_SECRET_ENTITY_TYPES = [
+  'PROJECT_CODE',
+  'TICKET_ID',
+  'INTERNAL_REF',
+  'CUSTOM_SECRET',
+] as const satisfies readonly EntityType[];
+
+export type CompanySecretEntityType = (typeof COMPANY_SECRET_ENTITY_TYPES)[number];
+
+export function isCompanySecretEntityType(value: unknown): value is CompanySecretEntityType {
+  return (
+    typeof value === 'string' && (COMPANY_SECRET_ENTITY_TYPES as readonly string[]).includes(value)
+  );
+}
+
+export interface CompanySecretsConfig {
+  enabled: boolean;
+  syncIntervalMinutes: number;
+  fallbackToCache: boolean;
+  maxCacheAgeHours: number;
+}
+
+export interface CompanySecretsCache {
+  rules: CompanySecretRule[];
+  lastSuccessfulSync: number;
+  /** SHA-256 fingerprint of the config the cache was written under. */
+  configVersion: string;
+}
+
+/**
+ * Wire shape sent to the offscreen document / WASM pipeline. The Rust struct
+ * ignores unknown fields, so the extra `replacement`/`source` entries are
+ * tolerated by the pipeline without being used.
+ */
+export interface WasmCompanyRule {
+  pattern: string;
+  entity_type: CompanySecretEntityType;
+  replacement: string;
+  priority: number;
+  source: 'company-secret';
+}
+
+/**
+ * A snapshot of the tenant-rule set the WASM pipeline should be running,
+ * tagged with a monotonic token minted whenever that set is replaced. A
+ * runtime report only describes the batch it was produced for, so the sink
+ * compares tokens instead of guessing from the current array.
+ */
+export interface CompanyRuleBatch {
+  readonly token: number;
+  readonly rules: readonly WasmCompanyRule[];
+}
+
+/**
+ * Reasons the Rust pipeline reports for a rejected rule. `unknown` is the
+ * forward-compatibility member: a reason a newer pipeline introduces keeps the
+ * audit entry (and its index) instead of dropping the whole report.
+ */
+export const COMPANY_RULE_REJECTION_REASONS = [
+  'unsupported entity type',
+  'invalid regex',
+  'unknown',
+] as const;
+
+export type CompanyRuleRejectionReason = (typeof COMPANY_RULE_REJECTION_REASONS)[number];
+
+export function isCompanyRuleRejectionReason(value: unknown): value is CompanyRuleRejectionReason {
+  return (
+    typeof value === 'string' &&
+    (COMPANY_RULE_REJECTION_REASONS as readonly string[]).includes(value)
+  );
+}
+
+/** A rule the Rust pipeline rejected, with the reason it was dropped. */
+export interface CompanyRulesRejectedRule {
+  /** Zero-based index of the rule in the submitted array. */
+  index: number;
+  /** The submitted pattern, for the audit trail. */
+  pattern: string;
+  reason: CompanyRuleRejectionReason;
+}
+
+/**
+ * Normalize one rejected-rule entry. An unrecognized reason becomes `unknown`
+ * rather than invalidating the entry, so a future pipeline reason still prunes
+ * the right rule index.
+ */
+export function normalizeCompanyRulesRejectedRule(value: unknown): CompanyRulesRejectedRule | null {
+  if (!value || typeof value !== 'object') return null;
+  const { index, pattern, reason } = value as Record<string, unknown>;
+  if (typeof index !== 'number' || !Number.isInteger(index) || index < 0) return null;
+  if (typeof pattern !== 'string' || typeof reason !== 'string') return null;
+  return {
+    index,
+    pattern,
+    reason: isCompanyRuleRejectionReason(reason) ? reason : 'unknown',
+  };
+}
+
+export function isCompanyRulesRejectedRule(value: unknown): value is CompanyRulesRejectedRule {
+  return normalizeCompanyRulesRejectedRule(value) !== null;
+}
+
+/** Report returned by the WASM `update_company_rules` call. */
+export interface CompanyRulesUpdateReport {
+  accepted: number;
+  rejected: CompanyRulesRejectedRule[];
+  /** Set when the submitted payload itself could not be processed. */
+  error?: string;
+}
+
+/**
+ * Normalize the WASM report, folding unrecognized rejection reasons into
+ * `unknown`. Callers that receive the report over the wire can keep using the
+ * boolean guard; the bridge uses this one so the returned object matches the
+ * declared vocabulary.
+ */
+export function normalizeCompanyRulesUpdateReport(value: unknown): CompanyRulesUpdateReport | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const report = value as Record<string, unknown>;
+  if (
+    typeof report.accepted !== 'number' ||
+    !Number.isInteger(report.accepted) ||
+    report.accepted < 0
+  ) {
+    return null;
+  }
+  if (report.error !== undefined && typeof report.error !== 'string') return null;
+  if (!Array.isArray(report.rejected)) return null;
+
+  const rejected: CompanyRulesRejectedRule[] = [];
+  for (const entry of report.rejected) {
+    const normalized = normalizeCompanyRulesRejectedRule(entry);
+    if (!normalized) return null;
+    rejected.push(normalized);
+  }
+  return report.error === undefined
+    ? { accepted: report.accepted, rejected }
+    : { accepted: report.accepted, rejected, error: report.error };
+}
+
+export const COMPANY_SECRET_DEFAULTS: CompanySecretsConfig = {
+  enabled: true,
+  syncIntervalMinutes: 60,
+  fallbackToCache: true,
+  maxCacheAgeHours: 168,
+};
+
+/** Maximum accepted pattern length; longer patterns are rejected before they
+ * reach either regex engine (defense against pathological policy input). */
+export const COMPANY_SECRET_MAX_PATTERN_LENGTH = 512;
+
+/** Upper bound for the company-secrets sync interval (one day). */
+export const MAX_SYNC_INTERVAL_MINUTES = 24 * 60;
+
+/** Upper bound for the company-secrets cache age (one year). */
+export const MAX_CACHE_AGE_HOURS = 365 * 24;
+
+/**
+ * Storage keys owned by the company-secrets pipeline. Tenant rule *config*
+ * lives in the extension settings record (`Settings.companySecrets`); these
+ * keys cover only the sync pipeline's own state.
+ */
+export const COMPANY_SECRET_STORAGE_KEYS = {
+  CACHE: 'companySecretsCache',
+} as const;

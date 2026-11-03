@@ -1,58 +1,58 @@
 <script lang="ts">
-	import type { CategoriesModel, ProtectionModel, VaultModel } from '../popup-model.svelte';
-	import CategoryChipsCard from './CategoryChipsCard.svelte';
-	import IdentityVaultCard from './IdentityVaultCard.svelte';
-	import LegalCard from './LegalCard.svelte';
-	import MaintenanceCard from './MaintenanceCard.svelte';
-	import ProtectionStatusCard from './ProtectionStatusCard.svelte';
+  import type { AppModels, SettingsModel } from '../view-models';
+  import CategoryChipsCard from './CategoryChipsCard.svelte';
+  import IdentityVaultCard from './IdentityVaultCard.svelte';
+  import LegalCard from './LegalCard.svelte';
+  import MaintenanceCard from './MaintenanceCard.svelte';
+  import ProtectionStatusCard from './ProtectionStatusCard.svelte';
 
-	let {
-		protection,
-		categories,
-		vault,
-		openPrivacyPolicy,
-		openTermsOfUse,
-		openImpressum
-	}: {
-		protection: ProtectionModel;
-		categories: CategoriesModel;
-		vault: VaultModel;
-		openPrivacyPolicy: () => void;
-		openTermsOfUse: () => void;
-		openImpressum: () => void;
-	} = $props();
+  type ProtectTabProps = Pick<AppModels, 'protection' | 'categories' | 'vault'> &
+    Pick<SettingsModel, 'openPrivacyPolicy' | 'openTermsOfUse' | 'openImpressum'>;
+
+  let {
+    protection,
+    categories,
+    vault,
+    openPrivacyPolicy,
+    openTermsOfUse,
+    openImpressum,
+  }: ProtectTabProps = $props();
 </script>
 
 <div class="protect-stack">
-	<ProtectionStatusCard
-		enabled={protection.enabled}
-		wasmStatus={protection.wasmStatus}
-		nerStatus={protection.nerStatus}
-		cpuFallback={protection.cpuFallback}
-		resourceSummary={protection.resourceSummary}
-		composerMatch={protection.composerMatch}
-	/>
-	<CategoryChipsCard
-		categories={categories.categories}
-		enabledCount={categories.enabledCount}
-		toggleCategory={categories.toggleCategory}
-	/>
-	<IdentityVaultCard
-		memoryEnabled={vault.memoryEnabled}
-		consistentReplacementMode={vault.consistentReplacementMode}
-		mappingCount={vault.mappingCount}
-		setMemoryEnabled={vault.setMemoryEnabled}
-		setReplacementMode={vault.setReplacementMode}
-		openVaultOptions={vault.openVaultOptions}
-	/>
-	<MaintenanceCard restoreDefaults={categories.restoreDefaults} clearMappings={vault.clearMappings} />
-	<LegalCard {openPrivacyPolicy} {openTermsOfUse} {openImpressum} />
+  <ProtectionStatusCard
+    enabled={protection.enabled}
+    wasmStatus={protection.wasmStatus}
+    nerStatus={protection.nerStatus}
+    cpuFallback={protection.cpuFallback}
+    resourceSummary={protection.resourceSummary}
+    composerMatch={protection.composerMatch}
+    lastStatusError={protection.lastStatusError}
+  />
+  <CategoryChipsCard
+    categories={categories.categories}
+    enabledCount={categories.enabledCount}
+    toggleCategory={categories.toggleCategory}
+  />
+  <IdentityVaultCard
+    vaultEnabled={vault.vaultEnabled}
+    replacementMode={vault.replacementMode}
+    savedIdentityCount={vault.savedIdentityCount}
+    setVaultEnabled={vault.setVaultEnabled}
+    setDefaultReplacementMode={vault.setDefaultReplacementMode}
+    openVaultOptions={vault.openVaultOptions}
+  />
+  <MaintenanceCard
+    restoreDefaults={categories.restoreDefaults}
+    clearConversationRecords={vault.clearConversationRecords}
+  />
+  <LegalCard {openPrivacyPolicy} {openTermsOfUse} {openImpressum} />
 </div>
 
 <style>
-	.protect-stack {
-		display: flex;
-		flex-direction: column;
-		gap: 8px;
-	}
+  .protect-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
 </style>

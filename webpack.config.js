@@ -3,8 +3,12 @@ const CopyPlugin = require('copy-webpack-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const sveltePreprocess = require('svelte-preprocess');
-const { LocalNerAssetsPlugin, getNerAssetCopyPatterns } = require('./scripts/extension-packaging');
-const { renderTermsHtml } = require('./scripts/terms-html');
+const {
+  LocalNerAssetsPlugin,
+  getNerAssetCopyPatterns,
+} = require('./scripts/release/extension-packaging');
+const { renderTermsHtml } = require('./scripts/release/terms-html');
+const { ONNX_COMMON_ALIAS } = require('./scripts/checks/onnx-alias');
 
 class TermsHtmlPlugin {
   constructor(options = {}) {
@@ -38,7 +42,8 @@ module.exports = (_env = {}) => {
     entry: {
       'background/service-worker': './src/background/service-worker.ts',
       'content/content-script': './src/content/content-script.ts',
-      'content/clipboard-interceptor-page': './src/content/clipboard-interceptor-page.ts',
+      'content/clipboard-interceptor-page':
+        './src/content/interception/clipboard-interceptor-page.ts',
       'offscreen/offscreen': './src/offscreen/offscreen.ts',
       'system-check/system-check-offscreen': './src/system-check/system-check-offscreen.ts',
       'popup/popup': './src/popup/popup.ts',
@@ -55,24 +60,32 @@ module.exports = (_env = {}) => {
       extensions: ['.svelte', '.ts', '.js', '.wasm'],
       conditionNames: ['svelte', 'browser', 'import', 'module', 'default'],
       mainFields: ['svelte', 'browser', 'module', 'main'],
+      alias: {
+        // Every onnxruntime-web dist build embeds its own onnxruntime-common,
+        // and transformers.js imports `Tensor` from the standalone package.
+        // Bundling that standalone copy ships a second env/Tensor implementation
+        // beside the one ORT actually uses. ORT Web re-exports the same names,
+        // so resolve the bare import to the module transformers already loads.
+        // `scripts/checks/onnx-alias.js` holds the target because the validate
+        // gate loads it and asserts the names this alias exists to provide.
+        'onnxruntime-common$': ONNX_COMMON_ALIAS,
+      },
     },
 
     module: {
       rules: [
         {
-          // Transformers.js / ONNX Runtime Web / wasm-bindgen reference their
-          // .wasm (and pthread worker) files via `new URL(..., import.meta.url)`.
+          // Transformers.js / ONNX Runtime Web reference their .wasm (and
+          // pthread worker) files via `new URL(..., import.meta.url)`.
           // Webpack would emit each referenced file as a hashed asset at the
           // dist root (~56 MB of duplicates). The runtime never uses those:
-          // ner-provider.ts pins ORT to vendor/onnxruntime-web/* via wasmPaths,
-          // and wasm-bridge.ts passes an explicit chrome.runtime.getURL for the
-          // crate wasm. Disable URL parsing for these packages so the copies in
-          // vendor/ and wasm/ (staged by CopyPlugin) stay the single source.
+          // ner-provider.ts pins ORT to vendor/onnxruntime-web/* via wasmPaths.
+          // Disable URL parsing for these packages so the copies in vendor/
+          // (staged by CopyPlugin) stay the single source.
           test: /\.m?js$/,
           include: [
             path.resolve(__dirname, 'node_modules/@huggingface/transformers'),
             path.resolve(__dirname, 'node_modules/onnxruntime-web'),
-            path.resolve(__dirname, 'crate/pkg'),
           ],
           parser: { url: false },
         },
@@ -96,9 +109,14 @@ module.exports = (_env = {}) => {
           test: /\.css$/,
           oneOf: [
             {
-              // Overlay stylesheet is injected as a raw string into the
-              // closed Shadow Root attached by the review overlay.
-              include: path.resolve(__dirname, 'src/ui/overlay/overlay-styles.css'),
+              // Shadow-DOM stylesheets are injected as raw strings: the
+              // overlay assembles its stylesheets from styles/, and the
+              // shared design system pulls in the same tokens through a
+              // one-line shim so every widget root gets them too.
+              include: [
+                path.resolve(__dirname, 'src/content/ui/overlay/styles'),
+                path.resolve(__dirname, 'src/content/ui/shared/shadow-tokens.css'),
+              ],
               use: [
                 {
                   loader: 'css-loader',
@@ -140,7 +158,14 @@ module.exports = (_env = {}) => {
           },
           { from: 'src/assets', to: 'assets', globOptions: { ignore: ['**/.DS_Store'] } },
           { from: 'src/assets/fonts', to: 'fonts' },
-          // Copy the generated wasm-bindgen binary asset for runtime loading.
+          // Copy the generated wasm-bindgen glue and binary for runtime loading.
+          // wasm-bridge.ts imports the glue from wasm/ at runtime, so it must
+          // ship next to the binary.
+          {
+            from: 'crate/pkg/privacy_guardrail_wasm.js',
+            to: 'wasm/[name][ext]',
+            noErrorOnMissing: true,
+          },
           {
             from: 'crate/pkg/privacy_guardrail_wasm_bg.wasm',
             to: 'wasm/[name][ext]',

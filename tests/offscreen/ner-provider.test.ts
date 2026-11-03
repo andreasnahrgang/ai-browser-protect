@@ -1,24 +1,26 @@
 import {
-  applyNerThresholdPolicy,
-  chunkTextForNer,
   createFixtureNerProvider,
   defaultDetectWebGpu,
   createNerProvider,
   createTransformersNerProvider,
-  mapAi4PrivacyLabelToEntityType,
-  mapBardsAiLabelToEntityType,
-  mapHikmaAiLabelToEntityType,
-  mergeOverlappingNerSpans,
   NerProviderUnavailableError,
+  resetNerProviderCachesForTests,
+} from '../../src/offscreen/ner-provider';
+import {
+  mergeOverlappingNerSpans,
+  transformerOutputToSpans,
+} from '../../src/offscreen/ner-span-reconstruction';
+import { chunkTextForNer } from '../../src/offscreen/ner-chunking';
+import {
+  applyNerThresholdPolicy,
+  mapTransformerLabelToEntityType,
   nerThresholdForEntityType,
   passesNerThreshold,
-  resetNerProviderCachesForTests,
-  transformerOutputToSpans,
-} from '../../src/offscreen/ner-provider';
+} from '../../src/offscreen/ner-labels';
 import {
   SYSTEM_CHECK_STORAGE_KEY,
   buildSystemCheckResult,
-} from '../../src/shared/system-check-storage';
+} from '../../src/shared/persistence/system-check-storage';
 
 describe('fixture NER provider', () => {
   test('returns deterministic NER candidate spans with byte offsets', async () => {
@@ -89,6 +91,7 @@ describe('transformers NER provider', () => {
           get: jest.fn().mockResolvedValue({
             [SYSTEM_CHECK_STORAGE_KEY]: buildSystemCheckResult(
               { browserMemoryGb: 32, webGpu: 'available' },
+              undefined,
               123,
             ),
           }),
@@ -121,6 +124,7 @@ describe('transformers NER provider', () => {
           get: jest.fn().mockResolvedValue({
             [SYSTEM_CHECK_STORAGE_KEY]: buildSystemCheckResult(
               { browserMemoryGb: 32, webGpu: 'unavailable' },
+              undefined,
               123,
             ),
           }),
@@ -153,6 +157,7 @@ describe('transformers NER provider', () => {
           get: jest.fn().mockResolvedValue({
             [SYSTEM_CHECK_STORAGE_KEY]: buildSystemCheckResult(
               { browserMemoryGb: 32, webGpu: 'unavailable' },
+              undefined,
               123,
             ),
           }),
@@ -439,6 +444,42 @@ describe('transformers NER provider', () => {
     expect(loadTransformers).not.toHaveBeenCalled();
   });
 
+  test('loads when the asset probe itself fails instead of claiming the assets are missing', async () => {
+    const env: any = {
+      allowRemoteModels: true,
+      allowLocalModels: false,
+      localModelPath: '',
+      useBrowserCache: true,
+      useFSCache: true,
+      useWasmCache: false,
+      backends: { onnx: { wasm: {} } },
+    };
+    const pipeline = jest.fn().mockResolvedValue(jest.fn().mockResolvedValue([]));
+    const loadTransformers = jest.fn().mockResolvedValue({ env, pipeline });
+    const provider = createTransformersNerProvider({
+      getExtensionUrl: extensionUrl,
+      assetExists: jest.fn().mockResolvedValue('unknown'),
+      loadTransformers,
+    });
+
+    await expect(provider.detect('Ada Lovelace')).resolves.toEqual([]);
+    expect(loadTransformers).toHaveBeenCalledTimes(1);
+    expect(pipeline).toHaveBeenCalled();
+  });
+
+  test('still rejects when one probed asset is definitively missing and another is unknown', async () => {
+    const loadTransformers = jest.fn();
+    let probe = 0;
+    const provider = createTransformersNerProvider({
+      getExtensionUrl: extensionUrl,
+      assetExists: jest.fn(async () => (probe++ === 0 ? false : 'unknown')),
+      loadTransformers,
+    });
+
+    await expect(provider.detect('Ada Lovelace')).rejects.toThrow('Missing transformer NER assets');
+    expect(loadTransformers).not.toHaveBeenCalled();
+  });
+
   test('caches provider initialization across repeated detections', async () => {
     const env: any = {
       allowRemoteModels: true,
@@ -477,7 +518,11 @@ describe('transformers NER provider', () => {
       useWasmCache: false,
       backends: { onnx: { wasm: {} } },
     };
-    let releasePipeline: ((value: jest.Mock) => void) | undefined;
+    let releasePipeline!: (value: jest.Mock) => void;
+    let resolvePipelineStarted!: () => void;
+    const pipelineStarted = new Promise<void>((resolve) => {
+      resolvePipelineStarted = resolve;
+    });
     const classifier = jest.fn().mockResolvedValue([]);
     // Defer pipeline resolution so multiple callers queue behind the same
     // in-flight ensurePipeline() promise — this is the "concurrent load
@@ -486,6 +531,7 @@ describe('transformers NER provider', () => {
       () =>
         new Promise((resolve) => {
           releasePipeline = resolve as (value: jest.Mock) => void;
+          resolvePipelineStarted();
         }),
     );
     const loadTransformers = jest.fn().mockResolvedValue({ env, pipeline });
@@ -502,11 +548,10 @@ describe('transformers NER provider', () => {
     // Concurrent caller arrives while ensurePipeline is still pending.
     const third = provider.detect('Anna Müller');
 
-    // Drain microtasks until pipeline() is invoked (webgpu detection +
-    // asset checks + transformers load are all awaited beforehand).
-    for (let i = 0; i < 50 && !releasePipeline; i++) await Promise.resolve();
+    // Wait for the shared pipeline load to reach the deferred mock.
+    await pipelineStarted;
     expect(releasePipeline).toBeDefined();
-    releasePipeline!(classifier);
+    releasePipeline(classifier);
     await Promise.all([first, second, third]);
 
     expect(loadTransformers).toHaveBeenCalledTimes(1);
@@ -514,16 +559,56 @@ describe('transformers NER provider', () => {
     expect(classifier).toHaveBeenCalledTimes(3);
   });
 
+  test('retries pipeline initialization after a transient failure', async () => {
+    const env: any = {
+      allowRemoteModels: true,
+      allowLocalModels: false,
+      localModelPath: '',
+      useBrowserCache: true,
+      useFSCache: true,
+      useWasmCache: false,
+      backends: { onnx: { wasm: {} } },
+    };
+    const classifier = jest.fn().mockResolvedValue([]);
+    const pipeline = jest.fn().mockResolvedValue(classifier);
+    const loadTransformers = jest
+      .fn()
+      .mockRejectedValueOnce(new Error('transient import failure'))
+      .mockResolvedValue({ env, pipeline });
+    const provider = createTransformersNerProvider({
+      getExtensionUrl: extensionUrl,
+      assetExists: jest.fn().mockResolvedValue(true),
+      detectWebGpu: jest.fn().mockResolvedValue(false),
+      loadTransformers,
+    });
+
+    // A provider instance is cached for the page's lifetime, so a latched
+    // failure here would keep Local AI off until the document is recreated.
+    await expect(provider.detect('Ada Lovelace')).rejects.toThrow('transient import failure');
+    await expect(provider.detect('Ada Lovelace')).resolves.toEqual([]);
+
+    expect(loadTransformers).toHaveBeenCalledTimes(2);
+    expect(pipeline).toHaveBeenCalledTimes(1);
+  });
+
   test('default provider factory reuses the transformer provider instance', () => {
-    const first = createNerProvider('transformers');
-    const second = createNerProvider('transformers');
+    const first = createNerProvider({ mode: 'transformers' });
+    const second = createNerProvider({ mode: 'transformers' });
 
     expect(first).toBe(second);
   });
 
   test('default provider factory reuses the q4f16 transformer provider instance', () => {
-    const first = createNerProvider('transformers', 'bardsai', 'q4f16');
-    const second = createNerProvider('transformers', 'bardsai', 'q4f16');
+    const first = createNerProvider({
+      mode: 'transformers',
+      modelKey: 'bardsai',
+      webGpuDtypePreference: 'q4f16',
+    });
+    const second = createNerProvider({
+      mode: 'transformers',
+      modelKey: 'bardsai',
+      webGpuDtypePreference: 'q4f16',
+    });
 
     expect(second).toBe(first);
   });
@@ -550,14 +635,14 @@ describe('transformers NER provider', () => {
     ] as const;
 
     for (const [label, entityType] of cases) {
-      expect(mapAi4PrivacyLabelToEntityType(label)).toBe(entityType);
+      expect(mapTransformerLabelToEntityType(label, 'ai4privacy')).toBe(entityType);
     }
   });
 
   test('deliberately ignores unsupported or undesirable AI4Privacy labels', () => {
-    expect(mapAi4PrivacyLabelToEntityType('AGE')).toBeNull();
-    expect(mapAi4PrivacyLabelToEntityType('JOBTYPE')).toBeNull();
-    expect(mapAi4PrivacyLabelToEntityType('TIME')).toBeNull();
+    expect(mapTransformerLabelToEntityType('AGE', 'ai4privacy')).toBeNull();
+    expect(mapTransformerLabelToEntityType('JOBTYPE', 'ai4privacy')).toBeNull();
+    expect(mapTransformerLabelToEntityType('TIME', 'ai4privacy')).toBeNull();
   });
 
   test('maps BardsAI labels into the app taxonomy without dropping sensitive categories', () => {
@@ -581,7 +666,7 @@ describe('transformers NER provider', () => {
     ] as const;
 
     for (const [label, entityType] of cases) {
-      expect(mapBardsAiLabelToEntityType(label)).toBe(entityType);
+      expect(mapTransformerLabelToEntityType(label, 'bardsai')).toBe(entityType);
     }
   });
 
@@ -607,11 +692,11 @@ describe('transformers NER provider', () => {
     ] as const;
 
     for (const [label, entityType] of cases) {
-      expect(mapHikmaAiLabelToEntityType(label)).toBe(entityType);
+      expect(mapTransformerLabelToEntityType(label, 'hikmaai')).toBe(entityType);
     }
 
-    expect(mapHikmaAiLabelToEntityType('O')).toBeNull();
-    expect(mapHikmaAiLabelToEntityType('B-UNKNOWN')).toBeNull();
+    expect(mapTransformerLabelToEntityType('O', 'hikmaai')).toBeNull();
+    expect(mapTransformerLabelToEntityType('B-UNKNOWN', 'hikmaai')).toBeNull();
   });
 
   test('applies per-type NER thresholds and treats MISC conservatively', () => {
@@ -655,6 +740,20 @@ describe('transformers NER provider', () => {
     const ada = spans.find((span) => span.text === 'Ada')!;
     expect(ada.start).toBe(adaStart);
     expect(ada.end).toBe(adaStart + new TextEncoder().encode('Ada').length);
+  });
+
+  test('expands a partial token across an intra-word hyphen', () => {
+    const text = 'Jean-Pierre met Ada.';
+
+    const spans = transformerOutputToSpans(
+      text,
+      [{ entity_group: 'FIRSTNAME', score: 0.9, word: 'Pierre', start: 5, end: 11 }],
+      'ai4privacy',
+    );
+
+    expect(spans).toEqual([
+      expect.objectContaining({ entity_type: 'PERSON', text: 'Jean-Pierre' }),
+    ]);
   });
 
   test('recovers byte offsets for tokenized punctuation in model output', () => {
@@ -729,6 +828,26 @@ describe('transformers NER provider', () => {
     expect(applyNerThresholdPolicy(spans, 'bardsai')).toEqual([
       expect.objectContaining({ entity_type: 'EMAIL', text: 'john@example.com', score: 0.99 }),
       expect.objectContaining({ entity_type: 'MISC', text: 'asthma', score: 0.72 }),
+    ]);
+  });
+
+  test('merges raw same-type fragments across a comma', () => {
+    // The fragment policy repairs a tokenizer split, so a comma the model
+    // already crossed stays inside the value — unlike the token-grouping
+    // policy, which treats a comma as the end of a span.
+    const text = 'Seen by Beispiel, Klaus today.';
+
+    const spans = transformerOutputToSpans(
+      text,
+      [
+        { entity_group: 'FIRSTNAME', score: 0.9, word: 'Beispiel' },
+        { entity_group: 'LASTNAME', score: 0.8, word: 'Klaus' },
+      ],
+      'ai4privacy',
+    );
+
+    expect(spans).toEqual([
+      expect.objectContaining({ entity_type: 'PERSON', text: 'Beispiel, Klaus' }),
     ]);
   });
 

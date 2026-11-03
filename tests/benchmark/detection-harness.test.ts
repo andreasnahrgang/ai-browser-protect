@@ -6,8 +6,12 @@ import {
   parseBenchmarkCliArgs,
   runBenchmarkDetection,
   validateBenchmarkModelAssets,
-} from '../../src/benchmark/detection-harness';
-import type { BenchmarkCorpusMetadata, BenchmarkExample } from '../../src/benchmark/contracts';
+} from '../../scripts/benchmark/lib/detection-harness';
+import type {
+  BenchmarkCorpusMetadata,
+  BenchmarkExample,
+} from '../../scripts/benchmark/lib/contracts';
+import onnxRuntimeAssets from '../../src/shared/onnx-runtime-assets.json';
 import { stringIndexToByteOffset } from '../../src/shared/text-offsets';
 
 function metadata(): BenchmarkCorpusMetadata {
@@ -97,7 +101,6 @@ describe('benchmark detection harness', () => {
       expect.objectContaining({
         ner_provider: 'off',
         ner_model: 'ai4privacy',
-        ner_enabled: false,
         min_confidence: expect.any(Number),
       }),
     );
@@ -119,12 +122,7 @@ describe('benchmark detection harness', () => {
     fs.writeFileSync(path.join(modelDir, 'model_quantized.onnx'), 'stub');
     const ortDir = path.join(tempRoot, 'node_modules', 'onnxruntime-web', 'dist');
     fs.mkdirSync(ortDir, { recursive: true });
-    for (const fileName of [
-      'ort-wasm-simd-threaded.mjs',
-      'ort-wasm-simd-threaded.wasm',
-      'ort-wasm-simd-threaded.asyncify.mjs',
-      'ort-wasm-simd-threaded.asyncify.wasm',
-    ]) {
+    for (const fileName of onnxRuntimeAssets.files) {
       fs.writeFileSync(path.join(ortDir, fileName), 'stub');
     }
 
@@ -167,9 +165,7 @@ describe('benchmark detection harness', () => {
       },
       detector: async (text, config) => {
         calls.push(text);
-        expect(config).toEqual(
-          expect.objectContaining({ ner_provider: 'off', ner_enabled: false }),
-        );
+        expect(config).toEqual(expect.objectContaining({ ner_provider: 'off' }));
         const start = stringIndexToByteOffset(text, text.indexOf('Ada Lovelace'));
         return {
           spans: [
@@ -201,7 +197,7 @@ describe('benchmark detection harness', () => {
           expect.objectContaining({ id: 'example-2' }),
         ]),
         mode: 'regex-only',
-        config: expect.objectContaining({ ner_provider: 'off', ner_enabled: false }),
+        config: expect.objectContaining({ ner_provider: 'off' }),
         timings: expect.objectContaining({ totalWallMs: expect.any(Number) }),
         examples: [
           expect.objectContaining({ id: 'example-1', spans: [expect.any(Object)] }),

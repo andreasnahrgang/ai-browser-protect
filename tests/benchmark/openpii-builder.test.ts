@@ -1,10 +1,10 @@
-import { parseBenchmarkCorpusJsonl } from '../../src/benchmark/contracts';
+import { parseBenchmarkCorpusJsonl } from '../../scripts/benchmark/lib/contracts';
 import {
   OPENPII_DATASET_ID,
   buildOpenPiiBenchmarkCorpus,
   openPiiRecordToBenchmarkExample,
   sampleOpenPiiExamples,
-} from '../../src/benchmark/openpii-builder';
+} from '../../scripts/benchmark/lib/openpii-builder';
 import { stringIndexToByteOffset } from '../../src/shared/text-offsets';
 
 const { mkdtempSync, readFileSync, writeFileSync } = require('fs');
@@ -153,6 +153,49 @@ describe('OpenPII benchmark corpus builder', () => {
     ]);
   });
 
+  test('build script reports the file that holds malformed JSON input', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'openpii-bad-json-'));
+    const input = join(dir, 'broken.json');
+    writeFileSync(input, '{"data": [');
+
+    const result = spawnSync(
+      process.execPath,
+      [
+        'scripts/run-typescript-tool.js',
+        'scripts/benchmark/lib/build-openpii-corpus.ts',
+        '--input',
+        input,
+        '--out',
+        join(dir, 'corpus.jsonl'),
+      ],
+      { cwd: process.cwd(), encoding: 'utf8' },
+    );
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('broken.json:');
+  });
+
+  test('build script reports the manifest when it holds malformed JSON', () => {
+    const dir = mkdtempSync(join(tmpdir(), 'openpii-bad-manifest-'));
+    writeFileSync(join(dir, 'manifest.json'), '{"files": [');
+
+    const result = spawnSync(
+      process.execPath,
+      [
+        'scripts/run-typescript-tool.js',
+        'scripts/benchmark/lib/build-openpii-corpus.ts',
+        '--cache-dir',
+        dir,
+        '--out',
+        join(dir, 'corpus.jsonl'),
+      ],
+      { cwd: process.cwd(), encoding: 'utf8' },
+    );
+
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('manifest.json:');
+  });
+
   test('build script reads explicit inputs, validates output, and writes parseable JSONL', () => {
     const dir = mkdtempSync(join(tmpdir(), 'openpii-builder-'));
     const input = join(dir, 'validation.jsonl');
@@ -165,7 +208,8 @@ describe('OpenPII benchmark corpus builder', () => {
     const result = spawnSync(
       process.execPath,
       [
-        'scripts/build-openpii-corpus.js',
+        'scripts/run-typescript-tool.js',
+        'scripts/benchmark/lib/build-openpii-corpus.ts',
         '--input',
         input,
         '--out',

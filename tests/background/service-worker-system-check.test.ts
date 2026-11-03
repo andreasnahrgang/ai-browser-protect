@@ -1,33 +1,57 @@
-import { DEFAULT_SETTINGS } from '../../src/shared/constants';
+import { DEFAULT_SETTINGS } from '../../src/shared/protocol/constants';
+import type { Settings } from '../../src/shared/protocol/settings-types';
+import { parseSettings } from '../../src/shared/persistence/settings-schema';
+import { providerOffNerStatus } from '../../src/shared/detection/detection-config';
+
 import {
   SYSTEM_CHECK_STORAGE_KEY,
   buildSystemCheckResult,
-} from '../../src/shared/system-check-storage';
+} from '../../src/shared/persistence/system-check-storage';
 
 const SETTINGS_KEY = 'pg_settings';
+const EXTENSION_ID = 'test-extension-id';
+
+/** Sender shape for popup / options / offscreen messages. */
+const EXTENSION_SENDER = {
+  id: EXTENSION_ID,
+  url: 'chrome-extension://test/options/options.html',
+} as chrome.runtime.MessageSender;
+/** Sender shape for messages from our content scripts. */
+const CONTENT_SENDER = {
+  id: EXTENSION_ID,
+  tab: { id: 7, url: 'https://chatgpt.com/c/1' },
+} as chrome.runtime.MessageSender;
 
 describe('background system compatibility orchestration', () => {
   let store: Record<string, unknown>;
+  let sessionStore: Record<string, unknown>;
   let installedListener: (() => Promise<void>) | undefined;
   let messageListener:
     | ((message: unknown, sender: unknown, sendResponse: (response: unknown) => void) => boolean)
-    | undefined;
-  let storageChangedListener:
-    | ((
-        changes: Record<string, { oldValue?: unknown; newValue?: unknown }>,
-        areaName: string,
-      ) => void)
     | undefined;
   let sendMessage: jest.Mock;
   let createDocument: jest.Mock;
   let closeDocument: jest.Mock;
   let hasDocument: jest.Mock;
+  let activatedListener: ((info: { tabId: number; windowId: number }) => void) | undefined;
+  let updatedListener:
+    ((tabId: number, changeInfo: { status?: string }, tab: chrome.tabs.Tab) => void) | undefined;
+  let storageChangedListener:
+    ((changes: Record<string, chrome.storage.StorageChange>, areaName: string) => void) | undefined;
+  let supportedPage: typeof import('../../src/background/supported-page-activity');
+  let applySettingsChange:
+    (typeof import('../../src/background/settings-transitions'))['applySettingsChange'] | undefined;
 
   async function importWorker(): Promise<void> {
     jest.resetModules();
     store = {};
+    sessionStore = {};
     installedListener = undefined;
+    activatedListener = undefined;
+    updatedListener = undefined;
+    storageChangedListener = undefined;
     sendMessage = jest.fn().mockImplementation(async (message) => {
+      if (message?.type === 'OFFSCREEN_PING') return { type: 'OFFSCREEN_PONG' };
       if (message?.type === 'COLLECT_SYSTEM_SIGNALS') {
         return { type: 'SYSTEM_SIGNALS', payload: { browserMemoryGb: 2, webGpu: 'available' } };
       }
@@ -53,8 +77,18 @@ describe('background system compatibility orchestration', () => {
             storageChangedListener = listener;
           }),
         },
+        session: {
+          get: jest.fn(async (key: string) => ({ [key]: sessionStore[key] })),
+          set: jest.fn(async (value: Record<string, unknown>) => {
+            sessionStore = { ...sessionStore, ...value };
+          }),
+          remove: jest.fn(async (key: string) => {
+            delete sessionStore[key];
+          }),
+        },
       },
       runtime: {
+        id: EXTENSION_ID,
         sendMessage,
         onMessage: {
           addListener: jest.fn((listener) => {
@@ -78,8 +112,16 @@ describe('background system compatibility orchestration', () => {
         query: jest.fn().mockResolvedValue([]),
         get: jest.fn(),
         create: jest.fn(),
-        onActivated: { addListener: jest.fn() },
-        onUpdated: { addListener: jest.fn() },
+        onActivated: {
+          addListener: jest.fn((listener) => {
+            activatedListener = listener;
+          }),
+        },
+        onUpdated: {
+          addListener: jest.fn((listener) => {
+            updatedListener = listener;
+          }),
+        },
       },
       action: {
         setIcon: jest.fn(),
@@ -87,6 +129,7 @@ describe('background system compatibility orchestration', () => {
       },
       alarms: {
         create: jest.fn(),
+        clear: jest.fn().mockResolvedValue(undefined),
         onAlarm: {
           addListener: jest.fn(),
         },
@@ -94,10 +137,39 @@ describe('background system compatibility orchestration', () => {
     };
 
     await import('../../src/background/service-worker');
+    applySettingsChange = (await import('../../src/background/settings-transitions'))
+      .applySettingsChange;
+    supportedPage = await import('../../src/background/supported-page-activity');
   }
 
-  async function flushAsyncWork(rounds = 20): Promise<void> {
-    for (let i = 0; i < rounds; i += 1) await Promise.resolve();
+  /**
+   * Resolve once the worker paints an icon for `tabId`. The tab listeners are
+   * fire-and-forget, so the paint — the handler's last step — is the signal
+   * that the handler finished, independent of its await depth.
+   */
+  function waitForIconPaint(tabId: number): Promise<void> {
+    const setIcon = chrome.action.setIcon as unknown as jest.Mock;
+    const paint = setIcon.getMockImplementation();
+    return new Promise((resolve) => {
+      setIcon.mockImplementation(async (details: { tabId?: number }) => {
+        await paint?.(details);
+        if (details.tabId === tabId) resolve();
+      });
+    });
+  }
+
+  /** Resolve once the worker persists the matching storage record. */
+  function waitForStorageWrite(
+    predicate: (value: Record<string, unknown>) => boolean,
+  ): Promise<void> {
+    const area = chrome.storage.local as unknown as { set: jest.Mock };
+    return new Promise((resolve) => {
+      const write = area.set.getMockImplementation()!;
+      area.set.mockImplementation(async (value: Record<string, unknown>) => {
+        await write(value);
+        if (predicate(value)) resolve();
+      });
+    });
   }
 
   test('auto-disables transformer Local AI once on a first critical compatibility result', async () => {
@@ -124,10 +196,13 @@ describe('background system compatibility orchestration', () => {
 
   test('does not disable Local AI on warning memory', async () => {
     await importWorker();
-    sendMessage.mockImplementationOnce(async () => ({
-      type: 'SYSTEM_SIGNALS',
-      payload: { browserMemoryGb: 4, webGpu: 'available' },
-    }));
+    sendMessage.mockImplementation(async (message) => {
+      if (message?.type === 'OFFSCREEN_PING') return { type: 'OFFSCREEN_PONG' };
+      if (message?.type === 'COLLECT_SYSTEM_SIGNALS') {
+        return { type: 'SYSTEM_SIGNALS', payload: { browserMemoryGb: 4, webGpu: 'available' } };
+      }
+      return {};
+    });
 
     await installedListener?.();
 
@@ -143,7 +218,7 @@ describe('background system compatibility orchestration', () => {
   test('existing low-memory override prevents repeated automatic disabling', async () => {
     await importWorker();
     store[SYSTEM_CHECK_STORAGE_KEY] = {
-      ...buildSystemCheckResult({ browserMemoryGb: 2, webGpu: 'available' }, 100),
+      ...buildSystemCheckResult({ browserMemoryGb: 2, webGpu: 'available' }, undefined, 100),
       localAiState: 'enabled-low-memory-override',
       lowMemoryOverride: true,
     };
@@ -158,7 +233,7 @@ describe('background system compatibility orchestration', () => {
   test('re-enables Local AI when an old auto-disable record is no longer critical', async () => {
     await importWorker();
     store[SYSTEM_CHECK_STORAGE_KEY] = {
-      ...buildSystemCheckResult({ browserMemoryGb: 8, webGpu: 'available' }, 100),
+      ...buildSystemCheckResult({ browserMemoryGb: 8, webGpu: 'available' }, undefined, 100),
       policyVersion: 1,
       tier: 'critical',
       recommendation: 'auto-disable-local-ai',
@@ -185,13 +260,13 @@ describe('background system compatibility orchestration', () => {
   test('dismiss critical modal message persists dismissal', async () => {
     await importWorker();
     store[SYSTEM_CHECK_STORAGE_KEY] = {
-      ...buildSystemCheckResult({ browserMemoryGb: 2, webGpu: 'available' }, 100),
+      ...buildSystemCheckResult({ browserMemoryGb: 2, webGpu: 'available' }, undefined, 100),
       localAiState: 'off-low-memory-auto',
       criticalModal: 'pending',
     };
 
     const response = await new Promise((resolve) => {
-      messageListener?.({ type: 'DISMISS_CRITICAL_LOCAL_AI_MODAL' }, {}, resolve);
+      messageListener?.({ type: 'DISMISS_CRITICAL_LOCAL_AI_MODAL' }, CONTENT_SENDER, resolve);
     });
 
     expect(store[SYSTEM_CHECK_STORAGE_KEY]).toEqual(
@@ -207,6 +282,7 @@ describe('background system compatibility orchestration', () => {
     await importWorker();
     store[SYSTEM_CHECK_STORAGE_KEY] = buildSystemCheckResult(
       { browserMemoryGb: 2, webGpu: 'available' },
+      undefined,
       100,
     );
     store[SETTINGS_KEY] = { ...DEFAULT_SETTINGS, nerProvider: 'off' };
@@ -214,7 +290,7 @@ describe('background system compatibility orchestration', () => {
     const response = await new Promise((resolve) => {
       messageListener?.(
         { type: 'SET_LOCAL_AI_DETECTION', payload: { enabled: true } },
-        {},
+        EXTENSION_SENDER,
         resolve,
       );
     });
@@ -236,6 +312,7 @@ describe('background system compatibility orchestration', () => {
     await importWorker();
     store[SYSTEM_CHECK_STORAGE_KEY] = buildSystemCheckResult(
       { browserMemoryGb: 16, webGpu: 'available' },
+      undefined,
       100,
     );
     store[SETTINGS_KEY] = { ...DEFAULT_SETTINGS, nerProvider: 'transformers' };
@@ -244,7 +321,7 @@ describe('background system compatibility orchestration', () => {
     await new Promise((resolve) => {
       messageListener?.(
         { type: 'SET_LOCAL_AI_DETECTION', payload: { enabled: false } },
-        {},
+        EXTENSION_SENDER,
         resolve,
       );
     });
@@ -262,11 +339,13 @@ describe('background system compatibility orchestration', () => {
     sendMessage.mockImplementation(async (message) => {
       if (message?.type === 'OFFSCREEN_PING') return { type: 'OFFSCREEN_PONG' };
       if (message?.type === 'DETECT_PII')
-        return { type: 'PII_RESULT', payload: { requestId: message.payload.requestId, spans: [] } };
-      if (message?.type === 'GET_NER_STATUS')
         return {
-          type: 'NER_STATUS',
-          payload: { mode: 'transformers', state: 'ready', model: 'bardsai' },
+          type: 'PII_RESULT',
+          payload: {
+            requestId: message.payload.requestId,
+            spans: [],
+            nerStatus: { mode: 'transformers', state: 'ready', model: 'bardsai' },
+          },
         };
       return {};
     });
@@ -274,16 +353,40 @@ describe('background system compatibility orchestration', () => {
     const response = await new Promise((resolve) => {
       messageListener?.(
         { type: 'WARM_UP_LOCAL_AI', payload: { config: { ner_provider: 'transformers' } } },
-        {},
+        EXTENSION_SENDER,
         resolve,
       );
     });
 
     expect(createDocument).toHaveBeenCalledTimes(1);
     expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'DETECT_PII' }));
+    // The reply carried the status, so there is nothing left to ask.
+    expect(sendMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'GET_NER_STATUS' }),
+    );
     expect(response).toEqual({
       type: 'NER_STATUS',
       payload: expect.objectContaining({ state: 'ready' }),
+    });
+  });
+
+  test('warmup with Local AI turned off answers without starting the offscreen document', async () => {
+    await importWorker();
+    store[SETTINGS_KEY] = { ...DEFAULT_SETTINGS, nerProvider: 'off' };
+
+    const response = await new Promise((resolve) => {
+      messageListener?.(
+        { type: 'WARM_UP_LOCAL_AI', payload: { config: { ner_provider: 'off' } } },
+        EXTENSION_SENDER,
+        resolve,
+      );
+    });
+
+    expect(createDocument).not.toHaveBeenCalled();
+    expect(sendMessage).not.toHaveBeenCalledWith(expect.objectContaining({ type: 'DETECT_PII' }));
+    expect(response).toEqual({
+      type: 'NER_STATUS',
+      payload: expect.objectContaining({ mode: 'off', state: 'unavailable' }),
     });
   });
 
@@ -292,24 +395,18 @@ describe('background system compatibility orchestration', () => {
     store[SETTINGS_KEY] = { ...DEFAULT_SETTINGS, nerProvider: 'transformers' };
     store[SYSTEM_CHECK_STORAGE_KEY] = buildSystemCheckResult(
       { browserMemoryGb: 16, webGpu: 'available' },
+      undefined,
       100,
     );
     sendMessage.mockImplementation(async (message) => {
-      if (message?.type === 'DETECT_PII')
-        return { type: 'PII_RESULT', payload: { requestId: message.payload.requestId, spans: [] } };
-      if (message?.type === 'GET_NER_STATUS') {
-        return {
-          type: 'NER_STATUS',
-          payload: { mode: 'transformers', state: 'failed', message: 'WASM init failed' },
-        };
-      }
+      if (message?.type === 'DETECT_PII') return { ok: false, error: 'WASM init failed' };
       return {};
     });
 
     const response = await new Promise((resolve) => {
       messageListener?.(
         { type: 'WARM_UP_LOCAL_AI', payload: { config: { ner_provider: 'transformers' } } },
-        {},
+        EXTENSION_SENDER,
         resolve,
       );
     });
@@ -328,29 +425,65 @@ describe('background system compatibility orchestration', () => {
     );
   });
 
+  test('a transient warm-up failure does not disable Local AI or record a load failure', async () => {
+    await importWorker();
+    store[SETTINGS_KEY] = { ...DEFAULT_SETTINGS, nerProvider: 'transformers' };
+    store[SYSTEM_CHECK_STORAGE_KEY] = buildSystemCheckResult(
+      { browserMemoryGb: 16, webGpu: 'available' },
+      undefined,
+      100,
+    );
+    const storedCheck = store[SYSTEM_CHECK_STORAGE_KEY];
+    sendMessage.mockImplementation(async (message) => {
+      if (message?.type === 'OFFSCREEN_PING') return { type: 'OFFSCREEN_PONG' };
+      if (message?.type === 'DETECT_PII') throw new Error('Receiving end does not exist.');
+      return {};
+    });
+
+    const response = await new Promise((resolve) => {
+      messageListener?.(
+        { type: 'WARM_UP_LOCAL_AI', payload: { config: { ner_provider: 'transformers' } } },
+        EXTENSION_SENDER,
+        resolve,
+      );
+    });
+
+    expect(response).toEqual({
+      type: 'NER_STATUS',
+      payload: expect.objectContaining({
+        state: 'idle',
+        message: 'Receiving end does not exist.',
+      }),
+    });
+    expect(store[SETTINGS_KEY]).toEqual(expect.objectContaining({ nerProvider: 'transformers' }));
+    expect(store[SYSTEM_CHECK_STORAGE_KEY]).toEqual(storedCheck);
+  });
+
   test('successful warmup persists runtimeState=ready in system-check storage', async () => {
     await importWorker();
     store[SETTINGS_KEY] = { ...DEFAULT_SETTINGS, nerProvider: 'transformers' };
     store[SYSTEM_CHECK_STORAGE_KEY] = buildSystemCheckResult(
       { browserMemoryGb: 32, webGpu: 'available' },
+      undefined,
       100,
     );
     sendMessage.mockImplementation(async (message) => {
       if (message?.type === 'DETECT_PII')
-        return { type: 'PII_RESULT', payload: { requestId: message.payload.requestId, spans: [] } };
-      if (message?.type === 'GET_NER_STATUS') {
         return {
-          type: 'NER_STATUS',
-          payload: { mode: 'transformers', state: 'ready', model: 'bardsai', device: 'webgpu' },
+          type: 'PII_RESULT',
+          payload: {
+            requestId: message.payload.requestId,
+            spans: [],
+            nerStatus: { mode: 'transformers', state: 'ready', model: 'bardsai', device: 'webgpu' },
+          },
         };
-      }
       return {};
     });
 
     await new Promise((resolve) => {
       messageListener?.(
         { type: 'WARM_UP_LOCAL_AI', payload: { config: { ner_provider: 'transformers' } } },
-        {},
+        EXTENSION_SENDER,
         resolve,
       );
     });
@@ -364,7 +497,7 @@ describe('background system compatibility orchestration', () => {
   test('retry after failure (re-enable then warmup ready) clears the load-failure marker', async () => {
     await importWorker();
     const failed = {
-      ...buildSystemCheckResult({ browserMemoryGb: 32, webGpu: 'available' }, 100),
+      ...buildSystemCheckResult({ browserMemoryGb: 32, webGpu: 'available' }, undefined, 100),
       localAiState: 'off-load-failure' as const,
       runtimeState: 'failed' as const,
       loadFailure: { message: 'old failure', at: 50 },
@@ -374,11 +507,13 @@ describe('background system compatibility orchestration', () => {
 
     sendMessage.mockImplementation(async (message) => {
       if (message?.type === 'DETECT_PII')
-        return { type: 'PII_RESULT', payload: { requestId: message.payload.requestId, spans: [] } };
-      if (message?.type === 'GET_NER_STATUS')
         return {
-          type: 'NER_STATUS',
-          payload: { mode: 'transformers', state: 'ready', model: 'bardsai' },
+          type: 'PII_RESULT',
+          payload: {
+            requestId: message.payload.requestId,
+            spans: [],
+            nerStatus: { mode: 'transformers', state: 'ready', model: 'bardsai' },
+          },
         };
       return {};
     });
@@ -386,14 +521,14 @@ describe('background system compatibility orchestration', () => {
     await new Promise((resolve) => {
       messageListener?.(
         { type: 'SET_LOCAL_AI_DETECTION', payload: { enabled: true } },
-        {},
+        EXTENSION_SENDER,
         resolve,
       );
     });
     await new Promise((resolve) => {
       messageListener?.(
         { type: 'WARM_UP_LOCAL_AI', payload: { config: { ner_provider: 'transformers' } } },
-        {},
+        EXTENSION_SENDER,
         resolve,
       );
     });
@@ -413,9 +548,11 @@ describe('background system compatibility orchestration', () => {
     store[SETTINGS_KEY] = { ...DEFAULT_SETTINGS, nerProvider: 'transformers' };
     store[SYSTEM_CHECK_STORAGE_KEY] = buildSystemCheckResult(
       { browserMemoryGb: 32, webGpu: 'available' },
+      undefined,
       100,
     );
     sendMessage.mockImplementation(async (message) => {
+      if (message?.type === 'OFFSCREEN_PING') return { type: 'OFFSCREEN_PONG' };
       if (message?.type === 'COLLECT_SYSTEM_SIGNALS') {
         return { type: 'SYSTEM_SIGNALS', payload: { browserMemoryGb: 4, webGpu: 'available' } };
       }
@@ -423,10 +560,10 @@ describe('background system compatibility orchestration', () => {
     });
 
     const response = await new Promise<any>((resolve) => {
-      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
+      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, EXTENSION_SENDER, resolve);
     });
 
-    expect(response.type).toBe('RE_RUN_SYSTEM_CHECK');
+    expect(response.type).toBe('SYSTEM_CHECK_RERUN_RESULT');
     expect(response.payload).toEqual(expect.objectContaining({ tier: 'warning' }));
     expect(response.pendingCriticalRecommendation).toBe(false);
     expect(store[SETTINGS_KEY]).toEqual(expect.objectContaining({ nerProvider: 'transformers' }));
@@ -438,9 +575,11 @@ describe('background system compatibility orchestration', () => {
     store[SETTINGS_KEY] = { ...DEFAULT_SETTINGS, nerProvider: 'transformers' };
     store[SYSTEM_CHECK_STORAGE_KEY] = buildSystemCheckResult(
       { browserMemoryGb: 32, webGpu: 'available' },
+      undefined,
       100,
     );
     sendMessage.mockImplementation(async (message) => {
+      if (message?.type === 'OFFSCREEN_PING') return { type: 'OFFSCREEN_PONG' };
       if (message?.type === 'COLLECT_SYSTEM_SIGNALS') {
         return { type: 'SYSTEM_SIGNALS', payload: { browserMemoryGb: 2, webGpu: 'available' } };
       }
@@ -448,7 +587,7 @@ describe('background system compatibility orchestration', () => {
     });
 
     const response = await new Promise<any>((resolve) => {
-      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
+      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, EXTENSION_SENDER, resolve);
     });
 
     expect(response.payload).toEqual(
@@ -467,11 +606,12 @@ describe('background system compatibility orchestration', () => {
     await importWorker();
     store[SETTINGS_KEY] = { ...DEFAULT_SETTINGS, nerProvider: 'transformers' };
     store[SYSTEM_CHECK_STORAGE_KEY] = {
-      ...buildSystemCheckResult({ browserMemoryGb: 2, webGpu: 'available' }, 100),
+      ...buildSystemCheckResult({ browserMemoryGb: 2, webGpu: 'available' }, undefined, 100),
       localAiState: 'enabled-low-memory-override',
       lowMemoryOverride: true,
     };
     sendMessage.mockImplementation(async (message) => {
+      if (message?.type === 'OFFSCREEN_PING') return { type: 'OFFSCREEN_PONG' };
       if (message?.type === 'COLLECT_SYSTEM_SIGNALS') {
         return { type: 'SYSTEM_SIGNALS', payload: { browserMemoryGb: 2, webGpu: 'available' } };
       }
@@ -479,7 +619,7 @@ describe('background system compatibility orchestration', () => {
     });
 
     const response = await new Promise<any>((resolve) => {
-      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
+      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, EXTENSION_SENDER, resolve);
     });
 
     expect(response.pendingCriticalRecommendation).toBe(false);
@@ -497,9 +637,11 @@ describe('background system compatibility orchestration', () => {
     store[SETTINGS_KEY] = { ...DEFAULT_SETTINGS, nerProvider: 'transformers' };
     store[SYSTEM_CHECK_STORAGE_KEY] = buildSystemCheckResult(
       { browserMemoryGb: 32, webGpu: 'available' },
+      undefined,
       100,
     );
     sendMessage.mockImplementation(async (message) => {
+      if (message?.type === 'OFFSCREEN_PING') return { type: 'OFFSCREEN_PONG' };
       if (message?.type === 'COLLECT_SYSTEM_SIGNALS') {
         return { type: 'SYSTEM_SIGNALS', payload: { browserMemoryGb: 32, webGpu: 'available' } };
       }
@@ -507,7 +649,7 @@ describe('background system compatibility orchestration', () => {
     });
 
     await new Promise<any>((resolve) => {
-      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
+      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, EXTENSION_SENDER, resolve);
     });
 
     expect(createDocument).toHaveBeenCalledTimes(1);
@@ -524,7 +666,7 @@ describe('background system compatibility orchestration', () => {
     await importWorker();
     store[SETTINGS_KEY] = { ...DEFAULT_SETTINGS, nerProvider: 'transformers' };
     store[SYSTEM_CHECK_STORAGE_KEY] = {
-      ...buildSystemCheckResult({ browserMemoryGb: 2, webGpu: 'available' }, 100),
+      ...buildSystemCheckResult({ browserMemoryGb: 2, webGpu: 'available' }, undefined, 100),
       localAiState: 'enabled',
       criticalModal: 'dismissed',
     };
@@ -533,7 +675,7 @@ describe('background system compatibility orchestration', () => {
     const response = await new Promise<any>((resolve) => {
       messageListener?.(
         { type: 'APPLY_CRITICAL_RECOMMENDATION', payload: { accepted: true } },
-        {},
+        EXTENSION_SENDER,
         resolve,
       );
     });
@@ -553,14 +695,14 @@ describe('background system compatibility orchestration', () => {
     await importWorker();
     store[SETTINGS_KEY] = { ...DEFAULT_SETTINGS, nerProvider: 'transformers' };
     store[SYSTEM_CHECK_STORAGE_KEY] = {
-      ...buildSystemCheckResult({ browserMemoryGb: 2, webGpu: 'available' }, 100),
+      ...buildSystemCheckResult({ browserMemoryGb: 2, webGpu: 'available' }, undefined, 100),
       localAiState: 'enabled',
     };
 
     const response = await new Promise<any>((resolve) => {
       messageListener?.(
         { type: 'APPLY_CRITICAL_RECOMMENDATION', payload: { accepted: false } },
-        {},
+        EXTENSION_SENDER,
         resolve,
       );
     });
@@ -578,12 +720,12 @@ describe('background system compatibility orchestration', () => {
     store[SETTINGS_KEY] = { ...DEFAULT_SETTINGS, nerProvider: 'off' };
 
     const response = await new Promise((resolve) => {
-      messageListener?.({ type: 'GET_NER_STATUS' }, {}, resolve);
+      messageListener?.({ type: 'GET_NER_STATUS' }, EXTENSION_SENDER, resolve);
     });
 
     expect(response).toEqual({
       type: 'NER_STATUS',
-      payload: expect.objectContaining({ mode: 'off', state: 'unavailable' }),
+      payload: providerOffNerStatus(DEFAULT_SETTINGS.nerModel),
     });
     expect(createDocument).not.toHaveBeenCalled();
     expect(sendMessage).not.toHaveBeenCalledWith(
@@ -591,28 +733,95 @@ describe('background system compatibility orchestration', () => {
     );
   });
 
+  test('a transient NER status failure reports idle instead of a load failure', async () => {
+    await importWorker();
+    store[SETTINGS_KEY] = { ...DEFAULT_SETTINGS, nerProvider: 'transformers' };
+    sendMessage.mockImplementation(async (message) => {
+      if (message?.type === 'OFFSCREEN_PING') return { type: 'OFFSCREEN_PONG' };
+      if (message?.type === 'GET_NER_STATUS') {
+        throw new Error('The message channel closed before a response was received.');
+      }
+      return {};
+    });
+
+    const response = await new Promise((resolve) => {
+      messageListener?.({ type: 'GET_NER_STATUS' }, EXTENSION_SENDER, resolve);
+    });
+
+    expect(response).toEqual({
+      type: 'NER_STATUS',
+      payload: expect.objectContaining({ mode: 'transformers', state: 'idle' }),
+    });
+  });
+
+  test('a WASM status request reports not loaded without creating the document', async () => {
+    await importWorker();
+
+    const response = await new Promise((resolve) => {
+      messageListener?.({ type: 'GET_WASM_STATUS' }, EXTENSION_SENDER, resolve);
+    });
+
+    expect(response).toEqual({ type: 'WASM_STATUS', payload: { loaded: false } });
+    expect(createDocument).not.toHaveBeenCalled();
+  });
+
   test('turning the global toggle off closes the NER offscreen document', async () => {
     await importWorker();
     hasDocument.mockResolvedValue(true);
 
-    storageChangedListener?.(
-      {
-        [SETTINGS_KEY]: {
-          oldValue: { ...DEFAULT_SETTINGS, nerProvider: 'transformers', enabled: true },
-          newValue: { ...DEFAULT_SETTINGS, nerProvider: 'transformers', enabled: false },
-        },
-      },
-      'local',
+    await applySettingsChange!(
+      { ...DEFAULT_SETTINGS, nerProvider: 'transformers', enabled: true },
+      { ...DEFAULT_SETTINGS, nerProvider: 'transformers', enabled: false },
     );
-    await flushAsyncWork();
 
     expect(closeDocument).toHaveBeenCalledTimes(1);
+  });
+
+  test('switching the NER provider to off closes the NER offscreen document', async () => {
+    await importWorker();
+    hasDocument.mockResolvedValue(true);
+
+    await applySettingsChange!(
+      { ...DEFAULT_SETTINGS, nerProvider: 'transformers' },
+      { ...DEFAULT_SETTINGS, nerProvider: 'off' },
+    );
+
+    expect(closeDocument).toHaveBeenCalledTimes(1);
+  });
+
+  test('changing the WebGPU dtype closes the pipeline that pinned the old artifact', async () => {
+    await importWorker();
+    hasDocument.mockResolvedValue(true);
+
+    await applySettingsChange!(
+      { ...DEFAULT_SETTINGS, nerProvider: 'transformers' },
+      {
+        ...DEFAULT_SETTINGS,
+        nerProvider: 'transformers',
+        nerWebGpuDtype: 'fp16' as Settings['nerWebGpuDtype'],
+      },
+    );
+
+    expect(closeDocument).toHaveBeenCalledTimes(1);
+  });
+
+  test('stamping the default dtype onto older settings does not tear the runtime down', async () => {
+    await importWorker();
+    hasDocument.mockResolvedValue(true);
+    const migrated: Settings = { ...DEFAULT_SETTINGS, localAiUnloadTimeoutMs: null };
+    store[SETTINGS_KEY] = migrated;
+    const legacyRecord: Record<string, unknown> = { ...migrated };
+    delete legacyRecord.nerWebGpuDtype;
+
+    await applySettingsChange!(parseSettings(legacyRecord), parseSettings(migrated));
+
+    expect(closeDocument).not.toHaveBeenCalled();
   });
 
   test('settings writes while already disabled do not tear down the offscreen document', async () => {
     await importWorker();
     hasDocument.mockResolvedValue(true);
-    const disabled = {
+    const disabled: Settings = {
       ...DEFAULT_SETTINGS,
       nerProvider: 'transformers',
       enabled: false,
@@ -620,18 +829,50 @@ describe('background system compatibility orchestration', () => {
     };
     store[SETTINGS_KEY] = disabled;
 
-    storageChangedListener?.(
-      {
-        [SETTINGS_KEY]: {
-          oldValue: disabled,
-          newValue: { ...disabled, minConfidence: 0.7 },
-        },
-      },
-      'local',
-    );
-    await flushAsyncWork();
+    await applySettingsChange!(disabled, { ...disabled, globalSensitivityPosition: 0.7 });
 
     expect(closeDocument).not.toHaveBeenCalled();
+  });
+
+  test('a company-secrets policy change re-reads tenant rules and the sync interval', async () => {
+    await importWorker();
+    const next: Settings = {
+      ...DEFAULT_SETTINGS,
+      companySecrets: { ...DEFAULT_SETTINGS.companySecrets, syncIntervalMinutes: 15 },
+    };
+    store[SETTINGS_KEY] = next;
+
+    await applySettingsChange!({ ...DEFAULT_SETTINGS }, next);
+
+    expect(chrome.alarms.clear).not.toHaveBeenCalled();
+    expect(chrome.alarms.create).toHaveBeenCalledWith('company-secrets-sync', {
+      periodInMinutes: 15,
+    });
+  });
+
+  test('disabling company secrets clears the sync alarm without rescheduling', async () => {
+    await importWorker();
+    const disabled: Settings = {
+      ...DEFAULT_SETTINGS,
+      companySecrets: { ...DEFAULT_SETTINGS.companySecrets, enabled: false },
+    };
+    store[SETTINGS_KEY] = disabled;
+
+    await applySettingsChange!({ ...DEFAULT_SETTINGS }, disabled);
+
+    expect(chrome.alarms.clear).toHaveBeenCalledWith('company-secrets-sync');
+    expect(chrome.alarms.create).not.toHaveBeenCalled();
+  });
+
+  test('an unrelated settings write leaves tenant rules alone', async () => {
+    await importWorker();
+    const next: Settings = { ...DEFAULT_SETTINGS, globalSensitivityPosition: 0.7 };
+    store[SETTINGS_KEY] = next;
+
+    await applySettingsChange!({ ...DEFAULT_SETTINGS }, next);
+
+    expect(chrome.alarms.clear).not.toHaveBeenCalled();
+    expect(chrome.alarms.create).not.toHaveBeenCalled();
   });
 
   test('supported-page activity does not warm Local AI when active-page warmup is disabled', async () => {
@@ -642,6 +883,7 @@ describe('background system compatibility orchestration', () => {
     };
     store[SYSTEM_CHECK_STORAGE_KEY] = buildSystemCheckResult(
       { browserMemoryGb: 32, webGpu: 'available' },
+      undefined,
       100,
     );
     (chrome.tabs.query as jest.Mock).mockResolvedValue([{ id: 7, url: 'https://chatgpt.com/c/1' }]);
@@ -649,7 +891,7 @@ describe('background system compatibility orchestration', () => {
     const response = await new Promise((resolve) => {
       messageListener?.(
         { type: 'SUPPORTED_PAGE_ACTIVITY', payload: { visible: true } },
-        { tab: { id: 7, url: 'https://chatgpt.com/c/1' } },
+        CONTENT_SENDER,
         resolve,
       );
     });
@@ -667,29 +909,33 @@ describe('background system compatibility orchestration', () => {
     };
     store[SYSTEM_CHECK_STORAGE_KEY] = buildSystemCheckResult(
       { browserMemoryGb: 32, webGpu: 'available' },
+      undefined,
       100,
     );
     (chrome.tabs.query as jest.Mock).mockResolvedValue([{ id: 7, url: 'https://chatgpt.com/c/1' }]);
     sendMessage.mockImplementation(async (message) => {
       if (message?.type === 'OFFSCREEN_PING') return { type: 'OFFSCREEN_PONG' };
       if (message?.type === 'DETECT_PII')
-        return { type: 'PII_RESULT', payload: { requestId: message.payload.requestId, spans: [] } };
-      if (message?.type === 'GET_NER_STATUS')
         return {
-          type: 'NER_STATUS',
-          payload: { mode: 'transformers', state: 'ready', model: 'bardsai' },
+          type: 'PII_RESULT',
+          payload: {
+            requestId: message.payload.requestId,
+            spans: [],
+            nerStatus: { mode: 'transformers', state: 'ready', model: 'bardsai' },
+          },
         };
       return {};
     });
 
+    const warmupPersisted = waitForStorageWrite((value) => SYSTEM_CHECK_STORAGE_KEY in value);
     await new Promise((resolve) => {
       messageListener?.(
         { type: 'SUPPORTED_PAGE_ACTIVITY', payload: { visible: true } },
-        { tab: { id: 7, url: 'https://chatgpt.com/c/1' } },
+        CONTENT_SENDER,
         resolve,
       );
     });
-    await flushAsyncWork();
+    await warmupPersisted;
 
     expect(createDocument).toHaveBeenCalledTimes(1);
     expect(sendMessage).toHaveBeenCalledWith(expect.objectContaining({ type: 'DETECT_PII' }));
@@ -719,11 +965,13 @@ describe('background system compatibility orchestration', () => {
       }
       if (message?.type === 'OFFSCREEN_PING') return { type: 'OFFSCREEN_PONG' };
       if (message?.type === 'DETECT_PII')
-        return { type: 'PII_RESULT', payload: { requestId: message.payload.requestId, spans: [] } };
-      if (message?.type === 'GET_NER_STATUS')
         return {
-          type: 'NER_STATUS',
-          payload: { mode: 'transformers', state: 'ready', model: 'bardsai' },
+          type: 'PII_RESULT',
+          payload: {
+            requestId: message.payload.requestId,
+            spans: [],
+            nerStatus: { mode: 'transformers', state: 'ready', model: 'bardsai' },
+          },
         };
       return {};
     });
@@ -733,18 +981,27 @@ describe('background system compatibility orchestration', () => {
     await new Promise((resolve) => {
       messageListener?.(
         { type: 'SUPPORTED_PAGE_ACTIVITY', payload: { visible: true } },
-        { tab: { id: 7, url: 'https://chatgpt.com/c/1' } },
+        CONTENT_SENDER,
         resolve,
       );
     });
-    await flushAsyncWork();
     const activityWarmups = sendMessage.mock.calls.filter(([m]) => m?.type === 'DETECT_PII');
     expect(activityWarmups.length).toBe(0);
 
-    await new Promise((resolve) => {
-      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
+    let resolveWarmupStarted!: () => void;
+    const warmupStarted = new Promise<void>((resolve) => {
+      resolveWarmupStarted = resolve;
     });
-    await flushAsyncWork(300);
+    const respond = sendMessage.getMockImplementation()!;
+    sendMessage.mockImplementation(async (message) => {
+      if (message?.type === 'DETECT_PII') resolveWarmupStarted();
+      return respond(message);
+    });
+
+    await new Promise((resolve) => {
+      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, EXTENSION_SENDER, resolve);
+    });
+    await warmupStarted;
 
     const calls = sendMessage.mock.calls;
     const collectIndex = calls.findIndex(([m]) => m?.type === 'COLLECT_SYSTEM_SIGNALS');
@@ -770,11 +1027,13 @@ describe('background system compatibility orchestration', () => {
       }
       if (message?.type === 'OFFSCREEN_PING') return { type: 'OFFSCREEN_PONG' };
       if (message?.type === 'DETECT_PII')
-        return { type: 'PII_RESULT', payload: { requestId: message.payload.requestId, spans: [] } };
-      if (message?.type === 'GET_NER_STATUS')
         return {
-          type: 'NER_STATUS',
-          payload: { mode: 'transformers', state: 'ready', model: 'bardsai' },
+          type: 'PII_RESULT',
+          payload: {
+            requestId: message.payload.requestId,
+            spans: [],
+            nerStatus: { mode: 'transformers', state: 'ready', model: 'bardsai' },
+          },
         };
       return {};
     });
@@ -785,34 +1044,40 @@ describe('background system compatibility orchestration', () => {
     await new Promise((resolve) => {
       messageListener?.(
         { type: 'SUPPORTED_PAGE_ACTIVITY', payload: { visible: true } },
-        { tab: { id: 7, url: 'https://chatgpt.com/c/1' } },
+        CONTENT_SENDER,
         resolve,
       );
     });
-    await flushAsyncWork();
 
     // A detection whose offscreen answer we hold back (in flight).
     let resolveDetection: (value: unknown) => void = () => undefined;
+    let resolveDetectSent!: () => void;
+    const detectSent = new Promise<void>((resolve) => {
+      resolveDetectSent = resolve;
+    });
     sendMessage.mockImplementationOnce(
       () =>
         new Promise((resolve) => {
           resolveDetection = resolve;
+          resolveDetectSent();
         }),
     );
     const detectionDone = new Promise<void>((resolve) => {
       void messageListener?.(
         { type: 'DETECT_PII', payload: { text: 'hello', requestId: 'r1' } },
-        { tab: { id: 7 } },
+        CONTENT_SENDER,
         () => resolve(),
       );
     });
-    await flushAsyncWork();
+    await detectSent;
 
     // Fire the system check while the detection is still in flight.
     const checkDone = new Promise<void>((resolve) => {
-      void messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, () => resolve());
+      void messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, EXTENSION_SENDER, () => resolve());
     });
-    await flushAsyncWork();
+    // The message handler queues the exclusive transition synchronously; one
+    // microtask lets it run up to waitForOffscreenIdle.
+    await Promise.resolve();
 
     // While the detection is in flight the check must not have torn the
     // document down or started its own offscreen document.
@@ -827,5 +1092,329 @@ describe('background system compatibility orchestration', () => {
     expect(sendMessage).toHaveBeenCalledWith(
       expect.objectContaining({ type: 'COLLECT_SYSTEM_SIGNALS' }),
     );
+  });
+
+  test('rejects a content-script Local AI toggle without touching settings or the offscreen doc', async () => {
+    await importWorker();
+    store[SETTINGS_KEY] = { ...DEFAULT_SETTINGS, nerProvider: 'transformers' };
+    hasDocument.mockResolvedValue(true);
+
+    const response = await new Promise((resolve) => {
+      messageListener?.(
+        { type: 'SET_LOCAL_AI_DETECTION', payload: { enabled: false } },
+        CONTENT_SENDER,
+        resolve,
+      );
+    });
+
+    expect(response).toEqual({ ok: false, error: 'Unauthorized sender' });
+    expect(store[SETTINGS_KEY]).toEqual(expect.objectContaining({ nerProvider: 'transformers' }));
+    expect(closeDocument).not.toHaveBeenCalled();
+  });
+
+  test('rejects a content-script system check and never starts passive collection', async () => {
+    await importWorker();
+
+    const response = await new Promise((resolve) => {
+      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, CONTENT_SENDER, resolve);
+    });
+
+    expect(response).toEqual({ ok: false, error: 'Unauthorized sender' });
+    expect(createDocument).not.toHaveBeenCalled();
+    expect(sendMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'COLLECT_SYSTEM_SIGNALS' }),
+    );
+  });
+
+  test('rejects requests whose sender id is not this extension', async () => {
+    await importWorker();
+
+    const response = await new Promise((resolve) => {
+      messageListener?.(
+        { type: 'WARM_UP_LOCAL_AI', payload: { config: { ner_provider: 'transformers' } } },
+        { id: 'other-extension' },
+        resolve,
+      );
+    });
+
+    expect(response).toEqual({ ok: false, error: 'Unauthorized sender' });
+    expect(createDocument).not.toHaveBeenCalled();
+  });
+
+  test('logs an onInstalled failure instead of rejecting the listener promise', async () => {
+    await importWorker();
+    const failure = new Error('storage unavailable');
+    (chrome.storage.local.get as jest.Mock).mockRejectedValueOnce(failure);
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    try {
+      await expect(installedListener?.()).resolves.toBeUndefined();
+      expect(errorSpy).toHaveBeenCalledWith('[PG:background] onInstalled failed:', failure);
+    } finally {
+      errorSpy.mockRestore();
+    }
+  });
+
+  describe('tab event listeners', () => {
+    const ACTIVE_ICON = expect.objectContaining({ 16: '/assets/icons/active-16.png' });
+    const INACTIVE_ICON = expect.objectContaining({ 16: '/assets/icons/inactive-16.png' });
+
+    function tabSettings(): Settings {
+      return {
+        ...DEFAULT_SETTINGS,
+        autoWarmLocalAiOnActiveSupportedPage: false,
+        localAiUnloadTimeoutMs: null,
+      };
+    }
+
+    /** Register tab 7 as the actively-worked supported page. */
+    async function trackTabSeven(): Promise<void> {
+      (chrome.tabs.query as jest.Mock).mockResolvedValue([
+        { id: 7, url: 'https://chatgpt.com/c/1' },
+      ]);
+      await new Promise((resolve) => {
+        messageListener?.(
+          { type: 'SUPPORTED_PAGE_ACTIVITY', payload: { visible: true } },
+          CONTENT_SENDER,
+          resolve,
+        );
+      });
+      expect((await supportedPage.ensureSupportedPageVisibilityLoaded()).tabId).toBe(7);
+    }
+
+    test('activating an untracked tab clears activity and paints the inactive icon', async () => {
+      await importWorker();
+      store[SETTINGS_KEY] = tabSettings();
+      await trackTabSeven();
+      (chrome.tabs.get as jest.Mock).mockResolvedValue({ id: 8, url: 'https://example.com/' });
+
+      const painted = waitForIconPaint(8);
+      activatedListener?.({ tabId: 8, windowId: 1 });
+      await painted;
+
+      expect((await supportedPage.ensureSupportedPageVisibilityLoaded()).tabId).toBeNull();
+      expect(chrome.action.setIcon).toHaveBeenCalledWith({ path: INACTIVE_ICON, tabId: 8 });
+    });
+
+    test('activating the tracked supported tab keeps activity and paints the active icon', async () => {
+      await importWorker();
+      store[SETTINGS_KEY] = tabSettings();
+      await trackTabSeven();
+      (chrome.tabs.get as jest.Mock).mockResolvedValue({
+        id: 7,
+        url: 'https://chatgpt.com/c/1',
+      });
+
+      const painted = waitForIconPaint(7);
+      activatedListener?.({ tabId: 7, windowId: 1 });
+      await painted;
+
+      expect((await supportedPage.ensureSupportedPageVisibilityLoaded()).tabId).toBe(7);
+      expect(chrome.action.setIcon).toHaveBeenCalledWith({ path: ACTIVE_ICON, tabId: 7 });
+    });
+
+    test('a tracked tab navigating off the supported origin clears activity', async () => {
+      await importWorker();
+      store[SETTINGS_KEY] = tabSettings();
+      await trackTabSeven();
+
+      const painted = waitForIconPaint(7);
+      updatedListener?.(7, { status: 'complete' }, {
+        id: 7,
+        url: 'https://example.com/',
+      } as chrome.tabs.Tab);
+      await painted;
+
+      expect((await supportedPage.ensureSupportedPageVisibilityLoaded()).tabId).toBeNull();
+      expect(chrome.action.setIcon).toHaveBeenCalledWith({ path: INACTIVE_ICON, tabId: 7 });
+    });
+
+    test('an untracked tab updating on a supported page keeps the tracked tab', async () => {
+      await importWorker();
+      store[SETTINGS_KEY] = tabSettings();
+      await trackTabSeven();
+
+      const painted = waitForIconPaint(9);
+      updatedListener?.(9, { status: 'complete' }, {
+        id: 9,
+        url: 'https://chatgpt.com/c/9',
+      } as chrome.tabs.Tab);
+      await painted;
+
+      expect((await supportedPage.ensureSupportedPageVisibilityLoaded()).tabId).toBe(7);
+      expect(chrome.action.setIcon).toHaveBeenCalledWith({ path: ACTIVE_ICON, tabId: 9 });
+    });
+
+    test('a tab that closed before the icon refresh is skipped without an error', async () => {
+      await importWorker();
+      store[SETTINGS_KEY] = tabSettings();
+      (chrome.tabs.get as jest.Mock).mockRejectedValue(new Error('No tab with id: 8.'));
+      const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      try {
+        const run = activatedListener as unknown as (info: {
+          tabId: number;
+          windowId: number;
+        }) => Promise<void>;
+        await run({ tabId: 8, windowId: 1 });
+
+        expect(chrome.action.setIcon).not.toHaveBeenCalled();
+        expect(errorSpy).not.toHaveBeenCalled();
+      } finally {
+        errorSpy.mockRestore();
+      }
+    });
+
+    test('a failed icon paint is logged instead of read as a missing tab', async () => {
+      await importWorker();
+      store[SETTINGS_KEY] = tabSettings();
+      (chrome.tabs.get as jest.Mock).mockResolvedValue({ id: 8, url: 'https://example.com/' });
+      const failure = new Error('setIcon failed');
+      (chrome.action.setIcon as jest.Mock).mockRejectedValue(failure);
+      const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+      try {
+        const run = activatedListener as unknown as (info: {
+          tabId: number;
+          windowId: number;
+        }) => Promise<void>;
+        await run({ tabId: 8, windowId: 1 });
+
+        expect(errorSpy).toHaveBeenCalledWith('[PG:background] tabs.onActivated failed:', failure);
+      } finally {
+        errorSpy.mockRestore();
+      }
+    });
+  });
+
+  describe('NER status broadcast gate', () => {
+    const broadcast = {
+      type: 'NER_STATUS_CHANGED',
+      payload: { mode: 'transformers', state: 'ready' },
+    };
+    const offscreenSender = {
+      id: EXTENSION_ID,
+      url: 'chrome-extension://test/offscreen/offscreen.html',
+    } as chrome.runtime.MessageSender;
+
+    /** Let the fire-and-forget record settle. */
+    async function settleRecord(): Promise<void> {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+
+    test('records a status the detection document reports', async () => {
+      await importWorker();
+
+      messageListener?.(broadcast, offscreenSender, jest.fn());
+      await settleRecord();
+
+      expect(sessionStore.pg_ner_status).toEqual(broadcast.payload);
+    });
+
+    test('rejects a status broadcast from a content script', async () => {
+      await importWorker();
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+      try {
+        const handled = messageListener?.(broadcast, CONTENT_SENDER, jest.fn());
+        await settleRecord();
+
+        expect(handled).toBe(false);
+        expect(sessionStore.pg_ner_status).toBeUndefined();
+        expect(warn).toHaveBeenCalledWith(
+          '[PG:background] Rejected NER status broadcast from untrusted sender',
+          { type: 'NER_STATUS_CHANGED', senderId: EXTENSION_ID, tabId: 7 },
+        );
+      } finally {
+        warn.mockRestore();
+      }
+    });
+
+    test('rejects a status broadcast from an extension page', async () => {
+      await importWorker();
+      const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+
+      try {
+        messageListener?.(broadcast, EXTENSION_SENDER, jest.fn());
+        await settleRecord();
+
+        expect(sessionStore.pg_ner_status).toBeUndefined();
+        expect(warn).toHaveBeenCalled();
+      } finally {
+        warn.mockRestore();
+      }
+    });
+  });
+
+  describe('settings change listener', () => {
+    /** Let the fire-and-forget transition settle. */
+    async function settleTransition(): Promise<void> {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    }
+
+    test('normalizes a raw legacy record before applying the transition', async () => {
+      await importWorker();
+      hasDocument.mockResolvedValue(true);
+
+      storageChangedListener?.(
+        {
+          [SETTINGS_KEY]: {
+            // A record an older version wrote: only the two fields that decide
+            // the transition, no dtype and no company-secrets block.
+            oldValue: { nerProvider: 'transformers', enabled: true },
+            newValue: { ...DEFAULT_SETTINGS, nerProvider: 'off' },
+          },
+        },
+        'local',
+      );
+      await settleTransition();
+
+      expect(closeDocument).toHaveBeenCalledTimes(1);
+    });
+
+    test('ignores a settings write that lands in another storage area', async () => {
+      await importWorker();
+      hasDocument.mockResolvedValue(true);
+
+      storageChangedListener?.(
+        {
+          [SETTINGS_KEY]: {
+            oldValue: { ...DEFAULT_SETTINGS },
+            newValue: { ...DEFAULT_SETTINGS, nerProvider: 'off' },
+          },
+        },
+        'session',
+      );
+      await settleTransition();
+
+      expect(closeDocument).not.toHaveBeenCalled();
+    });
+  });
+
+  test('a route that rejects still replies with its error and keeps the channel open', async () => {
+    await importWorker();
+    (chrome.tabs.create as jest.Mock).mockRejectedValue(new Error('tab create blocked'));
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+
+    try {
+      const response = await new Promise((resolve) => {
+        const keepChannelOpen = messageListener?.(
+          {
+            type: 'OPEN_OPTIONS_PAGE',
+            payload: { url: 'chrome-extension://test/options/options.html' },
+          },
+          CONTENT_SENDER,
+          resolve,
+        );
+
+        // The reply arrives later, so the listener must have claimed the
+        // channel instead of letting it close on return.
+        expect(keepChannelOpen).toBe(true);
+      });
+
+      expect(response).toEqual({ ok: false, error: 'tab create blocked' });
+    } finally {
+      errorSpy.mockRestore();
+    }
   });
 });

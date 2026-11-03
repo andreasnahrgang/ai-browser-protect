@@ -4,20 +4,22 @@ import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import { ChatGptAdapter } from '../../src/content/site-adapters/chatgpt-adapter';
-import { ClaudeAdapter } from '../../src/content/site-adapters/claude-adapter';
-import { GeminiAdapter } from '../../src/content/site-adapters/gemini-adapter';
-import type { SiteAdapter } from '../../src/content/site-adapters/adapter-interface';
-import { readTranscriptText } from '../../src/content/transcript-scan';
+import {
+  CLAUDE_ADAPTER_CONFIG,
+  GEMINI_ADAPTER_CONFIG,
+  createSelectorAdapter,
+} from '../../src/content/site-adapters/selector-adapter';
+import type { SiteAdapter } from '../../src/content/site-adapters/site-adapter';
+import { readTranscriptText } from '../../src/content/conversation/transcript-scan';
 
 /**
- * Selector rot is the one failure this design cannot make itself immune to.
- * Every fallback added around the adapters succeeds quietly, so nothing in
- * the field reports that a site has moved — these fixtures are where it is
- * meant to be noticed instead.
- *
- * They pin what the adapters were written against. Refreshing them from a
- * live page at each release is what turns them from a regression guard into a
- * rot detector; see `tests/fixtures/site-dom/README.md`.
+ * A green run here means the adapters still match the fixtures. It does not
+ * mean the fixtures match any live site: they were reconstructed from the
+ * adapter contracts, not captured from a page, so vendor markup can move
+ * without this suite failing. Selector rot is therefore caught by
+ * `npm run check:site-fixtures` at release time, which refuses a fixture that
+ * was never captured or is older than the freshness limit; see
+ * `tests/fixtures/site-dom/README.md`.
  */
 const FIXTURES: Array<{
   name: string;
@@ -40,13 +42,13 @@ const FIXTURES: Array<{
   {
     name: 'Claude',
     file: 'claude.html',
-    adapter: () => new ClaudeAdapter(),
+    adapter: () => createSelectorAdapter(CLAUDE_ADAPTER_CONFIG),
     composer: '[aria-label="Write your prompt to Claude"]',
   },
   {
     name: 'Gemini',
     file: 'gemini.html',
-    adapter: () => new GeminiAdapter(),
+    adapter: () => createSelectorAdapter(GEMINI_ADAPTER_CONFIG),
     composer: '.ql-editor',
   },
 ];
@@ -56,18 +58,18 @@ function mount(file: string): void {
   document.body.innerHTML = html;
 }
 
-describe.each(FIXTURES)('$name captured markup', ({ file, adapter, composer }) => {
+describe.each(FIXTURES)('$name adapter contract markup', ({ file, adapter, composer }) => {
   afterEach(() => {
     document.body.replaceChildren();
   });
 
-  it('still resolves the message box', () => {
+  test('still resolves the message box', () => {
     mount(file);
 
     expect(adapter().getInputElement()).toBe(document.querySelector(composer));
   });
 
-  it('still resolves the assistant turn', () => {
+  test('still resolves the assistant turn', () => {
     mount(file);
 
     // Not an exact count: Claude's selectors match a streaming wrapper and
@@ -79,7 +81,7 @@ describe.each(FIXTURES)('$name captured markup', ({ file, adapter, composer }) =
     }
   });
 
-  it('tells the user’s own message apart from the reply', () => {
+  test('tells the user’s own message apart from the reply', () => {
     mount(file);
 
     const userMessages = adapter().getUserMessageElements?.() ?? [];
@@ -89,7 +91,7 @@ describe.each(FIXTURES)('$name captured markup', ({ file, adapter, composer }) =
     }
   });
 
-  it('reads the reply and not the composer, whatever the adapter does', () => {
+  test('reads the reply and not the composer, whatever the adapter does', () => {
     // The scan takes no selectors from the adapter, so this holds even for a
     // fixture whose composer selector has stopped matching.
     mount(file);

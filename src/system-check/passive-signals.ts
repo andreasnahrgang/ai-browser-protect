@@ -1,7 +1,7 @@
 import type {
   PassiveSystemSignals,
   WebGpuAvailability,
-} from '../shared/system-compatibility-policy';
+} from '../shared/protocol/system-compatibility-policy';
 
 interface NavigatorWithPassiveHardwareSignals extends Navigator {
   deviceMemory?: number;

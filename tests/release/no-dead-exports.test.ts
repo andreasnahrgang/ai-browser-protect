@@ -1,8 +1,7 @@
-// Phase R1 gate (refactor plan §2 R1.8): the Phase R1 de-anonymizer removal
-// and mock-era cleanup deleted a set of modules/exports. This test keeps the
-// graveyard a graveyard: reintroducing any of these names anywhere under
-// src/ — as an import, an identifier, or a component file — fails the suite
-// until the list is consciously revised.
+// The de-anonymizer removal and mock-era cleanup deleted a set of modules
+// and exports. This test keeps the graveyard a graveyard: reintroducing any
+// of these names anywhere under src/ — as an import, an identifier, or a
+// component file — fails the suite until the list is consciously revised.
 
 import { resolve } from 'path';
 import { readdirSync, readFileSync, statSync, existsSync } from 'fs';
@@ -10,7 +9,7 @@ import { join, relative, extname } from 'path';
 
 const ROOT = resolve(__dirname, '..', '..');
 
-/** File that R1 deleted outright; must never resurface as a source file. */
+/** File the dead-code cleanup deleted outright; must never resurface as a source file. */
 const FORBIDDEN_FILES = [
   'src/shared/de-anonymizer.ts',
   'src/popup/components/MockResultsCard.svelte',
@@ -20,17 +19,17 @@ const FORBIDDEN_FILES = [
 /** Module specifiers that must stop being imported anywhere under src/. */
 const FORBIDDEN_IMPORT_SPECIFIERS = ['de-anonymizer'];
 
-/** Identifiers whose only home was deleted R1 code (or the mock era). */
+/** Identifiers whose only home was deleted code (or the mock era). */
 const FORBIDDEN_IDENTIFIERS = [
-  'clearIdentityVault', // R1.2: superseded by saveIdentityVault(empty)
-  'buildReverseIndex', // R1.2: never called
-  'entitiesForGroup', // R1.2: never called
-  'applyAdaptiveThresholds', // R1.2: dead static helper
-  'getDefaultConfig', // R1.2: dead static helper
-  'runCount', // R1.2: mock-era popup counter
-  'runMockDetection', // R1.2: mock-era alias
-  'MockResultsCard', // R1.2: mock-era component
-  'SampleDetectionCard', // R1.2: mock-era component
+  'clearIdentityVault', // Superseded by saveIdentityVault(empty)
+  'buildReverseIndex', // Never called.
+  'entitiesForGroup', // Never called.
+  'applyAdaptiveThresholds', // Dead static helper.
+  'getDefaultConfig', // Dead static helper.
+  'runCount', // Mock-era popup counter.
+  'runMockDetection', // Mock-era alias.
+  'MockResultsCard', // Mock-era component.
+  'SampleDetectionCard', // Mock-era component.
 ];
 
 /** src/ source/asset extensions to scan for identifier and import hits. */
@@ -50,7 +49,7 @@ function collectSourceFiles(dir: string): string[] {
   return out;
 }
 
-describe('phase R1 dead-code gate — removed symbols stay removed', () => {
+describe('dead-code gate — removed symbols stay removed', () => {
   const sourceFiles = collectSourceFiles(join(ROOT, 'src'));
 
   test('the deleted modules were not recreated', () => {
@@ -88,11 +87,11 @@ describe('phase R1 dead-code gate — removed symbols stay removed', () => {
 
   test('EntityMap no longer exposes the removed getPlaceholder method', () => {
     // Checked structurally: the entity-map module must not declare a
-    // `getPlaceholder` member (R1.3 removed it; callers use placeholder()
+    // `getPlaceholder` member (removed; callers use formatPlaceholderToken()
     // or the vault). Guarded as its own rule because the identifier is
     // generic enough that a future legit `getPlaceholder` elsewhere should
     // not be shadowed by a blanket identifier ban.
-    const entityMapPath = join(ROOT, 'src', 'shared', 'entity-map.ts');
+    const entityMapPath = join(ROOT, 'src', 'shared', 'detection', 'placeholder', 'entity-map.ts');
     const text = readFileSync(entityMapPath, 'utf8');
     expect(text.includes('getPlaceholder')).toBe(false);
   });

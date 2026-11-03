@@ -2,7 +2,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { checkVersion, setVersion } = require('../../scripts/version');
+const { checkVersion, setVersion } = require('../../scripts/release/version');
 
 function writeJson(filePath, value) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });

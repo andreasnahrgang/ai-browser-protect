@@ -8,8 +8,8 @@ export default defineConfig({
   workers: 1,
   retries: 0,
   timeout: 30 * 60_000,
-  globalSetup: path.join(__dirname, 'global-setup.ts'),
-  reporter: [[path.join(__dirname, 'live-reporter.ts')]],
+  globalSetup: path.join(__dirname, 'harness', 'global-setup.ts'),
+  reporter: [[path.join(__dirname, 'harness', 'live-reporter.ts')]],
   use: {
     actionTimeout: 30_000,
     navigationTimeout: 45_000,

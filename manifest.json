@@ -3,7 +3,7 @@
   "name": "Privacy Guardrail",
   "version": "0.5.0",
   "description": "Review and replace personal data in text before pasting into LLM chats. Runs locally in your browser. Assistive only.",
-  "permissions": ["nativeMessaging", "storage", "offscreen", "tabs"],
+  "permissions": ["nativeMessaging", "storage", "offscreen", "alarms"],
   "host_permissions": [
     "https://chat.openai.com/*",
     "https://chatgpt.com/*",
@@ -51,7 +51,6 @@
     {
       "resources": [
         "wasm/*.wasm",
-        "offscreen/offscreen.html",
         "models/ner/bardsai-eu-pii-anonimization-multilang/*",
         "models/ner/bardsai-eu-pii-anonimization-multilang/onnx/*",
         "vendor/onnxruntime-web/*"

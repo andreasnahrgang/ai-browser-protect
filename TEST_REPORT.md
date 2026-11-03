@@ -1,8 +1,10 @@
 # Test Report — Privacy Guardrail
 
-**Latest gate:** Phase 6/7 refactoring run, 2026-10 (full `validate:ci`); PR 1 phases R0–R2 + T0/T5 recorded 2026-11-01 — see below
+**Latest gate:** local validation run on 2026-11-02 (Jest + component suites + static checks + production build). The full `validate:ci` gate, including Rust/WASM, was last run on a toolchain machine in 2026-10 (Phase 6/7) — this machine has no `cargo`.
 **Version:** package.json version 0.5.0
 **This report is maintained by hand.** It states what the current validation runs actually report — no projected numbers, no claims without a matching command.
+
+The date-stamped phase sections below are historical records of their own gate runs. The Executive summary and Coverage sections describe the latest run.
 
 ## Phase R0 baseline (refactor/phase-plan)
 
@@ -10,7 +12,7 @@ Recorded on the `refactor/phase-plan` branch before any refactoring change of th
 
 | Metric | Value |
 |--------|-------|
-| Suites | **85 passed** (83 previous + `tests/protocol/golden-messages`, `tests/release/manifest-contract`) |
+| Suites | **85 passed** (83 previous + `tests/shared/protocol/golden-messages`, `tests/release/manifest-contract`) |
 | Tests | **1002/1002 passed** (967 previous + 35 new protocol/manifest tests) |
 | Statements | 77.99% |
 | Branches | 63.68% |
@@ -57,31 +59,35 @@ Scope note unchanged: this machine has no Rust toolchain, so these adds are Jest
 
 ## Executive summary
 
+All rows except the last two were run locally on 2026-11-02.
+
 | Suite | Command | Result |
 |-------|---------|--------|
-| Main Jest suite (unit/integration) | `npm test` | 83 suites, **967/967 passed** |
-| Svelte component tests | `npm run test:components` | 2 suites, **7/7 passed** |
-| Rust/WASM | `npm run test:rust` | **90/90 passed** |
+| Main Jest suite (unit/integration) | `npm test` | 147 suites, **1910/1910 passed** |
+| Svelte component tests | `npm run test:components` | 10 suites, **85/85 passed** |
 | Svelte + TypeScript checks | `npm run check:svelte` | 0 errors, 0 warnings |
 | ESLint / Prettier | `npm run lint` / `npm run fmt:check` | 0 errors, 0 warnings; all files formatted |
-| Full CI gate | `npm run validate:ci` | exit 0 |
+| Privacy boundary / permissions guards | `npm run check:privacy-boundary` / `npm run check:permissions` | exit 0 |
+| Production build | `npx webpack --mode production` | exit 0 (pre-existing bundle-size warnings only) |
+| Rust/WASM | `npm run test:rust` | **not run here** — `cargo` is not installed on this machine |
+| Full CI gate | `npm run validate:ci` | **not run here** — requires the Rust/WASM stage |
 
-Everything above is produced by `npm run validate:ci` on the last gate run; the workflow (`.github/workflows/ci.yml`) runs the same gate, plus the Intune packaging workflow builds the native messaging host on Windows.
+Because the Rust toolchain is absent, this report does not claim a fresh `validate:ci` result. The workflow (`.github/workflows/ci.yml`) runs that gate on a machine that has the toolchain, plus the Intune packaging workflow builds the native messaging host on Windows.
 
 ## Coverage
 
-Collected via `npm test -- --coverage` against `src/**`:
+Collected via `npm test -- --coverage` over the whole source tree on 2026-11-02. `collectCoverageFrom` in `jest.config.js` instruments every `src/**/*.ts` module (excluding declaration files), including ones no test imports, so an untested module counts against the gate instead of quietly shrinking the denominator. `.svelte` files are compiled and covered by the separate component suite.
 
 | Metric | Value |
 |--------|-------|
-| Statements | 77.99% |
-| Branches | 63.68% |
-| Functions | 78.36% |
-| Lines | 80.23% |
+| Statements | 95.12% (6047/6357) |
+| Branches | 85.09% (1975/2321) |
+| Functions | 96.89% (1217/1256) |
+| Lines | 97.03% (5556/5726) |
 
-A coverage ratchet (`coverageThreshold` in `jest.config.js`) holds the CI gate at the recorded baseline rounded down (77 / 63 / 78 / 79). Coverage below those numbers fails the gate; the numbers rise as coverage work continues, but are never lowered.
+A coverage ratchet (`coverageThreshold` in `jest.config.js`) holds the CI gate at 88 / 79 / 88 / 91 (statements / branches / functions / lines). Coverage below those numbers fails the gate; the numbers rise as coverage work continues, but are never lowered.
 
-The weakest areas are the larger content-script orchestration file and parts of `e2e/live` harness code. The Phase 4 refactoring extractions (status orchestration, conversation scope, NER labels/chunking) created class seams for that reason — they are testable targets even though the seams do not yet all have direct unit tests.
+The lowest line coverage in this run sits in `src/offscreen/wasm-bridge.ts` (79.7%), `src/content/ui/overlay/review-overlay-host.ts` (87.8%), `src/shared/detection/pattern-matcher.ts` (88.2%), `src/content/conversation/conversation-scope-manager.ts` (88.7%; since renamed to `conversation-session-manager.ts`), and `src/offscreen/offscreen.ts` (90.7%). Those gaps are mostly malformed-WASM-response branches, overlay edge paths, and offscreen lifecycle wiring; the surrounding decision seams have direct unit tests.
 
 ## What the tests cover (highlights)
 
@@ -89,14 +95,15 @@ The weakest areas are the larger content-script orchestration file and parts of 
 - **Rust pipeline**: regex recognizers, DE/AT structured patterns with checksum validation, context boosting, span merging, company-secret rule matching and precedence, external-NER span admission (byte offsets), pipeline config parsing.
 - **Company Secrets**: `WASM update_company_rules` rule injection, precedence (structured regex > company secrets > NER/generic regex), tenant sync/host message handling, cache fallback, malformed-payload rejection.
 - **System compatibility**: auto-disable on critical memory, low-memory override, re-enable after auto-disable, critical modal presentation/dedup, system-check restore busy-guard, re-run.
-- **Content script correctness** (regression suites from the Phase 1 fix round): composer-lookup reporting, critical modal dispose/Escape/focus, GenericAdapter caret-preserving insert, de-anon banner claim rollback and copy-failure handling, overlay manual-mark placement from the recorded selection offset, clipboard-interceptor payload validation.
-- **Svelte components**: Toggle switch semantics, Segmented radiogroup behavior, ProtectionStatusCard pill rendering, resource-summary display and CPU-fallback fallback note.
+- **Content script correctness** (regression suites from the Phase 1 fix round): composer-lookup reporting, critical modal dispose/Escape/focus, `insertTextCompat` caret-preserving insert, de-anon banner claim rollback and copy-failure handling, overlay manual-mark placement from the recorded selection offset, clipboard-interceptor payload validation.
+- **Content session wiring**: `tests/content/session/content-session-wiring.test.ts` boots the module's session and drives adapter selection, state restoration, storage re-application, caller authorization, and the paste/review/clipboard callbacks; the confirm/cancel decisions are pinned separately in `content-session-confirm.test.ts`.
+- **Svelte components**: Toggle switch semantics, Segmented radiogroup behavior, protection-status card pill rendering, and the popup/options cards (allowlist, blocklist, sensitivity, vault, system compatibility, debug system check).
 
 ## Known gaps (stated, not hidden)
 
-- `src/content/content-script.ts` itself has no direct unit tests — it is thin glue since the Phase 4 extractions, but its init flow and `applySettingsChange` are only covered indirectly via the classes they call.
-- The status orchestration and conversation-scope seams (Phase 4 extractions) do not yet have dedicated unit-test files; their logic is exercised through upstream suites only.
-- Live-site e2e (`scripts/run-live-e2e.js` and `e2e/harness`) requires a real Chrome with a loaded extension; nothing in this report proves live-site behavior — only the local harness predictions.
+- The model-backed Local AI detection path is exercised end to end only by the manual live suite; the default gate covers the regex/company-secret pipeline, the WASM bridge contract, and the offscreen provider seams.
+- Live-site e2e (`scripts/e2e/run-live-e2e.js` and `e2e/harness`) requires a real Chrome with a loaded extension; nothing in this report proves live-site behavior — only the local harness predictions.
+- The lowest-coverage files listed above keep uncovered branches around error transport and overlay edge paths; the gate proves the covered paths, not every failure branch.
 
 ## Performance notes
 

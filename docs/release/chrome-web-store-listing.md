@@ -146,12 +146,6 @@ Stores user settings, the local identity vault used to keep the same placeholder
 Runs the local PII detection model in an offscreen extension document. Manifest V3 service workers cannot host the long-lived WebAssembly/ONNX runtime needed for in-browser inference, so an offscreen document is required to keep all detection on-device.
 ```
 
-### `tabs`
-
-```
-Used for visible extension workflows: opening Privacy/Support/Security and Options pages from the popup, broadcasting settings changes to open supported chat tabs so review behavior stays consistent, and updating the toolbar icon to reflect whether the current tab is a supported site.
-```
-
 ### `nativeMessaging`
 
 ```

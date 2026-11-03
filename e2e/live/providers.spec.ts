@@ -1,10 +1,10 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { expect, test } from '@playwright/test';
-import { overallExitCode } from './classifier';
-import type { LiveProviderResult } from './contracts';
-import { runProviderFlows } from './flow';
-import type { LiveState } from './global-setup';
-import { executeLiveProvider } from './provider-flow';
+import { overallExitCode } from './harness/classifier';
+import type { LiveProviderResult } from './harness/contracts';
+import { runProviderFlows } from './harness/flow';
+import type { LiveState } from './harness/global-setup';
+import { executeLiveProvider } from './harness/provider-flow';
 
 test('live compatibility contract for configured providers', async ({}, testInfo) => {
   const statePath = process.env.PG_LIVE_STATE_PATH;

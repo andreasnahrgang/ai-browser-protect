@@ -1,4 +1,4 @@
-// Phase R3.2: the Rust `regex` crate is the authority for company-secret
+// The Rust `regex` crate is the authority for company-secret
 // patterns — the JS `RegExp` pre-check is demoted to a warn-only hint.
 //
 // Why: the two dialects diverge in BOTH directions. Divergence table (the JS
@@ -16,15 +16,15 @@
 // | `PG-\d{2,4}`      | valid                                       | accepted                            | submitted fine                                             |
 // | `[a-`             | SyntaxError                                 | rejected (invalid regex)            | dropped by JS (correct outcome, wrong authority)           |
 
-// Under R3.2 the pre-check only warns; every structurally valid rule is
+// The pre-check only warns; every structurally valid rule is
 // submitted and `applyRuntimeReport` prunes on Rust's authoritative report,
 // so the last column stops mattering and the middle column drives behavior.
 
-import { CompanySecretsSync } from '../../src/background/company-secrets-sync';
-import type { CompanyRulesUpdateReport, WasmCompanyRule } from '../../src/shared/company-secrets';
-
-const SYNC_LOG_KEY = 'companySecretsSyncLog';
-const NATIVE_HOST = 'com.privacyguardrail.secrets';
+import { CompanySecretsSync, SYNC_ALARM } from '../../src/background/company-secrets-sync';
+import {
+  COMPANY_SECRET_DEFAULTS,
+  COMPANY_SECRET_STORAGE_KEYS,
+} from '../../src/shared/protocol/company-secrets';
 
 type Store = Record<string, unknown>;
 
@@ -40,17 +40,6 @@ function rule(
     replacementTemplate: '[PROJECT]',
     priority: 10,
     enabled: true,
-    ...overrides,
-  };
-}
-
-function wasmRule(pattern: string, overrides: Partial<WasmCompanyRule> = {}): WasmCompanyRule {
-  return {
-    pattern,
-    entity_type: 'PROJECT_CODE',
-    replacement: '[PROJECT]',
-    priority: 10,
-    source: 'company-secret',
     ...overrides,
   };
 }
@@ -99,7 +88,7 @@ beforeEach(() => {
   };
 });
 
-describe('company secret sync submits, JS RegExp is a hint only (R3.2)', () => {
+describe('company secret sync submits, JS RegExp is a hint only', () => {
   const dialectCases: Array<{
     name: string;
     pattern: string;
@@ -153,23 +142,18 @@ describe('company secret sync submits, JS RegExp is a hint only (R3.2)', () => {
 
       const sync = await createSync([rule({ id: 'row', pattern })]);
       await sync.initialize();
-      expect(sync.getActiveRules().map((r) => r.pattern)).toEqual([pattern]);
+      expect(sync.getActiveRuleBatch().rules.map((r) => r.pattern)).toEqual([pattern]);
     },
   );
 
-  test('a JS-invalid pattern only logs a hint and is still counted as submitted', async () => {
+  test('a JS-invalid pattern only logs a hint and is still submitted', async () => {
     const consoleWarn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
       const sync = await createSync([rule({ id: 'inline-flag', pattern: '(?i)acme-secret' })]);
       await sync.initialize();
-      const result = JSON.parse(JSON.stringify(store[SYNC_LOG_KEY] as unknown[]))[0] as Record<
-        string,
-        unknown
-      >;
-      expect(result.rulesApplied).toBe(1);
-      expect(result.rulesSkipped).toBe(0);
+      expect(sync.getActiveRuleBatch().rules.map((r) => r.pattern)).toEqual(['(?i)acme-secret']);
       expect(consoleWarn).toHaveBeenCalledWith(
-        expect.stringContaining('[CompanySecrets] JS-side hint'),
+        expect.stringContaining('[PG:background] JS-side hint'),
       );
     } finally {
       consoleWarn.mockRestore();
@@ -187,18 +171,18 @@ describe('company secret sync submits, JS RegExp is a hint only (R3.2)', () => {
         rule({ id: 'ok', pattern: 'PG-\\d+' }),
       ]);
       await sync.initialize();
-      expect(sync.getActiveRules().map((r) => r.entity_type)).toEqual(['PROJECT_CODE']);
-      const entry = (store[SYNC_LOG_KEY] as Array<Record<string, unknown>>)[0];
-      expect(entry.rulesApplied).toBe(1);
-      expect(entry.rulesSkipped).toBe(4);
+      expect(sync.getActiveRuleBatch().rules.map((r) => r.entity_type)).toEqual(['PROJECT_CODE']);
+      expect(consoleWarn).toHaveBeenCalledWith(
+        expect.stringContaining('Skipped rule off: disabled'),
+      );
     } finally {
       consoleWarn.mockRestore();
     }
   });
 });
 
-describe('applyRuntimeReport prunes on the Rust report (R3.2)', () => {
-  test('rejected rules are pruned and the newest log entry is corrected', async () => {
+describe('applyRuntimeReport prunes on the Rust report', () => {
+  test('rejected rules are pruned from the active set', async () => {
     const consoleWarn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
       const sync = await createSync([
@@ -206,21 +190,15 @@ describe('applyRuntimeReport prunes on the Rust report (R3.2)', () => {
         rule({ id: 'b', pattern: 'B-\\d+' }),
       ]);
       await sync.initialize();
-      const sent = sync.getActiveRules();
-      expect(sent).toHaveLength(2);
+      const sent = sync.getActiveRuleBatch();
+      expect(sent.rules).toHaveLength(2);
 
-      await sync.applyRuntimeReport(sent, {
+      sync.applyRuntimeReport(sent, {
         accepted: 1,
-        rejected: [{ index: 0, pattern: sent[0].pattern, reason: 'invalid regex' }],
+        rejected: [{ index: 0, pattern: sent.rules[0].pattern, reason: 'invalid regex' }],
       });
 
-      expect(sync.getActiveRules().map((r) => r.pattern)).toEqual(['B-\\d+']);
-
-      const entry = (store[SYNC_LOG_KEY] as Array<Record<string, unknown>>)[0];
-      expect(entry.rulesApplied).toBe(1); // corrected from the submitted 2
-      expect(entry.runtimeRejected).toEqual([
-        { index: 0, pattern: sent[0].pattern, reason: 'invalid regex' },
-      ]);
+      expect(sync.getActiveRuleBatch().rules.map((r) => r.pattern)).toEqual(['B-\\d+']);
     } finally {
       consoleWarn.mockRestore();
     }
@@ -232,23 +210,21 @@ describe('applyRuntimeReport prunes on the Rust report (R3.2)', () => {
       rule({ id: 'b', pattern: 'B-2' }),
     ]);
     await sync.initialize();
-    const sent = sync.getActiveRules();
+    const sent = sync.getActiveRuleBatch();
 
-    await sync.applyRuntimeReport(sent, {
+    sync.applyRuntimeReport(sent, {
       accepted: 0,
-      rejected: [{ index: 0, pattern: sent[0].pattern, reason: 'invalid regex' }], // 1 of 2
+      rejected: [{ index: 0, pattern: sent.rules[0].pattern, reason: 'invalid regex' }], // 1 of 2
     });
 
     // Nothing pruned — a truncated report is a protocol bug, not a policy.
-    expect(sync.getActiveRules()).toEqual(sent);
-    const entry = (store[SYNC_LOG_KEY] as Array<Record<string, unknown>>)[0];
-    expect(entry.runtimeRejected).toBeUndefined();
+    expect(sync.getActiveRuleBatch().rules).toEqual(sent.rules);
   });
 
   test('a report for a superseded batch is ignored', async () => {
     const sync = await createSync([rule({ id: 'gen1', pattern: 'GEN-1' })]);
     await sync.initialize();
-    const staleBatch = sync.getActiveRules();
+    const staleBatch = sync.getActiveRuleBatch();
 
     // A re-sync replaced the rule set before the old report arrives.
     (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({
@@ -256,15 +232,15 @@ describe('applyRuntimeReport prunes on the Rust report (R3.2)', () => {
       rules: [rule({ id: 'gen2', pattern: 'GEN-2' })],
     });
     await sync.sync();
-    const newBatch = sync.getActiveRules();
-    expect(newBatch.map((r) => r.pattern)).toEqual(['GEN-2']);
+    const newBatch = sync.getActiveRuleBatch();
+    expect(newBatch.rules.map((r) => r.pattern)).toEqual(['GEN-2']);
 
-    await sync.applyRuntimeReport(staleBatch, {
+    sync.applyRuntimeReport(staleBatch, {
       accepted: 0,
       rejected: [{ index: 0, pattern: 'GEN-1', reason: 'invalid regex' }],
     });
 
-    expect(sync.getActiveRules()).toEqual(newBatch);
+    expect(sync.getActiveRuleBatch().rules).toEqual(newBatch.rules);
   });
 
   test('a rule both engines reject is dropped only via the runtime report', async () => {
@@ -272,14 +248,14 @@ describe('applyRuntimeReport prunes on the Rust report (R3.2)', () => {
     try {
       const sync = await createSync([rule({ id: 'broken', pattern: '[a-' })]);
       await sync.initialize();
-      const sent = sync.getActiveRules();
-      expect(sent.map((r) => r.pattern)).toEqual(['[a-']); // submitted past the JS hint
+      const sent = sync.getActiveRuleBatch();
+      expect(sent.rules.map((r) => r.pattern)).toEqual(['[a-']); // submitted past the JS hint
 
-      await sync.applyRuntimeReport(sent, {
+      sync.applyRuntimeReport(sent, {
         accepted: 0,
         rejected: [{ index: 0, pattern: '[a-', reason: 'invalid regex' }],
       });
-      expect(sync.getActiveRules()).toEqual([]);
+      expect(sync.getActiveRuleBatch().rules).toEqual([]);
     } finally {
       consoleWarn.mockRestore();
     }
@@ -288,12 +264,410 @@ describe('applyRuntimeReport prunes on the Rust report (R3.2)', () => {
   test('an errored report keeps the active set as sent', async () => {
     const sync = await createSync([rule({ id: 'a', pattern: 'A-1' })]);
     await sync.initialize();
-    const sent = sync.getActiveRules();
-    await sync.applyRuntimeReport(sent, {
+    const sent = sync.getActiveRuleBatch();
+    sync.applyRuntimeReport(sent, {
       accepted: 0,
       rejected: [],
       error: 'unparseable rules JSON',
     });
-    expect(sync.getActiveRules()).toEqual(sent);
+    expect(sync.getActiveRuleBatch().rules).toEqual(sent.rules);
+  });
+});
+
+async function sha256Hex(value: unknown): Promise<string> {
+  const digest = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(JSON.stringify(value)),
+  );
+  return Array.from(new Uint8Array(digest))
+    .map((byte) => byte.toString(16).padStart(2, '0'))
+    .join('');
+}
+
+describe('local cache fallback', () => {
+  const CACHE_KEY = COMPANY_SECRET_STORAGE_KEYS.CACHE;
+  const nativeUnavailable = new Error('native host unavailable');
+
+  function seedCache(overrides: Record<string, unknown>): number {
+    const lastSuccessfulSync = Date.now() - 60_000;
+    store[CACHE_KEY] = {
+      rules: [rule({ id: 'cached', pattern: 'CACHE-\\d+' })],
+      lastSuccessfulSync,
+      ...overrides,
+    };
+    return lastSuccessfulSync;
+  }
+
+  test('serves a cache written under the current config and leaves its age untouched', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const cachedAt = seedCache({ configVersion: await sha256Hex(COMPANY_SECRET_DEFAULTS) });
+      const sync = await createSync([], nativeUnavailable);
+
+      await sync.initialize();
+
+      expect(sync.getActiveRuleBatch().rules.map((r) => r.pattern)).toEqual(['CACHE-\\d+']);
+      // Serving from the cache must not make a stale cache look fresh.
+      expect((store[CACHE_KEY] as { lastSuccessfulSync: number }).lastSuccessfulSync).toBe(
+        cachedAt,
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('an explicit empty native list clears rules and purges the cache', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      seedCache({ configVersion: await sha256Hex(COMPANY_SECRET_DEFAULTS) });
+      // The host answered with a list — it just contains no rules.
+      const sync = await createSync([]);
+
+      await sync.initialize();
+
+      expect(sync.getActiveRuleBatch().rules).toEqual([]);
+      // Keeping the cache would let the next unavailable-host sync resurrect
+      // the rules the tenant just deleted.
+      expect(store[CACHE_KEY]).toBeUndefined();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('a host response without a rule list still falls back to the cache', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      seedCache({ configVersion: await sha256Hex(COMPANY_SECRET_DEFAULTS) });
+      const sync = new CompanySecretsSync();
+      (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({ success: false });
+
+      await sync.initialize();
+
+      expect(sync.getActiveRuleBatch().rules.map((r) => r.pattern)).toEqual(['CACHE-\\d+']);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('a host error payload is logged instead of being discarded', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const sync = new CompanySecretsSync();
+      (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({
+        success: false,
+        error: 'tenant policy is not configured',
+      });
+
+      await sync.initialize();
+
+      expect(warn).toHaveBeenCalledWith(
+        '[PG:background] Native host reported an error:',
+        'tenant policy is not configured',
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('purges a cache written under a different config instead of serving it', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      seedCache({ configVersion: 'written-under-older-settings' });
+      const sync = await createSync([], nativeUnavailable);
+
+      await sync.initialize();
+
+      expect(sync.getActiveRuleBatch().rules).toEqual([]);
+      expect(store[CACHE_KEY]).toBeUndefined();
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('[PG:background] Cache config version mismatch'),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('a rejected cache write does not abort the sync that already has the rules', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      (chrome.storage.local.set as jest.Mock).mockImplementation(async (value: Store) => {
+        if (CACHE_KEY in value) throw new Error('quota exceeded');
+        Object.assign(store, value);
+      });
+      const sync = await createSync([rule({ id: 'fresh', pattern: 'FRESH-\\d+' })]);
+
+      await sync.initialize();
+
+      expect(sync.getActiveRuleBatch().rules.map((r) => r.pattern)).toEqual(['FRESH-\\d+']);
+      expect(warn).toHaveBeenCalledWith(
+        '[PG:background] Caching synced rules failed:',
+        expect.objectContaining({ message: 'quota exceeded' }),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});
+
+describe('host transport failures and cache purging', () => {
+  const CACHE_KEY = COMPANY_SECRET_STORAGE_KEYS.CACHE;
+
+  function seedValidCache(
+    overrides: Record<string, unknown> = {},
+    cachedAt = Date.now() - 60_000,
+  ): number {
+    store[CACHE_KEY] = {
+      rules: [rule({ id: 'cached', pattern: 'CACHE-\\d+' })],
+      lastSuccessfulSync: cachedAt,
+      configVersion: '',
+      ...overrides,
+    };
+    return cachedAt;
+  }
+
+  test('a host rejection warns and serves the cache without refreshing its age', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const cachedAt = seedValidCache({
+        configVersion: await sha256Hex(COMPANY_SECRET_DEFAULTS),
+      });
+      const failure = new Error('Access to the native messaging host is forbidden.');
+      const sync = await createSync([], failure);
+
+      await sync.initialize();
+
+      expect(sync.getActiveRuleBatch().rules.map((r) => r.pattern)).toEqual(['CACHE-\\d+']);
+      expect(warn).toHaveBeenCalledWith('[PG:background] Native messaging failed:', failure);
+      expect((store[CACHE_KEY] as { lastSuccessfulSync: number }).lastSuccessfulSync).toBe(
+        cachedAt,
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('maxCacheAgeHours expires the cache instead of serving it', async () => {
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      seedValidCache(
+        { configVersion: await sha256Hex(COMPANY_SECRET_DEFAULTS) },
+        Date.now() - (COMPANY_SECRET_DEFAULTS.maxCacheAgeHours + 1) * 3_600_000,
+      );
+      const sync = await createSync([], new Error('host unavailable'));
+
+      await sync.initialize();
+
+      expect(sync.getActiveRuleBatch().rules).toEqual([]);
+      expect(store[CACHE_KEY]).toBeUndefined();
+      expect(log).toHaveBeenCalledWith('[PG:background] Cache expired, purging');
+    } finally {
+      warn.mockRestore();
+      log.mockRestore();
+    }
+  });
+
+  test('fallbackToCache: false serves nothing and leaves the cache for later', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      seedValidCache({ configVersion: 'ignored-when-fallback-is-off' });
+      const sync = await createSync([], new Error('host unavailable'));
+
+      await sync.initialize({ ...COMPANY_SECRET_DEFAULTS, fallbackToCache: false });
+
+      expect(sync.getActiveRuleBatch().rules).toEqual([]);
+      // The host never answered, so this is not an authoritative "no rules"
+      // answer and must not destroy a cache a later sync can still use.
+      expect(store[CACHE_KEY]).toBeDefined();
+      expect(warn).toHaveBeenCalledWith(
+        '[PG:background] Native messaging failed:',
+        expect.any(Error),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('a failed cache purge does not abort an authoritative empty sync', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      (chrome.storage.local.remove as jest.Mock).mockRejectedValue(new Error('storage locked'));
+      seedValidCache({ configVersion: await sha256Hex(COMPANY_SECRET_DEFAULTS) });
+      const sync = await createSync([]);
+
+      await sync.initialize();
+
+      expect(sync.getActiveRuleBatch().rules).toEqual([]);
+      expect(warn).toHaveBeenCalledWith(
+        '[PG:background] Purging cache failed:',
+        expect.objectContaining({ message: 'storage locked' }),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('native entries that are not shaped like rules are dropped', async () => {
+    const sync = await createSync([
+      rule({ id: 'ok', pattern: 'OK-\\d+' }),
+      { pattern: 42, entityType: 'PROJECT_CODE' },
+      null,
+      'not-a-rule',
+    ]);
+
+    await sync.initialize();
+
+    expect(sync.getActiveRuleBatch().rules.map((r) => r.pattern)).toEqual(['OK-\\d+']);
+  });
+
+  test.each([
+    [
+      'replacementTemplate is not a string',
+      rule({ id: 'no-template', replacementTemplate: undefined }),
+    ],
+    ['priority is not a finite number', rule({ id: 'bad-priority', priority: 'high' })],
+    ['enabled is not a boolean', rule({ id: 'bad-enabled', enabled: 'yes' })],
+    ['unsupported entity type: PERSON', rule({ id: 'bad-type', entityType: 'PERSON' })],
+  ])('drops a rule when %s', async (reason, malformed) => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const sync = await createSync([malformed, rule({ id: 'ok', pattern: 'OK-\\d+' })]);
+
+      await sync.initialize();
+
+      expect(sync.getActiveRuleBatch().rules.map((r) => r.pattern)).toEqual(['OK-\\d+']);
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining(`: ${reason}`));
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('normalizes metadata the pipeline does not read for the cached record', async () => {
+    const sync = await createSync([rule({ id: 'fresh' })]);
+
+    await sync.initialize();
+
+    expect(store[CACHE_KEY]).toEqual(
+      expect.objectContaining({
+        rules: [
+          expect.objectContaining({
+            id: 'fresh',
+            source: 'intune',
+            lastSynced: 0,
+            version: 0,
+          }),
+        ],
+      }),
+    );
+  });
+
+  test('drops malformed cached entries as they are read', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      seedValidCache({ configVersion: await sha256Hex(COMPANY_SECRET_DEFAULTS) });
+      (store[CACHE_KEY] as { rules: unknown[] }).rules.push({ pattern: 7 });
+
+      const sync = await createSync([], new Error('host unavailable'));
+
+      await sync.initialize();
+
+      expect(sync.getActiveRuleBatch().rules.map((r) => r.pattern)).toEqual(['CACHE-\\d+']);
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('[PG:background] Dropped cached rule #1'),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('an unreadable cache is reported and treated as absent', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      (chrome.storage.local.get as jest.Mock).mockRejectedValue(new Error('cache corrupt'));
+      const sync = await createSync([], new Error('host unavailable'));
+
+      await sync.initialize(COMPANY_SECRET_DEFAULTS);
+
+      expect(sync.getActiveRuleBatch().rules).toEqual([]);
+      expect(warn).toHaveBeenCalledWith(
+        '[PG:background] Cache read failed:',
+        expect.objectContaining({ message: 'cache corrupt' }),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});
+
+describe('lifecycle and cache provenance', () => {
+  const CACHE_KEY = COMPANY_SECRET_STORAGE_KEYS.CACHE;
+
+  test('a disabled config neither syncs nor schedules', async () => {
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
+    try {
+      const sync = new CompanySecretsSync();
+
+      await sync.initialize({ ...COMPANY_SECRET_DEFAULTS, enabled: false });
+
+      expect(sync.getActiveRuleBatch().rules).toEqual([]);
+      expect(chrome.runtime.sendNativeMessage).not.toHaveBeenCalled();
+      expect(chrome.alarms.create).not.toHaveBeenCalled();
+      expect(log).toHaveBeenCalledWith('[PG:background] Disabled in settings');
+    } finally {
+      log.mockRestore();
+    }
+  });
+
+  test('initialize is idempotent and schedules the configured interval once', async () => {
+    const sync = await createSync([rule({ id: 'a', pattern: 'A-1' })]);
+    const config = { ...COMPANY_SECRET_DEFAULTS, syncIntervalMinutes: 15 };
+
+    await sync.initialize(config);
+    await sync.initialize(config);
+
+    expect(chrome.runtime.sendNativeMessage).toHaveBeenCalledTimes(1);
+    expect(chrome.alarms.create).toHaveBeenCalledTimes(1);
+    expect(chrome.alarms.create).toHaveBeenCalledWith(SYNC_ALARM, { periodInMinutes: 15 });
+  });
+
+  test('a successful sync caches the rules under the current config fingerprint', async () => {
+    const before = Date.now();
+    const sync = await createSync([rule({ id: 'fresh', pattern: 'FRESH-\\d+' })]);
+
+    await sync.initialize();
+
+    const cache = store[CACHE_KEY] as {
+      rules: unknown[];
+      lastSuccessfulSync: number;
+      configVersion: string;
+    };
+    expect(cache.rules).toHaveLength(1);
+    expect(cache.lastSuccessfulSync).toBeGreaterThanOrEqual(before);
+    // The fingerprint is what lets the next read prove the cache was written
+    // under these exact settings instead of the additive checksum's guess.
+    expect(cache.configVersion).toBe(await sha256Hex(COMPANY_SECRET_DEFAULTS));
+  });
+
+  test('re-enabling fallback serves a cache the disabled period left intact', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      store[CACHE_KEY] = {
+        rules: [rule({ id: 'survivor', pattern: 'SURVIVOR-\\d+' })],
+        lastSuccessfulSync: Date.now() - 60_000,
+        configVersion: await sha256Hex(COMPANY_SECRET_DEFAULTS),
+      };
+
+      const outage = await createSync([], new Error('host unavailable'));
+      await outage.initialize({ ...COMPANY_SECRET_DEFAULTS, fallbackToCache: false });
+      expect(outage.getActiveRuleBatch().rules).toEqual([]);
+
+      // Next launch with fallback back on and the host still down.
+      const recovered = await createSync([], new Error('host unavailable'));
+      await recovered.initialize(COMPANY_SECRET_DEFAULTS);
+
+      expect(recovered.getActiveRuleBatch().rules.map((r) => r.pattern)).toEqual(['SURVIVOR-\\d+']);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

@@ -3,7 +3,7 @@
 One fixture per supported chat site, holding the markup the site adapters
 depend on: the composer, and one assistant turn.
 
-They exist so selector rot is caught by a failing test rather than by a user.
+They exist so selector rot is caught by a failing check rather than by a user.
 Nothing else in this extension notices when a vendor changes its markup —
 every fallback added by `docs/adr/0001-conversation-scope-from-evidence.md`
 succeeds quietly, on purpose.
@@ -15,6 +15,24 @@ already documented in `src/content/site-adapters/`, not captured from a live
 page.** They pin the contract the adapters were written against, which makes
 an accidental selector change fail immediately, but they cannot notice a
 vendor change on their own until they are refreshed.
+
+A passing `npm test` therefore proves only that the adapters still match these
+files. It is not evidence that any vendor still serves the markup below.
+
+## Release gate
+
+`npm run validate:release-strict` runs `npm run check:site-fixtures` before
+anything else. That check reads the table below and fails the release when a
+fixture:
+
+- has never been captured (`not yet captured`),
+- has a missing or unparseable `YYYY-MM-DD` date,
+- was last captured more than 180 days ago, or
+- has no matching provenance row (or a row with no matching `.html` file).
+
+Refresh and re-record before cutting a release. The gate exists so a release
+cannot ship claiming selector-rot protection that the fixtures do not provide.
+
 
 ## Refreshing at each release
 

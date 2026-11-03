@@ -1,0 +1,33 @@
+version: 2
+
+updates:
+  # Runtime dependencies: the inference engine pair must be reviewed together.
+  # transformers drives onnxruntime-web through its own runtime contract, so a
+  # grouped PR keeps the two versions moving in lockstep instead of leaving a
+  # half-upgraded pair that only fails at detection time.
+  - package-ecosystem: npm
+    directory: '/'
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      inference-runtime:
+        patterns:
+          - '@huggingface/transformers'
+          - 'onnxruntime-web'
+      development-dependencies:
+        dependency-type: development
+        update-types:
+          - minor
+          - patch
+
+  - package-ecosystem: cargo
+    directory: '/crate'
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      rust-dependencies:
+        update-types:
+          - minor
+          - patch

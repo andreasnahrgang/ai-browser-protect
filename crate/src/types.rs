@@ -118,8 +118,6 @@ pub struct PipelineConfig {
     pub context_boost: f64,
     /// Number of tokens to scan on each side for context words.
     pub context_window: usize,
-    /// Whether NER is enabled (requires model to be loaded).
-    pub ner_enabled: bool,
 }
 
 impl Default for PipelineConfig {
@@ -128,7 +126,6 @@ impl Default for PipelineConfig {
             min_confidence: 0.5,
             context_boost: 0.15,
             context_window: 5,
-            ner_enabled: false,
         }
     }
 }
@@ -138,7 +135,6 @@ pub struct PipelineConfigOverrides {
     pub min_confidence: Option<f64>,
     pub context_boost: Option<f64>,
     pub context_window: Option<usize>,
-    pub ner_enabled: Option<bool>,
 }
 
 impl PipelineConfig {
@@ -161,9 +157,6 @@ impl PipelineConfig {
         }
         if let Some(context_window) = overrides.context_window {
             config.context_window = context_window;
-        }
-        if let Some(ner_enabled) = overrides.ner_enabled {
-            config.ner_enabled = ner_enabled;
         }
         config
     }
@@ -226,9 +219,9 @@ mod tests {
 
     #[test]
     fn pipeline_config_accepts_partial_json_overrides() {
-        let config = PipelineConfig::from_json_or_default(r#"{"ner_enabled":true}"#);
+        let config = PipelineConfig::from_json_or_default(r#"{"context_window":9}"#);
 
-        assert!(config.ner_enabled);
+        assert_eq!(config.context_window, 9);
         assert_eq!(
             config.min_confidence,
             PipelineConfig::default().min_confidence
@@ -236,10 +229,6 @@ mod tests {
         assert_eq!(
             config.context_boost,
             PipelineConfig::default().context_boost
-        );
-        assert_eq!(
-            config.context_window,
-            PipelineConfig::default().context_window
         );
     }
 }

@@ -1,41 +1,39 @@
+import { MAX_TEXT_LENGTH } from '../shared/protocol/constants';
 import {
   DEFAULT_NER_MODEL,
-  MAX_TEXT_LENGTH,
   NER_DTYPE_FILE_SUFFIX,
   type NerDtype,
   type NerExternalDataAsset,
   type NerModelDefinition,
   nerModelDefinitionFor,
-} from '../shared/constants';
+} from '../shared/protocol/ner-catalog';
+import type { NerInferenceDevice, NerTimingInfo, PiiSpan } from '../shared/protocol/message-types';
 import type {
-  EntityType,
-  NerInferenceDevice,
-  NerModelKey,
+  CatalogNerModelKey,
   NerProviderMode,
-  NerTimingInfo,
   NerWebGpuDtype,
-  PiiSpan,
-} from '../shared/message-types';
-import { loadSystemCheckResult } from '../shared/system-check-storage';
+} from '../shared/protocol/settings-types';
+
+import type { EntityType } from '../shared/protocol/entity-types';
+import { loadSystemCheckResult } from '../shared/persistence/system-check-storage';
+import { throwIfAborted } from '../shared/detection/abort';
+import { byteLength } from '../shared/text-offsets';
+import onnxRuntimeAssets from '../shared/onnx-runtime-assets.json';
+import { createDebugLogger } from '../shared/logging';
+import { isDebugEnabled } from './debug';
 import {
-  byteLength,
-  byteOffsetToStringIndex,
-  sliceTextByByteOffsets,
-  stringIndexToByteOffset,
-} from '../shared/text-offsets';
-import { debugLog } from './debug';
-import {
-  NER_THRESHOLDS_BY_MODEL,
   applyNerThresholdPolicy,
-  mapTransformerLabelToEntityType,
   nerThresholdForEntityType,
   passesNerThreshold,
 } from './ner-labels';
-import { alignTokensToText, alignmentCoverage, type TokenCharRange } from './token-offsets';
+import { alignTokensToText, alignmentCoverage } from './token-offsets';
 import {
-  DEFAULT_NER_CHUNK_OVERLAP_CHARS,
-  DEFAULT_NER_CHUNK_OVERLAP_TOKENS,
-  DEFAULT_NER_MAX_TOKENS_PER_CHUNK,
+  alignedTokensToSpans,
+  mergeOverlappingNerSpans,
+  transformerOutputToSpans,
+  type TokenClassificationItem,
+} from './ner-span-reconstruction';
+import {
   FALLBACK_MAX_CHUNK_CHARS,
   fitChunkToTokenBudget,
   safeTokenize,
@@ -46,45 +44,18 @@ import {
   chunkTextForNer,
   type NerChunkingOptions,
   type NerTextChunk,
-  type NerTokenChunkingOptions,
+  type NerTokenizerLike,
 } from './ner-chunking';
 
-export {
-  DEFAULT_NER_CHUNK_OVERLAP_CHARS,
-  SPECIAL_TOKEN_BUDGET,
-  tokenLimitFor,
-  DEFAULT_NER_CHUNK_OVERLAP_TOKENS,
-  DEFAULT_NER_MAX_TOKENS_PER_CHUNK,
-  FALLBACK_MAX_CHUNK_CHARS,
-  MIN_ALIGNMENT_COVERAGE,
-  chunkTextByTokens,
-  chunkTextForNer,
-} from './ner-chunking';
-
-export {
-  applyNerThresholdPolicy,
-  mapAi4PrivacyLabelToEntityType,
-  mapBardsAiLabelToEntityType,
-  mapHikmaAiLabelToEntityType,
-  nerThresholdForEntityType,
-  passesNerThreshold,
-  NER_THRESHOLD_BY_ENTITY_TYPE,
-  NER_THRESHOLDS_BY_MODEL,
-} from './ner-labels';
+const logger = createDebugLogger('PG:ner', isDebugEnabled);
 
 export interface NerProvider {
   readonly mode: NerProviderMode;
-  readonly model?: NerModelKey;
+  readonly model?: CatalogNerModelKey;
   readonly modelLabel?: string;
   detect(text: string, signal?: AbortSignal): Promise<PiiSpan[]>;
   getLastTiming?(): NerTimingInfo | undefined;
   getDevice?(): NerInferenceDevice | undefined;
-}
-
-function throwIfAborted(signal?: AbortSignal): void {
-  if (!signal?.aborted) return;
-
-  throw new DOMException('Detection canceled', 'AbortError');
 }
 
 export class NerProviderUnavailableError extends Error {
@@ -98,22 +69,6 @@ interface FixtureEntity {
   text: string;
   entityType: EntityType;
   score: number;
-}
-
-export type TokenClassificationItem = {
-  word: string;
-  score: number;
-  entity?: string;
-  entity_group?: string;
-  start?: number;
-  end?: number;
-  /** Index into 'input_ids'; the join key onto the offset table. Raw output only. */
-  index?: number;
-};
-
-export interface NerTokenizerLike {
-  tokenize(text: string, options?: { add_special_tokens?: boolean }): string[];
-  readonly model_max_length?: number;
 }
 
 type TokenClassificationPipeline = ((
@@ -164,11 +119,20 @@ type NavigatorWithWebGpu = Partial<Navigator> & {
   };
 };
 
+/**
+ * Result of asking whether a packaged asset can be fetched: `true` present,
+ * `false` definitively absent (the server answered, and not with success),
+ * `'unknown'` the probe itself failed. `'unknown'` must not be reported as a
+ * missing asset — a momentary fetch failure would otherwise turn into a
+ * permanent-sounding "assets missing" diagnosis.
+ */
+export type AssetProbeResult = boolean | 'unknown';
+
 interface TransformersProviderOptions {
-  modelKey?: NerModelKey;
+  modelKey?: CatalogNerModelKey;
   loadTransformers?: () => Promise<TransformersModule>;
   getExtensionUrl?: (path: string) => string;
-  assetExists?: (url: string) => Promise<boolean>;
+  assetExists?: (url: string) => Promise<AssetProbeResult>;
   chunking?: NerChunkingOptions;
   detectWebGpu?: () => Promise<boolean>;
   /**
@@ -189,18 +153,13 @@ interface TransformersProviderOptions {
 }
 
 const MODEL_ASSET_ROOT = 'models/';
-const ONNX_RUNTIME_ASSET_ROOT = 'vendor/onnxruntime-web/';
-const REQUIRED_RUNTIME_ASSETS = [
-  // CPU/WASM path uses the non-asyncify build; it has the known-good CPU
-  // behavior from the q8 fallback path and avoids the asyncify CPU regression.
-  'vendor/onnxruntime-web/ort-wasm-simd-threaded.mjs',
-  'vendor/onnxruntime-web/ort-wasm-simd-threaded.wasm',
-  // WebGPU path requires the asyncify build — that's the one that exports
-  // webgpuInit and that ort.webgpu.bundle.min.mjs (bundled inside
-  // transformers.js v4) actually references.
-  'vendor/onnxruntime-web/ort-wasm-simd-threaded.asyncify.mjs',
-  'vendor/onnxruntime-web/ort-wasm-simd-threaded.asyncify.wasm',
-] as const;
+const ONNX_RUNTIME_ASSET_ROOT = `${onnxRuntimeAssets.directory}/`;
+// Single source shared with the packaging script and benchmark harness. Both
+// the CPU (non-asyncify) and WebGPU (asyncify) builds ship; the device picks
+// which pair to hand to ONNX Runtime below.
+const REQUIRED_RUNTIME_ASSETS = onnxRuntimeAssets.files.map(
+  (fileName) => `${ONNX_RUNTIME_ASSET_ROOT}${fileName}`,
+);
 
 const FIXTURE_ENTITIES: readonly FixtureEntity[] = [
   { text: 'Ada Lovelace', entityType: 'PERSON', score: 0.92 },
@@ -228,56 +187,6 @@ function shiftSpanToOriginalText(span: PiiSpan, chunk: NerTextChunk): PiiSpan {
     start: span.start + chunk.startByte,
     end: span.end + chunk.startByte,
   };
-}
-
-function spansOverlap(a: PiiSpan, b: PiiSpan): boolean {
-  return a.start < b.end && b.start < a.end;
-}
-
-function betterNerSpan(a: PiiSpan, b: PiiSpan): PiiSpan {
-  if (b.score !== a.score) return b.score > a.score ? b : a;
-
-  const aLength = a.end - a.start;
-  const bLength = b.end - b.start;
-  if (bLength !== aLength) return bLength > aLength ? b : a;
-
-  if (b.start !== a.start) return b.start < a.start ? b : a;
-  return b.end < a.end ? b : a;
-}
-
-export function mergeOverlappingNerSpans(spans: PiiSpan[]): PiiSpan[] {
-  const spansByType = new Map<EntityType, PiiSpan[]>();
-
-  for (const span of spans) {
-    const byType = spansByType.get(span.entity_type) ?? [];
-    byType.push(span);
-    spansByType.set(span.entity_type, byType);
-  }
-
-  const merged: PiiSpan[] = [];
-  for (const byType of spansByType.values()) {
-    const sorted = [...byType].sort((a, b) => a.start - b.start || a.end - b.end);
-    let current: PiiSpan | null = null;
-
-    for (const span of sorted) {
-      if (!current) {
-        current = span;
-        continue;
-      }
-
-      if (spansOverlap(current, span)) {
-        current = betterNerSpan(current, span);
-        continue;
-      }
-
-      merged.push(current);
-      current = span;
-    }
-
-    if (current) merged.push(current);
-  }
-
-  return merged.sort((a, b) => a.start - b.start || a.end - b.end);
 }
 
 function fixtureSpan(originalText: string, fixture: FixtureEntity, startIndex: number): PiiSpan {
@@ -322,26 +231,17 @@ function defaultExtensionUrl(path: string): string {
   return chrome.runtime.getURL(path);
 }
 
-async function defaultAssetExists(url: string): Promise<boolean> {
-  if (!/^https?:|^chrome-extension:|^moz-extension:/i.test(url)) {
-    try {
-      const requireFn = eval('require') as NodeRequire;
-      const fs = requireFn('fs') as typeof import('fs');
-      return fs.existsSync(url) && fs.statSync(url).isFile();
-    } catch {
-      return false;
-    }
-  }
-
+async function defaultAssetExists(url: string): Promise<AssetProbeResult> {
   try {
     const response = await fetch(url, { method: 'HEAD' });
     return response.ok;
   } catch {
-    return false;
+    // The probe could not reach the asset; that is not evidence it is absent.
+    return 'unknown';
   }
 }
 
-async function defaultLoadTransformers(): Promise<TransformersModule> {
+function defaultLoadTransformers(): Promise<TransformersModule> {
   return import(
     /* webpackMode: "eager" */ '@huggingface/transformers'
   ) as Promise<TransformersModule>;
@@ -375,28 +275,41 @@ export async function defaultDetectWebGpu(): Promise<boolean> {
 async function assertRequiredAssetsAvailable(
   requiredModelAssets: readonly string[],
   getExtensionUrl: (path: string) => string,
-  assetExists: (url: string) => Promise<boolean>,
+  assetExists: (url: string) => Promise<AssetProbeResult>,
 ): Promise<void> {
   const missing: string[] = [];
+  const unknown: string[] = [];
   const present: string[] = [];
 
   for (const path of [...requiredModelAssets, ...REQUIRED_RUNTIME_ASSETS]) {
     const url = getExtensionUrl(path);
-    if (await assetExists(url)) {
+    const availability = await assetExists(url);
+    if (availability === true) {
       present.push(path);
+    } else if (availability === 'unknown') {
+      unknown.push(path);
     } else {
       missing.push(path);
     }
   }
 
-  debugLog('[PG:ner] asset check', {
+  logger.debug('asset check', {
     presentCount: present.length,
     missingCount: missing.length,
+    unknownCount: unknown.length,
     missing,
+    unknown,
   });
 
   if (missing.length > 0) {
     throw new NerProviderUnavailableError(`Missing transformer NER assets: ${missing.join(', ')}`);
+  }
+
+  if (unknown.length > 0) {
+    // A failed probe is not proof of absence, so the load proceeds and the
+    // loader's own error decides: a missing file fails there with its own
+    // message, a transient probe failure does not block anything.
+    logger.debug('asset probe unavailable; letting the loader decide', { unknown });
   }
 }
 
@@ -418,7 +331,8 @@ function configureTransformersEnvironment(
   // env.backends.onnx as a shallow spread of ONNX's env, so its `wasm`
   // property is the same reference ORT actually reads. Replacing the
   // property would only update the spread copy and ORT would keep the CDN
-  // defaults set at import time.
+  // defaults set at import time. The webpack onnxruntime-common alias keeps
+  // this env and ORT on one module, so there is no second env to miss.
   const wasmEnv = transformers.env.backends.onnx.wasm;
   if (!wasmEnv) {
     throw new NerProviderUnavailableError(
@@ -444,7 +358,7 @@ function configureTransformersEnvironment(
   wasmEnv.numThreads = 1;
   wasmEnv.proxy = false;
 
-  debugLog('[PG:ner] transformers env configured', {
+  logger.debug('transformers env configured', {
     localModelPath: transformers.env.localModelPath,
     wasmPaths: wasmEnv.wasmPaths,
     numThreads: wasmEnv.numThreads,
@@ -488,373 +402,6 @@ function externalDataForDtype(
   return model.webGpuArtifacts?.[dtype]?.externalData;
 }
 
-function fallbackCharacterRange(
-  text: string,
-  item: TokenClassificationItem,
-  searchFrom: number,
-): { start: number; end: number } | null {
-  if (typeof item.start === 'number' && typeof item.end === 'number') {
-    return { start: item.start, end: item.end };
-  }
-
-  const words = normalizedSearchWords(item.word);
-
-  // Transformers.js does not emit char offsets for token-classification, and
-  // uncased models (e.g., distilbert-base-uncased) return lowercased words.
-  // Recover the original-text range with a case-insensitive search.
-  for (const word of words) {
-    const start = text.toLowerCase().indexOf(word.toLowerCase(), searchFrom);
-    if (start !== -1) return { start, end: start + word.length };
-  }
-
-  return null;
-}
-
-function normalizedSearchWords(rawWord: string): string[] {
-  const trimmed = rawWord.replace(/^##/, '').trim();
-  if (!trimmed) return [];
-
-  const compactPunctuation = trimmed.replace(/\s*([_@:/.-])\s*/g, '$1');
-  const compactAllSpaces = trimmed.replace(/\s+/g, '');
-  const normalizedWhitespace = trimmed.replace(/\s+/g, ' ');
-
-  return Array.from(
-    new Set([trimmed, compactPunctuation, compactAllSpaces, normalizedWhitespace]),
-  ).filter(Boolean);
-}
-
-function transformerItemToSpan(
-  text: string,
-  item: TokenClassificationItem,
-  searchFrom: number,
-  modelKey: NerModelKey,
-): { span: PiiSpan; nextSearchFrom: number } | null {
-  const rawLabel = item.entity_group ?? item.entity;
-  const entityType = mapTransformerLabelToEntityType(rawLabel, modelKey);
-  if (!entityType) return null;
-
-  const range = fallbackCharacterRange(text, item, searchFrom);
-  if (!range || range.start >= range.end) return null;
-
-  const start = byteLength(text.slice(0, range.start));
-  const end = byteLength(text.slice(0, range.end));
-  return {
-    span: {
-      start,
-      end,
-      entity_type: entityType,
-      score: item.score,
-      text: text.slice(range.start, range.end),
-      source: 'ner',
-      ...(rawLabel ? { nerRawLabel: rawLabel } : {}),
-    },
-    nextSearchFrom: range.end,
-  };
-}
-
-function canMergeAdjacentNerFragments(text: string, previous: PiiSpan, next: PiiSpan): boolean {
-  if (previous.entity_type !== next.entity_type || previous.end > next.start) return false;
-
-  const gap = sliceTextByByteOffsets(text, previous.end, next.start);
-  return gap.length <= 4 && /^[\s._@:/+\-(),]*$/.test(gap);
-}
-
-function mergeAdjacentNerFragments(text: string, spans: PiiSpan[]): PiiSpan[] {
-  const merged: PiiSpan[] = [];
-
-  for (const span of spans) {
-    const previous = merged[merged.length - 1];
-    if (!previous || !canMergeAdjacentNerFragments(text, previous, span)) {
-      merged.push(span);
-      continue;
-    }
-
-    previous.end = span.end;
-    previous.score = Math.max(previous.score, span.score);
-    previous.text = sliceTextByByteOffsets(text, previous.start, previous.end);
-  }
-
-  return merged;
-}
-
-function isTokenCharacter(char: string): boolean {
-  return /^[\p{L}\p{N}_-]$/u.test(char);
-}
-
-function expandSpanToTokenBoundaries(text: string, span: PiiSpan): PiiSpan {
-  const originalStart = byteOffsetToStringIndex(text, span.start);
-  const originalEnd = byteOffsetToStringIndex(text, span.end);
-  let startChar = originalStart;
-  let endChar = originalEnd;
-
-  while (startChar > 0 && isTokenCharacter(text.charAt(startChar - 1))) {
-    startChar -= 1;
-  }
-  while (endChar < text.length && isTokenCharacter(text.charAt(endChar))) {
-    endChar += 1;
-  }
-
-  if (startChar === originalStart && endChar === originalEnd) {
-    return span;
-  }
-
-  return {
-    ...span,
-    start: stringIndexToByteOffset(text, startChar),
-    end: stringIndexToByteOffset(text, endChar),
-    text: text.slice(startChar, endChar),
-  };
-}
-
-/** A comma, bracket, line break or real word between two fragments ends the entity. */
-const JOINABLE_GAP_PATTERN = /^[ \t._@:/+-]*$/;
-const MAX_JOINABLE_GAP_CHARS = 3;
-
-function isJoinableGap(gap: string): boolean {
-  return gap.length <= MAX_JOINABLE_GAP_CHARS && JOINABLE_GAP_PATTERN.test(gap);
-}
-
-import { isWordChar } from '../shared/regex-utils';
-
-function completePartialWord(text: string, range: TokenCharRange): TokenCharRange {
-  let { start, end } = range;
-
-  while (start > 0 && isWordChar(text.charAt(start)) && isWordChar(text.charAt(start - 1))) {
-    start -= 1;
-  }
-  while (end < text.length && isWordChar(text.charAt(end - 1)) && isWordChar(text.charAt(end))) {
-    end += 1;
-  }
-
-  return { start, end };
-}
-
-interface AlignedTokenPrediction {
-  entityType: EntityType;
-  rawLabel: string;
-  score: number;
-  range: TokenCharRange;
-}
-
-const EMAIL_DOMAIN_TAIL_TYPES: ReadonlySet<EntityType> = new Set<EntityType>([
-  'ORGANIZATION',
-  'URL',
-  'LOCATION',
-  'MISC',
-]);
-
-const MAX_INTRA_RUN_GAP_CHARS = 16;
-
-/** Excludes every separator, so a bridge cannot reach across two values. */
-const INTRA_RUN_BRIDGE_PATTERN = /^[\p{L}\p{N}_.\-+@]*$/u;
-
-function isBridgeableGap(bridge: string): boolean {
-  return bridge.length <= MAX_INTRA_RUN_GAP_CHARS && INTRA_RUN_BRIDGE_PATTERN.test(bridge);
-}
-
-const INTRA_RUN_LOOKBACK_SPANS = 3;
-
-/**
- * Rejoin same-type spans that a mislabelled slice split apart mid-identifier.
- *
- * When that middle falls under its own threshold, both ends are redacted and
- * 'tester' of 't.tester@example.invalid' is left in the clear.
- */
-function closeIntraRunGaps(text: string, spans: PiiSpan[], modelKey: NerModelKey): PiiSpan[] {
-  const out: PiiSpan[] = [];
-
-  for (const span of spans) {
-    let mergedInto = -1;
-
-    for (let i = out.length - 1; i >= 0 && i >= out.length - INTRA_RUN_LOOKBACK_SPANS; i -= 1) {
-      const candidate = out[i];
-      if (candidate.entity_type !== span.entity_type || candidate.end > span.start) continue;
-
-      // An empty bridge counts: the two halves can end up flush.
-      if (!isBridgeableGap(sliceTextByByteOffsets(text, candidate.end, span.start))) continue;
-
-      // A confident conflicting label is independent evidence, not a gap to
-      // repair. Keep it separate instead of replacing its identity with ours.
-      const hasPassingMiddle = out
-        .slice(i + 1)
-        .some(
-          (other) =>
-            other.entity_type !== candidate.entity_type &&
-            other.start < span.end &&
-            other.end > candidate.start &&
-            passesNerThreshold(other, modelKey),
-        );
-      if (hasPassingMiddle) continue;
-
-      // Same-type evidence may support a repair over unlabelled or weak pieces.
-      const score = Math.max(candidate.score, span.score);
-      if (!passesNerThreshold({ ...candidate, score }, modelKey)) continue;
-      candidate.score = score;
-      candidate.end = span.end;
-      candidate.text = sliceTextByByteOffsets(text, candidate.start, candidate.end);
-      mergedInto = i;
-      break;
-    }
-
-    if (mergedInto === -1) {
-      out.push(span);
-      continue;
-    }
-
-    const absorber = out[mergedInto];
-    out.splice(
-      mergedInto + 1,
-      out.length - mergedInto - 1,
-      ...out.slice(mergedInto + 1).filter((other) => other.end > absorber.end),
-    );
-  }
-
-  return out;
-}
-
-function stitchEmailDomains(text: string, spans: PiiSpan[], modelKey: NerModelKey): PiiSpan[] {
-  const stitched: PiiSpan[] = [];
-
-  for (const span of spans) {
-    const previous = stitched[stitched.length - 1];
-    if (
-      previous &&
-      previous.entity_type === 'EMAIL' &&
-      EMAIL_DOMAIN_TAIL_TYPES.has(span.entity_type) &&
-      previous.end <= span.start
-    ) {
-      const gap = sliceTextByByteOffsets(text, previous.end, span.start);
-      const joinsAddress = gap === '@' || (gap === '' && previous.text.endsWith('@'));
-      const domain = /^[\p{L}\p{N}](?:[\p{L}\p{N}.\-]*[\p{L}\p{N}])?/u.exec(span.text)?.[0];
-      if (joinsAddress && domain && passesNerThreshold(previous, modelKey)) {
-        previous.end = span.start + byteLength(domain);
-        previous.text = sliceTextByByteOffsets(text, previous.start, previous.end);
-        const remainder = span.text.slice(domain.length);
-        const leadingSpace = /^\s*/u.exec(remainder)![0].length;
-        const remainingText = remainder.slice(leadingSpace);
-        if (/[\p{L}\p{N}]/u.test(remainingText)) {
-          stitched.push({
-            ...span,
-            start: previous.end + byteLength(remainder.slice(0, leadingSpace)),
-            text: remainingText,
-          });
-        }
-        continue;
-      }
-    }
-
-    stitched.push(span);
-  }
-
-  return stitched;
-}
-
-/**
- * Build spans from raw per-token predictions using real character offsets.
- *
- * 'ranges' must be the aligner's output for the tokenizer call the model saw, so
- * 'item.index' addresses it directly. Grouping is by entity type and source
- * adjacency, not the model's BIO prefixes.
- *
- * Use the opening score within each whitespace-delimited word, then average the
- * word scores. Email continuation scores decay, but a weak opening word must not
- * determine the confidence of an entire multiword name or organization.
- */
-export function alignedTokensToSpans(
-  text: string,
-  output: readonly TokenClassificationItem[],
-  ranges: readonly (TokenCharRange | null)[],
-  modelKey: NerModelKey = DEFAULT_NER_MODEL,
-): PiiSpan[] {
-  const predictions: AlignedTokenPrediction[] = [];
-
-  for (const item of output) {
-    if (typeof item.index !== 'number') continue;
-
-    const rawLabel = item.entity_group ?? item.entity;
-    const entityType = mapTransformerLabelToEntityType(rawLabel, modelKey);
-    if (!entityType || !rawLabel) continue;
-
-    const range = ranges[item.index];
-    if (!range || range.start >= range.end) continue;
-
-    predictions.push({ entityType, rawLabel, score: item.score, range });
-  }
-
-  predictions.sort((a, b) => a.range.start - b.range.start || a.range.end - b.range.end);
-
-  const grouped: PiiSpan[] = [];
-  let current: { prediction: AlignedTokenPrediction; end: number; wordScores: number[] } | null =
-    null;
-
-  const flush = (): void => {
-    if (!current) return;
-    const range = completePartialWord(text, {
-      start: current.prediction.range.start,
-      end: current.end,
-    });
-    grouped.push({
-      start: stringIndexToByteOffset(text, range.start),
-      end: stringIndexToByteOffset(text, range.end),
-      entity_type: current.prediction.entityType,
-      score: current.wordScores.reduce((sum, score) => sum + score, 0) / current.wordScores.length,
-      text: text.slice(range.start, range.end),
-      source: 'ner',
-      nerRawLabel: current.prediction.rawLabel,
-    });
-    current = null;
-  };
-
-  for (const prediction of predictions) {
-    if (!current) {
-      current = { prediction, end: prediction.range.end, wordScores: [prediction.score] };
-      continue;
-    }
-
-    const sameType = current.prediction.entityType === prediction.entityType;
-    const gap =
-      prediction.range.start >= current.end ? text.slice(current.end, prediction.range.start) : '';
-
-    if (
-      sameType &&
-      prediction.range.start >= current.prediction.range.start &&
-      isJoinableGap(gap)
-    ) {
-      if (/\s/u.test(gap)) current.wordScores.push(prediction.score);
-      current.end = Math.max(current.end, prediction.range.end);
-      continue;
-    }
-
-    flush();
-    current = { prediction, end: prediction.range.end, wordScores: [prediction.score] };
-  }
-  flush();
-
-  return stitchEmailDomains(text, closeIntraRunGaps(text, grouped, modelKey), modelKey);
-}
-
-export function transformerOutputToSpans(
-  text: string,
-  output: TokenClassificationItem[],
-  modelKey: NerModelKey = DEFAULT_NER_MODEL,
-): PiiSpan[] {
-  const spans: PiiSpan[] = [];
-  let searchFrom = 0;
-
-  for (const item of output) {
-    const converted = transformerItemToSpan(text, item, searchFrom, modelKey);
-    if (!converted) continue;
-
-    spans.push(converted.span);
-    searchFrom = converted.nextSearchFrom;
-  }
-
-  const sorted = spans.sort((a, b) => a.start - b.start);
-  return mergeAdjacentNerFragments(text, sorted).map((span) =>
-    expandSpanToTokenBoundaries(text, span),
-  );
-}
-
 export function createTransformersNerProvider(
   options: TransformersProviderOptions = {},
 ): NerProvider {
@@ -870,7 +417,7 @@ export function createTransformersNerProvider(
   let lastTiming: NerTimingInfo | undefined;
   let selectedDevice: NerInferenceDevice | undefined;
 
-  async function buildPipeline(
+  function buildPipeline(
     transformers: TransformersModule,
     device: NerInferenceDevice,
     dtype: NerDtype,
@@ -889,8 +436,10 @@ export function createTransformersNerProvider(
     });
   }
 
-  async function ensurePipeline(): Promise<TokenClassificationPipeline> {
-    pipelinePromise ??= (async () => {
+  function ensurePipeline(): Promise<TokenClassificationPipeline> {
+    if (pipelinePromise) return pipelinePromise;
+
+    const attempt = (async () => {
       const startedAt = performance.now();
       try {
         const webgpuAvailable = await detectWebGpu();
@@ -904,22 +453,16 @@ export function createTransformersNerProvider(
           getExtensionUrl,
           assetExists,
         );
-        debugLog('[PG:ner] pipeline init: assets ok, loading transformers module');
         const transformers = await loadTransformers();
-        debugLog('[PG:ner] pipeline init: transformers loaded, detecting backend');
 
         // wasmPaths must be set before the wasm module loads, and the WebGPU
         // and CPU paths require different wasm builds (only asyncify exports
         // webgpuInit). Pick once based on detection — runtime fallback is
         // unsafe because the wasm module is cached after first instantiation.
         configureTransformersEnvironment(transformers, getExtensionUrl, device);
-        debugLog('[PG:ner] pipeline init: building token-classification pipeline', {
-          model: model.modelId,
-          device,
-          dtype,
-          webgpuAvailable,
-        });
-
+        // Model/device diagnostics live in the NER status broadcast; keep this
+        // debug line free of payload values in case text ever reaches it.
+        logger.debug('pipeline init: building the classifier pipeline');
         const classifier = await buildPipeline(transformers, device, dtype);
 
         if (device === 'webgpu') {
@@ -929,24 +472,35 @@ export function createTransformersNerProvider(
           try {
             const warmupStartedAt = performance.now();
             await classifier('warmup', { aggregation_strategy: 'simple' });
-            console.log('[PG:ner] webgpu warmup complete', {
+            logger.debug('webgpu warmup complete', {
               warmupMs: Math.round(performance.now() - warmupStartedAt),
             });
           } catch (err) {
-            console.warn('[PG:ner] webgpu warmup failed', err);
+            logger.warn('webgpu warmup failed', err);
           }
         }
 
         lastLoadMs = Math.round(performance.now() - startedAt);
         pipelineReady = true;
-        console.log('[PG:ner] pipeline ready', { model: model.key, device, loadMs: lastLoadMs });
+        logger.debug('pipeline ready', {
+          model: model.key,
+          device,
+          loadMs: lastLoadMs,
+        });
         return classifier;
       } catch (err) {
-        console.error('[PG:ner] pipeline init failed', err);
+        logger.error('pipeline init failed', err);
         throw err;
       }
     })();
 
+    // A rejected init must not latch. Providers are cached for the page's
+    // lifetime, so without this reset one transient load failure would keep
+    // Local AI off until the offscreen document is recreated.
+    pipelinePromise = attempt.catch((err) => {
+      pipelinePromise = null;
+      throw err;
+    });
     return pipelinePromise;
   }
 
@@ -982,7 +536,7 @@ export function createTransformersNerProvider(
     throwIfAborted(signal);
     const tokenizer = classifier.tokenizer;
     const chunks = planChunks(text, tokenizer);
-    debugLog('[PG:ner] detect: chunked text', {
+    logger.debug('detect: chunked text', {
       model: model.key,
       textLength: text.length,
       chunkCount: chunks.length,
@@ -1015,7 +569,7 @@ export function createTransformersNerProvider(
           : transformerOutputToSpans(chunk.text, output, model.key)
       ).map((span) => shiftSpanToOriginalText(span, chunk));
 
-      debugLog('[PG:ner] detect: chunk inference', {
+      logger.debug('detect: chunk inference', {
         chunkIndex: i,
         chunkChars: chunk.text.length,
         tokenCount: pieces?.length,
@@ -1027,14 +581,11 @@ export function createTransformersNerProvider(
       });
 
       if (!useOffsets) {
-        console.warn(
-          '[PG:ner] detect: offset alignment unavailable, span positions are approximate',
-          {
-            chunkIndex: i,
-            hasTokenizer: Boolean(tokenizer),
-            alignmentCoverage: Number(coverage.toFixed(3)),
-          },
-        );
+        logger.warn('detect: offset alignment unavailable, span positions are approximate', {
+          chunkIndex: i,
+          hasTokenizer: Boolean(tokenizer),
+          alignmentCoverage: Number(coverage.toFixed(3)),
+        });
       }
 
       spans.push(...converted);
@@ -1054,7 +605,7 @@ export function createTransformersNerProvider(
       throwIfAborted(signal);
       const startedAt = performance.now();
       const wasCold = !pipelineReady;
-      debugLog('[PG:ner] detect: invoked', {
+      logger.debug('detect: invoked', {
         model: model.key,
         textLength: text.length,
         wasCold,
@@ -1076,9 +627,7 @@ export function createTransformersNerProvider(
       };
 
       const filtered = applyNerThresholdPolicy(spans, model.key);
-      // Unconditional diagnostic — first-run users may not have flipped
-      // the debug toggle yet. Keep until model behaviour is stable.
-      console.log('[PG:ner] detect: complete', {
+      logger.debug('detect: complete', {
         model: model.key,
         totalMs,
         inferenceMs,
@@ -1105,11 +654,23 @@ export function createTransformersNerProvider(
   };
 }
 
-export function createNerProvider(
-  mode: NerProviderMode,
-  modelKey: NerModelKey = DEFAULT_NER_MODEL,
-  webGpuDtypePreference?: NerWebGpuDtype,
-): NerProvider | null {
+export interface NerProviderSelection {
+  mode: NerProviderMode;
+  modelKey?: CatalogNerModelKey;
+  webGpuDtypePreference?: NerWebGpuDtype;
+}
+
+/**
+ * The single entry point for building an NER backend.
+ *
+ * Returns `null` only for `mode: 'off'`, which means the caller should treat
+ * the text as having no external NER pass rather than as a failure.
+ */
+export function createNerProvider({
+  mode,
+  modelKey = DEFAULT_NER_MODEL,
+  webGpuDtypePreference,
+}: NerProviderSelection): NerProvider | null {
   if (mode === 'off') return null;
   if (mode === 'fixture') return createFixtureNerProvider();
   const cacheKey = `${modelKey}:${webGpuDtypePreference ?? 'default'}`;

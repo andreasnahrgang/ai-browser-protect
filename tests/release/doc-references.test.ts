@@ -1,13 +1,14 @@
-// Phase T5 (plan §3 T5, per approved decision Q2): meta-tests that turn the
-// documented classes of rot into permanent suite failures.
+// Meta-tests that turn the documented classes of rot into permanent suite
+// failures.
 //
-// 1. Q2 repo-URL rule: the canonical repository URL is origin's
-//    (andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets). Exactly two
-//    docs may still mention the future public mirror
-//    (dfki-dsa/pii-guardrail-browser-extension) — public-source-boundary.md
-//    and github-repo-settings.md — because they frame it as the mirror home
-//    once publication is approved. Any new dfki-dsa reference anywhere else
-//    fails the suite.
+// 1. Repo-URL rule: the canonical repository URL is origin's
+//    (andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets). Every
+//    tracked `git@github.com:` URL must equal that SSH form, so a fork or a
+//    stale copy-paste fails the suite. Exactly two docs may still mention the
+//    future public mirror (dfki-dsa/pii-guardrail-browser-extension) —
+//    public-source-boundary.md and github-repo-settings.md — because they frame
+//    it as the mirror home once publication is approved. Any new dfki-dsa
+//    reference anywhere else fails the suite.
 // 2. Dead-reference rule: every relative link inside a tracked markdown file
 //    must resolve to a tracked file (anchors and external URLs are ignored).
 //
@@ -16,7 +17,7 @@
 
 import { execFileSync } from 'child_process';
 import { resolve } from 'path';
-import { existsSync, readFileSync } from 'fs';
+import { existsSync, readdirSync, readFileSync } from 'fs';
 import { dirname, join, normalize, sep } from 'path';
 
 const ROOT = resolve(__dirname, '..', '..');
@@ -24,7 +25,7 @@ const CANONICAL_REPO_SSH =
   'git@github.com:andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets.git';
 const MIRROR_REPO_FRAGMENT = 'dfki-dsa/pii-guardrail-browser-extension';
 
-/** Files that may still mention the future public mirror (decision Q2). */
+/** Files that may still mention the future public mirror. */
 const MIRROR_EXCEPTIONS = new Set([
   join('docs', 'release', 'public-source-boundary.md'),
   join('docs', 'release', 'github-repo-settings.md'),
@@ -43,7 +44,21 @@ function toPosix(value: string): string {
   return value.split(sep).join('/');
 }
 
-describe('T5 doc-references — canonical repo URL (decision Q2)', () => {
+/**
+ * Every TypeScript source file in the worktree, repo-relative.
+ *
+ * The documentation scan above works off `git ls-files`; source comments are
+ * scanned from the filesystem instead because new modules can be present and
+ * untracked while their comments are already the reader's map of the code.
+ */
+function sourceFiles(): string[] {
+  return readdirSync(join(ROOT, 'src'), { recursive: true, encoding: 'utf8' })
+    .map(toPosix)
+    .filter((entry) => entry.endsWith('.ts'))
+    .map((entry) => `src/${entry}`);
+}
+
+describe('doc-references — canonical repo URL', () => {
   const tracked = trackedFiles();
 
   test('no tracked source file references the mirror repo outside the exceptions', () => {
@@ -53,8 +68,26 @@ describe('T5 doc-references — canonical repo URL (decision Q2)', () => {
     const offenders: string[] = [];
     for (const file of scanList) {
       if (MIRROR_EXCEPTIONS.has(file)) continue;
+      // `git ls-files` still lists a deletion until it is committed; there is
+      // no content left to scan for a path that is gone from the worktree.
+      if (!existsSync(join(ROOT, file))) continue;
       const text = readFileSync(join(ROOT, file), 'utf8');
       if (text.includes(MIRROR_REPO_FRAGMENT)) offenders.push(file);
+    }
+    expect(offenders).toEqual([]);
+  });
+
+  test('every tracked git@github.com URL is the canonical repository', () => {
+    const urlPattern = /git@github\.com:[^\s'"`)]+/g;
+    const offenders: string[] = [];
+    for (const file of tracked) {
+      if (MIRROR_EXCEPTIONS.has(file)) continue;
+      if (!existsSync(join(ROOT, file))) continue;
+      const text = readFileSync(join(ROOT, file), 'utf8');
+      for (const match of text.matchAll(urlPattern)) {
+        const url = match[0].replace(/[.,;]+$/, '');
+        if (url !== CANONICAL_REPO_SSH) offenders.push(`${file} → ${url}`);
+      }
     }
     expect(offenders).toEqual([]);
   });
@@ -71,10 +104,10 @@ describe('T5 doc-references — canonical repo URL (decision Q2)', () => {
     expect(text).toContain('github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets');
   });
 
-  test('github-repo-settings keeps its documented mirror mention (Q2 framing)', () => {
+  test('github-repo-settings keeps its documented mirror mention', () => {
     // The exception list must keep at least one intentional mirror mention of
     // the "future public mirror" framing — deleting the exceptions silently
-    // would also silently change the Q2 decision shape.
+    // would also silently change the decision shape.
     const mentions = [...MIRROR_EXCEPTIONS].filter(
       (file) =>
         existsSync(join(ROOT, file)) &&
@@ -84,7 +117,86 @@ describe('T5 doc-references — canonical repo URL (decision Q2)', () => {
   });
 });
 
-describe('T5 doc-references — relative links inside tracked markdown resolve', () => {
+describe('doc-references — src paths inside tracked docs resolve', () => {
+  // Ownership sentences ("the descriptors live in `src/...`") are not links,
+  // so the link checker above cannot see them and a module move leaves them
+  // stale. Every `src/...` path in backticks must name something that still
+  // exists; directories are valid mentions too.
+  test('every src path named in tracked documentation exists', () => {
+    const offenders: string[] = [];
+    for (const mdFile of trackedFiles()) {
+      if (!mdFile.startsWith(`docs${sep}`) || !mdFile.endsWith('.md')) continue;
+      if (!existsSync(join(ROOT, mdFile))) continue;
+      const text = readFileSync(join(ROOT, mdFile), 'utf8');
+      for (const match of text.matchAll(/`(src\/[^`\s]+)`/g)) {
+        const raw = match[1];
+        const target = raw.replace(/[.,:;]+$/, '').replace(/\/+$/, '');
+        if (target.includes('*') || target.includes('#')) continue;
+        if (!existsSync(join(ROOT, ...target.split('/')))) {
+          offenders.push(`${mdFile} → ${raw}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe('doc-references — source paths named in src comments resolve', () => {
+  // A comment that names a moved module is a dead pointer for the next
+  // reader, and module reorganisation is exactly when it happens. Every
+  // `src/...` or `scripts/...` path with a source extension mentioned in a
+  // TypeScript source file must still exist. The scan reads the worktree
+  // rather than `git ls-files`, because new modules can be untracked while
+  // their comments already describe the layout.
+  test('every src or scripts path named in a src source file exists', () => {
+    const offenders: string[] = [];
+    const pathPattern = /(?:src|scripts)\/[A-Za-z0-9_@./-]+\.(?:ts|js|svelte|json|css|html)/g;
+    for (const file of sourceFiles()) {
+      const text = readFileSync(join(ROOT, file), 'utf8');
+      for (const match of text.matchAll(pathPattern)) {
+        const target = match[0].replace(/[.,:;]+$/, '');
+        if (!existsSync(join(ROOT, ...target.split('/')))) {
+          offenders.push(`${file} → ${target}`);
+        }
+      }
+    }
+    expect(offenders).toEqual([]);
+  });
+});
+
+describe('doc-references — architecture contract statements', () => {
+  // The architecture doc states the rules the ESLint table and module layout
+  // implement. These assertions pin the statements that used to overclaim or
+  // omit an owner, so a later edit cannot quietly restore the drift.
+  const architecture = readFileSync(join(ROOT, 'docs', 'developer', 'architecture.md'), 'utf8');
+
+  test('narrows the root exceptions to the modules every layer imports', () => {
+    expect(architecture).toMatch(
+      /Two root\s+exceptions stay at the root because every layer consumes them: `logging\.ts`/,
+    );
+    expect(architecture).toMatch(
+      /`project-links\.ts` also stays at the root, but it is a UI-facing/,
+    );
+  });
+
+  test('names where cross-context policy lives, which parts stay pure, and the exception', () => {
+    expect(architecture).toMatch(/`src\/shared\/protocol\/` also owns the policy/);
+    expect(architecture).toMatch(/validation, catalog and\s+policy modules stay pure/);
+    expect(architecture).toMatch(/no\s+`chrome`, storage or DOM access/);
+    expect(architecture).toMatch(
+      /Sender authorization is the one module here\s+that needs runtime state/,
+    );
+  });
+
+  test('names the review-span owner and the narrowed feedback module', () => {
+    expect(architecture).toMatch(
+      /`src\/shared\/detection\/review-spans\.ts` owns review-span\s+preparation/,
+    );
+    expect(architecture).toMatch(/`feedback\.ts` owns only the\s+adaptive threshold adjustments/);
+  });
+});
+
+describe('doc-references — relative links inside tracked markdown resolve', () => {
   const tracked = new Set(trackedFiles().map(toPosix));
   // Directory targets ("./docs/user/") are valid links too: a tracked path is
   // valid if it is itself a tracked file or a directory containing one.

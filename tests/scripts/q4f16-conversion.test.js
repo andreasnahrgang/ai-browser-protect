@@ -12,7 +12,7 @@ const {
   parseArgs,
   expandJobs,
   convertOne,
-} = require('../../scripts/convert-source-models-to-q4f16');
+} = require('../../scripts/models/convert-source-models-to-q4f16');
 
 function successfulPythonSpawn(outputFile) {
   const calls = [];
@@ -281,7 +281,7 @@ describe('q4f16 conversion script', () => {
     );
   });
 
-  test('fails clearly when MatMulNBits setup is missing onnx-ir dependency', () => {
+  test('fails clearly when the MatMulNBits quantizer import is unavailable', () => {
     const sourceDir = path.join(tempRoot, 'source');
     const outputDir = path.join(tempRoot, 'output');
     fs.mkdirSync(path.join(sourceDir, 'onnx'), { recursive: true });
@@ -289,10 +289,11 @@ describe('q4f16 conversion script', () => {
     const spawnSyncImpl = jest.fn(() => ({
       status: 1,
       stdout: '',
-      stderr: "ModuleNotFoundError: No module named 'onnx_ir'",
+      stderr: 'ModuleNotFoundError: No module named onnxruntime.quantization',
     }));
 
-    expect(() =>
+    let message = '';
+    try {
       convertOne({
         sourceDir,
         outputDir,
@@ -300,8 +301,15 @@ describe('q4f16 conversion script', () => {
         blockSize: 32,
         symmetric: true,
         spawnSyncImpl,
-      }),
-    ).toThrow(/onnx-ir package, imported as onnx_ir/);
+      });
+    } catch (error) {
+      message = error.message;
+    }
+
+    expect(message).toMatch(
+      /The required import is onnxruntime\.quantization\.matmul_nbits_quantizer/,
+    );
+    expect(message).not.toMatch(/onnx-ir|onnx_ir/);
   });
 
   test('reports ONNX checker and MatMulNBits inspection failures', () => {

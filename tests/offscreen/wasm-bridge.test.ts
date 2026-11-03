@@ -1,18 +1,29 @@
-// Phase R2.3: the WASM bridge validates every returned span against the
+// The WASM bridge validates every returned span against the
 // PiiSpan contract before the cast. The Rust module serializes
 // byte-offset spans (crate/src/types.rs), lowercased detection sources, and
 // SCREAMING_SNAKE_CASE entity types — malformed or corrupted output must fail
 // closed instead of flowing into vault/storage/observers unchecked.
 
+import { basename, join } from 'node:path';
+
 import type { WasmModule } from '../../src/offscreen/wasm-bridge';
-import type { PiiSpan } from '../../src/shared/message-types';
+import type { PiiSpan } from '../../src/shared/protocol/message-types';
 import {
   detectPii,
   describeSpanProblem,
+  ensureWasm,
+  isWasmLoaded,
+  setWasmAssetUrlResolverForTests,
   setWasmModuleForTests,
+  updateCompanyRules,
+  WasmBridgeError,
 } from '../../src/offscreen/wasm-bridge';
 
 const TEXT = 'Contact Jordan Park at jordan.park@example.com by 15.01.1990.';
+
+async function captureRejection(promise: Promise<unknown>): Promise<unknown> {
+  return promise.catch((err: unknown) => err);
+}
 
 function validSpan(overrides: Partial<Record<keyof PiiSpan, unknown>> = {}): PiiSpan {
   return {
@@ -28,19 +39,98 @@ function validSpan(overrides: Partial<Record<keyof PiiSpan, unknown>> = {}): Pii
 
 function fakeModule(spansJson: string): WasmModule {
   return {
-    init: () => undefined,
     detect_pii: () => spansJson,
     detect_pii_with_external_spans: () => spansJson,
-    default_config: () => '{}',
     update_company_rules: () => '{"accepted":0,"rejected":[]}',
   };
+}
+
+function fakeRulesModule(reportJson: string): WasmModule {
+  return { ...fakeModule('[]'), update_company_rules: () => reportJson };
 }
 
 afterEach(() => {
   setWasmModuleForTests(null);
 });
 
-describe('per-span bridge validation (Phase R2.3)', () => {
+describe('company-rules report validation', () => {
+  async function expectMalformedOutput(promise: Promise<unknown>, message: RegExp): Promise<void> {
+    const err = await captureRejection(promise);
+    expect(err).toBeInstanceOf(WasmBridgeError);
+    expect((err as WasmBridgeError).kind).toBe('malformed-output');
+    expect((err as Error).message).toMatch(message);
+  }
+
+  test('a well-formed report passes through unchanged', async () => {
+    const report = {
+      accepted: 1,
+      rejected: [{ index: 1, pattern: '(unclosed', reason: 'invalid regex' }],
+    };
+    setWasmModuleForTests(fakeRulesModule(JSON.stringify(report)));
+    await expect(updateCompanyRules([])).resolves.toEqual(report);
+  });
+
+  test('an error report passes through unchanged', async () => {
+    const report = { accepted: 0, rejected: [], error: 'submitted payload was not an array' };
+    setWasmModuleForTests(fakeRulesModule(JSON.stringify(report)));
+    await expect(updateCompanyRules([])).resolves.toEqual(report);
+  });
+
+  test('an unrecognized rejection reason is normalized instead of failing the report', async () => {
+    const report = {
+      accepted: 0,
+      rejected: [{ index: 0, pattern: 'BLUE-\\d+', reason: 'quota exceeded' }],
+    };
+    setWasmModuleForTests(fakeRulesModule(JSON.stringify(report)));
+    await expect(updateCompanyRules([])).resolves.toEqual({
+      accepted: 0,
+      rejected: [{ index: 0, pattern: 'BLUE-\\d+', reason: 'unknown' }],
+    });
+  });
+
+  const malformedReports: Array<[string, unknown]> = [
+    ['accepted is not an integer', { accepted: 1.5, rejected: [] }],
+    ['accepted is negative', { accepted: -1, rejected: [] }],
+    ['error is not a string', { accepted: 0, rejected: [], error: 7 }],
+    ['rejected is not an array', { accepted: 0, rejected: {} }],
+    ['a rejected entry is not an object', { accepted: 0, rejected: [42] }],
+    [
+      'a rejected index is not an integer',
+      { accepted: 0, rejected: [{ index: '1', pattern: 'x', reason: 'y' }] },
+    ],
+    [
+      'a rejected index is negative',
+      { accepted: 0, rejected: [{ index: -1, pattern: 'x', reason: 'y' }] },
+    ],
+    [
+      'a rejected pattern is not a string',
+      { accepted: 0, rejected: [{ index: 0, pattern: 1, reason: 'y' }] },
+    ],
+    ['a rejected reason is missing', { accepted: 0, rejected: [{ index: 0, pattern: 'x' }] }],
+  ];
+
+  test.each(malformedReports)('fails closed when %s', async (_label, report) => {
+    setWasmModuleForTests(fakeRulesModule(JSON.stringify(report)));
+    await expectMalformedOutput(
+      updateCompanyRules([]),
+      /^WASM returned a malformed company-rules report$/,
+    );
+  });
+
+  test('unparseable JSON fails through the same typed error', async () => {
+    setWasmModuleForTests(fakeRulesModule('not json'));
+    const err = await captureRejection(updateCompanyRules([]));
+
+    expect(err).toBeInstanceOf(WasmBridgeError);
+    expect((err as WasmBridgeError).kind).toBe('malformed-output');
+    // The parser message is the only clue about what broke; "unparseable JSON"
+    // on its own would say nothing about the input or the position.
+    expect((err as Error).message).toMatch(/^WASM returned unparseable company-rules JSON: /);
+    expect((err as Error).cause).toBeInstanceOf(SyntaxError);
+  });
+});
+
+describe('per-span bridge validation', () => {
   test('a well-formed result passes through unchanged', async () => {
     const spans = [validSpan(), validSpan({ source: 'ner', nerRawLabel: 'ENAME shaved' })];
     setWasmModuleForTests(fakeModule(JSON.stringify(spans)));
@@ -57,6 +147,32 @@ describe('per-span bridge validation (Phase R2.3)', () => {
     await expect(detectPii(TEXT, undefined)).rejects.toThrow(
       'WASM pipeline returned a malformed spans payload',
     );
+  });
+
+  test('a failed run from the module rejects instead of looking like an empty scan', async () => {
+    setWasmModuleForTests(
+      fakeModule('{"error":"invalid external spans JSON: expected value at line 1"}'),
+    );
+    const err = await captureRejection(detectPii(TEXT, undefined));
+    expect(err).toBeInstanceOf(WasmBridgeError);
+    expect((err as WasmBridgeError).kind).toBe('malformed-output');
+    expect((err as Error).message).toBe(
+      'WASM pipeline failed: invalid external spans JSON: expected value at line 1',
+    );
+  });
+
+  test('unparseable spans JSON names the WASM boundary', async () => {
+    setWasmModuleForTests(fakeModule('not json at all'));
+    await expect(detectPii(TEXT, undefined)).rejects.toThrow(
+      /^WASM pipeline returned unparseable spans JSON: /,
+    );
+  });
+
+  test('span contract failures use the typed boundary error', async () => {
+    setWasmModuleForTests(fakeModule(JSON.stringify([validSpan({ score: 2 })])));
+    const err = await captureRejection(detectPii(TEXT, undefined));
+    expect(err).toBeInstanceOf(WasmBridgeError);
+    expect((err as WasmBridgeError).kind).toBe('malformed-output');
   });
 
   const malformedCases: [string, unknown][] = [
@@ -118,5 +234,59 @@ describe('per-span bridge validation (Phase R2.3)', () => {
     await expect(detectPii(TEXT, undefined, [external])).rejects.toThrow(
       /#1: score is not a finite number/,
     );
+  });
+});
+
+describe('module initialization', () => {
+  const fixtureDir = join(__dirname, '..', 'fixtures', 'wasm');
+  const missingDir = join(__dirname, '..', 'fixtures', 'wasm-missing');
+
+  function resolverFor(dir: string) {
+    return jest.fn((assetPath: string) => join(dir, basename(assetPath)));
+  }
+
+  afterEach(() => {
+    setWasmAssetUrlResolverForTests(null);
+  });
+
+  test('a failed load rejects, clears the cached attempt, and retries', async () => {
+    const resolver = resolverFor(missingDir);
+    setWasmAssetUrlResolverForTests(resolver);
+
+    await expect(ensureWasm()).rejects.toThrow();
+    expect(isWasmLoaded()).toBe(false);
+    const attemptsAfterFailure = resolver.mock.calls.length;
+
+    await expect(ensureWasm()).rejects.toThrow();
+    expect(resolver.mock.calls.length).toBeGreaterThan(attemptsAfterFailure);
+  });
+
+  test('detectPii and updateCompanyRules translate load failures into initialization errors', async () => {
+    setWasmAssetUrlResolverForTests(resolverFor(missingDir));
+
+    const detectError = await captureRejection(detectPii(TEXT));
+    expect(detectError).toBeInstanceOf(WasmBridgeError);
+    expect((detectError as WasmBridgeError).kind).toBe('initialization');
+    expect((detectError as Error).message).toMatch(/^WASM module failed to initialize: /);
+    expect((detectError as Error).cause).toBeDefined();
+    expect(isWasmLoaded()).toBe(false);
+
+    const rulesError = await captureRejection(updateCompanyRules([]));
+    expect(rulesError).toBeInstanceOf(WasmBridgeError);
+    expect((rulesError as WasmBridgeError).kind).toBe('initialization');
+    expect((rulesError as Error).cause).toBeDefined();
+  });
+
+  test('concurrent callers share one initialization and then use the loaded module', async () => {
+    const resolver = resolverFor(fixtureDir);
+    setWasmAssetUrlResolverForTests(resolver);
+
+    await Promise.all([ensureWasm(), ensureWasm()]);
+
+    expect(isWasmLoaded()).toBe(true);
+    // One glue import plus one wasm asset path; a second init would double it.
+    expect(resolver).toHaveBeenCalledTimes(2);
+    await expect(detectPii(TEXT)).resolves.toEqual([]);
+    await expect(updateCompanyRules([])).resolves.toEqual({ accepted: 0, rejected: [] });
   });
 });

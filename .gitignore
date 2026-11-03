@@ -59,6 +59,9 @@ playwright-report/
 .opencode/
 skills-lock.json
 
+# Desloppify local state
+.desloppify/
+
 # Local-only launch planning and private drafts
 .private-docs/
 docs/issues/

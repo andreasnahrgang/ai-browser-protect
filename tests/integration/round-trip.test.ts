@@ -1,16 +1,16 @@
 /**
  * Round-trip integration test: `anonymize()` → model response → restore.
  *
- * Phase R1.1: restoration goes through `buildConversationScope` — the deleted
+ * Restoration goes through `buildConversationScope` — the deleted
  * `deAnonymize(text, map)` was exactly the "ledger-only, whole map tolerant"
  * scope, which is what this file's map comes from: `anonymize()`'s entity map
  * IS the ledger a conversation emits into a composer.
  */
 
-import { anonymize } from '../../src/shared/anonymizer';
-import { buildConversationScope } from '../../src/shared/conversation-scope';
-import { emptyVaultData } from '../../src/shared/identity-vault';
-import type { PiiSpan } from '../../src/shared/message-types';
+import { anonymize } from '../../src/shared/detection/placeholder/anonymizer';
+import { buildConversationScope } from '../../src/shared/detection/conversation-scope';
+import { emptyVaultData } from '../../src/shared/persistence/identity-vault';
+import type { PiiSpan } from '../../src/shared/protocol/message-types';
 
 /** A ledger-only scope: every map key resolves at tolerant strength. */
 function restoreFromLedger(stored: Record<string, string>, text: string): string {

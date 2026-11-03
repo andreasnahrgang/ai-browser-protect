@@ -6,14 +6,17 @@ mod regex_recognizers;
 pub mod types;
 
 use regex_recognizers::{CompanyRulesUpdateReport, WasmCompanyRule};
-use types::PipelineConfig;
+use types::{PiiSpan, PipelineConfig};
 use wasm_bindgen::prelude::*;
 
-/// Initialize the WASM module. Called once on load.
-#[wasm_bindgen]
-pub fn init() {
-    // Future: set up panic hook for better error messages in browser console
-    // when console_error_panic_hook feature is added.
+/// The failure shape of the span boundary.
+///
+/// The TypeScript bridge rejects any payload that is not a span array, so a
+/// failed run must never look like a successful empty one: returning `[]` would
+/// silently downgrade a corrupt pipeline result to "no PII found". The bridge
+/// recognises this object and raises the message as a malformed-output error.
+fn span_error_json(message: &str) -> String {
+    serde_json::json!({ "error": message }).to_string()
 }
 
 /// Run the full PII detection pipeline on the input text.
@@ -29,14 +32,16 @@ pub fn detect_pii(text: &str, config_json: &str) -> String {
     let config = PipelineConfig::from_json_or_default(config_json);
 
     let spans = pipeline::detect(text, &config);
-    serde_json::to_string(&spans).unwrap_or_else(|_| "[]".to_string())
+    serde_json::to_string(&spans)
+        .unwrap_or_else(|err| span_error_json(&format!("failed to serialize spans: {err}")))
 }
 
 /// Run the PII detection pipeline with externally produced NER candidate spans.
 ///
 /// The external spans are JSON-serialized PiiSpan objects. Rust validates byte
 /// offsets and source metadata, then owns context scoring, merging, and final
-/// filtering with regex detections.
+/// filtering with regex detections. A malformed payload fails the run instead
+/// of degrading to pattern-only detection.
 #[wasm_bindgen]
 pub fn detect_pii_with_external_spans(
     text: &str,
@@ -44,14 +49,20 @@ pub fn detect_pii_with_external_spans(
     external_spans_json: &str,
 ) -> String {
     let config = PipelineConfig::from_json_or_default(config_json);
-    let external_spans = if external_spans_json.is_empty() {
+    let external_spans: Vec<PiiSpan> = if external_spans_json.is_empty() {
         Vec::new()
     } else {
-        serde_json::from_str(external_spans_json).unwrap_or_default()
+        match serde_json::from_str(external_spans_json) {
+            Ok(spans) => spans,
+            Err(err) => {
+                return span_error_json(&format!("invalid external spans JSON: {err}"));
+            }
+        }
     };
 
     let spans = pipeline::detect_with_external_spans(text, &config, external_spans);
-    serde_json::to_string(&spans).unwrap_or_else(|_| "[]".to_string())
+    serde_json::to_string(&spans)
+        .unwrap_or_else(|err| span_error_json(&format!("failed to serialize spans: {err}")))
 }
 
 /// Update company secret rules from the extension (via Intune/Native Messaging).
@@ -87,8 +98,22 @@ pub fn update_company_rules(rules_json: &str) -> String {
     serde_json::to_string(&report).unwrap_or_else(|_| "{}".to_string())
 }
 
-/// Get the default pipeline configuration as JSON.
-#[wasm_bindgen]
-pub fn default_config() -> String {
-    serde_json::to_string(&PipelineConfig::default()).unwrap_or_else(|_| "{}".to_string())
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn malformed_external_spans_fails_the_run() {
+        let payload = detect_pii_with_external_spans("hello", "", "{not json");
+        let parsed: serde_json::Value = serde_json::from_str(&payload).unwrap();
+        let error = parsed["error"].as_str().expect("failure payload carries an error");
+        assert!(error.contains("invalid external spans JSON"));
+    }
+
+    #[test]
+    fn empty_external_spans_still_returns_a_span_array() {
+        let payload = detect_pii_with_external_spans("hello", "", "");
+        let parsed: serde_json::Value = serde_json::from_str(&payload).unwrap();
+        assert!(parsed.is_array());
+    }
 }

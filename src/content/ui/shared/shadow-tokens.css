@@ -1,0 +1,6 @@
+/*
+ * Inlines the shared design tokens into the shadow widget stylesheet.
+ * tokens.css itself stays on the extracted stylesheet path for the popup
+ * and options pages; this shim is what webpack exports as a raw string.
+ */
+@import url('../../../shared/styles/tokens.css');

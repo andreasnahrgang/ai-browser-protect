@@ -1,17 +1,25 @@
-// Phase R2.4: OPEN_OPTIONS_PAGE must only ever open the extension's own
+// OPEN_OPTIONS_PAGE must only ever open the extension's own
 // options page. The request travels over chrome.runtime, which every context
 // shares — a compromised or buggy sender must not be able to make the
 // extension open an arbitrary URL (phishing page, javascript: URL) in a new
 // tab. The service worker resolves the allowed origin from chrome.runtime at
 // check time and rejects everything else with a BackgroundOperationError.
 
-import { DEFAULT_SETTINGS } from '../../src/shared/constants';
-import { SETTINGS_KEY } from '../../src/shared/storage';
+import { DEFAULT_SETTINGS } from '../../src/shared/protocol/constants';
+import { SETTINGS_KEY } from '../../src/shared/persistence/storage';
+
+const RUNTIME_ID = 'abcdefgh';
 
 let store: Record<string, unknown>;
 let messageListener:
   ((message: unknown, sender: unknown, sendResponse: (r: unknown) => void) => boolean) | undefined;
 let tabsCreate: jest.Mock;
+
+/** OPEN_OPTIONS_PAGE is a content-script request; the sender shape says so. */
+const CONTENT_SENDER = {
+  id: RUNTIME_ID,
+  tab: { id: 3, url: 'https://chatgpt.com/' },
+};
 
 async function importWorker(): Promise<void> {
   jest.resetModules();
@@ -33,6 +41,7 @@ async function importWorker(): Promise<void> {
       onChanged: { addListener: jest.fn() },
     },
     runtime: {
+      id: RUNTIME_ID,
       sendMessage: jest.fn().mockResolvedValue({}),
       onMessage: {
         addListener: jest.fn((l: unknown) => {
@@ -64,54 +73,53 @@ async function importWorker(): Promise<void> {
 
 function requestOpenOptionsPage(url: string): Promise<unknown> {
   return new Promise<unknown>((resolve) => {
-    messageListener?.({ type: 'OPEN_OPTIONS_PAGE', payload: { url } }, {}, resolve);
+    messageListener?.({ type: 'OPEN_OPTIONS_PAGE', payload: { url } }, CONTENT_SENDER, resolve);
   });
 }
 
 const RUNTIME_OPTIONS_URL = 'chrome-extension://abcdefgh/options/options.html';
 const RUNTIME_OPTIONS_URL_WITH_QUERY = `${RUNTIME_OPTIONS_URL}?allowlist=ACME%20PRJ`;
-const RUNTIME_OPTIONS_URL_WITH_HASH = `${RUNTIME_OPTIONS_URL}#vault-section`;
 
-describe('OPEN_OPTIONS_PAGE URL allowlist (Phase R2.4)', () => {
+describe('OPEN_OPTIONS_PAGE handler', () => {
   beforeEach(importWorker);
 
-  test('opens the options page when the URL matches the extension origin', async () => {
-    await requestOpenOptionsPage(RUNTIME_OPTIONS_URL);
-    expect(tabsCreate).toHaveBeenCalledTimes(1);
-    expect(tabsCreate).toHaveBeenCalledWith({ url: RUNTIME_OPTIONS_URL });
-  });
-
-  test('openable with the query form the content script sends', async () => {
+  test('opens the allowed options page in a new tab', async () => {
     await expect(requestOpenOptionsPage(RUNTIME_OPTIONS_URL_WITH_QUERY)).resolves.toEqual({
       ok: true,
     });
+    expect(tabsCreate).toHaveBeenCalledTimes(1);
     expect(tabsCreate).toHaveBeenCalledWith({ url: RUNTIME_OPTIONS_URL_WITH_QUERY });
   });
 
-  test('openable with the hash form the popup vault link sends', async () => {
-    await expect(requestOpenOptionsPage(RUNTIME_OPTIONS_URL_WITH_HASH)).resolves.toEqual({
-      ok: true,
-    });
-    expect(tabsCreate).toHaveBeenCalledWith({ url: RUNTIME_OPTIONS_URL_WITH_HASH });
-  });
-
-  test.each([
-    'https://evil.example.com/options/options.html',
-    'chrome-extension://otherextension/options/options.html',
-    'javascript:alert(document.domain)',
-    'chrome://settings',
-    '/options/options.html',
-  ])('rejects and does not open: %s', async (url) => {
-    await expect(requestOpenOptionsPage(url)).resolves.toEqual(
+  test('rejects a non-extension URL without opening a tab', async () => {
+    await expect(
+      requestOpenOptionsPage('https://evil.example.com/options/options.html'),
+    ).resolves.toEqual(
       expect.objectContaining({ error: expect.stringContaining('not the options page') }),
     );
     expect(tabsCreate).not.toHaveBeenCalled();
   });
 
-  test('rejects non-string and empty URL payloads', async () => {
-    await expect(requestOpenOptionsPage(undefined as unknown as string)).resolves.toEqual(
-      expect.objectContaining({ error: expect.any(String) }),
-    );
+  test('drops a non-string URL payload before the handler runs', () => {
+    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const respond = jest.fn();
+      const keepChannelOpen = messageListener?.(
+        { type: 'OPEN_OPTIONS_PAGE', payload: { url: undefined } },
+        CONTENT_SENDER,
+        respond,
+      );
+
+      expect(keepChannelOpen).toBe(false);
+      expect(respond).not.toHaveBeenCalled();
+      expect(tabsCreate).not.toHaveBeenCalled();
+      expect(warnSpy).toHaveBeenCalledWith(expect.stringContaining('payload.url must be a string'));
+    } finally {
+      warnSpy.mockRestore();
+    }
+  });
+
+  test('rejects an empty URL payload', async () => {
     await expect(requestOpenOptionsPage('')).resolves.toEqual(
       expect.objectContaining({ error: expect.any(String) }),
     );

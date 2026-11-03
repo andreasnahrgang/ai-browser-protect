@@ -1,0 +1,96 @@
+/* Review overlay — per-group palette. */
+/* Every entity type in a popup category group shares one token pair, and
+ * one rule covers both the highlighted spans in the preview text and the
+ * pills (incl. the entity-row select) in the entity list. The class carries
+ * the group, not the type; `entity-group-style.ts` owns that translation.
+ * Uses background-color so the select's chevron background-image is
+ * preserved. */
+.pg-highlight-group-identity,
+.pg-pill-group-identity {
+  background-color: var(--color-group-identity-bg);
+  color: var(--color-group-identity-fg);
+  border-bottom-color: var(--color-group-identity-fg);
+}
+.pg-highlight-group-contact,
+.pg-pill-group-contact {
+  background-color: var(--color-group-contact-bg);
+  color: var(--color-group-contact-fg);
+  border-bottom-color: var(--color-group-contact-fg);
+}
+.pg-highlight-group-financial,
+.pg-pill-group-financial {
+  background-color: var(--color-group-financial-bg);
+  color: var(--color-group-financial-fg);
+  border-bottom-color: var(--color-group-financial-fg);
+}
+.pg-highlight-group-network,
+.pg-pill-group-network {
+  background-color: var(--color-group-network-bg);
+  color: var(--color-group-network-fg);
+  border-bottom-color: var(--color-group-network-fg);
+}
+.pg-highlight-group-location,
+.pg-pill-group-location {
+  background-color: var(--color-group-location-bg);
+  color: var(--color-group-location-fg);
+  border-bottom-color: var(--color-group-location-fg);
+}
+.pg-highlight-group-password,
+.pg-pill-group-password {
+  background-color: var(--color-group-password-bg);
+  color: var(--color-group-password-fg);
+  border-bottom-color: var(--color-group-password-fg);
+}
+.pg-highlight-group-organization,
+.pg-pill-group-organization {
+  background-color: var(--color-group-organization-bg);
+  color: var(--color-group-organization-fg);
+  border-bottom-color: var(--color-group-organization-fg);
+}
+.pg-highlight-group-low-signal,
+.pg-pill-group-low-signal {
+  background-color: var(--color-group-low-signal-bg);
+  color: var(--color-group-low-signal-fg);
+  border-bottom-color: var(--color-group-low-signal-fg);
+}
+.pg-highlight-group-company-secrets,
+.pg-pill-group-company-secrets {
+  background-color: var(--color-group-company-secrets-bg);
+  color: var(--color-group-company-secrets-fg);
+  border-bottom-color: var(--color-group-company-secrets-fg);
+}
+
+.pg-entity-type-label {
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.2px;
+}
+
+.pg-entity-score {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--color-subtle);
+  min-width: 32px;
+  text-align: right;
+}
+
+.pg-entity-dismiss {
+  background: none;
+  border: 0;
+  color: var(--color-subtle);
+  cursor: pointer;
+  font-size: 16px;
+  line-height: 1;
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+  transition:
+    background 120ms ease,
+    color 120ms ease;
+}
+.pg-entity-dismiss:hover {
+  background: rgb(239 68 68 / 10%);
+  color: var(--color-danger);
+}

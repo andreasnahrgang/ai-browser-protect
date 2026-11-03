@@ -1,3 +1,5 @@
+import { createLogger, fireAndForget } from './logging';
+
 export const PUBLIC_PROJECT_REPO_URL =
   'https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets';
 
@@ -15,12 +17,56 @@ export const PUBLIC_PROJECT_LINKS = {
 export const PACKAGED_TERMS_PATH = 'TERMS.html';
 export const TERMS_PUBLISHED = true;
 
+const logger = createLogger('PG:links');
+
 export function packagedTermsUrl(): string {
   if (typeof chrome !== 'undefined' && chrome.runtime?.getURL) {
     return chrome.runtime.getURL(PACKAGED_TERMS_PATH);
   }
 
   return PUBLIC_PROJECT_LINKS.terms;
+}
+
+/**
+ * Best-effort tab open for popup actions: they have no result surface, so the
+ * rejection is logged instead of becoming an unhandled promise rejection.
+ */
+export function openExternalUrl(url: string): void {
+  void fireAndForget(chrome.tabs.create({ url }), 'open external link', logger);
+}
+
+// The popup's launchers live beside the URLs they open, so a link change and
+// the button that opens it are edited in one place.
+export function openOptionsPage(): void {
+  void fireAndForget(chrome.runtime.openOptionsPage(), 'open options page', logger);
+}
+
+export function openVaultOptions(): void {
+  openExternalUrl(`${chrome.runtime.getURL('options/options.html')}#vault-section`);
+}
+
+export function openIssueReport(): void {
+  openExternalUrl(PUBLIC_PROJECT_LINKS.newIssue);
+}
+
+export function openSecurityReport(): void {
+  openExternalUrl(PUBLIC_PROJECT_LINKS.security);
+}
+
+export function openPrivacySupport(): void {
+  openExternalUrl(PUBLIC_PROJECT_LINKS.support);
+}
+
+export function openPrivacyPolicy(): void {
+  openExternalUrl(PUBLIC_PROJECT_LINKS.privacy);
+}
+
+export function openTermsOfUse(): void {
+  openExternalUrl(packagedTermsUrl());
+}
+
+export function openImpressum(): void {
+  openExternalUrl(PUBLIC_PROJECT_LINKS.impressum);
 }
 
 export const SECURITY_SUPPORT_EMAIL = 'pii@dfki.de';

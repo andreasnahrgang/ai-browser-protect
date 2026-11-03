@@ -69,7 +69,7 @@ Model-free CI checks:
 npm run validate:ci
 ```
 
-This path is safe for pull requests and local pre-release checks. It runs Jest, Svelte checks, version alignment, Chrome permission checks, the privacy-boundary scan, Rust tests, and a model-free extension build. It does not download, prepare, or require large model assets. There is no ESLint setup in this tree, so no lint step runs.
+This path is safe for pull requests and local pre-release checks. It builds the WASM package, then runs ESLint (including the import-direction contract in `docs/developer/architecture.md`), the formatting check, Jest with the coverage ratchet, the Svelte component tests and checks, version alignment, the Chrome permission audit, the privacy-boundary scan, the Rust tests, and a model-free extension build. It does not download, prepare, or require large model assets.
 
 Release-strict checks with prepared BardsAI assets:
 

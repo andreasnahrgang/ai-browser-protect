@@ -6,15 +6,15 @@ const {
   parseArgs,
   prepareLocalNerModel,
   verifyOutput,
-} = require('../../scripts/prepare-ai4privacy-model');
+} = require('../../scripts/models/prepare-ai4privacy-model');
 const {
   DEFAULT_OUTPUT_DIR: BARDSAI_OUTPUT_DIR,
   parseArgs: parseBardsAiArgs,
-} = require('../../scripts/prepare-bardsai-model');
+} = require('../../scripts/models/prepare-bardsai-model');
 const {
   DEFAULT_OUTPUT_DIR: HIKMAAI_OUTPUT_DIR,
   parseArgs: parseHikmaAiArgs,
-} = require('../../scripts/prepare-hikmaai-model');
+} = require('../../scripts/models/prepare-hikmaai-model');
 
 function writeJson(filePath, value) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });

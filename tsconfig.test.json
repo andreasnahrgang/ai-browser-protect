@@ -1,8 +1,13 @@
 {
   "extends": "./tsconfig.json",
   "compilerOptions": {
+    "rootDir": ".",
     "types": ["jest", "chrome-types", "node"],
-    "verbatimModuleSyntax": false
+    "verbatimModuleSyntax": false,
+    // Tests are edited in place often and an unused import costs nothing at
+    // runtime; the shipped-src dead-code rule stays on for src/** only.
+    "noUnusedLocals": false,
+    "noUnusedParameters": false
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts"]
+  "include": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts"]
 }

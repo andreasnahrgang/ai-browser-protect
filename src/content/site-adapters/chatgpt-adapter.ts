@@ -1,5 +1,5 @@
-import type { SiteAdapter } from './adapter-interface';
-import { insertTextCompat } from './adapter-interface';
+import type { SiteAdapter } from './site-adapter';
+import { observeNewResponses } from './site-adapter';
 
 /**
  * ChatGPT serves two different web builds whose DOM contracts share nothing.
@@ -21,7 +21,9 @@ import { insertTextCompat } from './adapter-interface';
  * The two also differ in how they route a conversation (`/c/<id>` against
  * `/uc/<id>`), which this adapter deliberately does not encode. Matching
  * routes here was tried and rotted silently; continuity is decided from page
- * content instead — see `conversation-continuity.ts`.
+ * content instead — `conversation-page-watcher.ts` watches the URL, and
+ * `ConversationSessionManager.adoptConversation` decides what a change means
+ * from the transcript on screen.
  *
  * Matching both is what makes the web-mobile case work. The `isRendered`
  * tie-break below is purely defensive: no observed page needs it, since the
@@ -95,29 +97,7 @@ export class ChatGptAdapter implements SiteAdapter {
     return Array.from(document.querySelectorAll<HTMLElement>(USER_MESSAGE_SELECTOR));
   }
 
-  insertText(element: HTMLElement, text: string): void {
-    insertTextCompat(element, text);
-  }
-
   observeResponses(callback: (element: HTMLElement) => void): MutationObserver {
-    // Observe `main` (the app shell) rather than the transcript element:
-    // both clients replace the transcript on conversation switches, which
-    // would silently disconnect an observer bound to it.
-    const container = document.querySelector('main') || document.body;
-
-    const seen = new WeakSet<HTMLElement>();
-
-    const observer = new MutationObserver(() => {
-      const responses = this.getResponseElements();
-      for (const el of responses) {
-        if (!seen.has(el)) {
-          seen.add(el);
-          callback(el);
-        }
-      }
-    });
-
-    observer.observe(container, { childList: true, subtree: true });
-    return observer;
+    return observeNewResponses(() => this.getResponseElements(), callback);
   }
 }

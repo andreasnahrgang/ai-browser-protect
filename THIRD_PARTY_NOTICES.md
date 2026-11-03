@@ -7,7 +7,7 @@ provided in `TERMS.md`.
 
 This file records third-party software, runtime assets, model assets, fonts,
 logos, service names, and redistribution notices relevant to official public
-beta release packages built with `scripts/package-release.js`.
+beta release packages built with `scripts/release/package-release.js`.
 
 ## Included Legal Files
 
@@ -28,20 +28,31 @@ remain in `dist/` and in the final release ZIP.
 The extension bundles JavaScript dependencies from `package.json` and
 `package-lock.json`. The primary runtime components are:
 
-| Component | Version in lockfile | License | Use |
+| Component | Version | License | Use |
 | --- | --- | --- | --- |
+| `svelte` | `5.57.3` | MIT | Svelte client runtime compiled into the popup, options, and content UI bundles. |
 | `@huggingface/transformers` | `4.2.0` | Apache-2.0 | Browser-side transformer/tokenizer runtime used for Local AI detection. |
+| `@huggingface/jinja` | `0.5.6` (inlined in the bundled transformers web build; `0.5.8` resolves in the lockfile but is never bundled) | MIT | Chat-template engine inlined by `@huggingface/transformers`; this project only tokenizes and classifies, so the engine ships unused. |
 | `@huggingface/tokenizers` | `0.1.3` | Apache-2.0 | Tokenization support pulled by `@huggingface/transformers`. |
 | `onnxruntime-web` | `1.26.0-dev.20260416-b7804b056c` | MIT | Browser ONNX execution backend. |
-| `onnxruntime-common` | `1.24.x` | MIT | ONNX Runtime shared JavaScript support. |
-| `protobufjs` and `@protobufjs/*` | `7.6.4` / `1.1.x` / `2.0.5` | BSD-3-Clause | Protocol buffer support used by runtime dependencies. |
+| `onnxruntime-common` | `1.24.0-dev.20251116-b39e144322` (bundled; `1.24.3` installs for the Node benchmark) | MIT | ONNX Runtime shared JavaScript support. |
+| `protobufjs` and `@protobufjs/*` | `7.6.6` / `1.1.x` / `2.0.5` | BSD-3-Clause | Protocol buffer support used by runtime dependencies. |
 | `flatbuffers` | `25.9.23` | Apache-2.0 | Runtime serialization support used by ONNX-related dependencies. |
 | `long` | `5.3.2` | Apache-2.0 | Integer support used by runtime dependencies. |
-| `tslib` | `2.8.1` | 0BSD | TypeScript helper runtime. |
+
+A row records what the release bundle actually contains; where the lockfile
+resolves a different copy (the `onnxruntime-common` benchmark build, the
+inlined `jinja` engine), the row says so. Packages that exist only in the
+development/build toolchain are not bundled and are not listed here — for
+example `tslib`, which reaches the lockfile through `html-webpack-plugin` but
+appears nowhere in `dist/`.
 
 Additional transitive runtime packages are recorded in `package-lock.json`.
-If the lockfile changes, this section must be checked against the new runtime
-dependency set before publishing a release.
+`tests/release/third-party-notices.test.ts` compares every row with the
+lockfile (and the inlined `jinja` version with the transformers web build), and
+requires a row for every `dependencies` entry in `package.json`, so a
+dependency bump or a new runtime package fails the suite until this section is
+updated.
 
 ## ONNX Runtime Web Files
 
@@ -63,7 +74,6 @@ Privacy Guardrail includes a deterministic recognizer compiled from Rust to
 WebAssembly. The Rust dependency versions are recorded in `crate/Cargo.lock`.
 The direct runtime dependencies declared in `crate/Cargo.toml` are:
 
-- `js-sys`
 - `regex`
 - `serde`
 - `serde_json`

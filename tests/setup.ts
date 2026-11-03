@@ -1,5 +1,12 @@
+import { TextDecoder, TextEncoder } from 'node:util';
+
+// jsdom does not expose the encoding globals. The shared helpers construct
+// them lazily, but tests and production modules call them here, so provide the
+// Node implementations before any test module is imported.
+Object.assign(globalThis, { TextDecoder, TextEncoder });
+
 // Mock Chrome extension APIs for testing
-// Phase R0 (refactor plan §2): the stub covers the API surface production code
+// The stub covers the API surface production code
 // touches. Individual tests override or extend these parts with richer mocks.
 (globalThis as any).chrome = {
   storage: {
@@ -38,7 +45,11 @@
     },
   },
   runtime: {
+    id: 'test-extension-id',
     getURL: jest.fn((path: string) => `chrome-extension://test/${path}`),
+    getManifest: jest.fn(() => ({
+      background: { service_worker: 'background/service-worker.js' },
+    })),
     sendMessage: jest.fn().mockResolvedValue({}),
     onMessage: {
       addListener: jest.fn(),

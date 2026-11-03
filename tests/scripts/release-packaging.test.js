@@ -10,12 +10,12 @@ const {
   listPackageEntries,
   REQUIRED_PACKAGE_FILES,
   sha256File,
-} = require('../../scripts/package-release');
+} = require('../../scripts/release/package-release');
 const {
   ACTIVE_PREPARED_MODEL_SOURCE_DIR,
   ONNX_RUNTIME_ASSETS,
   REQUIRED_MODEL_ASSETS,
-} = require('../../scripts/extension-packaging');
+} = require('../../scripts/release/extension-packaging');
 
 function writeFile(filePath, contents = 'fixture') {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });

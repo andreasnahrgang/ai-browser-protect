@@ -94,11 +94,15 @@ fn confidence_threshold_for(span: &PiiSpan, config: &PipelineConfig) -> f64 {
 }
 
 // Per-type NER confidence thresholds. MUST stay in sync with the TS-side
-// `NER_THRESHOLD_BY_ENTITY_TYPE` in `src/offscreen/ner-provider.ts`. The TS
-// gate filters spans before they cross the WASM boundary; this gate is the
-// authoritative final filter the PRD assigns to the Rust pipeline. Lower the
-// values together when tuning, or detections passing the TS gate will silently
-// drop here (real bug seen with LOCATION "Boston" @ 0.65 dropped by Rust 0.82).
+// threshold tables in `src/offscreen/ner-labels.ts` (`NER_THRESHOLDS_BY_MODEL`;
+// `NER_THRESHOLD_BY_ENTITY_TYPE` is the AI4Privacy/HikmaAI profile). Each value
+// here is the most permissive threshold across those profiles, so this gate can
+// never reject a span the model-specific TS gate admitted. The TS gate filters
+// spans before they cross the WASM boundary; this gate is the authoritative
+// final filter the PRD assigns to the Rust pipeline. Tune the tables together —
+// otherwise detections passing TS silently drop here (real bug seen with
+// LOCATION "Boston" @ 0.65 dropped by Rust 0.82). The parity is asserted by
+// `tests/release/ner-threshold-parity.test.ts`.
 fn ner_min_confidence(entity_type: &crate::types::EntityType) -> f64 {
     match entity_type {
         crate::types::EntityType::Person

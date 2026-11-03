@@ -3,9 +3,11 @@
   "compilerOptions": {
     "types": ["jest"],
     "verbatimModuleSyntax": false,
+    "noUnusedLocals": false,
+    "noUnusedParameters": false,
     "module": "esnext",
     "moduleResolution": "bundler",
     "target": "es2022"
   },
-  "include": ["tests/components/**/*.ts", "src/popup/**/*.svelte"]
+  "include": ["tests/**/*.svelte.test.ts", "tests/components-support/**/*.ts"]
 }

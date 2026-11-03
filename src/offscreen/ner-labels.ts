@@ -1,5 +1,8 @@
-import { DEFAULT_NER_MODEL } from '../shared/constants';
-import type { EntityType, NerModelKey, PiiSpan } from '../shared/message-types';
+import { DEFAULT_NER_MODEL } from '../shared/protocol/ner-catalog';
+import type { PiiSpan } from '../shared/protocol/message-types';
+import type { CatalogNerModelKey } from '../shared/protocol/settings-types';
+
+import type { EntityType } from '../shared/protocol/entity-types';
 
 /** Threshold tables and transformer label->EntityType maps, per model. */
 // Distilbert-uncased + AI4Privacy emits softer scores than typical NER models
@@ -70,7 +73,7 @@ const BARDSAI_NER_THRESHOLD_BY_ENTITY_TYPE: Readonly<Record<EntityType, number>>
 };
 
 export const NER_THRESHOLDS_BY_MODEL: Readonly<
-  Record<NerModelKey, Readonly<Record<EntityType, number>>>
+  Record<CatalogNerModelKey, Readonly<Record<EntityType, number>>>
 > = {
   ai4privacy: NER_THRESHOLD_BY_ENTITY_TYPE,
   bardsai: BARDSAI_NER_THRESHOLD_BY_ENTITY_TYPE,
@@ -241,6 +244,17 @@ const HIKMAAI_LABEL_MAP: Readonly<Record<string, EntityType>> = {
   IDCARDNUM: 'MISC',
 };
 
+/**
+ * Every model key resolves through this table. `satisfies` makes a new
+ * `CatalogNerModelKey` without a matching label map a compile error, instead of
+ * silently falling back to the AI4Privacy labels the way an if-chain would.
+ */
+const LABEL_MAPS = {
+  ai4privacy: AI4PRIVACY_LABEL_MAP,
+  bardsai: BARDSAI_LABEL_MAP,
+  hikmaai: HIKMAAI_LABEL_MAP,
+} satisfies Record<CatalogNerModelKey, Readonly<Record<string, EntityType>>>;
+
 function normalizeLabel(label: string | undefined): string {
   return (label ?? '')
     .replace(/^[BI]-/i, '')
@@ -251,48 +265,30 @@ function normalizeLabel(label: string | undefined): string {
     .toUpperCase();
 }
 
-export function mapAi4PrivacyLabelToEntityType(label: string | undefined): EntityType | null {
-  return AI4PRIVACY_LABEL_MAP[normalizeLabel(label)] ?? null;
-}
-
-export function mapBardsAiLabelToEntityType(label: string | undefined): EntityType | null {
-  return BARDSAI_LABEL_MAP[normalizeLabel(label)] ?? null;
-}
-
-export function mapHikmaAiLabelToEntityType(label: string | undefined): EntityType | null {
-  return HIKMAAI_LABEL_MAP[normalizeLabel(label)] ?? null;
-}
-
 export function mapTransformerLabelToEntityType(
   label: string | undefined,
-  modelKey: NerModelKey,
+  modelKey: CatalogNerModelKey,
 ): EntityType | null {
-  if (modelKey === 'bardsai') {
-    return mapBardsAiLabelToEntityType(label);
-  }
-  if (modelKey === 'hikmaai') {
-    return mapHikmaAiLabelToEntityType(label);
-  }
-  return mapAi4PrivacyLabelToEntityType(label);
+  return LABEL_MAPS[modelKey][normalizeLabel(label)] ?? null;
 }
 
 export function nerThresholdForEntityType(
   entityType: EntityType,
-  modelKey: NerModelKey = DEFAULT_NER_MODEL,
+  modelKey: CatalogNerModelKey = DEFAULT_NER_MODEL,
 ): number {
   return NER_THRESHOLDS_BY_MODEL[modelKey][entityType];
 }
 
 export function passesNerThreshold(
   span: Pick<PiiSpan, 'entity_type' | 'score'>,
-  modelKey: NerModelKey = DEFAULT_NER_MODEL,
+  modelKey: CatalogNerModelKey = DEFAULT_NER_MODEL,
 ): boolean {
   return span.score >= nerThresholdForEntityType(span.entity_type, modelKey);
 }
 
 export function applyNerThresholdPolicy(
   spans: PiiSpan[],
-  modelKey: NerModelKey = DEFAULT_NER_MODEL,
+  modelKey: CatalogNerModelKey = DEFAULT_NER_MODEL,
 ): PiiSpan[] {
   return spans.filter((span) => passesNerThreshold(span, modelKey));
 }

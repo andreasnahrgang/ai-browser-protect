@@ -1,0 +1,386 @@
+import {
+  BENCHMARK_ENTITY_TYPES,
+  BENCHMARK_LANGUAGES,
+  lengthBucketForText,
+  parseBenchmarkCorpusJsonl,
+  type BenchmarkCorpus,
+  type BenchmarkCorpusMetadata,
+  type BenchmarkEntityType,
+  type BenchmarkExample,
+  type BenchmarkGoldSpan,
+  type BenchmarkLanguage,
+  type BenchmarkLengthBucket,
+} from './contracts';
+import { compareExamplesForStableCorpus, createCoverageSampler } from './coverage-sampler';
+import { stringIndexToByteOffset } from '../../../src/shared/text-offsets';
+
+export const OPENPII_DATASET_ID = 'ai4privacy/pii-masking-openpii-1m';
+export const OPENPII_DATASET_URL = `https://huggingface.co/datasets/${OPENPII_DATASET_ID}`;
+export const OPENPII_SUPPORTED_ENTITY_TYPES = [
+  'ADDRESS',
+  'CREDIT_CARD',
+  'DATE',
+  'EMAIL',
+  'LOCATION',
+  'PERSON',
+  'PHONE',
+  'SSN',
+] as const satisfies readonly BenchmarkEntityType[];
+
+const ENTITY_TYPE_SET = new Set<string>(BENCHMARK_ENTITY_TYPES);
+const LANGUAGE_SET = new Set<string>(BENCHMARK_LANGUAGES);
+const LENGTH_BUCKETS = [
+  { id: 'short' as const, maxChars: 120 },
+  { id: 'medium' as const, maxChars: 260 },
+  { id: 'long' as const, maxChars: null },
+];
+
+export interface OpenPiiBuildOptions {
+  corpusId?: string;
+  description?: string;
+  sourceName?: string;
+  sourceUrl?: string;
+  sourceDatasetId?: string;
+  sourceRevision?: string;
+  sourceSnapshotPath?: string;
+  sourceDownloadedAt?: string;
+  sourceExportPath?: string;
+  builtAt?: string;
+  sampling?: OpenPiiSamplingOptions;
+}
+
+export interface OpenPiiSamplingOptions {
+  strategy?: 'coverage' | 'first';
+  limit?: number;
+  negativeTarget?: number;
+  miscTarget?: number;
+}
+
+interface JsonRecord {
+  [key: string]: unknown;
+}
+
+interface SourceSpan {
+  start?: number;
+  end?: number;
+  label?: string;
+  value?: string;
+}
+
+export function buildOpenPiiBenchmarkCorpus(
+  records: readonly JsonRecord[],
+  options: OpenPiiBuildOptions = {},
+): BenchmarkCorpus {
+  const examples = records
+    .map((record, index) => openPiiRecordToBenchmarkExample(record, index))
+    .filter((example): example is BenchmarkExample => example !== null);
+  const sampledExamples = sampleExamples(examples, options.sampling);
+  const metadata = createOpenPiiMetadata(options, sampledExamples);
+  const corpus = { metadata, examples: sampledExamples };
+
+  parseBenchmarkCorpusJsonl(toBenchmarkJsonl(corpus));
+  return corpus;
+}
+
+export function createOpenPiiMetadata(
+  options: OpenPiiBuildOptions = {},
+  examples: readonly BenchmarkExample[] = [],
+): BenchmarkCorpusMetadata {
+  const builtAt = options.builtAt ?? new Date().toISOString();
+  return {
+    recordType: 'metadata',
+    schemaVersion: 1,
+    corpusId: options.corpusId ?? 'openpii-generated-v1',
+    description:
+      options.description ??
+      'Benchmark corpus generated from AI4Privacy OpenPII records with app-taxonomy gold spans materialized at build time.',
+    createdAt: builtAt,
+    source: {
+      name: options.sourceName ?? OPENPII_DATASET_ID,
+      url: options.sourceUrl ?? OPENPII_DATASET_URL,
+      datasetId: options.sourceDatasetId ?? OPENPII_DATASET_ID,
+      revision: options.sourceRevision,
+      snapshotPath: options.sourceSnapshotPath,
+      downloadedAt: options.sourceDownloadedAt,
+      builtAt,
+      exportPath: options.sourceExportPath,
+    },
+    spanOffsetUnit: 'utf8-bytes',
+    scoring: 'strict-span-type-v1',
+    curation: summarizeOpenPiiExamples(examples, options.sampling),
+  };
+}
+
+export function openPiiRecordToBenchmarkExample(
+  record: JsonRecord,
+  fallbackSourceRow = 0,
+): BenchmarkExample | null {
+  const text = firstString(record, ['source_text', 'unmasked_text', 'original_text', 'text']);
+  if (!text) return null;
+
+  const language = normalizeLanguage(firstString(record, ['language', 'lang', 'locale']));
+  if (!language) return null;
+
+  const sourceRow = firstInteger(record, ['sourceRow', 'source_row']) ?? fallbackSourceRow;
+  const recordId = String(
+    firstStringOrNumber(record, ['id', 'uid', 'record_id', 'recordId']) ?? sourceRow,
+  );
+  const sourceFile = firstString(record, ['sourceFile', 'source_file']);
+  const goldSpans = extractGoldSpans(record, text);
+
+  return {
+    recordType: 'example',
+    id: `openpii-${language}-${recordId}`,
+    language,
+    lengthBucket: lengthBucketForText(text),
+    text,
+    goldSpans,
+    source: {
+      dataset: firstString(record, ['dataset']) ?? OPENPII_DATASET_ID,
+      recordId,
+      split: firstString(record, ['split']) ?? 'validation',
+      uid: firstStringOrNumber(record, ['uid']),
+      region: firstString(record, ['region']),
+      script: firstString(record, ['script']),
+      sourceFile,
+      sourceRow,
+    },
+  };
+}
+
+export function sampleOpenPiiExamples(
+  examples: readonly BenchmarkExample[],
+  options: OpenPiiSamplingOptions = {},
+): BenchmarkExample[] {
+  return sampleExamples(examples, options);
+}
+
+export function summarizeOpenPiiExamples(
+  examples: readonly BenchmarkExample[],
+  options: OpenPiiSamplingOptions = {},
+): NonNullable<BenchmarkCorpusMetadata['curation']> {
+  const byLanguage: Partial<Record<BenchmarkLanguage, number>> = {};
+  const byLengthBucket: Partial<Record<BenchmarkLengthBucket, number>> = {};
+  const byEntityType: Partial<Record<BenchmarkEntityType, number>> = {};
+  let negativeExamples = 0;
+  let miscExamples = 0;
+
+  for (const example of examples) {
+    byLanguage[example.language] = (byLanguage[example.language] ?? 0) + 1;
+    byLengthBucket[example.lengthBucket] = (byLengthBucket[example.lengthBucket] ?? 0) + 1;
+    const spanTypes = uniqueSorted(example.goldSpans.map((span) => span.entity_type));
+    if (spanTypes.length === 0) negativeExamples += 1;
+    if (spanTypes.includes('MISC')) miscExamples += 1;
+    for (const type of spanTypes) {
+      byEntityType[type] = (byEntityType[type] ?? 0) + 1;
+    }
+  }
+
+  return {
+    strategy: options.strategy ?? 'coverage',
+    targetExamples: options.limit ?? examples.length,
+    negativeTarget: options.negativeTarget,
+    miscTarget: options.miscTarget,
+    lengthBuckets: LENGTH_BUCKETS,
+    byLanguage,
+    byLengthBucket,
+    byEntityType,
+    negativeExamples,
+    miscExamples,
+  };
+}
+
+function extractGoldSpans(record: JsonRecord, text: string): BenchmarkGoldSpan[] {
+  const spans = normalizeSourceSpans(record);
+  return spans
+    .map((span) => sourceSpanToGoldSpan(span, text))
+    .filter((span): span is BenchmarkGoldSpan => span !== null)
+    .sort(
+      (left, right) =>
+        left.start - right.start ||
+        left.end - right.end ||
+        left.entity_type.localeCompare(right.entity_type),
+    );
+}
+
+function normalizeSourceSpans(record: JsonRecord): SourceSpan[] {
+  const privacyMask = record.privacy_mask;
+  if (Array.isArray(privacyMask)) {
+    return privacyMask.map((span) => {
+      if (!span || typeof span !== 'object') return {};
+      const object = span as JsonRecord;
+      return {
+        start: firstInteger(object, ['start', 'start_offset']),
+        end: firstInteger(object, ['end', 'end_offset']),
+        label: firstString(object, ['label', 'entity_type', 'type']),
+        value: firstString(object, ['value', 'text']),
+      };
+    });
+  }
+
+  const spanLabels = record.span_labels;
+  if (Array.isArray(spanLabels)) {
+    return spanLabels.map((span) => {
+      if (!Array.isArray(span)) return {};
+      return {
+        start: typeof span[0] === 'number' ? span[0] : undefined,
+        end: typeof span[1] === 'number' ? span[1] : undefined,
+        label: typeof span[2] === 'string' ? span[2] : undefined,
+        value: typeof span[3] === 'string' ? span[3] : undefined,
+      };
+    });
+  }
+
+  return [];
+}
+
+function sourceSpanToGoldSpan(span: SourceSpan, text: string): BenchmarkGoldSpan | null {
+  const entityType = mapOpenPiiLabel(span.label);
+  if (!entityType) return null;
+
+  const range = resolveSourceRange(text, span);
+  if (!range) return null;
+
+  const slicedText = text.slice(range.startIndex, range.endIndex);
+  return {
+    start: stringIndexToByteOffset(text, range.startIndex),
+    end: stringIndexToByteOffset(text, range.endIndex),
+    entity_type: entityType,
+    text: slicedText,
+  };
+}
+
+function resolveSourceRange(
+  text: string,
+  span: SourceSpan,
+): { startIndex: number; endIndex: number } | null {
+  if (
+    span.start !== undefined &&
+    span.end !== undefined &&
+    span.start >= 0 &&
+    span.end > span.start &&
+    span.end <= text.length
+  ) {
+    const sliced = text.slice(span.start, span.end);
+    if (!span.value || sliced === span.value) return { startIndex: span.start, endIndex: span.end };
+  }
+
+  if (!span.value) return null;
+  const foundAt = text.indexOf(span.value);
+  if (foundAt < 0) return null;
+  return { startIndex: foundAt, endIndex: foundAt + span.value.length };
+}
+
+function mapOpenPiiLabel(label: string | undefined): BenchmarkEntityType | null {
+  if (!label) return null;
+  const normalized = label
+    .trim()
+    .toUpperCase()
+    .replace(/[^A-Z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '');
+  if (ENTITY_TYPE_SET.has(normalized)) return normalized as BenchmarkEntityType;
+
+  const aliases: Record<string, BenchmarkEntityType> = {
+    ACCOUNT_NAME: 'USERNAME',
+    AGE: 'MISC',
+    BIRTH_DATE: 'DATE',
+    BUILDING_NUMBER: 'ADDRESS',
+    CITY: 'LOCATION',
+    COUNTRY: 'LOCATION',
+    CREDIT_CARD_NUMBER: 'CREDIT_CARD',
+    CREDITCARDNUMBER: 'CREDIT_CARD',
+    DATE_OF_BIRTH: 'DATE',
+    DOB: 'DATE',
+    DRIVER_LICENSE: 'MISC',
+    DRIVER_LICENSE_NUMBER: 'MISC',
+    EMAIL_ADDRESS: 'EMAIL',
+    FIRST_NAME: 'PERSON',
+    FIRSTNAME: 'PERSON',
+    FULL_NAME: 'PERSON',
+    GENDER: 'MISC',
+    GIVEN_NAME: 'PERSON',
+    ID_CARD: 'MISC',
+    ID_CARD_NUMBER: 'MISC',
+    LAST_NAME: 'PERSON',
+    LASTNAME: 'PERSON',
+    NAME: 'PERSON',
+    PASSPORT: 'MISC',
+    PASSPORT_NUMBER: 'MISC',
+    PHONE_NUMBER: 'PHONE',
+    PIN: 'MISC',
+    POSTAL_CODE: 'MISC',
+    SOCIALNUMBER: 'SSN',
+    SOCIAL_SECURITY_NUMBER: 'SSN',
+    STATE: 'LOCATION',
+    STREET: 'ADDRESS',
+    STREET_ADDRESS: 'ADDRESS',
+    TAX_ID: 'MISC',
+    TAX_IDENTIFICATION_NUMBER: 'MISC',
+    ZIP_CODE: 'MISC',
+  };
+
+  return aliases[normalized] ?? null;
+}
+
+function sampleExamples(
+  examples: readonly BenchmarkExample[],
+  options: OpenPiiSamplingOptions = {},
+): BenchmarkExample[] {
+  const strategy = options.strategy ?? 'coverage';
+  const limit = options.limit ?? examples.length;
+  if (!Number.isFinite(limit)) return [...examples].sort(compareExamplesForStableCorpus);
+  if (strategy === 'first') return examples.slice(0, limit);
+
+  const sampler = createCoverageSampler({
+    limit,
+    negativeTarget: options.negativeTarget,
+    miscTarget: options.miscTarget,
+    supportedTypes: OPENPII_SUPPORTED_ENTITY_TYPES,
+  });
+  for (const example of examples) sampler.add(example);
+  return sampler.finish();
+}
+
+function toBenchmarkJsonl(corpus: BenchmarkCorpus): string {
+  return `${[corpus.metadata, ...corpus.examples].map((record) => JSON.stringify(record)).join('\n')}\n`;
+}
+
+function normalizeLanguage(value: string | undefined): BenchmarkLanguage | null {
+  if (!value) return null;
+  const normalized = value.toLowerCase().split(/[-_]/)[0];
+  if (LANGUAGE_SET.has(normalized)) return normalized as BenchmarkLanguage;
+  if (normalized === 'english') return 'en';
+  if (normalized === 'german' || normalized === 'deutsch') return 'de';
+  return null;
+}
+
+function uniqueSorted<T extends string>(values: readonly T[]): T[] {
+  return [...new Set(values)].sort();
+}
+
+function firstString(record: JsonRecord, fields: readonly string[]): string | undefined {
+  for (const field of fields) {
+    const value = record[field];
+    if (typeof value === 'string' && value.length > 0) return value;
+  }
+  return undefined;
+}
+
+function firstStringOrNumber(
+  record: JsonRecord,
+  fields: readonly string[],
+): string | number | undefined {
+  for (const field of fields) {
+    const value = record[field];
+    if ((typeof value === 'string' && value.length > 0) || typeof value === 'number') return value;
+  }
+  return undefined;
+}
+
+function firstInteger(record: JsonRecord, fields: readonly string[]): number | undefined {
+  for (const field of fields) {
+    const value = record[field];
+    if (Number.isInteger(value)) return value as number;
+  }
+  return undefined;
+}

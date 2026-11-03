@@ -1,4 +1,15 @@
+/*
+ * Single source of design tokens for the extension.
+ *
+ * The selector list carries the same declarations into every rendering
+ * context: `:root` for the popup/options documents, `:host` for the closed
+ * Shadow Roots mounted by content scripts (page-level `:root` cannot match
+ * inside a shadow tree, and `:host` is inert outside one), and
+ * `.pg-overlay-backdrop` for the overlay whose shadow stylesheet imports
+ * this file directly.
+ */
 :root,
+:host,
 .pg-overlay-backdrop {
   --popup-width: 420px;
   --popup-height: 600px;
@@ -6,24 +17,66 @@
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   --color-header: #0f172a;
   --color-surface: #f7f8fa;
+  --color-surface-muted: #f1f5f9;
+  --color-surface-canvas: #e5e7eb;
+  --color-surface-input: #f8fafc;
   --color-card: #ffffff;
   --color-border: rgb(14 23 38 / 6%);
   --color-border-strong: rgb(14 23 38 / 8%);
   --color-ink: #0e1726;
+  --color-ink-soft: #334155;
+  --color-ink-strong: #1e293b;
   --color-muted: #64748b;
+  --color-muted-strong: #475569;
   --color-subtle: #94a3b8;
+  --color-dot-idle: #cbd5e1;
+  --color-on-accent: #ffffff;
+  --color-shadow-ink: #000000;
+  --color-on-dark: #f8fafc;
+  --color-muted-on-dark: #cbd5e1;
+  --color-border-on-dark: rgb(148 163 184 / 22%);
+  --color-border-on-dark-strong: rgb(148 163 184 / 42%);
+  --color-surface-on-dark: rgb(148 163 184 / 14%);
+  --color-surface-on-dark-strong: rgb(148 163 184 / 22%);
+  --color-scrim: rgb(15 23 42 / 38%);
+  --color-focus: #93c5fd;
   --color-accent: #1d4ed8;
+  --color-accent-hover: #1e40af;
   --color-accent-soft: #eff6ff;
   --color-glow: #7f66cc;
+  --color-switch-off: #334155;
+  --color-switch-on: #2563eb;
   --color-success: #22c55e;
+  --color-warning: #f59e0b;
   --color-danger: #ef4444;
+  /* Ink scale for text and icons sitting on tinted warning/danger/info/success
+   * surfaces. Each family's base colour is the fill; these are the readable
+   * foregrounds paired with it. */
+  --color-warning-ink: #92400e;
+  --color-warning-ink-strong: #b45309;
+  --color-warning-icon: #d97706;
+  --color-danger-ink: #991b1b;
+  --color-danger-ink-strong: #b91c1c;
+  --color-danger-soft: #fef2f2;
+  --color-info-ink: #1e3a8a;
+  --color-success-ink: #065f46;
+  --color-success-ink-strong: #047857;
   --space-1: 4px;
   --space-2: 8px;
   --space-3: 12px;
   --radius-sm: 6px;
   --radius-md: 8px;
   --radius-lg: 10px;
+  --radius-xl: 16px;
   --radius-pill: 999px;
+  --shadow-floating: 0 16px 40px rgb(15 23 42 / 24%);
+  --shadow-floating-light: 0 10px 28px rgb(15 23 42 / 12%);
+  --shadow-overlay: 0 24px 60px rgb(15 23 42 / 28%), 0 8px 18px rgb(15 23 42 / 14%);
+  --shadow-knob: 0 1px 3px rgb(0 0 0 / 28%);
+  --shadow-segment: 0 1px 2px rgb(0 0 0 / 8%);
+  --glow-accent: 0 0 0 3px rgb(29 78 216 / 18%);
+  --glow-success: 0 0 0 3px rgb(34 197 94 / 16%);
+  --glow-warning: 0 0 0 3px rgb(245 158 11 / 20%);
   --border-hairline: 1px solid var(--color-border);
   --toggle-width: 42px;
   --toggle-height: 24px;
@@ -48,6 +101,8 @@
   --color-group-organization-fg: #c2410c;
   --color-group-low-signal-bg: rgb(148 163 184 / 18%);
   --color-group-low-signal-fg: #475569;
+  --color-group-company-secrets-bg: rgb(180 83 9 / 16%);
+  --color-group-company-secrets-fg: #92400e;
 }
 
 button,

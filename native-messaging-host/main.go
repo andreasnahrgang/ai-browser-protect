@@ -8,7 +8,6 @@ import (
 	"log"
 	"os"
 	"path/filepath"
-	"regexp"
 )
 
 type Request struct {
@@ -16,21 +15,21 @@ type Request struct {
 }
 
 type Response struct {
-	Success bool                 `json:"success"`
-	Rules   []CompanySecretRule  `json:"rules,omitempty"`
-	Error   string               `json:"error,omitempty"`
+	Success bool                `json:"success"`
+	Rules   []CompanySecretRule `json:"rules,omitempty"`
+	Error   string              `json:"error,omitempty"`
 }
 
 type CompanySecretRule struct {
-	ID                 string `json:"id"`
-	Pattern            string `json:"pattern"`
-	EntityType         string `json:"entityType"`
+	ID                  string `json:"id"`
+	Pattern             string `json:"pattern"`
+	EntityType          string `json:"entityType"`
 	ReplacementTemplate string `json:"replacementTemplate"`
-	Priority           int    `json:"priority"`
-	Enabled            bool   `json:"enabled"`
-	Source             string `json:"source"`
-	LastSynced         int64  `json:"lastSynced"`
-	Version            int    `json:"version"`
+	Priority            int    `json:"priority"`
+	Enabled             bool   `json:"enabled"`
+	Source              string `json:"source"`
+	LastSynced          int64  `json:"lastSynced"`
+	Version             int    `json:"version"`
 }
 
 const (
@@ -67,35 +66,56 @@ func main() {
 		if _, err := io.ReadFull(os.Stdin, body); err != nil {
 			return
 		}
-		
+
 		var req Request
 		if err := json.Unmarshal(body, &req); err != nil {
 			sendResponse(Response{Success: false, Error: "Invalid JSON"})
 			continue
 		}
-		
-		switch req.Type {
-		case "GET_RULES":
-			rules, err := loadRules()
-			if err != nil {
-				sendResponse(Response{Success: false, Error: err.Error()})
-				continue
-			}
-			sendResponse(Response{Success: true, Rules: rules})
-			
-		case "PING":
-			sendResponse(Response{Success: true})
-			
-		default:
-			sendResponse(Response{Success: false, Error: "Unknown type"})
-		}
+
+		sendResponse(handleRequest(req))
 	}
 }
 
-func loadRules() ([]CompanySecretRule, error) {
-	// Path written by Win32 App install.ps1
-	path := filepath.Join(os.Getenv("ProgramData"), "PrivacyGuardrail", "company-secrets.json")
+// handleRequest maps one decoded request to the response sent back to Chrome.
+func handleRequest(req Request) Response {
+	switch req.Type {
+	case "GET_RULES":
+		rules, err := loadRules()
+		if err != nil {
+			return Response{Success: false, Error: err.Error()}
+		}
+		return Response{Success: true, Rules: rules}
 
+	case "PING":
+		return Response{Success: true}
+
+	default:
+		return Response{Success: false, Error: "Unknown type"}
+	}
+}
+
+// rulesFilePath is where the Win32 App installer (install.ps1) writes the
+// tenant rule file.
+func rulesFilePath() string {
+	return filepath.Join(os.Getenv("ProgramData"), "PrivacyGuardrail", "company-secrets.json")
+}
+
+func loadRules() ([]CompanySecretRule, error) {
+	return loadRulesFrom(rulesFilePath())
+}
+
+// loadRulesFrom reads and validates the tenant rule file at path.
+//
+// Only the `enabled` flag is adjudicated here. Regex validity deliberately is
+// NOT: Go's RE2 engine rejects constructs that the extension's authoritative
+// Rust `regex` pipeline accepts (lookarounds, POSIX character classes, its own
+// named-group syntax). Dropping a rule because RE2 cannot compile it would
+// turn a dialect difference into a silent company-secret detection gap.
+// The extension submits every enabled rule to the WASM pipeline and prunes the
+// active set from that pipeline's accept/reject report — see the rule
+// provenance contract in src/background/company-secrets-sync.ts.
+func loadRulesFrom(path string) ([]CompanySecretRule, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
@@ -113,25 +133,38 @@ func loadRules() ([]CompanySecretRule, error) {
 	if len(payload.Rules) > maxRules {
 		return nil, errors.New("company-secrets.json declares too many rules")
 	}
-	
-	// Filter enabled + valid regex
-	var valid []CompanySecretRule
+
+	enabled := make([]CompanySecretRule, 0, len(payload.Rules))
 	for _, r := range payload.Rules {
 		if !r.Enabled {
 			continue
 		}
-		if _, err := regexp.Compile(r.Pattern); err != nil {
-			log.Printf("Invalid regex in rule %s: %v", r.ID, err)
-			continue
-		}
-		valid = append(valid, r)
+		enabled = append(enabled, r)
 	}
-	return valid, nil
+	return enabled, nil
+}
+
+// writeResponse frames resp as a 4-byte little-endian length prefix followed
+// by JSON, matching Chrome's native-messaging framing. Framing errors are
+// returned rather than ignored: a dropped response leaves the extension
+// waiting on a message channel that will never deliver.
+func writeResponse(w io.Writer, resp Response) error {
+	data, err := json.Marshal(resp)
+	if err != nil {
+		return err
+	}
+
+	var prefix [4]byte
+	binary.LittleEndian.PutUint32(prefix[:], uint32(len(data)))
+	if _, err := w.Write(prefix[:]); err != nil {
+		return err
+	}
+	_, err = w.Write(data)
+	return err
 }
 
 func sendResponse(resp Response) {
-	data, _ := json.Marshal(resp)
-	length := uint32(len(data))
-	binary.Write(os.Stdout, binary.LittleEndian, length)
-	os.Stdout.Write(data)
+	if err := writeResponse(os.Stdout, resp); err != nil {
+		log.Printf("Failed to write response: %v", err)
+	}
 }

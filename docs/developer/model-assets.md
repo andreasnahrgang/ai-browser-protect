@@ -22,7 +22,7 @@ onnx/model_fp16.onnx
 onnx/model_fp16.onnx.data
 ```
 
-Both generated transformer artifacts (`model_q4f16` and `model_fp16`) use ONNX external-data format: a small graph protobuf plus a `.onnx.data` weights sidecar. Embedded-weight protobufs force ONNX Runtime to copy all weights through the never-shrinking wasm heap during session init, which held multiple GB of RAM until the offscreen document closed. Only `model_q4f16` is packaged with the extension: it serves both the WebGPU path and the CPU/WASM fallback, and it is the only WebGPU dtype the UI offers (`NER_WEBGPU_DTYPE_CHOICES`). `model_fp16` stays in the generated directory as the baseline the q4f16 artifact is quantized from; neither it nor the q8 `model_quantized.onnx` artifact is packaged (see `EXCLUDED_MODEL_ASSET_GLOBS` in `scripts/extension-packaging.js`).
+Both generated transformer artifacts (`model_q4f16` and `model_fp16`) use ONNX external-data format: a small graph protobuf plus a `.onnx.data` weights sidecar. Embedded-weight protobufs force ONNX Runtime to copy all weights through the never-shrinking wasm heap during session init, which held multiple GB of RAM until the offscreen document closed. Only `model_q4f16` is packaged with the extension: it serves both the WebGPU path and the CPU/WASM fallback, and it is the only WebGPU dtype the UI offers (`NER_WEBGPU_DTYPES`). `model_fp16` stays in the generated directory as the baseline the q4f16 artifact is quantized from; neither it nor the q8 `model_quantized.onnx` artifact is packaged (see `EXCLUDED_MODEL_ASSET_GLOBS` in `scripts/release/extension-packaging.js`).
 
 The generated directory is ignored by Git. Prepared model assets are release artifacts, not source files.
 
@@ -40,7 +40,7 @@ Create a Python environment for conversion tools:
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -U pip
-python -m pip install -U "huggingface_hub[cli]" onnx onnxruntime onnx-ir sympy tokenizers
+python -m pip install -r scripts/models/python/requirements.txt
 ```
 
 Download the needed upstream files into the local source cache:
@@ -76,7 +76,7 @@ Repackage the embedded fp16 model as ONNX external data (in place, under `genera
 npm run convert:model:external-data -- --model bardsai-fp16
 ```
 
-Pass `--force` to overwrite an existing `model_fp16.onnx.data`. The script verifies that the `location` recorded inside the protobuf matches the file name the runtime passes to ONNX Runtime (`session_options.externalData` in `src/shared/constants.ts`) and runs the ONNX checker on the result.
+Pass `--force` to overwrite an existing `model_fp16.onnx.data`. The script verifies that the `location` recorded inside the protobuf matches the file name the runtime passes to ONNX Runtime (`session_options.externalData`, assembled in `src/offscreen/ner-provider.ts` by `externalDataForDtype` from the `externalData` descriptors on `NerWebGpuArtifact`, reached through `NerModelDefinition.webGpuArtifacts` in `src/shared/protocol/ner-catalog.ts`, where each descriptor is a `NerExternalDataAsset`) and runs the ONNX checker on the result.
 
 Generate the q4f16 artifact pair:
 
@@ -84,7 +84,7 @@ Generate the q4f16 artifact pair:
 npm run convert:model:q4f16:bardsai
 ```
 
-The script quantizes the fp16 model (or creates an fp16 intermediate from `onnx/model.onnx`) with ONNX Runtime's MatMulNBits 4-bit weight-only quantization. Defaults are `bits=4`, `block_size=32`, symmetric weights, `QOperator` format, `MatMul` ops only; see `--help` for overrides. The output is written directly in external-data format (`model_q4f16.onnx` plus `model_q4f16.onnx.data`) together with a conversion manifest, so no separate external-data repackaging step is needed. Validation asserts that every external tensor records the `model_q4f16.onnx.data` location the runtime passes to ONNX Runtime via `session_options.externalData`, and the manifest records size and SHA-256 for both the graph and the weights sidecar. Pass `--force` to replace an existing output. The Python environment additionally needs `onnx-ir` for the MatMulNBits quantizer import.
+The script quantizes the fp16 model (or creates an fp16 intermediate from `onnx/model.onnx`) with ONNX Runtime's MatMulNBits 4-bit weight-only quantization. Defaults are `bits=4`, `block_size=32`, symmetric weights, `QOperator` format, `MatMul` ops only; see `--help` for overrides. The output is written directly in external-data format (`model_q4f16.onnx` plus `model_q4f16.onnx.data`) together with a conversion manifest, so no separate external-data repackaging step is needed. Validation asserts that every external tensor records the `model_q4f16.onnx.data` location the runtime passes to ONNX Runtime via `session_options.externalData`, and the manifest records size and SHA-256 for both the graph and the weights sidecar. Pass `--force` to replace an existing output. The pinned `onnxruntime` in `scripts/models/python/requirements.txt` provides the MatMulNBits quantizer API this step uses; do not upgrade it without re-validating the shipped artifact.
 
 ## Reproducible Optimized Release Model
 
@@ -100,7 +100,7 @@ npm run prepare:model:bardsai -- \
   --python .venv/bin/python \
   --force
 
-node scripts/convert-onnx-to-external-data.js \
+node scripts/models/convert-onnx-to-external-data.js \
   --input /private/tmp/bardsai-fp16-baseline/onnx/model_fp16.onnx \
   --python .venv/bin/python \
   --force
@@ -143,6 +143,18 @@ The repository still contains preparation scripts for deprecated or comparison m
 - `npm run convert:model:fp16`
 
 These are not the standard public beta runtime model. AI4Privacy assets are treated as local research/prototype assets and are not included in the official beta package.
+
+## Benchmark Engine
+
+`npm run benchmark:openpii` measures detection on the native CPU execution
+provider of `onnxruntime-node`, not on the `onnxruntime-web` build the
+extension ships (see the dependency notes in `docs/developer/building.md`). The
+two packages are separate release trains — a released `onnxruntime-node`
+versus the pinned pre-release `onnxruntime-web` — so kernel and quantized-op
+behaviour can differ between what a benchmark measures and what ships. Every
+benchmark report header emits both resolved engine versions (and their
+`onnxruntime-common` versions) so numbers can be attributed to the build that
+produced them; quote those versions when citing a result.
 
 ## Licensing Caveats
 

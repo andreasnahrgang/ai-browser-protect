@@ -1,9 +1,12 @@
-import type { SiteAdapter } from './adapter-interface';
-import { insertTextCompat } from './adapter-interface';
+import type { SiteAdapter } from './site-adapter';
 
 /**
  * Generic fallback adapter that uses common attribute selectors.
  * Used when no site-specific adapter matches the current hostname.
+ *
+ * It deliberately omits `observeResponses`: without a site-specific
+ * selector it cannot distinguish AI responses from anything else, so a
+ * document-wide observer would only burn cycles to deliver nothing.
  */
 export class GenericAdapter implements SiteAdapter {
   readonly name = 'Generic';
@@ -19,22 +22,5 @@ export class GenericAdapter implements SiteAdapter {
   getResponseElements(): HTMLElement[] {
     // No reliable generic selector for AI responses
     return [];
-  }
-
-  insertText(element: HTMLElement, text: string): void {
-    // Delegate unconditionally: insertTextCompat routes textareas/inputs
-    // through insertIntoFormControl, which splices the text in at the
-    // caret and keeps the field's existing content. The previous special
-    // case here assigned `element.value = text`, which wiped whatever the
-    // user had already typed in the textarea instead of pasting at the
-    // caret.
-    insertTextCompat(element, text);
-  }
-
-  observeResponses(_callback: (element: HTMLElement) => void): MutationObserver {
-    // Generic adapter doesn't know which elements are AI responses
-    const observer = new MutationObserver(() => {});
-    observer.observe(document.body, { childList: true, subtree: true });
-    return observer;
   }
 }

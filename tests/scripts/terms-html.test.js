@@ -1,4 +1,4 @@
-const { renderTermsHtml } = require('../../scripts/terms-html');
+const { renderTermsHtml } = require('../../scripts/release/terms-html');
 
 describe('terms HTML renderer', () => {
   test('renders markdown into branded standalone HTML without runtime dependencies', () => {

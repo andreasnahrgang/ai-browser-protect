@@ -28,4 +28,20 @@ describe('text byte offset helpers', () => {
     expect(byteOffsetToStringIndex(text, 999)).toBe(text.length);
     expect(byteOffsetToStringIndex(text, emojiStart + 1)).toBe(3);
   });
+
+  test('imports without requiring TextEncoder to exist in the realm', () => {
+    const original = globalThis.TextEncoder;
+    const holder = globalThis as unknown as { TextEncoder?: unknown };
+    holder.TextEncoder = undefined;
+    jest.resetModules();
+
+    try {
+      const fresh =
+        require('../../src/shared/text-offsets') as typeof import('../../src/shared/text-offsets');
+      expect(typeof fresh.byteLength).toBe('function');
+    } finally {
+      holder.TextEncoder = original;
+      jest.resetModules();
+    }
+  });
 });

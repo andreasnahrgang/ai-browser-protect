@@ -4,10 +4,16 @@ import { join } from 'path';
 import {
   SYSTEM_CHECK_STORAGE_KEY,
   buildSystemCheckResult,
-} from '../../src/shared/system-check-storage';
-import { DEFAULT_SETTINGS } from '../../src/shared/constants';
+} from '../../src/shared/persistence/system-check-storage';
+import { DEFAULT_SETTINGS } from '../../src/shared/protocol/constants';
 
 const SRC_ROOT = join(__dirname, '..', '..', 'src');
+const EXTENSION_ID = 'test-extension-id';
+/** RE_RUN_SYSTEM_CHECK is an options-page request. */
+const EXTENSION_SENDER = {
+  id: EXTENSION_ID,
+  url: 'chrome-extension://test/options/options.html',
+} as chrome.runtime.MessageSender;
 
 function readSource(relative: string): string {
   return readFileSync(join(SRC_ROOT, relative), 'utf8');
@@ -29,8 +35,8 @@ describe('passive system-check release-readiness invariants', () => {
     test.each([
       'system-check/passive-signals.ts',
       'system-check/system-check-offscreen.ts',
-      'shared/system-compatibility-policy.ts',
-      'shared/system-check-storage.ts',
+      'shared/protocol/system-compatibility-policy.ts',
+      'shared/persistence/system-check-storage.ts',
     ])('%s pulls in no Transformers/ONNX/NER/WASM module', (file) => {
       const source = readSource(file);
       heavyImportPatterns.forEach((pattern) => {
@@ -41,7 +47,7 @@ describe('passive system-check release-readiness invariants', () => {
     test.each([
       'system-check/passive-signals.ts',
       'system-check/system-check-offscreen.ts',
-      'shared/system-compatibility-policy.ts',
+      'shared/protocol/system-compatibility-policy.ts',
     ])('%s issues no outbound network call', (file) => {
       const source = readSource(file);
       networkPatterns.forEach((pattern) => {
@@ -99,6 +105,7 @@ describe('passive system-check release-readiness invariants', () => {
           onChanged: { addListener: jest.fn() },
         },
         runtime: {
+          id: EXTENSION_ID,
           sendMessage,
           onMessage: {
             addListener: jest.fn((listener) => {
@@ -140,6 +147,7 @@ describe('passive system-check release-readiness invariants', () => {
       await importWorker();
       store[SETTINGS_KEY()] = { ...DEFAULT_SETTINGS, nerProvider: 'transformers' };
       sendMessage.mockImplementation(async (message) => {
+        if (message?.type === 'OFFSCREEN_PING') return { type: 'OFFSCREEN_PONG' };
         if (message?.type === 'COLLECT_SYSTEM_SIGNALS') {
           // After Chrome dispatches the signal, the offscreen doc still exists.
           hasDocument.mockResolvedValue(true);
@@ -149,7 +157,7 @@ describe('passive system-check release-readiness invariants', () => {
       });
 
       await new Promise<unknown>((resolve) => {
-        messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
+        messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, EXTENSION_SENDER, resolve);
       });
 
       expect(createDocument).toHaveBeenCalledTimes(1);
@@ -164,9 +172,11 @@ describe('passive system-check release-readiness invariants', () => {
       store[SETTINGS_KEY()] = { ...DEFAULT_SETTINGS, nerProvider: 'transformers' };
       store[SYSTEM_CHECK_STORAGE_KEY] = buildSystemCheckResult(
         { browserMemoryGb: 32, webGpu: 'available' },
+        undefined,
         100,
       );
       sendMessage.mockImplementation(async (message) => {
+        if (message?.type === 'OFFSCREEN_PING') return { type: 'OFFSCREEN_PONG' };
         if (message?.type === 'COLLECT_SYSTEM_SIGNALS') {
           hasDocument.mockResolvedValue(true);
           throw new Error('passive collector exploded');
@@ -175,7 +185,7 @@ describe('passive system-check release-readiness invariants', () => {
       });
 
       const response = await new Promise<any>((resolve) => {
-        messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
+        messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, EXTENSION_SENDER, resolve);
       });
 
       // Background relays the error to the caller.
@@ -192,6 +202,7 @@ describe('passive system-check release-readiness invariants', () => {
       await importWorker();
       store[SETTINGS_KEY()] = { ...DEFAULT_SETTINGS, nerProvider: 'transformers' };
       sendMessage.mockImplementation(async (message) => {
+        if (message?.type === 'OFFSCREEN_PING') return { type: 'OFFSCREEN_PONG' };
         if (message?.type === 'COLLECT_SYSTEM_SIGNALS') {
           return { type: 'SYSTEM_SIGNALS', payload: { browserMemoryGb: 32, webGpu: 'available' } };
         }
@@ -199,7 +210,7 @@ describe('passive system-check release-readiness invariants', () => {
       });
 
       await new Promise<unknown>((resolve) => {
-        messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
+        messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, EXTENSION_SENDER, resolve);
       });
 
       const heavyOffscreenOpens = createDocument.mock.calls.filter(([opts]) =>

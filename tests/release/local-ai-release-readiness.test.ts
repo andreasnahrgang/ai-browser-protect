@@ -8,29 +8,30 @@
  * re-test runtime wiring already covered by:
  *
  *   - tests/background/service-worker-system-check.test.ts
- *   - tests/shared/system-check-storage.test.ts
- *   - tests/shared/popup-resource-summary.test.ts
- *   - tests/shared/page-status-chip-reason.test.ts
- *   - tests/shared/local-ai-warmup-gate.test.ts
+ *   - tests/shared/persistence/system-check-storage.test.ts
+ *   - tests/popup/popup-resource-summary.test.ts
+ *   - tests/content/ui/page-status-chip/page-status-chip-reason.test.ts
+ *   - tests/shared/local-ai/warmup-gate.test.ts
  *   - tests/system-check/lifecycle.test.ts
  *   - tests/popup/popup-model.test.ts
- *   - tests/content/critical-local-ai-modal-status.test.ts
+ *   - tests/shared/local-ai/modal-trigger.test.ts
  *
  * If you change a public-beta Local AI surface, prefer extending those
  * targeted tests and keep this file as a high-level contract.
  */
 
-import { DEFAULT_SETTINGS } from '../../src/shared/constants';
-import { detectionOptionsFromSettings } from '../../src/shared/detection-config';
-import { shouldAutoWarmLocalAi } from '../../src/shared/local-ai-warmup-gate';
-import { deriveChipReason, chipReasonMessage } from '../../src/shared/page-status-chip-reason';
-import { deriveResourceSummary } from '../../src/shared/popup-resource-summary';
-import type {
-  LocalAiProtectionState,
-  NerStatus,
-  Settings,
-  SystemCompatibilityStatus,
-} from '../../src/shared/message-types';
+import { DEFAULT_SETTINGS } from '../../src/shared/protocol/constants';
+import { detectionOptionsFromSettings } from '../../src/shared/detection/detection-config';
+import { shouldAutoWarmLocalAi } from '../../src/shared/local-ai/warmup-gate';
+import {
+  deriveChipReason,
+  chipReasonMessage,
+} from '../../src/content/ui/page-status-chip/page-status-chip-reason';
+import { deriveResourceSummary } from '../../src/popup/popup-resource-summary';
+import type { NerStatus, SystemCompatibilityStatus } from '../../src/shared/protocol/message-types';
+import { Settings } from '../../src/shared/protocol/settings-types';
+
+import type { LocalAiProtectionState } from '../../src/shared/protocol/system-compatibility-policy';
 
 function compatibility(
   partial: Partial<SystemCompatibilityStatus> = {},
@@ -48,6 +49,9 @@ function compatibility(
     criticalModal: 'none',
     browserMemoryGb: 16,
     ...partial,
+    // Required in the stored record; `Partial` above can widen it to
+    // `boolean | undefined`, so pin the fallback after the spread.
+    lowMemoryOverride: partial.lowMemoryOverride ?? false,
   };
 }
 
@@ -68,7 +72,6 @@ const NON_RUNNING_LOCAL_AI_STATES: LocalAiProtectionState[] = [
 describe('Local AI release readiness: pattern detection stays active', () => {
   test('detection config still carries regex parameters when Local AI is off', () => {
     const config = detectionOptionsFromSettings(settings({ nerProvider: 'off' }));
-    expect(config.ner_enabled).toBe(false);
     expect(config.ner_provider).toBe('off');
     // The WASM regex pipeline needs these to actually run.
     expect(typeof config.min_confidence).toBe('number');

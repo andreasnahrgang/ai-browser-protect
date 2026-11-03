@@ -4,6 +4,7 @@
     {
       "key": "ai4privacy",
       "label": "AI4Privacy prototype",
+      "_comment": "Inactive model; kept so its label map and benchmark artifacts stay typed. Reactivate by adding its key to NER_MODEL_KEYS once its artifacts are packaged.",
       "modelId": "ner/ai4privacy",
       "assetBasePath": "models/ner/ai4privacy",
       "requiredAssets": [

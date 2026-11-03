@@ -12,7 +12,7 @@ const {
   missingOnnxRuntimeAssets,
   missingPreparedModelAssets,
   modelAssetStatusMessage,
-} = require('../../scripts/extension-packaging');
+} = require('../../scripts/release/extension-packaging');
 
 function writeFile(filePath, contents = 'fixture') {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });

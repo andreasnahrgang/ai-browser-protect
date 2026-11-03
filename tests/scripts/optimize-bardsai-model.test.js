@@ -11,7 +11,7 @@ const {
   optimizeBardsAiModel,
   parseArgs,
   validateOptions,
-} = require('../../scripts/optimize-bardsai-model');
+} = require('../../scripts/models/optimize-bardsai-model');
 
 function writeFile(filePath, contents = 'fixture') {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });

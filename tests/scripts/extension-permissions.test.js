@@ -1,8 +1,10 @@
+const fs = require('fs');
+const path = require('path');
 const {
   REQUIRED_PERMISSIONS,
   SUPPORTED_HOST_PERMISSIONS,
   checkExtensionPermissions,
-} = require('../../scripts/check-extension-permissions');
+} = require('../../scripts/checks/check-extension-permissions');
 
 function validManifest(overrides = {}) {
   return {
@@ -42,6 +44,35 @@ describe('extension permission audit', () => {
         expect.stringContaining('host_permissions must be exactly'),
       ]),
     );
+  });
+
+  test('rejects the retired tabs permission', () => {
+    const errors = checkExtensionPermissions(
+      validManifest({ permissions: [...REQUIRED_PERMISSIONS, 'tabs'] }),
+    );
+
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('permissions must be exactly'),
+        expect.stringContaining('tabs is redundant'),
+      ]),
+    );
+  });
+
+  test('exposes only packaged runtime assets to monitored hosts', () => {
+    // Extension documents are not web-accessible: offscreen/offscreen.html in
+    // this list would let a monitored page load a second copy of the listener.
+    const manifest = JSON.parse(
+      fs.readFileSync(path.resolve(__dirname, '../../manifest.json'), 'utf8'),
+    );
+    const resources = manifest.web_accessible_resources.flatMap((entry) => entry.resources);
+
+    expect(resources).toEqual([
+      'wasm/*.wasm',
+      'models/ner/bardsai-eu-pii-anonimization-multilang/*',
+      'models/ner/bardsai-eu-pii-anonimization-multilang/onnx/*',
+      'vendor/onnxruntime-web/*',
+    ]);
   });
 
   test('rejects unsupported content script or web-accessible-resource matches', () => {

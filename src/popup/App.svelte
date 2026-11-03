@@ -1,14 +1,15 @@
 <script lang="ts">
-  import { createAppModels, tabs } from "./popup-model.svelte";
-  import DetectTab from "./components/DetectTab.svelte";
-  import DFKILogo from "./components/DFKILogo.svelte";
-  import PGLogo from "./components/PGLogo.svelte";
-  import ProtectTab from "./components/ProtectTab.svelte";
-  import SettingsTab from "./components/SettingsTab.svelte";
-  import SelfTestTab from "./components/SelfTestTab.svelte";
-  import Toggle from "./components/Toggle.svelte";
+  import { createAppModels, tabs } from './popup-model';
+  import DetectTab from './components/DetectTab.svelte';
+  import AppHeader from '../ui/shared/components/AppHeader.svelte';
+  import LoadErrorAlert from '../ui/shared/components/LoadErrorAlert.svelte';
+  import ProtectTab from './components/ProtectTab.svelte';
+  import SettingsTab from './components/SettingsTab.svelte';
+  import SelfTestTab from './components/SelfTestTab.svelte';
+  import Toggle from '../ui/shared/components/Toggle.svelte';
 
-  const { navigation, protection, categories, vault, test, settings } = createAppModels();
+  const { navigation, protection, categories, vault, selfTest, settings, loadError, saveError } =
+    createAppModels();
   const { activeTab, setActiveTab } = navigation;
   const { enabled: protectionEnabled, version, modelLabel } = protection;
 </script>
@@ -16,27 +17,14 @@
 <div class="page-frame">
   <main class="popup-shell" aria-label="Privacy Guardrail popup">
     <header class="shell-header">
-      <div class="brand-row">
-        <div class="logo-box"><PGLogo size={24} /></div>
-        <div class="brand-copy">
-          <h1>Privacy Guardrail <span class="beta-badge" title="Public beta — features may change">BETA</span></h1>
-          <p>v{$version} · {$modelLabel}</p>
-        </div>
-        <Toggle
-          checked={$protectionEnabled}
-          label="Master protection"
-          onchange={(checked) => protection.setEnabled(checked)}
-        />
-        <a
-          class="dfki-mark"
-          href="https://www.dfki.de"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="by DFKI"
-          title="by DFKI"
-        >
-          <DFKILogo height={32} />
-        </a>
+      <div class="brand-bar">
+        <AppHeader subtitle={`v${$version} · ${$modelLabel}`}>
+          <Toggle
+            checked={$protectionEnabled}
+            label="Master protection"
+            onchange={(checked) => protection.setEnabled(checked)}
+          />
+        </AppHeader>
       </div>
 
       <nav class="tab-nav" aria-label="Popup sections">
@@ -44,7 +32,7 @@
           <button
             type="button"
             class:active={$activeTab === tab.id}
-            aria-current={$activeTab === tab.id ? "page" : undefined}
+            aria-current={$activeTab === tab.id ? 'page' : undefined}
             onclick={() => setActiveTab(tab.id)}
           >
             {tab.label}
@@ -54,7 +42,8 @@
     </header>
 
     <section class="shell-body" aria-live="polite">
-      {#if $activeTab === "protect"}
+      <LoadErrorAlert loadError={$loadError} saveError={$saveError} />
+      {#if $activeTab === 'protect'}
         <ProtectTab
           {protection}
           {categories}
@@ -63,30 +52,29 @@
           openTermsOfUse={settings.openTermsOfUse}
           openImpressum={settings.openImpressum}
         />
-      {:else if $activeTab === "detect"}
+      {:else if $activeTab === 'detect'}
         <DetectTab {categories} />
-      {:else if $activeTab === "test"}
+      {:else if $activeTab === 'test'}
         <SelfTestTab
-          testInput={test.testInput}
-          isRunning={test.isRunning}
-          resultText={test.resultText}
+          testSample={selfTest.testSample}
+          isRunning={selfTest.isRunning}
+          selfTestResult={selfTest.selfTestResult}
           enabledCount={categories.enabledCount}
-          feedbackCounts={test.feedbackCounts}
-          runDetection={test.runDetection}
-          clearFeedback={test.clearFeedback}
+          feedbackCounts={selfTest.feedbackCounts}
+          runSelfTest={selfTest.runSelfTest}
         />
-      {:else if $activeTab === "settings"}
+      {:else if $activeTab === 'settings'}
         <SettingsTab
-          minConfidence={settings.minConfidence}
+          sensitivity={settings.sensitivity}
           debug={settings.debug}
           clipboardInterceptEnabled={settings.clipboardInterceptEnabled}
           nerModel={settings.nerModel}
           nerModelChoice={settings.nerModelChoice}
           nerModelChoices={settings.nerModelChoices}
           sensitivityMode={categories.sensitivityMode}
-          feedbackCounts={test.feedbackCounts}
-          mappingCount={vault.mappingCount}
-          setMinConfidence={settings.setMinConfidence}
+          feedbackCounts={selfTest.feedbackCounts}
+          savedIdentityCount={vault.savedIdentityCount}
+          setGlobalSensitivity={settings.setGlobalSensitivity}
           setDebug={settings.setDebug}
           setClipboardInterceptEnabled={settings.setClipboardInterceptEnabled}
           setNerModelChoice={settings.setNerModelChoice}
@@ -97,8 +85,8 @@
           openPrivacyPolicy={settings.openPrivacyPolicy}
           openTermsOfUse={settings.openTermsOfUse}
           openImpressum={settings.openImpressum}
-          clearFeedback={test.clearFeedback}
-          clearMappings={vault.clearMappings}
+          clearFeedback={selfTest.clearFeedback}
+          clearConversationRecords={vault.clearConversationRecords}
         />
       {/if}
     </section>
@@ -119,8 +107,16 @@
   }
   :global(body) {
     font-family: var(--font-sans);
-    background: #e5e7eb;
+    background: var(--color-surface-canvas);
     color: var(--color-ink);
+  }
+
+  /* Card shell shared by every popup card component. */
+  :global(.pg-card) {
+    overflow: hidden;
+    border: var(--border-hairline);
+    border-radius: var(--radius-lg);
+    background: var(--color-card);
   }
 
   .page-frame {
@@ -144,69 +140,8 @@
     color: white;
     border-bottom: 1px solid rgb(255 255 255 / 6%);
   }
-  .brand-row {
-    display: flex;
-    align-items: center;
-    gap: 11px;
+  .brand-bar {
     padding: 12px 18px;
-  }
-  .logo-box {
-    width: 36px;
-    height: 36px;
-    display: grid;
-    place-items: center;
-    border-radius: 8px;
-    flex-shrink: 0;
-  }
-  .brand-copy {
-    flex: 1;
-    min-width: 0;
-  }
-  .brand-copy h1 {
-    margin: 0;
-    font-size: 18px;
-    font-weight: 300;
-    letter-spacing: -0.1px;
-    white-space: nowrap;
-    display: inline-flex;
-    align-items: center;
-    gap: 7px;
-  }
-  .beta-badge {
-    display: inline-block;
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: var(--color-glow, #f59e0b);
-    color: #ffffff;
-    text-shadow: 0 0 1px #000;
-    font-size: 9px;
-    font-weight: 700;
-    letter-spacing: 0.6px;
-    line-height: 1.4;
-    text-transform: uppercase;
-    vertical-align: middle;
-  }
-  .brand-copy p {
-    margin: 1px 0 0;
-    color: var(--color-muted);
-    font-size: 11px;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .dfki-mark {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    color: rgb(255 255 255 / 80%);
-    text-decoration: none;
-    flex-shrink: 0;
-    transition: color 120ms ease;
-  }
-  .dfki-mark:hover,
-  .dfki-mark:focus-visible {
-    color: white;
-    outline: none;
   }
   .tab-nav {
     display: flex;
@@ -251,7 +186,7 @@
     padding: 6px;
     border: 0;
     background: transparent;
-    color: #93c5fd;
+    color: var(--color-focus);
     font-size: 12px;
     font-weight: 500;
     cursor: pointer;

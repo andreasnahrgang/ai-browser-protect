@@ -16,8 +16,8 @@ Privacy Guardrail is a Chrome extension that reviews PII in pasted text **before
 
 ## Supported sites
 
-- `chatgpt.com` / `chat.openai.com`, `claude.ai`, `gemini.google.com`
-- A generic adapter covers other chat-style pages, with a quieter guarantee — the page status chip says when the extension is working from a generic match.
+- `chat.openai.com` / `chatgpt.com`, `claude.ai`, `gemini.google.com`
+- These four origins are the complete set the manifest grants host access to. Other chat-style pages are not covered by a generic fallback; see the release notes on [host permissions](docs/release/chrome-permissions.md).
 
 For install-from-store, first-run orientation and troubleshooting see [`docs/user/`](docs/user/).
 
@@ -40,12 +40,15 @@ Useful scripts:
 | `npm run test:rust` | `cargo test` in `crate/` |
 | `npm run build` | WASM + production extension build into `dist/` |
 | `npm run check:svelte` | `svelte-check` (0 errors is the gate) |
+| `npm run check:coverage-denominator` | Asserts every `src/**/*.ts` module appears in the coverage report (run after `npm test -- --coverage`) |
 | `npm run lint` / `npm run fmt` | ESLint / Prettier |
-| `npm run validate:ci` | Full CI gate: lint, format, tests with a coverage ratchet, svelte-check, version alignment, permission/privacy-boundary audits, Rust tests, bundle build |
+| `npm run validate:ci` | Full CI gate: lint, format, tests with a coverage ratchet, svelte-check, version alignment, permission/privacy-boundary audits, Rust tests, bundle build, production-advisory report, and a blocking check for high advisories on direct runtime dependencies |
 
-### Test standing (current)
+### Test standing
 
-As of this writing: **967 main-suite tests, 7 component tests, 90 Rust tests — all passing**, with a coverage ratchet in `jest.config.js` set at the Phase baseline (77% statements / 63% branches / 78% functions / 79% lines, currently above it). TEST_REPORT.md has the longer-form report.
+All suites run inside `npm run validate:ci`. The coverage ratchet lives in `jest.config.js` — raise it as gaps close, never lower it. `TEST_REPORT.md` carries the last measured run, including the per-suite counts.
+
+Dependency updates arrive through `.github/dependabot.yml` (weekly npm and cargo pull requests; the inference runtime pair moves together). `npm audit --omit=dev` runs inside `validate:ci` and prints every production advisory. A high or critical advisory that a package in `dependencies` carries itself fails the run, because that is a bump this repository can make; inherited and transitive advisories stay informational so upstream noise does not block unrelated pull requests.
 
 ## Company Secrets (tenant rules)
 
@@ -55,6 +58,8 @@ Notes on packaging:
 
 - `native-messaging-host/build-intune.ps1` stages the Win32 package directory; wrapping into `.intunewin` needs the Microsoft Win32 Content Prep Tool, which Microsoft distributes as source only (`-IntuneWinAppUtilPath <path>` locally, or `-SkipWrap`).
 - `install.ps1` takes a mandatory `-ExtensionId` (a 32-character `[a-p]` Chrome extension ID) and bakes it into the native messaging manifest.
+- The Go host only forwards rules that are enabled; it does not judge regex validity. Go's RE2 engine has a different dialect, so the extension submits enabled rules to the WASM pipeline and the pipeline's accept/reject report is the single authority on what runs.
+- Host tests: `cd native-messaging-host && go test ./...` (also run by `build-company-secrets.yml` on changes to the host).
 
 ## Contributing
 
@@ -65,7 +70,7 @@ Branch from a topic, keep tests green (`npm run validate:ci`), and use Conventio
 | Path | Contents |
 |------|----------|
 | [`docs/user/`](docs/user/) | Install, first steps, troubleshooting (~chrome scope), detected categories and limits, Local AI explained, managing local data, safe bug reports |
-| [`docs/developer/`](docs/developer/) | Building, model assets, releasing |
+| [`docs/developer/`](docs/developer/) | Building, model assets, architecture and import direction, releasing |
 | [`docs/release/`](docs/release/) | Store listing, permissions rationale, privacy boundary, smoke-test checklist |
 | [`docs/security/threat-model.md`](docs/security/threat-model.md) | Threat model |
 | [`docs/adr/`](docs/adr/) | Architecture decision records |

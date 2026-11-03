@@ -3,7 +3,7 @@ import {
   parseBenchmarkCorpusJsonl,
   type BenchmarkCorpusMetadata,
   type BenchmarkExample,
-} from '../../src/benchmark/contracts';
+} from '../../scripts/benchmark/lib/contracts';
 import { stringIndexToByteOffset } from '../../src/shared/text-offsets';
 
 function metadata(overrides: Partial<BenchmarkCorpusMetadata> = {}): BenchmarkCorpusMetadata {

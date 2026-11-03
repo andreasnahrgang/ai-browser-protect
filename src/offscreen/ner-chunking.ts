@@ -1,8 +1,15 @@
-import { MAX_TEXT_LENGTH, type NerModelDefinition } from '../shared/constants';
+import { MAX_TEXT_LENGTH } from '../shared/protocol/constants';
 import { byteLength } from '../shared/text-offsets';
-import { debugLog } from './debug';
+import { createDebugLogger } from '../shared/logging';
+import { isDebugEnabled } from './debug';
 import { alignTokensToText, alignmentCoverage, type TokenCharRange } from './token-offsets';
-import type { NerTokenizerLike } from './ner-provider';
+
+const logger = createDebugLogger('PG:ner', isDebugEnabled);
+
+export interface NerTokenizerLike {
+  tokenize(text: string, options?: { add_special_tokens?: boolean }): string[];
+  readonly model_max_length?: number;
+}
 
 export interface NerTextChunk {
   text: string;
@@ -107,11 +114,17 @@ export const MIN_ALIGNMENT_COVERAGE = 0.8;
 /** Positions reserved for '<s>' / '</s>' (or '[CLS]' / '[SEP]'). */
 export const SPECIAL_TOKEN_BUDGET = 2;
 
-export function safeTokenize(tokenizer: NerTokenizerLike, text: string): string[] | null {
+export function safeTokenize(
+  tokenizer: NerTokenizerLike,
+  text: string,
+  options: { addSpecialTokens?: boolean } = {},
+): string[] | null {
   try {
-    return tokenizer.tokenize(text, { add_special_tokens: true });
-  } catch (err) {
-    debugLog('[PG:ner] tokenize failed', err);
+    return tokenizer.tokenize(text, { add_special_tokens: options.addSpecialTokens ?? true });
+  } catch {
+    // Nothing from the thrown value is logged: the tokenizer's error may echo
+    // the text it was given, which is the very PII this extension protects.
+    logger.debug('subword split failed');
     return null;
   }
 }
@@ -129,11 +142,6 @@ export function tokenLimitFor(tokenizer: NerTokenizerLike): number {
   return Math.min(DEFAULT_NER_MAX_TOKENS_PER_CHUNK, modelMax - SPECIAL_TOKEN_BUDGET);
 }
 
-/**
- * Split text on token boundaries so no chunk exceeds the encoder's position limit.
- * Boundaries come from the aligner, so no chunk cuts a word and no character is
- * dropped between them.
- */
 /** 'index' may itself be unplaced, so scan forward for the first placed token. */
 function chunkStartChar(ranges: readonly (TokenCharRange | null)[], index: number): number {
   for (let i = index; i < ranges.length; i += 1) {
@@ -162,6 +170,11 @@ function chunkBoundaryIndex(
   return ranges.length;
 }
 
+/**
+ * Split text on token boundaries so no chunk exceeds the encoder's position limit.
+ * Boundaries come from the aligner, so no chunk cuts a word and no character is
+ * dropped between them.
+ */
 export function chunkTextByTokens(
   text: string,
   tokenizer: NerTokenizerLike,
@@ -177,12 +190,8 @@ export function chunkTextByTokens(
   if (maxTokens < 1) throw new Error('NER maxTokens must be at least 1.');
   if (overlapTokens < 0) throw new Error('NER overlapTokens must be non-negative.');
 
-  let pieces: string[];
-  try {
-    pieces = tokenizer.tokenize(text, { add_special_tokens: false });
-  } catch {
-    return null;
-  }
+  const pieces = safeTokenize(tokenizer, text, { addSpecialTokens: false });
+  if (!pieces) return null;
 
   const ranges = alignTokensToText(text, pieces, { addSpecialTokens: false });
   if (!ranges.some((range) => range !== null)) return null;

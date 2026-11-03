@@ -7,7 +7,7 @@ const {
   parseArgs,
   expandJobs,
   convertOne,
-} = require('../../scripts/convert-source-models-to-fp16');
+} = require('../../scripts/models/convert-source-models-to-fp16');
 
 describe('fp16 conversion script', () => {
   let tempRoot;

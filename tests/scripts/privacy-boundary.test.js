@@ -5,7 +5,7 @@ const {
   checkPrivacyBoundary,
   scanPackageNames,
   scanRuntimeNetworkPrimitives,
-} = require('../../scripts/check-privacy-boundary');
+} = require('../../scripts/checks/check-privacy-boundary');
 
 function makeTempRepo(files) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-privacy-boundary-'));

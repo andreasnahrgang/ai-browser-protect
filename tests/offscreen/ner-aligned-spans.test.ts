@@ -1,13 +1,19 @@
 import {
-  alignedTokensToSpans,
-  applyNerThresholdPolicy,
-  chunkTextByTokens,
-  chunkTextForNer,
   createTransformersNerProvider,
   resetNerProviderCachesForTests,
-  type NerTokenizerLike,
-  type TokenClassificationItem,
 } from '../../src/offscreen/ner-provider';
+import {
+  absorbTail,
+  alignedTokensToSpans,
+  type TokenClassificationItem,
+} from '../../src/offscreen/ner-span-reconstruction';
+import type { PiiSpan } from '../../src/shared/protocol/message-types';
+import {
+  chunkTextByTokens,
+  chunkTextForNer,
+  type NerTokenizerLike,
+} from '../../src/offscreen/ner-chunking';
+import { applyNerThresholdPolicy } from '../../src/offscreen/ner-labels';
 import { alignTokensToText } from '../../src/offscreen/token-offsets';
 import { sliceTextByByteOffsets } from '../../src/shared/text-offsets';
 
@@ -656,6 +662,48 @@ describe('alignedTokensToSpans — grouping rules', () => {
         ranges,
       ),
     ).toEqual([]);
+  });
+});
+
+describe('absorbTail — spans a widened absorber covers', () => {
+  const TEXT = 'Ada.Lovelace mail@example.invalid';
+  const span = (
+    start: number,
+    end: number,
+    entityType: 'PERSON' | 'EMAIL',
+    score = 0.99,
+  ): PiiSpan => ({
+    start,
+    end,
+    entity_type: entityType,
+    score,
+    text: TEXT.slice(start, end),
+    source: 'ner',
+  });
+
+  test('drops a weak fragment that ends inside the widened absorber', () => {
+    // The absorber grew from "Ada" over ".Lovelace"; the fragment between them
+    // is now inside text the absorber already redacts.
+    const absorber = span(0, 12, 'PERSON');
+    const fragment = span(3, 4, 'EMAIL', 0.3);
+    const out = [absorber, fragment];
+
+    absorbTail(out, 0);
+
+    expect(out).toEqual([absorber]);
+    expect(absorber).toEqual(expect.objectContaining({ start: 0, end: 12 }));
+  });
+
+  test('keeps a span that reaches past the absorber because it covers other text', () => {
+    const absorber = span(0, 12, 'PERSON');
+    const beyond = span(4, 33, 'EMAIL');
+    const inside = span(5, 8, 'EMAIL', 0.3);
+    const out = [absorber, beyond, inside];
+
+    absorbTail(out, 0);
+
+    // Dropped only what the absorber already covers; order is unchanged.
+    expect(out).toEqual([absorber, beyond]);
   });
 });
 
