@@ -1,6 +1,6 @@
 # Test Report — Privacy Guardrail
 
-**Latest gate:** local validation run on 2026-11-02 (Jest + component suites + static checks + production build). The full `validate:ci` gate, including Rust/WASM, was last run on a toolchain machine in 2026-10 (Phase 6/7) — this machine has no `cargo`.
+**Latest gate:** local validation run on 2026-11-03 (Jest + component suites + static checks + production build). The full `validate:ci` gate, including Rust/WASM, was last run on a toolchain machine in 2026-10 (Phase 6/7) — this machine has no `cargo`.
 **Version:** package.json version 0.5.0
 **This report is maintained by hand.** It states what the current validation runs actually report — no projected numbers, no claims without a matching command.
 
@@ -59,15 +59,15 @@ Scope note unchanged: this machine has no Rust toolchain, so these adds are Jest
 
 ## Executive summary
 
-All rows except the last two were run locally on 2026-11-02.
+All rows except the last two were run locally on 2026-11-03.
 
 | Suite | Command | Result |
 |-------|---------|--------|
-| Main Jest suite (unit/integration) | `npm test` | 147 suites, **1910/1910 passed** |
-| Svelte component tests | `npm run test:components` | 10 suites, **85/85 passed** |
+| Main Jest suite (unit/integration) | `npm test` | 174 suites, **2205/2205 passed** |
+| Svelte component tests | `npm run test:components` | 10 suites, **90/90 passed** |
 | Svelte + TypeScript checks | `npm run check:svelte` | 0 errors, 0 warnings |
 | ESLint / Prettier | `npm run lint` / `npm run fmt:check` | 0 errors, 0 warnings; all files formatted |
-| Privacy boundary / permissions guards | `npm run check:privacy-boundary` / `npm run check:permissions` | exit 0 |
+| Privacy boundary / permissions / coverage-denominator guards | `npm run check:privacy-boundary` / `npm run check:permissions` / `npm run check:coverage-denominator` | exit 0 |
 | Production build | `npx webpack --mode production` | exit 0 (pre-existing bundle-size warnings only) |
 | Rust/WASM | `npm run test:rust` | **not run here** — `cargo` is not installed on this machine |
 | Full CI gate | `npm run validate:ci` | **not run here** — requires the Rust/WASM stage |
@@ -76,18 +76,18 @@ Because the Rust toolchain is absent, this report does not claim a fresh `valida
 
 ## Coverage
 
-Collected via `npm test -- --coverage` over the whole source tree on 2026-11-02. `collectCoverageFrom` in `jest.config.js` instruments every `src/**/*.ts` module (excluding declaration files), including ones no test imports, so an untested module counts against the gate instead of quietly shrinking the denominator. `.svelte` files are compiled and covered by the separate component suite.
+Collected via `npm test -- --coverage` over the whole source tree on 2026-11-03. `collectCoverageFrom` in `jest.config.js` instruments every `src/**/*.ts` module (excluding declaration files), including ones no test imports, so an untested module counts against the gate instead of quietly shrinking the denominator. This run reports 131 src modules; `npm run check:coverage-denominator` asserts that all of them appear in the generated report. `.svelte` files are compiled and covered by the separate component suite.
 
 | Metric | Value |
 |--------|-------|
-| Statements | 95.12% (6047/6357) |
-| Branches | 85.09% (1975/2321) |
-| Functions | 96.89% (1217/1256) |
-| Lines | 97.03% (5556/5726) |
+| Statements | 96.27% (6411/6659) |
+| Branches | 87.96% (2031/2309) |
+| Functions | 97.88% (1344/1373) |
+| Lines | 97.93% (5872/5996) |
 
-A coverage ratchet (`coverageThreshold` in `jest.config.js`) holds the CI gate at 88 / 79 / 88 / 91 (statements / branches / functions / lines). Coverage below those numbers fails the gate; the numbers rise as coverage work continues, but are never lowered.
+The coverage ratchet is `coverageThreshold` in `jest.config.js` — that file is the source of truth for the current floors, so the values are not restated here. Coverage below a floor fails the gate; the floors rise as coverage work continues and are never lowered.
 
-The lowest line coverage in this run sits in `src/offscreen/wasm-bridge.ts` (79.7%), `src/content/ui/overlay/review-overlay-host.ts` (87.8%), `src/shared/detection/pattern-matcher.ts` (88.2%), `src/content/conversation/conversation-scope-manager.ts` (88.7%; since renamed to `conversation-session-manager.ts`), and `src/offscreen/offscreen.ts` (90.7%). Those gaps are mostly malformed-WASM-response branches, overlay edge paths, and offscreen lifecycle wiring; the surrounding decision seams have direct unit tests.
+The lowest line coverage in this run sits in `src/shared/detection/pattern-matcher.ts` (88.2%), `src/offscreen/offscreen.ts` (90.9%), `src/content/site-adapters/site-adapter.ts` (91.1%), `src/content/ui/page-status-chip/page-status-chip.ts` (91.4%), and `src/content/interception/paste-interceptor.ts` (91.9%). The uncovered lines are narrow, not diffuse: `pattern-matcher.ts` misses only the zero-length-match guard (the `regex.lastIndex` bump that stops an infinite scan), `offscreen.ts` misses the early return for a type this document does not answer plus the `OFFSCREEN_PING` and `GET_NER_STATUS` replies, `site-adapter.ts` misses the `execCommand` insert fallbacks and the value-descriptor `else` branch, `page-status-chip.ts` misses the mounted `setTheme` re-render, message-equality branches and the `sessionStorage` guards, and `paste-interceptor.ts` misses the empty-selection paths, the disabled-preference restore insert and the canceled-detection cleanup. The decision seams around them all have direct unit tests.
 
 ## What the tests cover (highlights)
 
@@ -103,7 +103,7 @@ The lowest line coverage in this run sits in `src/offscreen/wasm-bridge.ts` (79.
 
 - The model-backed Local AI detection path is exercised end to end only by the manual live suite; the default gate covers the regex/company-secret pipeline, the WASM bridge contract, and the offscreen provider seams.
 - Live-site e2e (`scripts/e2e/run-live-e2e.js` and `e2e/harness`) requires a real Chrome with a loaded extension; nothing in this report proves live-site behavior — only the local harness predictions.
-- The lowest-coverage files listed above keep uncovered branches around error transport and overlay edge paths; the gate proves the covered paths, not every failure branch.
+- The lowest-coverage files listed above keep uncovered fallback and error-transport branches; the gate proves the covered paths, not every failure branch.
 
 ## Performance notes
 

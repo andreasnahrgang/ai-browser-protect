@@ -37,18 +37,18 @@ module.exports = {
   // are compiled by the separate component suite (`*.svelte.test.ts`) and
   // cannot be parsed by this pipeline.
   collectCoverageFrom: ['src/**/*.ts', '!src/**/*.d.ts'],
-  // Ratchet over the full-src denominator. Measured 94.38 / 85.4 / 96.49 /
-  // 96.21 on 2026-11-02 across two identical runs with all 122 src modules in
-  // the report; the thresholds sit just under that so the next regression
-  // trips instead of hiding in slack. Raise these as gaps close — never lower
-  // them. If a change genuinely needs more room, record the reason and the PR
-  // here rather than silently loosening the gate.
+  // Ratchet over the full-src denominator. Measured 96.27 / 87.96 / 97.88 /
+  // 97.93 on 2026-11-03 with all 131 src modules in the report; each threshold
+  // sits within about a point of that so the next regression trips instead of
+  // hiding in slack. Raise these as gaps close — never lower them. If a change
+  // genuinely needs more room, record the reason and the PR here rather than
+  // silently loosening the gate.
   coverageThreshold: {
     global: {
-      statements: 94,
-      branches: 84,
-      functions: 96,
-      lines: 96,
+      statements: 95,
+      branches: 86,
+      functions: 97,
+      lines: 97,
     },
   },
   // Component tests run under tests/components-support/jest.svelte.config.js

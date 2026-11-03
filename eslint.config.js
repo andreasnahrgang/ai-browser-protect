@@ -47,8 +47,15 @@ const contentRestrictions = (extraPatterns = []) => [
 /** @type {import('eslint').Linter.Config[]} */
 export default [
   {
+    // Generated output is not source: wasm-bindgen writes `crate/pkg`, the lcov
+    // reporters write the coverage trees, and webpack writes `dist`. Each ships
+    // its own `eslint-disable` header, so linting them makes the unused-directive
+    // check warn on every run. One global block, because `ignores` only applies
+    // across all configs when the object carries nothing else.
+    ignores: ['node_modules/', 'crate/pkg/', 'dist/', 'coverage/', 'tests/coverage/'],
+  },
+  {
     files: ['**/*.ts'],
-    ignores: ['node_modules/', 'crate/pkg/', 'dist/', 'coverage/'],
     languageOptions: {
       parser: tseslint.parser,
       parserOptions: {
@@ -65,7 +72,6 @@ export default [
     // `<script lang="ts">` imports. The TypeScript parser handles the script
     // block; svelte-eslint-parser handles the template.
     files: ['**/*.svelte'],
-    ignores: ['node_modules/', 'crate/pkg/', 'dist/', 'coverage/'],
     languageOptions: {
       parser: svelteParser,
       parserOptions: {
