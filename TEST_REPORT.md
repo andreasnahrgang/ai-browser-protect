@@ -63,7 +63,7 @@ All rows except the last two were run locally on 2026-11-03.
 
 | Suite | Command | Result |
 |-------|---------|--------|
-| Main Jest suite (unit/integration) | `npm test` | 174 suites, **2205/2205 passed** |
+| Main Jest suite (unit/integration) | `npm test` | 174 suites, **2207/2207 passed** |
 | Svelte component tests | `npm run test:components` | 10 suites, **90/90 passed** |
 | Svelte + TypeScript checks | `npm run check:svelte` | 0 errors, 0 warnings |
 | ESLint / Prettier | `npm run lint` / `npm run fmt:check` | 0 errors, 0 warnings; all files formatted |
@@ -97,6 +97,7 @@ The lowest line coverage in this run sits in `src/shared/detection/pattern-match
 - **System compatibility**: auto-disable on critical memory, low-memory override, re-enable after auto-disable, critical modal presentation/dedup, system-check restore busy-guard, re-run.
 - **Content script correctness** (regression suites from the Phase 1 fix round): composer-lookup reporting, critical modal dispose/Escape/focus, `insertTextCompat` caret-preserving insert, de-anon banner claim rollback and copy-failure handling, overlay manual-mark placement from the recorded selection offset, clipboard-interceptor payload validation.
 - **Content session wiring**: `tests/content/session/content-session-wiring.test.ts` boots the module's session and drives adapter selection, state restoration, storage re-application, caller authorization, and the paste/review/clipboard callbacks; the confirm/cancel decisions are pinned separately in `content-session-confirm.test.ts`.
+- **Documentation contracts**: `tests/release/doc-references.test.ts` pins the architecture doc's ownership and import-direction sentences (the widget-leaf `site-adapters` ban, the MAIN-world page patch's chrome-free imports, the single-module role-package exception), fails on a dead `src/...` mention in docs or source comments, and rejects any non-canonical repo URL. Both architecture pins were confirmed to fire on a seeded wording regression.
 - **Svelte components**: Toggle switch semantics, Segmented radiogroup behavior, protection-status card pill rendering, and the popup/options cards (allowlist, blocklist, sensitivity, vault, system compatibility, debug system check).
 
 ## Known gaps (stated, not hidden)

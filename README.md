@@ -23,7 +23,7 @@ For install-from-store, first-run orientation and troubleshooting see [`docs/use
 
 ## Development
 
-Prerequisites: Node.js 20+, Rust (stable) with the `wasm32-unknown-unknown` target, Go (optional, native host).
+Prerequisites: Node.js 20.9+ (`engines.node` in `package.json`; CI pins Node 22), Rust (stable) with the `wasm32-unknown-unknown` target, Go (optional, native host).
 
 ```bash
 npm ci

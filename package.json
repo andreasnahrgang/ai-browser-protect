@@ -47,13 +47,14 @@
     "fmt:check": "prettier --check ."
   },
   "engines": {
-    "node": ">=20"
+    "node": ">=20.9.0"
   },
   "devDependencies": {
     "@jest/globals": "^29.7.0",
     "@playwright/test": "^1.62.1",
     "@testing-library/svelte": "^5.4.2",
     "@types/jest": "^29.5.14",
+    "@types/node": "^22.20.5",
     "adm-zip": "^0.5.17",
     "chrome-types": "^0.1.297",
     "copy-webpack-plugin": "^14.0.0",

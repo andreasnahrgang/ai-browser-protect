@@ -20,13 +20,17 @@ Rules that follow from the table:
 - `src/shared` never imports a browser or UI layer. If shared code needs page
   behaviour, the caller passes it in.
 - In `src/background/`, a multi-module capability is a role package
-  (`company-secrets/`, `offscreen-documents/`), while a single service module
-  stays at the root beside the entry (`supported-page.ts` for the URL rule,
+  (`company-secrets/`), while a single service module stays at the root beside
+  the entry (`supported-page.ts` for the URL rule,
   `supported-page-activity.ts` for the record and
   `supported-page-activity-handler.ts` for its message handler,
-  `settings-transitions.ts`). The background's `offscreen-documents/` package is
-  not the `src/offscreen/` context: the context is the detection document
-  itself, the package is the background-owned lifecycle that drives it.
+  `settings-transitions.ts`). One single-module package is allowed: a package of
+  one is right when the module owns a distinct browser resource rather than a
+  piece of logic, which is why `offscreen-documents/offscreen-lifecycle.ts` sits
+  in a package of its own instead of the root. The background's
+  `offscreen-documents/` package is not the `src/offscreen/` context: the
+  context is the detection document itself, the package is the background-owned
+  lifecycle that drives it.
 - Inside `src/shared`, `protocol/` is the contract leaf. It owns the wire
   shapes and the plumbing that carries them: the typed send/receive helpers
   (`runtime-transport.ts`), the ok/error envelope every round trip shares
@@ -86,8 +90,13 @@ Rules that follow from the table:
   - `src/content/ui/` is the widget leaf: overlays, banners, indicators and the
     content-only helpers and styles in `src/content/ui/shared/`. Widgets render
     what they are given; they do not read page state.
-  - `src/content/interception/` owns the paste, copy and clipboard triggers,
-    including the MAIN-world page patch; it may use `site-adapters/` and `ui/`.
+  - `src/content/interception/` owns the paste, copy and clipboard triggers; it
+    may use `site-adapters/` and `ui/`. One module in it is an exception:
+    `clipboard-interceptor-page.ts` is the MAIN-world page patch, injected into
+    the page's own world where no `chrome` API exists, so it imports no content
+    subpackage and no browser-layer module — only the chrome-free shared leaves
+    it needs (`src/shared/logging.ts` and
+    `src/shared/protocol/clipboard-intercept.ts`).
   - `src/content/conversation/` owns transcript reading, banner anchors and the
     conversation session manager that scopes detection to one conversation; it
     may use `site-adapters/` and `ui/`.
@@ -97,8 +106,8 @@ Rules that follow from the table:
 
   `src/content/site-adapters/` never imports `conversation/`, `interception/`,
   `session/` or `ui/`; `src/content/ui/` imports none of the three runtime
-  packages; `conversation/` and `interception/` never import `session/` or each
-  other.
+  packages and no `site-adapters/`; `conversation/` and `interception/` never
+  import `session/` or each other.
   Each restriction is a `files` block in `eslint.config.js` built on the
   content rules, so a subpackage block narrows its directory without lifting
   the background/message boundary.

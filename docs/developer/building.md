@@ -6,7 +6,9 @@ This guide covers local development builds for Privacy Guardrail, the public bet
 
 Install:
 
-- Node.js 20 or newer, with npm.
+- Node.js 20.9 or newer, with npm. That is the floor the build tools set —
+  `copy-webpack-plugin` requires `>= 20.9.0` and ESLint 9 accepts `^20.9.0` —
+  and it is what `engines.node` in `package.json` declares. CI pins Node 22.
 - Google Chrome desktop stable.
 - Rust via `rustup`.
 - Rust target `wasm32-unknown-unknown`.

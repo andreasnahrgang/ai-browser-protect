@@ -194,6 +194,29 @@ describe('doc-references — architecture contract statements', () => {
     );
     expect(architecture).toMatch(/`feedback\.ts` owns only the\s+adaptive threshold adjustments/);
   });
+
+  test('states the content subpackage bans the ESLint blocks enforce', () => {
+    // The widget leaf loses more than the runtime packages: its block also
+    // rejects site-adapters, and the MAIN-world page patch is the one content
+    // module that may import no subpackage at all.
+    expect(architecture).toMatch(
+      /`src\/content\/ui\/` imports none of the three runtime\s+packages and no `site-adapters\/`/,
+    );
+    expect(architecture).toMatch(
+      /`clipboard-interceptor-page\.ts` is the MAIN-world page\s+patch[\s\S]{0,260}?it imports no content\s+subpackage and no browser-layer module/,
+    );
+  });
+
+  test('allows a role package of one that owns a browser resource', () => {
+    // Without this sentence the role-package rule reads "multi-module", which
+    // `src/background/offscreen-documents/` (one module) has always violated.
+    expect(architecture).toMatch(
+      /One single-module package is allowed: a package of\s+one is right when the module owns a distinct browser resource/,
+    );
+    expect(architecture).toMatch(
+      /`offscreen-documents\/offscreen-lifecycle\.ts` sits\s+in a package of its own/,
+    );
+  });
 });
 
 describe('doc-references — relative links inside tracked markdown resolve', () => {
