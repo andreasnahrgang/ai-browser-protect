@@ -57,6 +57,41 @@ Notable R2 reliability gates: the golden protocol suite grew to cover the rename
 
 Scope note unchanged: this machine has no Rust toolchain, so these adds are Jest-only; the full `validate:ci` gate (Rust/WASM included) ran last during Phase 6/7 and needs a re-run on a toolchain machine before merge of the follow-up PRs.
 
+## Company Secrets baseline (pre-refactor, 2026-11-19)
+
+Recorded on `feat/company-secrets-core` (branched from `refactor/r3` at `d5b6613`) before any Company Secrets core-concept change. This is the reference the C0 contract tests and every later phase compare against.
+
+**Environment:** macOS (darwin/arm64), Node 22.22.3, npm 10.9.8, cargo 1.99.0, wasm-bindgen 0.2.129, Go 1.27.1. The full gate was run locally with `$HOME/.cargo/bin` on `PATH`; without it, `build:wasm` and `test:rust` cannot run.
+
+| Gate | Command | Result |
+|------|---------|--------|
+| Full CI | `npm run validate:ci` | **exit 0** |
+| Main Jest suite | included above | **174 suites, 2222/2222 passed** |
+| Svelte component suite | included above | **10 suites, 90/90 passed** |
+| Statements / Branches / Functions / Lines | included above | **96.26% / 87.88% / 97.95% / 97.91%** (ratchet 95/86/97/97) |
+| Rust | included above | **92 passed** |
+| Production build | included above | exit 0 (bundle-size warnings only) |
+
+### Current behavior matrix (must be preserved through C1)
+
+| Behavior | Current contract | Owner |
+|----------|------------------|-------|
+| Source order | Native host `GET_RULES` first; cache only when the host did not answer with a list | `src/background/company-secrets-sync.ts` |
+| Authoritative empty | `success: true, rules: []` clears the active set and purges the cache | same |
+| Host failure | Falls back to cache; the cache age is not refreshed | same |
+| Cache expiry | `maxCacheAgeHours` (default 168) expires and purges the cache | same |
+| Cache identity | SHA-256 fingerprint of the sync config; a mismatch purges the cache | same |
+| Rule boundary | Drops non-objects, unsupported entity types, non-string fields, non-finite priority, non-boolean `enabled`, over-length patterns | same |
+| Regex authority | JS `RegExp` is a hint only; every structurally valid rule is submitted and the Rust report prunes | `company-secrets-sync.ts` + `crate/src/regex_recognizers.rs` |
+| Report safety | Stale batch tokens, mismatched `accepted + rejected` totals, and errored reports are ignored | `company-secrets-sync.ts` |
+| Provenance | Every rule is currently tagged `source: 'intune'`, including cache reads — known gap fixed in C4 | `company-secrets-sync.ts` |
+| Entity types | `PROJECT_CODE`, `TICKET_ID`, `INTERNAL_REF`, `CUSTOM_SECRET` | `src/shared/protocol/company-secrets.ts` |
+| Host limits | 1 MiB request, 4 MiB rules file, 1,000 rules, 512-char pattern | `native-messaging-host/main.go` + protocol |
+| Priority | Company rules merge after structured regex, before NER/generic regex | `crate/src/merger.rs` |
+| Demo policy | Four rules in `native-messaging-host/company-secrets.json`, all priority 150 | host package |
+
+**Known gaps recorded by the plan:** no pack metadata, no default starter pack, no signature/trust chain, no status surface, no `displayLabel`/context/allowlist, `replacementTemplate` carried but not applied, Windows-only host, no large-pack prefilter.
+
 ## Executive summary
 
 All rows except the last two were run locally on 2026-11-03.
