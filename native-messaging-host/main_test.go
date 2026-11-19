@@ -2,8 +2,13 @@ package main
 
 import (
 	"bytes"
+	"crypto/ed25519"
+	"crypto/rand"
+	"crypto/x509"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"os"
 	"path/filepath"
@@ -167,8 +172,41 @@ func TestLoadPackFromLegacyFileReportsLegacyMeta(t *testing.T) {
 	}
 }
 
-func TestLoadPackFromV2PreservesMetadataAndRuleFields(t *testing.T) {
-	content := `{
+const testKeyID = "test-key"
+
+// writeSignedPack writes a v2 pack and its detached Ed25519 signature under a
+// temporary trust root, mirroring the installer's managed layout.
+func writeSignedPack(t *testing.T, content string) string {
+	t.Helper()
+	dir := t.TempDir()
+	t.Setenv("PRIVACY_GUARDRAIL_TRUSTED_KEYS", dir)
+
+	publicKey, privateKey, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatalf("generate key: %v", err)
+	}
+	der, err := x509.MarshalPKIXPublicKey(publicKey)
+	if err != nil {
+		t.Fatalf("marshal public key: %v", err)
+	}
+	publicPEM := pem.EncodeToMemory(&pem.Block{Type: "PUBLIC KEY", Bytes: der})
+	if err := os.WriteFile(filepath.Join(dir, testKeyID+".pub"), publicPEM, 0o600); err != nil {
+		t.Fatalf("write trusted key: %v", err)
+	}
+
+	path := filepath.Join(dir, "company-secrets.json")
+	if err := os.WriteFile(path, []byte(content), 0o600); err != nil {
+		t.Fatalf("write pack: %v", err)
+	}
+	signature := base64.StdEncoding.EncodeToString(ed25519.Sign(privateKey, []byte(content))) + "\n"
+	if err := os.WriteFile(strings.TrimSuffix(path, ".json")+".sig", []byte(signature), 0o600); err != nil {
+		t.Fatalf("write signature: %v", err)
+	}
+	return path
+}
+
+func v2Pack(keyID, extra string) string {
+	return `{
 		"schemaVersion": 2,
 		"packId": "tenant-pack",
 		"packVersion": "1.2.3",
@@ -176,26 +214,27 @@ func TestLoadPackFromV2PreservesMetadataAndRuleFields(t *testing.T) {
 		"tenantId": "tenant-1",
 		"createdAt": "2026-11-19T00:00:00Z",
 		"minExtensionVersion": "0.6.0",
-		"keyId": "key-1",
-		"signatureState": "verified",
-		"rules": [
-			{
-				"id": "project",
-				"name": "Project code",
-				"pattern": "PRJ-[A-Z]+",
-				"entityType": "PROJECT_CODE",
-				"displayLabel": "Project",
-				"replacementTemplate": "PROJECT",
-				"priority": 150,
-				"enabled": true,
-				"severity": "high",
-				"context": { "keywords": ["project"], "window": 40 },
-				"allowlist": ["PRJ-TEST"],
-				"examples": { "positive": ["PRJ-ABC"], "negative": ["PRJ-"] }
-			}
-		]
+		"keyId": "` + keyID + `",
+		"rules": [` + extra + `]
 	}`
-	path := writeRulesFile(t, content)
+}
+
+func TestLoadPackFromV2PreservesMetadataAndRuleFields(t *testing.T) {
+	rule := `{
+		"id": "project",
+		"name": "Project code",
+		"pattern": "PRJ-[A-Z]+",
+		"entityType": "PROJECT_CODE",
+		"displayLabel": "Project",
+		"replacementTemplate": "PROJECT",
+		"priority": 150,
+		"enabled": true,
+		"severity": "high",
+		"context": { "keywords": ["project"], "window": 40 },
+		"allowlist": ["PRJ-TEST"],
+		"examples": { "positive": ["PRJ-ABC"], "negative": ["PRJ-"] }
+	}`
+	path := writeSignedPack(t, v2Pack(testKeyID, rule))
 
 	rules, pack, err := loadPackFrom(path)
 	if err != nil {
@@ -208,28 +247,116 @@ func TestLoadPackFromV2PreservesMetadataAndRuleFields(t *testing.T) {
 	if len(rules) != 1 {
 		t.Fatalf("expected one rule, got %+v", rules)
 	}
-	rule := rules[0]
-	if rule.DisplayLabel != "Project" || rule.Severity != "high" ||
-		rule.Context == nil || rule.Context.Window != 40 || len(rule.Allowlist) != 1 ||
-		rule.Examples == nil || len(rule.Examples.Positive) != 1 {
-		t.Fatalf("v2 rule metadata was not forwarded: %+v", rule)
+	got := rules[0]
+	if got.DisplayLabel != "Project" || got.Severity != "high" ||
+		got.Context == nil || got.Context.Window != 40 || len(got.Allowlist) != 1 ||
+		got.Examples == nil || len(got.Examples.Positive) != 1 {
+		t.Fatalf("v2 rule metadata was not forwarded: %+v", got)
 	}
 }
 
 func TestLoadPackFromRejectsInvalidV2Metadata(t *testing.T) {
-	base := `"packId":"p","packVersion":"1.0.0","publisher":"Pub","createdAt":"2026-11-19T00:00:00Z","minExtensionVersion":"0.6.0","keyId":"k","rules":[]`
 	cases := map[string]string{
-		"unsupported schema": `{"schemaVersion":3,` + base + `}`,
+		"unsupported schema": `{"schemaVersion":3,"packId":"p","rules":[]}`,
 		"missing metadata":   `{"schemaVersion":2,"rules":[]}`,
-		"unknown signature":  `{"schemaVersion":2,"signatureState":"trusted",` + base + `}`,
+		"empty pack":         v2Pack(testKeyID, ``),
 	}
 	for name, content := range cases {
 		t.Run(name, func(t *testing.T) {
-			path := writeRulesFile(t, content)
+			path := writeSignedPack(t, content)
 			if _, _, err := loadPackFrom(path); err == nil {
 				t.Fatalf("expected an error for %s", name)
 			}
 		})
+	}
+}
+
+func TestLoadPackFromRejectsUnsignedV2Pack(t *testing.T) {
+	path := writeRulesFile(t, v2Pack(testKeyID, `{"id":"r","pattern":"x","entityType":"TICKET_ID","priority":1,"enabled":true}`))
+	_, _, err := loadPackFrom(path)
+	if code := codeOf(err); code != codeSignatureMissing {
+		t.Fatalf("code = %q, want %q (err %v)", code, codeSignatureMissing, err)
+	}
+}
+
+func TestLoadPackFromRejectsTamperedBytes(t *testing.T) {
+	path := writeSignedPack(t, v2Pack(testKeyID, `{"id":"r","pattern":"PRJ-[A-Z]+","entityType":"PROJECT_CODE","priority":1,"enabled":true}`))
+
+	original, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read pack: %v", err)
+	}
+	tampered := bytes.Replace(original, []byte("PRJ-[A-Z]+"), []byte("PRJ-[A-Z]?"), 1)
+	if bytes.Equal(tampered, original) {
+		t.Fatal("expected a byte change")
+	}
+	if err := os.WriteFile(path, tampered, 0o600); err != nil {
+		t.Fatalf("write tampered pack: %v", err)
+	}
+
+	_, _, err = loadPackFrom(path)
+	if code := codeOf(err); code != codeSignatureInvalid {
+		t.Fatalf("code = %q, want %q (err %v)", code, codeSignatureInvalid, err)
+	}
+}
+
+func TestLoadPackFromRejectsUnknownOrMalformedKey(t *testing.T) {
+	path := writeSignedPack(t, v2Pack("other-key", `{"id":"r","pattern":"x","entityType":"TICKET_ID","priority":1,"enabled":true}`))
+	if _, _, err := loadPackFrom(path); codeOf(err) != codeKeyUnknown {
+		t.Fatalf("unknown key code = %q, err %v", codeOf(err), err)
+	}
+
+	path = writeSignedPack(t, v2Pack(testKeyID, `{"id":"r","pattern":"x","entityType":"TICKET_ID","priority":1,"enabled":true}`))
+	if err := os.WriteFile(filepath.Join(trustedKeysDir(), testKeyID+".pub"), []byte("not a key"), 0o600); err != nil {
+		t.Fatalf("overwrite key: %v", err)
+	}
+	if _, _, err := loadPackFrom(path); codeOf(err) != codeKeyMalformed {
+		t.Fatalf("malformed key code = %q, err %v", codeOf(err), err)
+	}
+}
+
+func TestLoadPackFromRejectsRevokedPackOrKey(t *testing.T) {
+	cases := map[string]string{
+		"pack": `{"packIds":["tenant-pack"]}`,
+		"key":  `{"keyIds":["` + testKeyID + `"]}`,
+	}
+	for name, list := range cases {
+		t.Run(name, func(t *testing.T) {
+			path := writeSignedPack(t, v2Pack(testKeyID, `{"id":"r","pattern":"x","entityType":"TICKET_ID","priority":1,"enabled":true}`))
+			if err := os.WriteFile(filepath.Join(trustedKeysDir(), "revoked.json"), []byte(list), 0o600); err != nil {
+				t.Fatalf("write revocation list: %v", err)
+			}
+			_, _, err := loadPackFrom(path)
+			if code := codeOf(err); code != codePackRevoked {
+				t.Fatalf("code = %q, want %q (err %v)", code, codePackRevoked, err)
+			}
+		})
+	}
+}
+
+func TestLoadPackFromRejectsMalformedRevocationList(t *testing.T) {
+	path := writeSignedPack(t, v2Pack(testKeyID, `{"id":"r","pattern":"x","entityType":"TICKET_ID","priority":1,"enabled":true}`))
+	if err := os.WriteFile(filepath.Join(trustedKeysDir(), "revoked.json"), []byte("{"), 0o600); err != nil {
+		t.Fatalf("write revocation list: %v", err)
+	}
+	if _, _, err := loadPackFrom(path); codeOf(err) != codePackMalformed {
+		t.Fatalf("code = %q, err %v", codeOf(err), err)
+	}
+}
+
+func TestStarterPackSignatureVerifies(t *testing.T) {
+	t.Setenv("PRIVACY_GUARDRAIL_TRUSTED_KEYS", filepath.Join("..", "native-messaging-host", "trusted-keys"))
+	path := filepath.Join("..", "packs", "starter", "company-secrets.json")
+
+	rules, pack, err := loadPackFrom(path)
+	if err != nil {
+		t.Fatalf("starter pack must verify: %v", err)
+	}
+	if pack.SignatureState != "verified" {
+		t.Fatalf("signature state = %q, want verified", pack.SignatureState)
+	}
+	if len(rules) != 10 {
+		t.Fatalf("starter pack enabled %d rules, want 10", len(rules))
 	}
 }
 
@@ -300,6 +427,48 @@ func TestHandleRequestReportsMissingRulesFile(t *testing.T) {
 	}
 	if got.Error == "" {
 		t.Fatal("expected the load error to be reported to the extension")
+	}
+	if got.Code != codePackMissing {
+		t.Fatalf("Code = %q, want %q", got.Code, codePackMissing)
+	}
+}
+
+func TestHandleRequestGetStatusForLegacyPack(t *testing.T) {
+	programData := t.TempDir()
+	t.Setenv("ProgramData", programData)
+	rulesDir := filepath.Join(programData, "PrivacyGuardrail")
+	if err := os.MkdirAll(rulesDir, 0o700); err != nil {
+		t.Fatalf("mkdir rules dir: %v", err)
+	}
+	content := rulesJSON(t, []CompanySecretRule{
+		{ID: "enabled", Pattern: "^A$", EntityType: "TICKET_ID", Enabled: true},
+		{ID: "disabled", Pattern: "^B$", EntityType: "TICKET_ID", Enabled: false},
+	})
+	if err := os.WriteFile(filepath.Join(rulesDir, "company-secrets.json"), []byte(content), 0o600); err != nil {
+		t.Fatalf("write rules file: %v", err)
+	}
+
+	got := handleRequest(Request{Type: "GET_STATUS"})
+	if !got.Success || got.Status == nil {
+		t.Fatalf("expected a status response, got %+v", got)
+	}
+	if got.Status.SignatureState != "unsigned-legacy" || got.Status.RuleCount != 1 {
+		t.Fatalf("unexpected status: %+v", got.Status)
+	}
+	if got.Status.LastModified == "" {
+		t.Fatal("expected the file modification time")
+	}
+}
+
+func TestHandleRequestGetStatusReportsPackFailure(t *testing.T) {
+	t.Setenv("ProgramData", t.TempDir())
+
+	got := handleRequest(Request{Type: "GET_STATUS"})
+	if !got.Success || got.Status == nil {
+		t.Fatalf("status is still a successful diagnostic, got %+v", got)
+	}
+	if got.Status.Code != codePackMissing || got.Status.SignatureState != "invalid" {
+		t.Fatalf("unexpected status: %+v", got.Status)
 	}
 }
 

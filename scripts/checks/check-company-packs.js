@@ -374,8 +374,32 @@ function checkStarterPack() {
     if (enabled.length !== 10) {
       fail(STARTER, `starter pack must enable exactly 10 rules, found ${enabled.length}`);
     }
+    checkStarterSignature(bytes, json);
   } catch (error) {
     fail(STARTER, `is not valid JSON: ${error.message}`);
+  }
+}
+
+// The starter pack ships signed. A byte edit without re-signing must fail the
+// gate; the host would reject the same pack at install time.
+function checkStarterSignature(bytes, pack) {
+  const signaturePath = path.join(ROOT, 'packs/starter/company-secrets.sig');
+  const trustedKeyPath = path.join(ROOT, 'native-messaging-host/trusted-keys', `${pack.keyId}.pub`);
+  if (!fs.existsSync(signaturePath)) {
+    fail(STARTER, 'starter pack must ship its detached .sig');
+    return;
+  }
+  if (!fs.existsSync(trustedKeyPath)) {
+    fail(trustedKeyPath, `no trusted public key for keyId "${pack.keyId}"`);
+    return;
+  }
+  const signature = Buffer.from(fs.readFileSync(signaturePath, 'utf8').trim(), 'base64');
+  if (signature.length !== 64) {
+    fail(signaturePath, 'signature is not 64 bytes');
+    return;
+  }
+  if (!crypto.verify(null, bytes, fs.readFileSync(trustedKeyPath, 'utf8'), signature)) {
+    fail(signaturePath, 'signature does not verify the starter pack bytes');
   }
 }
 
@@ -389,5 +413,5 @@ if (errors.length > 0) {
   for (const error of errors) console.error(`  - ${error}`);
   process.exitCode = 1;
 } else {
-  console.log('  schema, fixtures, and starter pack are contract-valid');
+  console.log('  schema, fixtures, and starter pack are contract-valid (signature verified)');
 }

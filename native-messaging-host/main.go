@@ -1,13 +1,19 @@
 package main
 
 import (
+	"crypto/ed25519"
+	"crypto/x509"
+	"encoding/base64"
 	"encoding/binary"
 	"encoding/json"
+	"encoding/pem"
 	"errors"
 	"io"
 	"log"
 	"os"
 	"path/filepath"
+	"strings"
+	"time"
 )
 
 type Request struct {
@@ -18,7 +24,60 @@ type Response struct {
 	Success bool                `json:"success"`
 	Rules   []CompanySecretRule `json:"rules,omitempty"`
 	Pack    *PackMeta           `json:"pack,omitempty"`
+	Status  *PackStatus         `json:"status,omitempty"`
+	Code    string              `json:"code,omitempty"`
 	Error   string              `json:"error,omitempty"`
+}
+
+// Structured error codes. The extension branches on these instead of parsing
+// English messages, so a wording change cannot silently alter fail-closed
+// behavior.
+const (
+	codePackMissing      = "PACK_MISSING"
+	codePackMalformed    = "PACK_MALFORMED"
+	codePackUnsupported  = "PACK_UNSUPPORTED"
+	codeSignatureMissing = "PACK_SIGNATURE_MISSING"
+	codeSignatureInvalid = "PACK_SIGNATURE_INVALID"
+	codeKeyUnknown       = "PACK_KEY_UNKNOWN"
+	codeKeyMalformed     = "PACK_KEY_MALFORMED"
+	codePackRevoked      = "PACK_REVOKED"
+	codeHostUnavailable  = "HOST_UNAVAILABLE"
+	codeUnknownRequest   = "UNKNOWN_REQUEST"
+)
+
+// packError carries the structured code that travels with a load failure.
+type packError struct {
+	code    string
+	message string
+	cause   error
+}
+
+func (e *packError) Error() string { return e.message }
+func (e *packError) Unwrap() error { return e.cause }
+
+func packErr(code, message string) error { return &packError{code: code, message: message} }
+
+func packErrFrom(code string, cause error) error {
+	return &packError{code: code, message: cause.Error(), cause: cause}
+}
+
+func codeOf(err error) string {
+	var typed *packError
+	if errors.As(err, &typed) {
+		return typed.code
+	}
+	return codePackMalformed
+}
+
+// PackStatus is the content-free health of the pack on disk. It names no
+// matched text and carries no user identifier.
+type PackStatus struct {
+	Pack           *PackMeta `json:"pack,omitempty"`
+	SignatureState string    `json:"signatureState"`
+	RuleCount      int       `json:"ruleCount"`
+	LastModified   string    `json:"lastModified,omitempty"`
+	Code           string    `json:"code,omitempty"`
+	Error          string    `json:"error,omitempty"`
 }
 
 // PackMeta is the identity and trust block the extension caches alongside the
@@ -120,16 +179,40 @@ func handleRequest(req Request) Response {
 	case "GET_RULES":
 		rules, pack, err := loadPack()
 		if err != nil {
-			return Response{Success: false, Error: err.Error()}
+			return Response{Success: false, Code: codeOf(err), Error: err.Error()}
 		}
 		return Response{Success: true, Rules: rules, Pack: pack}
+
+	case "GET_STATUS":
+		return Response{Success: true, Status: loadStatus()}
 
 	case "PING":
 		return Response{Success: true}
 
 	default:
-		return Response{Success: false, Error: "Unknown type"}
+		return Response{Success: false, Code: codeUnknownRequest, Error: "Unknown type"}
 	}
+}
+
+// loadStatus reports the pack's health without returning any rule content.
+func loadStatus() *PackStatus {
+	path := rulesFilePath()
+	status := &PackStatus{SignatureState: "unknown"}
+	if info, err := os.Stat(path); err == nil {
+		status.LastModified = info.ModTime().UTC().Format(time.RFC3339)
+	}
+
+	rules, pack, err := loadPackFrom(path)
+	if err != nil {
+		status.SignatureState = "invalid"
+		status.Code = codeOf(err)
+		status.Error = err.Error()
+		return status
+	}
+	status.RuleCount = len(rules)
+	status.Pack = pack
+	status.SignatureState = pack.SignatureState
+	return status
 }
 
 // rulesFilePath is where the Win32 App installer (install.ps1) writes the
@@ -178,10 +261,10 @@ var legacyPack = PackMeta{
 func loadPackFrom(path string) ([]CompanySecretRule, *PackMeta, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, packErrFrom(codePackMissing, err)
 	}
 	if len(data) > maxRulesFileBytes {
-		return nil, nil, errors.New("company-secrets.json exceeds the size limit")
+		return nil, nil, packErr(codePackMalformed, "company-secrets.json exceeds the size limit")
 	}
 
 	var payload struct {
@@ -193,57 +276,168 @@ func loadPackFrom(path string) ([]CompanySecretRule, *PackMeta, error) {
 		CreatedAt           string              `json:"createdAt"`
 		MinExtensionVersion string              `json:"minExtensionVersion"`
 		KeyID               string              `json:"keyId"`
-		SignatureState      string              `json:"signatureState"`
 		Rules               []CompanySecretRule `json:"rules"`
 	}
 	if err := json.Unmarshal(data, &payload); err != nil {
-		return nil, nil, err
+		return nil, nil, packErr(codePackMalformed, err.Error())
 	}
 	if len(payload.Rules) > maxRules {
-		return nil, nil, errors.New("company-secrets.json declares too many rules")
+		return nil, nil, packErr(codePackMalformed, "company-secrets.json declares too many rules")
 	}
 
-	var pack *PackMeta
 	if payload.SchemaVersion == nil {
-		pack = &legacyPack
-	} else {
-		if *payload.SchemaVersion != 2 {
-			return nil, nil, errors.New("company-secrets.json declares an unsupported schema version")
-		}
-		if payload.PackID == "" || payload.PackVersion == "" || payload.Publisher == "" ||
-			payload.CreatedAt == "" || payload.MinExtensionVersion == "" || payload.KeyID == "" {
-			return nil, nil, errors.New("company-secrets.json is missing required pack metadata")
-		}
-		signatureState := payload.SignatureState
-		if signatureState == "" {
-			signatureState = "unknown"
-		}
-		switch signatureState {
-		case "verified", "unsigned-legacy", "invalid", "unknown":
-		default:
-			return nil, nil, errors.New("company-secrets.json declares an unknown signature state")
-		}
-		pack = &PackMeta{
-			SchemaVersion:       2,
-			PackID:              payload.PackID,
-			PackVersion:         payload.PackVersion,
-			Publisher:           payload.Publisher,
-			TenantID:            payload.TenantID,
-			CreatedAt:           payload.CreatedAt,
-			MinExtensionVersion: payload.MinExtensionVersion,
-			KeyID:               payload.KeyID,
-			SignatureState:      signatureState,
-		}
+		enabled := enabledRules(payload.Rules)
+		return enabled, &legacyPack, nil
 	}
 
-	enabled := make([]CompanySecretRule, 0, len(payload.Rules))
-	for _, r := range payload.Rules {
+	if *payload.SchemaVersion != 2 {
+		return nil, nil, packErr(
+			codePackUnsupported,
+			"company-secrets.json declares an unsupported schema version",
+		)
+	}
+	if payload.PackID == "" || payload.PackVersion == "" || payload.Publisher == "" ||
+		payload.CreatedAt == "" || payload.MinExtensionVersion == "" || payload.KeyID == "" {
+		return nil, nil, packErr(codePackMalformed, "company-secrets.json is missing required pack metadata")
+	}
+	if len(payload.Rules) == 0 {
+		return nil, nil, packErr(codePackMalformed, "company-secrets.json declares no rules")
+	}
+
+	revoked, err := loadRevocations()
+	if err != nil {
+		return nil, nil, err
+	}
+	if revoked.contains(payload.PackID) || revoked.contains(payload.KeyID) {
+		return nil, nil, packErr(codePackRevoked, "company-secrets.json is revoked")
+	}
+
+	// The file never declares its own trust. `signatureState` is computed here
+	// from a verified detached signature, so editing the JSON cannot claim
+	// `verified`.
+	signatureState, err := verifyPackSignature(path, data, payload.KeyID)
+	if err != nil {
+		return nil, nil, err
+	}
+
+	pack := &PackMeta{
+		SchemaVersion:       2,
+		PackID:              payload.PackID,
+		PackVersion:         payload.PackVersion,
+		Publisher:           payload.Publisher,
+		TenantID:            payload.TenantID,
+		CreatedAt:           payload.CreatedAt,
+		MinExtensionVersion: payload.MinExtensionVersion,
+		KeyID:               payload.KeyID,
+		SignatureState:      signatureState,
+	}
+	return enabledRules(payload.Rules), pack, nil
+}
+
+func enabledRules(rules []CompanySecretRule) []CompanySecretRule {
+	enabled := make([]CompanySecretRule, 0, len(rules))
+	for _, r := range rules {
 		if !r.Enabled {
 			continue
 		}
 		enabled = append(enabled, r)
 	}
-	return enabled, pack, nil
+	return enabled
+}
+
+// signaturePath is the sibling file that signs the exact pack bytes. Replacing
+// the `.json` suffix mirrors the repository fixtures (`pack.json` + `pack.sig`).
+func signaturePath(packPath string) string {
+	extension := filepath.Ext(packPath)
+	return strings.TrimSuffix(packPath, extension) + ".sig"
+}
+
+// trustedKeysDir is the administrator-owned trust root. The installer writes
+// the default key here and preserves keys an administrator adds; an environment
+// override keeps the host testable without a Windows profile.
+func trustedKeysDir() string {
+	if dir := os.Getenv("PRIVACY_GUARDRAIL_TRUSTED_KEYS"); dir != "" {
+		return dir
+	}
+	return filepath.Join(os.Getenv("ProgramData"), "PrivacyGuardrail", "trusted-keys")
+}
+
+type revocations struct {
+	KeyIDs  []string `json:"keyIds"`
+	PackIDs []string `json:"packIds"`
+}
+
+func (r revocations) contains(value string) bool {
+	for _, candidate := range r.KeyIDs {
+		if candidate == value {
+			return true
+		}
+	}
+	for _, candidate := range r.PackIDs {
+		if candidate == value {
+			return true
+		}
+	}
+	return false
+}
+
+// loadRevocations reads the optional local revocation list. A missing file is
+// valid and means nothing is revoked. A malformed file fails closed: ignoring
+// it would let a local edit silently un-revoke a pack.
+func loadRevocations() (revocations, error) {
+	data, err := os.ReadFile(filepath.Join(trustedKeysDir(), "revoked.json"))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return revocations{}, nil
+		}
+		return revocations{}, packErr(codePackMalformed, "revocation list is unreadable")
+	}
+	var list revocations
+	if err := json.Unmarshal(data, &list); err != nil {
+		return revocations{}, packErr(codePackMalformed, "revocation list is malformed")
+	}
+	return list, nil
+}
+
+// verifyPackSignature checks a detached Ed25519 signature over the exact pack
+// bytes against `trusted-keys/<keyId>.pub`. Every failure is distinct and
+// fail-closed; an unknown key never falls back to "trust anyway".
+func verifyPackSignature(packPath string, packBytes []byte, keyID string) (string, error) {
+	signature, err := os.ReadFile(signaturePath(packPath))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return "", packErr(codeSignatureMissing, "pack has no detached signature")
+		}
+		return "", packErr(codePackMalformed, "pack signature is unreadable")
+	}
+	decoded, err := base64.StdEncoding.DecodeString(strings.TrimSpace(string(signature)))
+	if err != nil || len(decoded) != ed25519.SignatureSize {
+		return "", packErr(codeSignatureInvalid, "pack signature is not a valid Ed25519 value")
+	}
+
+	publicKeyPEM, err := os.ReadFile(filepath.Join(trustedKeysDir(), keyID+".pub"))
+	if err != nil {
+		if os.IsNotExist(err) {
+			return "", packErr(codeKeyUnknown, "pack keyId has no trusted public key")
+		}
+		return "", packErr(codeKeyMalformed, "trusted public key is unreadable")
+	}
+	block, _ := pem.Decode(publicKeyPEM)
+	if block == nil {
+		return "", packErr(codeKeyMalformed, "trusted public key is not PEM")
+	}
+	parsed, err := x509.ParsePKIXPublicKey(block.Bytes)
+	if err != nil {
+		return "", packErr(codeKeyMalformed, "trusted public key is not PKIX")
+	}
+	publicKey, ok := parsed.(ed25519.PublicKey)
+	if !ok {
+		return "", packErr(codeKeyMalformed, "trusted public key is not Ed25519")
+	}
+	if !ed25519.Verify(publicKey, packBytes, decoded) {
+		return "", packErr(codeSignatureInvalid, "pack signature does not match the bytes on disk")
+	}
+	return "verified", nil
 }
 
 // writeResponse frames resp as a 4-byte little-endian length prefix followed
