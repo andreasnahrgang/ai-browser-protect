@@ -45,13 +45,6 @@ export const DETECTION_OFFSCREEN_URL = 'offscreen/offscreen.html';
 /** Extension-relative path of the ephemeral system-check offscreen document. */
 export const SYSTEM_CHECK_OFFSCREEN_URL = 'system-check/system-check-offscreen.html';
 
-/**
- * Local AI idle-unload choices are declared next to the settings type they
- * constrain; re-exported here for callers that already read this module as the
- * cross-context protocol surface.
- */
-export { LOCAL_AI_UNLOAD_TIMEOUT_CHOICES } from './settings-types';
-
 /** Default extension settings. */
 export const DEFAULT_SETTINGS: Settings = {
   enabled: true,

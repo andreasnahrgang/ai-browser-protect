@@ -33,7 +33,7 @@ import {
   isSystemCheckCriticalModal,
   isSystemCheckRuntimeState,
 } from './system-check';
-import { createLogger } from '../logging';
+import type { TaggedLogger } from '../logging';
 
 const KNOWN_MESSAGE_TYPES = new Set<string>(MESSAGE_DISCRIMINANTS);
 
@@ -340,11 +340,11 @@ const isMessageDiscriminant = (type: string): type is Message['type'] =>
  * Validates the envelope and the payload fields each handler reads, so the
  * returned `Message` is not merely a type assertion over an arbitrary object.
  * Tolerant contract: return the message for known, well-shaped types; `null`
- * with a tagged warning naming the problem for anything else — callers
- * `if (!parsed) return;`.
+ * with a warning from the caller's own logger naming the problem for anything
+ * else — callers `if (!parsed) return;`. The logger comes in because each
+ * listener already owns the tag its context reports under.
  */
-export function asMessage(value: unknown, context: string): Message | null {
-  const logger = createLogger(`PG:${context}`);
+export function asMessage(value: unknown, logger: TaggedLogger): Message | null {
   if (!isRecord(value)) {
     logger.warn('ignored non-object runtime message', value);
     return null;

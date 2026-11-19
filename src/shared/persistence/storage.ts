@@ -2,7 +2,7 @@ import type { Settings, FeedbackEntry } from '../protocol/settings-types';
 
 import { isEntityType } from '../protocol/entity-types';
 import { errorMessage } from '../protocol/error-message';
-import type { StatusRead } from '../protocol/status-read';
+import { statusFailure, statusOk, type StatusRead } from '../protocol/status-read';
 import { parseSettings } from './settings-schema';
 import { mutateKey } from './mutation-chain';
 
@@ -73,9 +73,9 @@ export type SettingsSaveResult = Readonly<StatusRead<Settings>>;
 export async function saveSettingsAndReload(patch: Partial<Settings>): Promise<SettingsSaveResult> {
   try {
     await saveSettings(patch);
-    return { ok: true, value: await loadSettings() };
+    return statusOk(await loadSettings());
   } catch (err) {
-    return { ok: false, error: errorMessage(err) };
+    return statusFailure(errorMessage(err));
   }
 }
 

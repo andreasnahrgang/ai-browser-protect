@@ -191,8 +191,9 @@ export async function resolveExplicitScanCancel(
 
   const result = await deps.showDecision(theme);
   if (result.remember && !result.dismissed) {
-    const nextBehavior: CancelDetectionBehavior =
-      result.decision === 'paste-original' ? 'paste-original' : 'drop';
+    // Every dialog choice is already a behavior the runtime list admits, so
+    // remembering one is an assignment rather than a map a new choice could miss.
+    const nextBehavior: CancelDetectionBehavior = result.decision;
     if (await deps.saveBehavior(nextBehavior)) deps.rememberBehavior(nextBehavior);
   }
 

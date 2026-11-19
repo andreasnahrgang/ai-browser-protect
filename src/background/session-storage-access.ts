@@ -33,12 +33,8 @@ export function ensureContentScriptSessionAccess(): Promise<void> {
 }
 
 async function grantSessionAccess(): Promise<void> {
-  const session = chrome.storage?.session as
-    | (chrome.storage.StorageArea & {
-        setAccessLevel?: (options: { accessLevel: string }) => Promise<void>;
-      })
-    | undefined;
-  if (!session?.setAccessLevel) return;
+  const session = chrome.storage?.session as chrome.storage.StorageArea | undefined;
+  if (typeof session?.setAccessLevel !== 'function') return;
 
   try {
     await session.setAccessLevel({ accessLevel: 'TRUSTED_AND_UNTRUSTED_CONTEXTS' });

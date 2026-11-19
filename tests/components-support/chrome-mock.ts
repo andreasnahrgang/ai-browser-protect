@@ -60,7 +60,9 @@ export function installChromeMock(options: ChromeMockOptions = {}): ChromeMock {
         clear: jest.fn(async () => {
           for (const key of Object.keys(store)) delete store[key];
         }),
-        getBytesInUse: jest.fn().mockRejectedValue(new Error('not mocked')),
+        getBytesInUse: jest.fn(async () => {
+          throw new Error('not mocked');
+        }),
       },
       session: {
         get: jest.fn(async () => ({})),
@@ -84,7 +86,9 @@ export function installChromeMock(options: ChromeMockOptions = {}): ChromeMock {
       sendMessage,
       onMessage: { addListener: jest.fn() },
       openOptionsPage,
-      sendNativeMessage: jest.fn().mockRejectedValue(new Error('no native host')),
+      sendNativeMessage: jest.fn(async () => {
+        throw new Error('no native host');
+      }),
     },
     tabs: {
       query: jest.fn(async () => []),

@@ -43,7 +43,7 @@ const callerDenial = createOffscreenCallerGate('detection-offscreen', logger.war
  * the service worker and the system-check offscreen document.
  */
 chrome.runtime.onMessage.addListener((rawMessage: unknown, sender, sendResponse) => {
-  const message = asMessage(rawMessage, 'offscreen');
+  const message = asMessage(rawMessage, logger);
   if (!message) return false;
   if (!handlerAnswersMessage('detection-offscreen', message.type)) {
     return false;

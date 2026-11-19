@@ -62,8 +62,8 @@ function modelNerStatus(
 
 export function fallbackNerStatus(
   mode: NerProviderMode,
-  message = 'NER status is unavailable.',
   model: CatalogNerModelKey = DEFAULT_NER_MODEL,
+  message = 'NER status is unavailable.',
 ): NerStatus {
   return modelNerStatus(mode, mode === 'off' ? 'unavailable' : 'failed', model, message);
 }
@@ -139,5 +139,5 @@ export function decodeNerStatusFailure(
   if (isTransientMessagingError(message)) {
     return { status: modelNerStatus(mode, 'idle', model, message), transient: true };
   }
-  return { status: fallbackNerStatus(mode, message, model), transient: false };
+  return { status: fallbackNerStatus(mode, model, message), transient: false };
 }

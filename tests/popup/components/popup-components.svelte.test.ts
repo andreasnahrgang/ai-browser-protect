@@ -1,7 +1,7 @@
 import { jest } from '@jest/globals';
 import { cleanup, fireEvent, render } from '@testing-library/svelte';
 import { writable } from 'svelte/store';
-import type { FeedbackCounts, DetectionCategory } from '../../../src/popup/popup-model';
+import type { DetectionCategory, FeedbackCounts } from '../../../src/popup/view-models';
 import type { GroupName } from '../../../src/shared/protocol/entity-types';
 import { nerModelChoices } from '../../../src/shared/protocol/ner-catalog';
 import CategoryChipsCard from '../../../src/popup/components/CategoryChipsCard.svelte';

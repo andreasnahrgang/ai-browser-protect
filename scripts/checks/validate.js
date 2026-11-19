@@ -289,6 +289,9 @@ function runCiValidation(options = {}) {
   runNpm('Coverage denominator check', ['run', 'check:coverage-denominator']);
   runNpm('Svelte component tests', ['run', 'test:components']);
   runNpm('Svelte render reachability gate', ['run', 'check:svelte-tests']);
+  // Jest transpiles without type-checking, so this is the only gate that catches
+  // a test that no longer matches the contract it exercises.
+  runNpm('TypeScript type check', ['run', 'check:types']);
   runNpm('Svelte and TypeScript component checks', ['run', 'check:svelte']);
   // Playwright transpiles its specs without type-checking them, so this is the
   // only gate that catches a broken live-e2e harness before it runs.
@@ -319,6 +322,7 @@ function runReleaseStrictValidation(options = {}) {
   runNpm('Coverage denominator check', ['run', 'check:coverage-denominator']);
   runNpm('Svelte component tests', ['run', 'test:components']);
   runNpm('Svelte render reachability gate', ['run', 'check:svelte-tests']);
+  runNpm('TypeScript type check', ['run', 'check:types']);
   runNpm('Svelte and TypeScript component checks', ['run', 'check:svelte']);
   runNpm('Live E2E type check', ['run', 'check:live-e2e']);
   runNpm('Rust tests', ['run', 'test:rust']);

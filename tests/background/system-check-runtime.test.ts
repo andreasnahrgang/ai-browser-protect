@@ -438,6 +438,13 @@ describe('system check runtime', () => {
   });
 
   describe('dismissCriticalLocalAiModal', () => {
+    test('fails when no system check has been stored', async () => {
+      await expect(orchestrator.dismissCriticalLocalAiModal()).resolves.toEqual({
+        ok: false,
+        error: 'No stored system check result',
+      });
+    });
+
     test('marks the one-time modal dismissed', async () => {
       await seedResult({ criticalModal: 'pending' });
 

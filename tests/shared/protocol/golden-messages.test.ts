@@ -65,6 +65,20 @@ import type {
   WasmCompanyRule,
 } from '../../../src/shared/protocol/company-secrets';
 
+// asMessage warns through the caller's logger, so the listener tag is whatever
+// the module hands in. A recording logger keeps that traffic out of the run and
+// counts exactly which rejections got reported.
+function recordingLogger() {
+  return {
+    debug: jest.fn(),
+    log: jest.fn(),
+    warn: jest.fn(),
+    error: jest.fn(),
+  };
+}
+
+const asMessageLogger = recordingLogger();
+
 // ---------------------------------------------------------------- samples ---
 
 const detectPii: DetectPiiRequest = {
@@ -437,7 +451,7 @@ describe('ad-hoc responses + runtime message guard', () => {
 
   test('asMessage passes canonical samples through unchanged', () => {
     for (const sample of SAMPLES) {
-      expect(asMessage(JSON.parse(JSON.stringify(sample)), 'test')).toStrictEqual(sample);
+      expect(asMessage(JSON.parse(JSON.stringify(sample)), asMessageLogger)).toStrictEqual(sample);
     }
   });
 
@@ -450,26 +464,28 @@ describe('ad-hoc responses + runtime message guard', () => {
       },
     };
 
-    expect(asMessage(JSON.parse(JSON.stringify(degraded)), 'test')).toStrictEqual(degraded);
+    expect(asMessage(JSON.parse(JSON.stringify(degraded)), asMessageLogger)).toStrictEqual(
+      degraded,
+    );
   });
 
   test('asMessage rejects malformed traffic tolerantly', () => {
-    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
-    try {
-      expect(asMessage(undefined, 'test')).toBeNull();
-      expect(asMessage(null, 'test')).toBeNull();
-      expect(asMessage(42, 'test')).toBeNull();
-      expect(asMessage({}, 'test')).toBeNull(); // no type
-      expect(asMessage({ type: 7 }, 'test')).toBeNull(); // non-string type
-      expect(asMessage({ type: 'UNKNOWN_LATER_ADDITION' }, 'test')).toBeNull();
-      expect(warnSpy).toHaveBeenCalledTimes(6);
-    } finally {
-      warnSpy.mockRestore();
-    }
+    asMessageLogger.warn.mockClear();
+    expect(asMessage(undefined, asMessageLogger)).toBeNull();
+    expect(asMessage(null, asMessageLogger)).toBeNull();
+    expect(asMessage(42, asMessageLogger)).toBeNull();
+    expect(asMessage({}, asMessageLogger)).toBeNull(); // no type
+    expect(asMessage({ type: 7 }, asMessageLogger)).toBeNull(); // non-string type
+    expect(asMessage({ type: 'UNKNOWN_LATER_ADDITION' }, asMessageLogger)).toBeNull();
+    expect(asMessageLogger.warn).toHaveBeenCalledTimes(6);
+    expect(asMessageLogger.warn).toHaveBeenCalledWith(
+      'ignored message with unknown type',
+      'UNKNOWN_LATER_ADDITION',
+    );
   });
 
   test('asMessage rejects known discriminants whose payload breaks the contract', () => {
-    const warnSpy = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    asMessageLogger.warn.mockClear();
     const malformed: Array<[string, unknown]> = [
       ['DETECT_PII without a payload', { type: 'DETECT_PII' }],
       ['DETECT_PII without text', { type: 'DETECT_PII', payload: { requestId: 'req-1' } }],
@@ -700,14 +716,10 @@ describe('ad-hoc responses + runtime message guard', () => {
       ],
     ];
 
-    try {
-      for (const [label, message] of malformed) {
-        expect([label, asMessage(message, 'test')]).toEqual([label, null]);
-      }
-      expect(warnSpy).toHaveBeenCalledTimes(malformed.length);
-    } finally {
-      warnSpy.mockRestore();
+    for (const [label, message] of malformed) {
+      expect([label, asMessage(message, asMessageLogger)]).toEqual([label, null]);
     }
+    expect(asMessageLogger.warn).toHaveBeenCalledTimes(malformed.length);
   });
 
   test('asMessage passes additive fields through unchanged', () => {
@@ -717,7 +729,7 @@ describe('ad-hoc responses + runtime message guard', () => {
       payload: { ...detectPii.payload, futureField: 'x' },
     };
 
-    expect(asMessage(extended, 'test')).toBe(extended);
+    expect(asMessage(extended, asMessageLogger)).toBe(extended);
   });
 });
 

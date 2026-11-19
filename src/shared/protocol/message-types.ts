@@ -393,13 +393,13 @@ export interface OperationAcknowledged {
 
 /**
  * Reply to DISMISS_CRITICAL_LOCAL_AI_MODAL: the post-dismiss system check
- * state (null when nothing is stored yet), reusing the system-check payload
- * shape (no extra discriminant — the content script already knows what it asked
- * for).
+ * state, reusing the system-check payload shape (no extra discriminant — the
+ * content script already knows what it asked for). Nothing stored is not a
+ * success payload: the mutator reports it through the failure reply.
  */
 export interface DismissCriticalLocalAiModalResponse {
   ok: true;
-  payload: SystemCompatibilityStatus | null;
+  payload: SystemCompatibilityStatus;
 }
 
 /**

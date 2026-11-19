@@ -97,9 +97,11 @@ function originalsOf(record: unknown): ReplacementPairs {
 }
 
 /**
- * Narrow `pairs` to the named tokens, dropping any whose stored value is not
- * a string. Storage is untrusted: a token with a malformed value has no
- * original to carry, and copying it would put `undefined` into the map.
+ * Narrow `pairs` to the named tokens, dropping the ones it does not hold. The
+ * index signature types `ReplacementPairs[token]` as `string`, and with
+ * `noUncheckedIndexedAccess` off a missing token reads as `undefined` under
+ * that type — so the `typeof` check, not a malformed stored value, is what
+ * keeps `undefined` out of the map the call sites store back into a record.
  */
 function stringPairs(pairs: ReplacementPairs, tokens: Iterable<string>): ReplacementPairs {
   const result: ReplacementPairs = {};

@@ -9,7 +9,7 @@
  */
 
 import type { TaggedLogger } from '../logging';
-import type { StatusRead } from '../protocol/status-read';
+import { statusOk, type StatusRead } from '../protocol/status-read';
 import { nerModelChoicePatch } from '../protocol/ner-catalog';
 import type { Settings } from '../protocol/settings-types';
 import { saveSettingsAndReload, type SettingsSaveResult } from './storage';
@@ -49,7 +49,7 @@ export class PageSettingsWriter {
     this.deps.setSaveError(result.ok ? null : result.error);
     if (!result.ok) return result;
     await this.deps.afterSave?.();
-    return { ok: true, value: undefined };
+    return statusOk(undefined);
   }
 
   /**

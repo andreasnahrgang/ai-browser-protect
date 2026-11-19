@@ -1,15 +1,11 @@
 import type { IdentityVaultData } from '../shared/persistence/identity-vault';
 import { errorMessage } from '../shared/protocol/error-message';
-import type { StatusRead } from '../shared/protocol/status-read';
+import { statusFailure, statusOk, type StatusRead } from '../shared/protocol/status-read';
 
 /** Validated contents of an exported vault file. */
 export interface VaultFileContents {
   records: unknown;
   counters?: unknown;
-}
-
-function failure(error: string): StatusRead<VaultFileContents> {
-  return { ok: false, error };
 }
 
 /** Encode a vault for export. The matching parser is {@link parseVaultFile}. */
@@ -31,15 +27,15 @@ export function parseVaultFile(text: string): StatusRead<VaultFileContents> {
   try {
     parsed = JSON.parse(text);
   } catch (error) {
-    return failure(`Failed to import vault: ${errorMessage(error)}`);
+    return statusFailure(`Failed to import vault: ${errorMessage(error)}`);
   }
   if (
     !parsed ||
     typeof parsed !== 'object' ||
     !Array.isArray((parsed as { records?: unknown }).records)
   ) {
-    return failure('Invalid vault file: missing records array.');
+    return statusFailure('Invalid vault file: missing records array.');
   }
   const { records, counters } = parsed as { records: unknown; counters?: unknown };
-  return { ok: true, value: { records, counters } };
+  return statusOk({ records, counters });
 }

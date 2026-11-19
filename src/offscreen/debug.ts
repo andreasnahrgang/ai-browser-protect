@@ -1,4 +1,5 @@
 import { SETTINGS_KEY } from '../shared/persistence/storage';
+import { parseSettings } from '../shared/persistence/settings-schema';
 import {
   adoptStorageChange,
   readGuarded,
@@ -10,8 +11,14 @@ let debugReady: Promise<void> | null = null;
 let debugSubscriptionInstalled = false;
 const settingsReadGuard = new StorageReadGuard();
 
+/**
+ * Read the flag through the shared parser, the same normalization every other
+ * settings read applies: an explicit `false` turns breadcrumbs off and an
+ * off-contract stored value falls back to the default instead of reading as
+ * whatever truthiness the raw blob happens to have.
+ */
 function readDebugFromSettings(value: unknown): boolean {
-  return Boolean(value && typeof value === 'object' && (value as { debug?: unknown }).debug);
+  return parseSettings(value).debug;
 }
 
 function applyDebugChange(

@@ -9,5 +9,9 @@
     "noUnusedLocals": false,
     "noUnusedParameters": false
   },
+  // The base config excludes tests/** so the shipped bundle check stays src-only.
+  // This config is the one that checks the tests, so it has to un-exclude them —
+  // otherwise `tsc -p tsconfig.test.json` silently compiles only src.
+  "exclude": ["node_modules", "dist", "crate"],
   "include": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.ts"]
 }

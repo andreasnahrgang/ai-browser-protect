@@ -55,7 +55,7 @@ import type { CancelDecision, Settings } from '../../shared/protocol/settings-ty
 import { nerFailureNote } from '../../shared/local-ai/status';
 import { asMessage } from '../../shared/protocol/message-validation';
 import { errorMessage } from '../../shared/protocol/error-message';
-import type { StatusRead } from '../../shared/protocol/status-read';
+import { statusFailure, statusOk, type StatusRead } from '../../shared/protocol/status-read';
 import {
   isBackgroundOperationError,
   sendMessageTyped,
@@ -384,12 +384,12 @@ export class ContentSession {
       const reply = await sendMessageTyped({ type: 'UPDATE_CONTENT_SETTINGS', payload: patch });
       if (!reply.ok) {
         logger.warn('Content settings update rejected:', reply.error);
-        return { ok: false, error: reply.error };
+        return statusFailure(reply.error);
       }
-      return { ok: true, value: undefined };
+      return statusOk(undefined);
     } catch (error) {
       logger.warn('Content settings update failed:', error);
-      return { ok: false, error: errorMessage(error) };
+      return statusFailure(errorMessage(error));
     }
   }
 
@@ -499,7 +499,7 @@ export class ContentSession {
     sender: chrome.runtime.MessageSender,
     sendResponse: (response: unknown) => void,
   ): void {
-    const message = asMessage(rawMessage, 'content');
+    const message = asMessage(rawMessage, logger);
     if (!message) return;
 
     if (message.type === 'GET_PAGE_PROTECTION_STATE') {

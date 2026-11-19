@@ -1,7 +1,7 @@
 import { type SystemSignalsResponse } from '../shared/protocol/message-types';
 
 import { isBackgroundOperationError, sendMessageTyped } from '../shared/protocol/runtime-transport';
-import type { StatusRead } from '../shared/protocol/status-read';
+import { statusFailure, statusOk, type StatusRead } from '../shared/protocol/status-read';
 import { errorMessage } from '../shared/protocol/error-message';
 import { shouldAutoWarmLocalAi } from '../shared/local-ai/warmup-gate';
 import { loadSettings, saveSettings } from '../shared/persistence/storage';
@@ -54,9 +54,9 @@ const MISSING_SYSTEM_CHECK = 'No stored system check result';
  */
 async function asStatusRead<T>(work: () => Promise<T>): Promise<StatusRead<T>> {
   try {
-    return { ok: true, value: await work() };
+    return statusOk(await work());
   } catch (err) {
-    return { ok: false, error: errorMessage(err) };
+    return statusFailure(errorMessage(err));
   }
 }
 
@@ -70,9 +70,9 @@ async function asStoredRecordOutcome(
 ): Promise<StatusRead<SystemCheckResult>> {
   try {
     const value = await work();
-    return value === null ? { ok: false, error: MISSING_SYSTEM_CHECK } : { ok: true, value };
+    return value === null ? statusFailure(MISSING_SYSTEM_CHECK) : statusOk(value);
   } catch (err) {
-    return { ok: false, error: errorMessage(err) };
+    return statusFailure(errorMessage(err));
   }
 }
 
@@ -138,14 +138,11 @@ function collectPassiveSignals(): Promise<StatusRead<SystemSignalsResponse['payl
     async (): Promise<StatusRead<SystemSignalsResponse['payload']>> => {
       const signalsResponse = await sendMessageTyped({ type: 'COLLECT_SYSTEM_SIGNALS' });
       if (isBackgroundOperationError(signalsResponse)) {
-        return { ok: false, error: signalsResponse.error };
+        return statusFailure(signalsResponse.error);
       }
-      return { ok: true, value: signalsResponse.payload };
+      return statusOk(signalsResponse.payload);
     },
-  ).catch((err): StatusRead<SystemSignalsResponse['payload']> => ({
-    ok: false,
-    error: errorMessage(err),
-  }));
+  ).catch((err): StatusRead<SystemSignalsResponse['payload']> => statusFailure(errorMessage(err)));
 }
 
 async function runPassiveSystemCheck(): Promise<StatusRead<SystemCheckResult>> {
@@ -153,7 +150,7 @@ async function runPassiveSystemCheck(): Promise<StatusRead<SystemCheckResult>> {
   // settings, otherwise a fresh check is collected and persisted.
   const previous = await loadSystemCheckResult();
   if (previous) {
-    return { ok: true, value: await reconcileSystemCheckWithSettings(previous) };
+    return statusOk(await reconcileSystemCheckWithSettings(previous));
   }
 
   const signals = await collectPassiveSignals();
@@ -166,7 +163,7 @@ async function runPassiveSystemCheck(): Promise<StatusRead<SystemCheckResult>> {
   // The check evicted the detection document; bring the runtime back before
   // the user's next paste if they are actively working on a supported page.
   await restoreLocalAiAfterSystemCheck();
-  return { ok: true, value: result };
+  return statusOk(result);
 }
 
 let systemCheckInFlight: Promise<StatusRead<SystemCheckResult>> | null = null;
@@ -179,7 +176,7 @@ let systemCheckInFlight: Promise<StatusRead<SystemCheckResult>> | null = null;
  */
 export function ensureSystemCheckResult(): Promise<StatusRead<SystemCheckResult>> {
   systemCheckInFlight ??= runPassiveSystemCheck()
-    .catch((err): StatusRead<SystemCheckResult> => ({ ok: false, error: errorMessage(err) }))
+    .catch((err): StatusRead<SystemCheckResult> => statusFailure(errorMessage(err)))
     .finally(() => {
       systemCheckInFlight = null;
     });
@@ -252,8 +249,8 @@ export function applyCriticalRecommendation(
   });
 }
 
-export function dismissCriticalLocalAiModal(): Promise<StatusRead<SystemCheckResult | null>> {
-  return asStatusRead(markCriticalModalDismissed);
+export function dismissCriticalLocalAiModal(): Promise<StatusRead<SystemCheckResult>> {
+  return asStoredRecordOutcome(markCriticalModalDismissed);
 }
 
 /** Turn Local AI on/off, recording the matching system-check transition. */

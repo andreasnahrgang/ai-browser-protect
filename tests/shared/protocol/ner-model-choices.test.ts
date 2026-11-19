@@ -6,10 +6,12 @@ import {
   isNerWebGpuDtype,
   nerModelChoices,
   nerModelChoiceValue,
+  nerModelShortLabel,
   parseNerModelChoice,
   runtimeNerModelKey,
   type ActiveNerModelDefinition,
 } from '../../../src/shared/protocol/ner-catalog';
+import type { CatalogNerModelKey } from '../../../src/shared/protocol/settings-types';
 
 describe('merged model + precision picker choices', () => {
   test('lists the active q4f16-only model once under its plain label', () => {
@@ -25,6 +27,7 @@ describe('merged model + precision picker choices', () => {
     const noPrecision: ActiveNerModelDefinition = {
       key: 'bardsai',
       label: 'No-precision model',
+      shortLabel: 'No-precision',
       modelId: 'test/no-precision',
       assetBasePath: 'models/ner/no-precision',
       requiredAssets: [],
@@ -80,5 +83,22 @@ describe('merged model + precision picker choices', () => {
     expect(isNerWebGpuDtype('fp16')).toBe(false);
     expect(isNerWebGpuDtype(undefined)).toBe(false);
     expect(NER_MODELS.map((model) => model.key)).toContain(DEFAULT_NER_MODEL);
+  });
+});
+
+describe('nerModelShortLabel', () => {
+  test('every catalog model declares its own compact name', () => {
+    for (const model of NER_MODELS) {
+      expect(nerModelShortLabel(model.key, model.label)).toBe(model.shortLabel);
+      expect(model.shortLabel.length).toBeLessThan(model.label.length);
+    }
+  });
+
+  test('a key the catalog does not define keeps the label the runtime reported', () => {
+    // A reply that skipped `isNerStatus` can name a key the catalog has dropped.
+    const retired = 'retired-model' as unknown as CatalogNerModelKey;
+
+    expect(nerModelShortLabel(retired, 'Some Other Model')).toBe('Some Other Model');
+    expect(nerModelShortLabel(undefined, 'Some Other Model')).toBe('Some Other Model');
   });
 });

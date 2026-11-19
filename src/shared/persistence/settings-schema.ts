@@ -9,13 +9,13 @@
 import {
   isCancelDetectionBehavior,
   isEntrySource,
+  isLocalAiUnloadTimeoutMs,
   NER_PROVIDER_MODES,
   REPLACEMENT_MODES,
   SENSITIVITY_MODES,
   THEME_SETTINGS,
   type AllowlistEntry,
   type BlocklistEntry,
-  type LocalAiUnloadTimeoutMs,
   type NerModelKey,
   type Settings,
 } from '../protocol/settings-types';
@@ -32,11 +32,7 @@ import {
   MAX_SYNC_INTERVAL_MINUTES,
   type CompanySecretsConfig,
 } from '../protocol/company-secrets';
-import {
-  DEFAULT_CURATED_URLS,
-  DEFAULT_SETTINGS,
-  LOCAL_AI_UNLOAD_TIMEOUT_CHOICES,
-} from '../protocol/constants';
+import { DEFAULT_CURATED_URLS, DEFAULT_SETTINGS } from '../protocol/constants';
 import {
   isCatalogNerModelKey,
   isNerWebGpuDtype,
@@ -95,10 +91,6 @@ function normalizeGroupSensitivityPositions(raw: unknown): Partial<Record<GroupN
     }
   }
   return result;
-}
-
-export function isLocalAiUnloadTimeoutMs(value: unknown): value is LocalAiUnloadTimeoutMs {
-  return (LOCAL_AI_UNLOAD_TIMEOUT_CHOICES as readonly unknown[]).includes(value);
 }
 
 function normalizeAllowlist(raw: unknown): AllowlistEntry[] {

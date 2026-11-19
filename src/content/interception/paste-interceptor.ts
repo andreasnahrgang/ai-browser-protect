@@ -144,6 +144,8 @@ export class PasteInterceptor {
       type: 'CANCEL_DETECTION',
       payload: { requestId },
     };
+    // CANCEL_DETECTION does answer, but `canceledRequestIds` already owns the
+    // decision locally, so the acknowledgment has nothing to report back.
     sendRuntimeMessageBestEffort(request);
 
     this.callbacks.onCanceled(true);

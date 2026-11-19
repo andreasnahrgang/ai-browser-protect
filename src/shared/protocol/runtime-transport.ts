@@ -77,12 +77,15 @@ export async function sendMessageTyped<T extends RuntimeRequestType>(
   request: RuntimeRequest<T>,
 ): Promise<ReplyFor<T>> {
   const reply: unknown = await chrome.runtime.sendMessage(request);
-  return narrowReply((request as Message).type as T, reply);
+  return narrowReply(request, reply);
 }
 
 /**
- * One-way runtime send for status broadcasts and activity reports: there is no
- * reply to narrow and no listener is required, so every failure — a missing
+ * One-way runtime send: the caller does not consume a reply, whatever the
+ * request's own wire contract is. Status broadcasts and activity reports use
+ * it because nothing answers; a cancel that also has a reply uses it because
+ * the sender already recorded its own decision and discards the
+ * acknowledgment. No listener is required, so every failure — a missing
  * receiver or an extension context invalidated by a reload — is swallowed.
  *
  * Chrome can also throw synchronously after an extension reload invalidates
@@ -110,10 +113,23 @@ export async function sendTabMessageTyped<T extends TabRequestType>(
   request: TabRequest<T>,
 ): Promise<ReplyFor<T>> {
   const reply: unknown = await chrome.tabs.sendMessage(tabId, request);
-  return narrowReply((request as Message).type as T, reply);
+  return narrowReply(request, reply);
 }
 
-function narrowReply<T extends RequestType>(requestType: T, reply: unknown): ReplyFor<T> {
+/**
+ * Narrow a raw reply against the request it answers.
+ *
+ * The request arrives whole because `RuntimeRequest<T>` is an `Extract` over the
+ * full message union, which stays deferred for a generic `T`: the discriminant
+ * is only readable here, where the parameter carries its own
+ * `{ type: RequestType }` constraint. The single assertion at the success
+ * return is where untrusted wire data becomes the declared reply.
+ */
+function narrowReply<R extends { type: RequestType }>(
+  request: R,
+  reply: unknown,
+): ReplyFor<R['type']> {
+  const requestType = request.type;
   if (isBackgroundOperationError(reply)) return reply;
   if (isRecord(reply)) {
     const expected: readonly string[] = REQUEST_REPLY_DISCRIMINANTS[requestType];
@@ -124,7 +140,7 @@ function narrowReply<T extends RequestType>(requestType: T, reply: unknown): Rep
     if (matches) {
       const failure = replyFailure(reply);
       if (failure) return backgroundOperationError(failure);
-      return reply as unknown as ReplyFor<T>;
+      return reply as unknown as ReplyFor<R['type']>;
     }
   }
   return backgroundOperationError(`Unexpected reply to ${requestType}`);

@@ -7,6 +7,7 @@ import {
   unavailableNerStatus,
 } from '../../../src/shared/detection/detection-config';
 import { DEFAULT_SETTINGS } from '../../../src/shared/protocol/constants';
+import { DEFAULT_NER_MODEL } from '../../../src/shared/protocol/ner-catalog';
 import type { DetectionOptions } from '../../../src/shared/protocol/message-types';
 import { minResolvedThreshold } from '../../../src/shared/detection/sensitivity-resolver';
 
@@ -77,7 +78,7 @@ describe('detection config from settings', () => {
   });
 
   test('builds a failed fallback status that names the model', () => {
-    expect(fallbackNerStatus('fixture', 'status check failed')).toEqual({
+    expect(fallbackNerStatus('fixture', DEFAULT_NER_MODEL, 'status check failed')).toEqual({
       mode: 'fixture',
       state: 'failed',
       model: 'bardsai',

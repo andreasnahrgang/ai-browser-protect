@@ -25,14 +25,16 @@ function spanFor(text: string, entityType: EntityType, score = 0.9): PiiSpan {
   };
 }
 
+// Each mock is declared with the callback's own signature, so a changed
+// OverlayCallbacks contract fails the typecheck instead of only the render.
 function callbacks(): OverlayCallbacks {
   return {
-    onConfirm: jest.fn(),
-    onPasteOriginal: jest.fn(),
-    onCancel: jest.fn(),
-    onFeedback: jest.fn(),
-    onAddToAllowlist: jest.fn(),
-    onEditDetails: jest.fn(),
+    onConfirm: jest.fn<OverlayCallbacks['onConfirm']>(),
+    onPasteOriginal: jest.fn<OverlayCallbacks['onPasteOriginal']>(),
+    onCancel: jest.fn<OverlayCallbacks['onCancel']>(),
+    onFeedback: jest.fn<OverlayCallbacks['onFeedback']>(),
+    onAddToAllowlist: jest.fn<OverlayCallbacks['onAddToAllowlist']>(),
+    onEditDetails: jest.fn<OverlayCallbacks['onEditDetails']>(),
   };
 }
 
@@ -84,8 +86,8 @@ describe('ReviewOverlay.svelte', () => {
   });
 
   test('feedback and allowlist callbacks fire for a persisted dismissal', async () => {
-    const onFeedback = jest.fn();
-    const onAddToAllowlist = jest.fn();
+    const onFeedback = jest.fn<OverlayCallbacks['onFeedback']>();
+    const onAddToAllowlist = jest.fn<OverlayCallbacks['onAddToAllowlist']>();
     const model = createModel({
       callbacks: { ...callbacks(), onFeedback, onAddToAllowlist },
     });
@@ -104,20 +106,20 @@ describe('ReviewOverlay.svelte', () => {
   });
 
   test('confirms the approved spans and disposes the model', async () => {
-    const onConfirm = jest.fn();
+    const onConfirm = jest.fn<OverlayCallbacks['onConfirm']>();
     const model = createModel({ callbacks: { ...callbacks(), onConfirm } });
     const { getByRole } = renderOverlay(model);
 
     await fireEvent.click(getByRole('button', { name: 'Replace & paste' }));
 
     expect(onConfirm).toHaveBeenCalledTimes(1);
-    const approved = onConfirm.mock.calls[0][0] as PiiSpan[];
+    const approved = onConfirm.mock.calls[0][0];
     expect(approved.map((s) => s.entity_type)).toEqual(['PERSON', 'EMAIL']);
     expect(model.isDisposed()).toBe(true);
   });
 
   test('pastes the original without confirmation', async () => {
-    const onPasteOriginal = jest.fn();
+    const onPasteOriginal = jest.fn<OverlayCallbacks['onPasteOriginal']>();
     const model = createModel({ callbacks: { ...callbacks(), onPasteOriginal } });
     const { getByRole } = renderOverlay(model);
 
@@ -127,7 +129,7 @@ describe('ReviewOverlay.svelte', () => {
   });
 
   test('cancels from the header close button', async () => {
-    const onCancel = jest.fn();
+    const onCancel = jest.fn<OverlayCallbacks['onCancel']>();
     const model = createModel({ callbacks: { ...callbacks(), onCancel } });
     const { getByRole } = renderOverlay(model);
 
@@ -137,7 +139,7 @@ describe('ReviewOverlay.svelte', () => {
   });
 
   test('adds a manual mark for the selected snippet', async () => {
-    const onFeedback = jest.fn();
+    const onFeedback = jest.fn<OverlayCallbacks['onFeedback']>();
     const model = createModel({ callbacks: { ...callbacks(), onFeedback } });
     const { getByRole, getByText } = renderOverlay(model);
 

@@ -1,5 +1,4 @@
 import {
-  type BackgroundOperationError,
   type OffscreenPongResponse,
   type SystemSignalsResponse,
 } from '../shared/protocol/message-types';
@@ -9,7 +8,7 @@ import {
   handlerAnswersMessage,
 } from '../shared/protocol/message-authorization';
 import { collectPassiveSystemSignals } from './passive-signals';
-import { errorMessage } from '../shared/protocol/error-message';
+import { backgroundOperationError } from '../shared/protocol/runtime-transport';
 import { SYSTEM_CHECK_OFFSCREEN_URL } from '../shared/protocol/constants';
 import { createLogger } from '../shared/logging';
 
@@ -23,7 +22,7 @@ const logger = createLogger('PG:system-check');
 const callerDenial = createOffscreenCallerGate('system-check-offscreen', logger.warn);
 
 chrome.runtime.onMessage.addListener((rawMessage: unknown, sender, sendResponse) => {
-  const parsed = asMessage(rawMessage, 'system-check');
+  const parsed = asMessage(rawMessage, logger);
   if (!parsed) return false;
   // The system-check offscreen document is ephemeral and shared by every
   // runtime context's onMessage — anything this document does not answer is
@@ -61,10 +60,7 @@ chrome.runtime.onMessage.addListener((rawMessage: unknown, sender, sendResponse)
     .catch((error) => {
       // The orchestrator turns this into its conservative fallback status;
       // a failed collection must not look like a successful empty one.
-      sendResponse({
-        ok: false,
-        error: errorMessage(error),
-      } satisfies BackgroundOperationError);
+      sendResponse(backgroundOperationError(error));
     });
 
   return true;

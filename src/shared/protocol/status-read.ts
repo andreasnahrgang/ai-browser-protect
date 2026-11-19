@@ -23,6 +23,19 @@ import { isBackgroundOperationError } from './runtime-transport';
 export type StatusRead<T> = { ok: true; value: T } | { ok: false; error: string };
 
 /**
+ * The only two ways to build the envelope. A failure answers `never`, so it is
+ * assignable to any `StatusRead<T>` while a value still has to be named —
+ * which is what keeps the two arms from being re-spelled at every call site.
+ */
+export function statusOk<T>(value: T): StatusRead<T> {
+  return { ok: true, value };
+}
+
+export function statusFailure(error: string): StatusRead<never> {
+  return { ok: false, error };
+}
+
+/**
  * Send a request and narrow its reply to the value the caller wants.
  *
  * `select` only runs on a well-formed reply, so it never has to defend
@@ -43,18 +56,18 @@ export async function readStatus<Reply, Value>(
     reply = await send();
   } catch (err) {
     logger.debug(`${operation} failed:`, err);
-    return { ok: false, error: errorMessage(err) };
+    return statusFailure(errorMessage(err));
   }
   if (reply === undefined || reply === null) {
     // Chrome resolves an unanswered message with no value rather than
     // rejecting it; a send that produced no reply did not produce a value.
     const error = `${operation} returned no reply`;
     logger.debug(`${operation} failed:`, error);
-    return { ok: false, error };
+    return statusFailure(error);
   }
   if (isBackgroundOperationError(reply)) {
     logger.debug(`${operation} failed:`, reply.error);
-    return { ok: false, error: reply.error };
+    return statusFailure(reply.error);
   }
-  return { ok: true, value: select(reply as Exclude<Reply, BackgroundOperationError>) };
+  return statusOk(select(reply as Exclude<Reply, BackgroundOperationError>));
 }

@@ -29,6 +29,7 @@
     "test:e2e:live": "node scripts/e2e/run-live-e2e.js",
     "test:e2e:harness": "playwright test --config e2e/live/playwright.harness.config.ts",
     "test:rust": "cd crate && cargo test",
+    "check:types": "tsc -p tsconfig.json --noEmit && tsc -p tsconfig.test.json --noEmit",
     "check:svelte": "svelte-check --tsconfig ./tsconfig.svelte.json",
     "check:live-e2e": "tsc -p tsconfig.live-e2e.json --noEmit",
     "check:svelte-tests": "node scripts/checks/check-svelte-test-reachability.js",

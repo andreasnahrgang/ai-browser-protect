@@ -16,7 +16,12 @@ import type {
 
 import { GROUP_NAMES, type EntityType, type GroupName } from '../shared/protocol/entity-types';
 import { isBackgroundOperationError, sendMessageTyped } from '../shared/protocol/runtime-transport';
-import { readStatus, type StatusRead } from '../shared/protocol/status-read';
+import {
+  readStatus,
+  statusFailure,
+  statusOk,
+  type StatusRead,
+} from '../shared/protocol/status-read';
 import { isNerFailureState } from '../shared/protocol/ner-runtime-state';
 import { errorMessage } from '../shared/protocol/error-message';
 import { createLogger } from '../shared/logging';
@@ -65,11 +70,7 @@ import { showOptionsConfirm, type OptionsConfirm } from './options-confirm-dialo
 import { downloadVaultExport } from './vault-download';
 import { parseVaultFile } from './vault-file';
 
-const NO_VALUE: StatusRead<void> = { ok: true, value: undefined };
-
-function mutationFailure(error: string): { ok: false; error: string } {
-  return { ok: false, error };
-}
+const NO_VALUE: StatusRead<void> = statusOk(undefined);
 
 const logger = createLogger('PG:options');
 
@@ -212,10 +213,9 @@ export class OptionsModelStore {
    * first load is still in flight. Mutating before it lands would write
    * defaults over the user's stored lists.
    */
-  private requireSettings():
-    { ok: true; settings: Settings } | { ok: false; failure: StatusRead<void> } {
-    if (this.currentSettings) return { ok: true, settings: this.currentSettings };
-    return { ok: false, failure: mutationFailure('Settings are still loading — try again.') };
+  private requireSettings(): StatusRead<Settings> {
+    if (this.currentSettings) return statusOk(this.currentSettings);
+    return statusFailure('Settings are still loading — try again.');
   }
 
   /**
@@ -422,22 +422,22 @@ export class OptionsModelStore {
 
   readonly addAllowlistEntry = async (raw: string): Promise<StatusRead<void>> => {
     const loaded = this.requireSettings();
-    if (!loaded.ok) return loaded.failure;
-    const result = appendAllowlistEntry(loaded.settings, raw, 'manual');
+    if (!loaded.ok) return loaded;
+    const result = appendAllowlistEntry(loaded.value, raw, 'manual');
     if (result.status === 'empty') return NO_VALUE;
     if (result.status === 'conflict') {
-      return mutationFailure(allowlistConflictMessage(result.conflict));
+      return statusFailure(allowlistConflictMessage(result.conflict));
     }
     const saved = await this.settingsWriter.save({ allowlist: result.allowlist });
-    return saved.ok ? NO_VALUE : mutationFailure(saved.error);
+    return saved.ok ? NO_VALUE : statusFailure(saved.error);
   };
 
   readonly removeAllowlistEntry = async (index: number): Promise<StatusRead<void>> => {
     const loaded = this.requireSettings();
-    if (!loaded.ok) return loaded.failure;
-    const next = loaded.settings.allowlist.filter((_, i) => i !== index);
+    if (!loaded.ok) return loaded;
+    const next = loaded.value.allowlist.filter((_, i) => i !== index);
     const saved = await this.settingsWriter.save({ allowlist: next });
-    return saved.ok ? NO_VALUE : mutationFailure(saved.error);
+    return saved.ok ? NO_VALUE : statusFailure(saved.error);
   };
 
   readonly addBlocklistEntry = async (
@@ -447,26 +447,26 @@ export class OptionsModelStore {
     const pattern = raw.trim();
     if (!pattern) return NO_VALUE;
     const loaded = this.requireSettings();
-    if (!loaded.ok) return loaded.failure;
-    const conflict = findConflictingPattern(pattern, loaded.settings.allowlist);
+    if (!loaded.ok) return loaded;
+    const conflict = findConflictingPattern(pattern, loaded.value.allowlist);
     if (conflict) {
-      return mutationFailure(
+      return statusFailure(
         `"${conflict}" is already on the allowlist. Remove it there before adding it to the blocklist.`,
       );
     }
     const entry: BlocklistEntry = { pattern, scope, addedAt: Date.now(), source: 'manual' };
     const saved = await this.settingsWriter.save({
-      blocklist: [...loaded.settings.blocklist, entry],
+      blocklist: [...loaded.value.blocklist, entry],
     });
-    return saved.ok ? NO_VALUE : mutationFailure(saved.error);
+    return saved.ok ? NO_VALUE : statusFailure(saved.error);
   };
 
   readonly removeBlocklistEntry = async (index: number): Promise<StatusRead<void>> => {
     const loaded = this.requireSettings();
-    if (!loaded.ok) return loaded.failure;
-    const next = loaded.settings.blocklist.filter((_, i) => i !== index);
+    if (!loaded.ok) return loaded;
+    const next = loaded.value.blocklist.filter((_, i) => i !== index);
     const saved = await this.settingsWriter.save({ blocklist: next });
-    return saved.ok ? NO_VALUE : mutationFailure(saved.error);
+    return saved.ok ? NO_VALUE : statusFailure(saved.error);
   };
 
   readonly updateBlocklistCategory = async (
@@ -474,12 +474,12 @@ export class OptionsModelStore {
     scope: EntityType,
   ): Promise<StatusRead<void>> => {
     const loaded = this.requireSettings();
-    if (!loaded.ok) return loaded.failure;
-    const next = loaded.settings.blocklist.map((entry, i) =>
+    if (!loaded.ok) return loaded;
+    const next = loaded.value.blocklist.map((entry, i) =>
       i === index ? { ...entry, scope } : entry,
     );
     const saved = await this.settingsWriter.save({ blocklist: next });
-    return saved.ok ? NO_VALUE : mutationFailure(saved.error);
+    return saved.ok ? NO_VALUE : statusFailure(saved.error);
   };
 
   readonly updateVaultRecord = async (
@@ -491,7 +491,7 @@ export class OptionsModelStore {
       () => applyRecordPatch(this.currentVault, id, patch),
       () => saveIdentityVault(this.currentVault),
     );
-    return error ? mutationFailure(error) : NO_VALUE;
+    return error ? statusFailure(error) : NO_VALUE;
   };
 
   readonly setVaultEnabled = async (enabled: boolean): Promise<void> => {
@@ -508,7 +508,7 @@ export class OptionsModelStore {
       () => applyRecordDelete(this.currentVault, id),
       () => removeVaultRecordFromStorage(id),
     );
-    return error ? mutationFailure(error) : NO_VALUE;
+    return error ? statusFailure(error) : NO_VALUE;
   };
 
   readonly exportVault = (): void => {
@@ -520,7 +520,7 @@ export class OptionsModelStore {
     try {
       text = await file.text();
     } catch (err) {
-      return mutationFailure(`Failed to import vault: ${errorMessage(err)}`);
+      return statusFailure(`Failed to import vault: ${errorMessage(err)}`);
     }
     const parsed = parseVaultFile(text);
     if (!parsed.ok) return parsed;
@@ -536,13 +536,13 @@ export class OptionsModelStore {
       },
       () => saveIdentityVault(this.currentVault),
     );
-    if (error) return mutationFailure(`Failed to import vault: ${error}`);
-    return { ok: true, value: { imported } };
+    if (error) return statusFailure(`Failed to import vault: ${error}`);
+    return statusOk({ imported });
   };
 
   readonly clearUnpinned = async (): Promise<StatusRead<VaultCleanupSummary>> => {
     const removedIds = this.currentVault.records.filter((r) => !r.pinned).map((r) => r.id);
-    if (removedIds.length === 0) return { ok: true, value: { removed: 0 } };
+    if (removedIds.length === 0) return statusOk({ removed: 0 });
     const error = await this.commitVaultWrite(
       'vault cleanup',
       () => {
@@ -550,8 +550,8 @@ export class OptionsModelStore {
       },
       () => removeVaultRecordsFromStorage(removedIds),
     );
-    if (error) return mutationFailure(error);
-    return { ok: true, value: { removed: removedIds.length } };
+    if (error) return statusFailure(error);
+    return statusOk({ removed: removedIds.length });
   };
 
   readonly applyDebugSystemCheckScenario = async (

@@ -251,6 +251,22 @@ async function openOffscreenDocumentAndPrepare(
   await document.onOpen?.({ adopted });
 }
 
+/**
+ * Arm the idle close of the detection document — and close it right away when
+ * the idle window has already elapsed.
+ *
+ * Four exits leave the document alone without a trace: work is still in
+ * flight, `localAiUnloadTimeoutMs` is null (never unload), no document exists
+ * to close, or another schedule started while one of the awaits below was
+ * open. Every read is followed by that generation check because
+ * {@link clearOffscreenIdleTimer} bumps the generation, so a stale schedule
+ * must not arm a timer the newer one has already replaced.
+ *
+ * The immediate arm matters to callers that treat this as the gentle choice:
+ * `applySettingsChange` picks it over {@link closeOffscreenBestEffort} when no
+ * setting forces a teardown, yet a model already past its idle window still
+ * closes in that call.
+ */
 export async function scheduleOffscreenIdleUnload(): Promise<void> {
   clearOffscreenIdleTimer();
   const generation = offscreenIdleScheduleGeneration;

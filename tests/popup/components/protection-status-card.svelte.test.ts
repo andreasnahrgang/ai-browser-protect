@@ -2,7 +2,7 @@ import { cleanup, render } from '@testing-library/svelte';
 import { writable, type Writable } from 'svelte/store';
 import ProtectionStatusCard from '../../../src/popup/components/ProtectionStatusCard.svelte';
 import type { ResourceSummary } from '../../../src/popup/popup-resource-summary';
-import type { StatusPill } from '../../../src/popup/popup-model';
+import type { StatusPill } from '../../../src/popup/view-models';
 import type { ComposerMatchState } from '../../../src/shared/protocol/message-types';
 import { pill } from '../../components-support/fixtures';
 

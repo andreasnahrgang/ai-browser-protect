@@ -43,24 +43,30 @@ export interface StatusPill {
   title?: string;
 }
 
+/**
+ * Every store below is a read-only view unless a component genuinely writes it.
+ * Mutations belong to `PopupModelStore` methods and the class's own fields, the
+ * same rule the options page documents for its model: a component that can
+ * `set` a store can skip the validation and persistence that the mutator does.
+ */
 export interface NavigationModel {
-  activeTab: Writable<TabId>;
+  activeTab: Readable<TabId>;
   setActiveTab: (tab: TabId) => void;
 }
 
 export interface ProtectionModel {
   enabled: Readable<boolean>;
-  wasmStatus: Writable<StatusPill>;
-  nerStatus: Writable<StatusPill>;
-  cpuFallback: Writable<boolean>;
-  version: Writable<string>;
+  wasmStatus: Readable<StatusPill>;
+  nerStatus: Readable<StatusPill>;
+  cpuFallback: Readable<boolean>;
+  version: Readable<string>;
   modelLabel: Readable<string>;
-  systemCompatibility: Writable<SystemCompatibilityStatus | null>;
+  systemCompatibility: Readable<SystemCompatibilityStatus | null>;
   resourceSummary: Readable<ResourceSummary | null>;
   /** How the active supported page last found its message box, if it has. */
-  composerMatch: Writable<ComposerMatchState | null>;
+  composerMatch: Readable<ComposerMatchState | null>;
   /** Why the last read-only status round-trip failed, or null when it answered. */
-  lastStatusError: Writable<string | null>;
+  lastStatusError: Readable<string | null>;
   toggle: () => Promise<StatusRead<void>>;
   setEnabled: (enabled: boolean) => Promise<StatusRead<void>>;
 }
@@ -77,7 +83,7 @@ export interface CategoriesModel {
 export interface VaultModel {
   vaultEnabled: Readable<boolean>;
   replacementMode: Readable<ReplacementMode>;
-  savedIdentityCount: Writable<number>;
+  savedIdentityCount: Readable<number>;
   clearConversationRecords: () => Promise<void>;
   openVaultOptions: () => void;
   setVaultEnabled: (enabled: boolean) => Promise<StatusRead<void>>;
@@ -85,10 +91,11 @@ export interface VaultModel {
 }
 
 export interface SelfTestModel {
+  /** The only store a component writes: the sample textarea binds to it. */
   testSample: Writable<string>;
-  isRunning: Writable<boolean>;
-  selfTestResult: Writable<string>;
-  feedbackCounts: Writable<FeedbackCounts>;
+  isRunning: Readable<boolean>;
+  selfTestResult: Readable<string>;
+  feedbackCounts: Readable<FeedbackCounts>;
   runSelfTest: () => Promise<void>;
   clearFeedback: () => Promise<void>;
 }
@@ -122,8 +129,8 @@ export interface SettingsModel {
  */
 export interface AppModels {
   ready: Promise<void>;
-  loadError: Writable<string | null>;
-  saveError: Writable<string | null>;
+  loadError: Readable<string | null>;
+  saveError: Readable<string | null>;
   navigation: NavigationModel;
   protection: ProtectionModel;
   categories: CategoriesModel;

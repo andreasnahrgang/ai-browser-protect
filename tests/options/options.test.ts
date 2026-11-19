@@ -1,5 +1,9 @@
 /** @jest-environment jsdom */
 
+// See the popup entry test: this file needs module scope so its helpers do not
+// collide with the same-named helpers there.
+export {};
+
 /**
  * The options entry mirrors the popup mount shim: resolve `#app`, fail loudly
  * when it is absent, otherwise mount the page once. See the popup entry test

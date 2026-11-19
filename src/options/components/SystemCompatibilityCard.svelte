@@ -1,11 +1,14 @@
 <script lang="ts">
   import type { Readable } from 'svelte/store';
   import type { SystemCompatibilityStatus } from '../../shared/protocol/message-types';
-  import type { LocalAiUnloadTimeoutMs, Settings } from '../../shared/protocol/settings-types';
+  import {
+    isLocalAiUnloadTimeoutMs,
+    LOCAL_AI_UNLOAD_TIMEOUT_CHOICES,
+    type LocalAiUnloadTimeoutMs,
+    type Settings,
+  } from '../../shared/protocol/settings-types';
   import type { LocalAiWarmupState } from '../options-model';
 
-  import { LOCAL_AI_UNLOAD_TIMEOUT_CHOICES } from '../../shared/protocol/constants';
-  import { isLocalAiUnloadTimeoutMs } from '../../shared/persistence/settings-schema';
   import {
     DEFAULT_NER_MODEL,
     nerModelChoices,

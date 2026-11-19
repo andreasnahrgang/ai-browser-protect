@@ -647,7 +647,8 @@ describe('createAppModels — user actions', () => {
           payload: {
             mode: 'transformers',
             state: 'ready',
-            modelLabel: 'BardsAI/eu-pii-anonimization-multilang',
+            model: 'bardsai',
+            modelLabel: 'BardsAI EU multilingual',
             device: 'wasm',
           },
         },
@@ -766,6 +767,7 @@ describe('createAppModels — user actions', () => {
     });
     const h = await setupHarness({
       systemStatus: okStatus(),
+      pageProtection: { composerMatch: 'adapter' },
       handle: (message) => {
         if (message?.type === 'GET_SYSTEM_COMPATIBILITY_STATUS') {
           readStarted();
@@ -790,6 +792,11 @@ describe('createAppModels — user actions', () => {
     await app.ready;
 
     expect(get(app.protection.systemCompatibility)?.localAiState).toBe('off-low-memory-auto');
+    // The stale reply only disqualifies the system status. The page in front of
+    // the user is still asked, so the Protect tab does not open without its
+    // composer note.
+    expect(get(app.protection.composerMatch)).toBe('adapter');
+    expect(get(app.protection.lastStatusError)).toBeNull();
   });
 
   test('normalizes malformed settings and system-check values pushed by storage', async () => {

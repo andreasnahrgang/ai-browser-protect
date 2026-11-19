@@ -7,6 +7,7 @@ import type {
 import type { Settings } from '../../src/shared/protocol/settings-types';
 
 import { DEFAULT_SETTINGS } from '../../src/shared/protocol/constants';
+import { NER_MODELS } from '../../src/shared/protocol/ner-catalog';
 import {
   NerStatusSlice,
   NER_STATE_PRESENTATION,
@@ -93,24 +94,37 @@ describe('NerStatusSlice.apply', () => {
   test('presents a ready model with its short label and message title', () => {
     const slice = sliceFor();
 
-    slice.apply(nerStatus({ state: 'ready', modelLabel: 'AI4Privacy Mini', message: 'loaded' }));
+    slice.apply(
+      nerStatus({
+        state: 'ready',
+        model: 'ai4privacy',
+        modelLabel: 'AI4Privacy prototype',
+        message: 'loaded',
+      }),
+    );
 
     expect(get(slice.status)).toEqual(
-      statusPill('Ready: AI4Privacy', 'ok', 'AI4Privacy Mini: loaded'),
+      statusPill('Ready: AI4Privacy', 'ok', 'AI4Privacy prototype: loaded'),
     );
-    expect(get(slice.modelLabel)).toBe('AI4Privacy Mini');
+    expect(get(slice.modelLabel)).toBe('AI4Privacy prototype');
     expect(get(slice.raw)?.state).toBe('ready');
   });
 
-  test.each([['BardsAI Small'], ['HikmaAI Base']])('shortens the %s model label', (modelLabel) => {
-    const slice = sliceFor();
+  test.each(NER_MODELS.map((model) => [model.key, model.label] as const))(
+    'shortens the catalog label for %s',
+    (key, label) => {
+      const slice = sliceFor();
 
-    slice.apply(nerStatus({ state: 'ready', modelLabel }));
+      slice.apply(nerStatus({ state: 'ready', model: key, modelLabel: label }));
 
-    expect(get(slice.status).label).toBe(`Ready: ${modelLabel.split(' ')[0]}`);
-  });
+      const definition = NER_MODELS.find((model) => model.key === key);
+      expect(get(slice.status).label).toBe(`Ready: ${definition?.shortLabel}`);
+      // The title keeps what the runtime reported; only the pill is compact.
+      expect(get(slice.status).title).toBeUndefined();
+    },
+  );
 
-  test('leaves an unrecognised model label intact', () => {
+  test('leaves a model label the catalog cannot resolve intact', () => {
     const slice = sliceFor();
 
     slice.apply(nerStatus({ state: 'ready', modelLabel: 'Custom Model' }));
@@ -176,7 +190,11 @@ describe('NerStatusSlice.beginLoad', () => {
 
 describe('NerStatusSlice.refresh', () => {
   test('applies the status the background recorded', async () => {
-    const recorded = nerStatus({ state: 'ready', modelLabel: 'AI4Privacy Mini' });
+    const recorded = nerStatus({
+      state: 'ready',
+      model: 'ai4privacy',
+      modelLabel: 'AI4Privacy prototype',
+    });
     sendMessage.mockResolvedValue(nerReply(recorded));
     const slice = sliceFor();
 
@@ -215,7 +233,11 @@ describe('NerStatusSlice.warmUp', () => {
   });
 
   test('applies the status the background replies with', async () => {
-    const warmed = nerStatus({ state: 'ready', modelLabel: 'AI4Privacy Mini' });
+    const warmed = nerStatus({
+      state: 'ready',
+      model: 'ai4privacy',
+      modelLabel: 'AI4Privacy prototype',
+    });
     sendMessage.mockResolvedValue(nerReply(warmed));
     const slice = sliceFor();
 

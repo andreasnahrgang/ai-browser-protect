@@ -176,7 +176,7 @@ function failedNerStatus(
   const message = errorMessage(err);
   return err instanceof NerProviderUnavailableError
     ? unavailableNerStatus(mode, model, message)
-    : fallbackNerStatus(mode, message, model);
+    : fallbackNerStatus(mode, model, message);
 }
 
 async function externalNerSpansFor(

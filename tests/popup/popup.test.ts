@@ -1,5 +1,10 @@
 /** @jest-environment jsdom */
 
+// An empty export makes this a module, so the helpers below cannot collide with
+// the same-named helpers in the options entry test, which TypeScript sees as one
+// global scope otherwise.
+export {};
+
 /**
  * The popup entry is a mount shim: it resolves `#app`, throws when the page
  * markup is wrong, and hands the component to Svelte once. The Svelte, CSS and

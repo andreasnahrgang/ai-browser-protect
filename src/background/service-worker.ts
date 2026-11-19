@@ -24,7 +24,7 @@ const logger = createLogger('PG:background');
 
 /** Handle messages from content scripts and extension pages. */
 chrome.runtime.onMessage.addListener((rawMessage: unknown, sender, sendResponse) => {
-  const message = asMessage(rawMessage, 'background');
+  const message = asMessage(rawMessage, logger);
   if (!message) return false;
 
   if (message.type === 'NER_STATUS_CHANGED') {

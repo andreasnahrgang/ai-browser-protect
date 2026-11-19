@@ -5,17 +5,27 @@ import type {
   GetSystemCompatibilityStatusRequest,
   SystemCompatibilityStatus,
 } from '../shared/protocol/message-types';
-import type { NerModelKey, ReplacementMode, Settings } from '../shared/protocol/settings-types';
+import type { ReplacementMode, Settings } from '../shared/protocol/settings-types';
 
-import { GROUP_NAMES, GROUP_DEFAULT_ON, type GroupName } from '../shared/protocol/entity-types';
+import {
+  GROUP_NAMES,
+  GROUP_DEFAULT_ON,
+  defaultGroupsEnabled,
+  type GroupName,
+} from '../shared/protocol/entity-types';
 import { asMessage, isNerStatus } from '../shared/protocol/message-validation';
 import { sendMessageTyped, sendTabMessageTyped } from '../shared/protocol/runtime-transport';
-import { readStatus, type StatusRead } from '../shared/protocol/status-read';
+import {
+  readStatus,
+  statusFailure,
+  statusOk,
+  type StatusRead,
+} from '../shared/protocol/status-read';
 import { isTransientMessagingError } from '../shared/protocol/transient-errors';
 import { denyHandlerCaller } from '../shared/protocol/message-authorization';
 import {
-  ACTIVE_NER_MODELS,
   DEFAULT_NER_MODEL,
+  nerModelDefinitionFor,
   nerModelChoiceValue,
   nerModelChoices,
   runtimeNerModelKey,
@@ -93,10 +103,6 @@ function categoriesFromSettings(settings: Settings): DetectionCategory[] {
   }));
 }
 
-function modelLabelFor(key: NerModelKey): string {
-  return ACTIVE_NER_MODELS.find((model) => model.key === key)?.label ?? key;
-}
-
 /**
  * A read-only view of one settings field. The popup renders settings in several
  * cards, and every one of them follows `settingsStore`, so a new setting is one
@@ -143,12 +149,14 @@ export class PopupModelStore implements AppModels {
   );
   /**
    * The runtime reports which model actually loaded; until it does, the label
-   * describes the model the settings select.
+   * describes the model the settings select. Both come from the catalog, so the
+   * popup never keeps its own key → label map.
    */
   readonly modelLabel = derived(
     [this.ner.modelLabel, this.settingsStore],
     ([$runtimeLabel, $settings]) =>
-      $runtimeLabel || ($settings ? modelLabelFor(runtimeNerModelKey($settings.nerModel)) : ''),
+      $runtimeLabel ||
+      ($settings ? nerModelDefinitionFor(runtimeNerModelKey($settings.nerModel)).label : ''),
   );
 
   readonly categoryRows = settingsSlice(this.settingsStore, categoriesFromSettings, []);
@@ -246,7 +254,7 @@ export class PopupModelStore implements AppModels {
     this.settingsWriter.commit({ groupsEnabled: this.updateCategoryLocal(categoryId, value) });
 
   readonly restoreDefaults = (): Promise<StatusRead<void>> =>
-    this.settingsWriter.commit({ groupsEnabled: { ...GROUP_DEFAULT_ON } });
+    this.settingsWriter.commit({ groupsEnabled: defaultGroupsEnabled() });
 
   readonly clearConversationRecords = async (): Promise<void> => {
     await clearStoredConversationRecords();
@@ -287,7 +295,7 @@ export class PopupModelStore implements AppModels {
   private registerRuntimeListeners(): void {
     if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
       chrome.runtime.onMessage.addListener((rawMessage: unknown, sender) => {
-        const message = asMessage(rawMessage, 'popup');
+        const message = asMessage(rawMessage, logger);
         if (message?.type === 'NER_STATUS_CHANGED' && isNerStatus(message.payload)) {
           // The status pill reflects Local AI state, so only the detection
           // offscreen document may push it; extension pages and content
@@ -399,11 +407,11 @@ export class PopupModelStore implements AppModels {
     let tabId: number;
     try {
       const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (typeof tab?.id !== 'number') return { ok: true, value: null };
+      if (typeof tab?.id !== 'number') return statusOk(null);
       tabId = tab.id;
     } catch (err) {
       logger.debug('Page protection state failed:', err);
-      return { ok: false, error: errorMessage(err) };
+      return statusFailure(errorMessage(err));
     }
 
     const request: GetPageProtectionStateRequest = { type: 'GET_PAGE_PROTECTION_STATE' };
@@ -415,7 +423,7 @@ export class PopupModelStore implements AppModels {
     );
     // A tab with no content script never answers; that is "nothing to report",
     // not a status-read failure the popup should surface.
-    if (!result.ok && isTransientMessagingError(result.error)) return { ok: true, value: null };
+    if (!result.ok && isTransientMessagingError(result.error)) return statusOk(null);
     return result;
   }
 
@@ -436,15 +444,17 @@ export class PopupModelStore implements AppModels {
     const systemSnapshot = this.systemCheckReadGuard.snapshot();
     const system = await this.fetchSystemCompatibility();
     // A record the listener adopted while this GET was in flight is newer than
-    // the reply; keep it and gate the warm-up on it instead.
-    if (!this.systemCheckReadGuard.unchangedSince(systemSnapshot)) {
-      return get(this.systemCompatibility);
-    }
-    if (system.ok) {
-      this.systemCompatibility.set(system.value);
-    } else {
-      this.systemCompatibility.set(null);
-      this.lastStatusError.set(`System compatibility could not be read: ${system.error}`);
+    // the reply, so the reply must not overwrite it and the warm-up gate reads
+    // the adopted record instead. The page-protection read below still belongs
+    // to this open: it has nothing to do with the system record.
+    const replyIsStale = !this.systemCheckReadGuard.unchangedSince(systemSnapshot);
+    if (!replyIsStale) {
+      if (system.ok) {
+        this.systemCompatibility.set(system.value);
+      } else {
+        this.systemCompatibility.set(null);
+        this.lastStatusError.set(`System compatibility could not be read: ${system.error}`);
+      }
     }
 
     const page = await this.fetchPageProtectionState();
@@ -455,6 +465,7 @@ export class PopupModelStore implements AppModels {
       this.lastStatusError.set(`Page protection state could not be read: ${page.error}`);
     }
 
+    if (replyIsStale) return get(this.systemCompatibility);
     return system.ok ? system.value : null;
   }
 
@@ -465,12 +476,7 @@ export class PopupModelStore implements AppModels {
   }
 
   private updateCategoryLocal(categoryId: GroupName, value: boolean): Record<GroupName, boolean> {
-    const base =
-      this.currentSettings?.groupsEnabled ??
-      (Object.fromEntries(GROUP_NAMES.map((group) => [group, GROUP_DEFAULT_ON[group]])) as Record<
-        GroupName,
-        boolean
-      >);
+    const base = this.currentSettings?.groupsEnabled ?? defaultGroupsEnabled();
     return { ...base, [categoryId]: value };
   }
 

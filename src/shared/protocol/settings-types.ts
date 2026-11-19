@@ -96,14 +96,15 @@ export function isReplacementMode(value: unknown): value is ReplacementMode {
 export const THEME_SETTINGS = ['dark', 'light'] as const;
 export type ThemeSetting = (typeof THEME_SETTINGS)[number];
 
-/** Choice offered after the user explicitly cancels a paste scan. */
-export type CancelDecision = 'paste-original' | 'drop';
+/**
+ * The dialog choices, in the order the dialog offers them. The tuple is the
+ * single declaration: {@link CancelDecision} is read off it, so a new choice
+ * cannot appear in the dialog without also appearing in the type.
+ */
+const CANCEL_DECISION_BEHAVIORS = ['paste-original', 'drop'] as const;
 
-/** The dialog choices, in the order the dialog offers them. */
-const CANCEL_DECISION_BEHAVIORS = [
-  'paste-original',
-  'drop',
-] as const satisfies readonly CancelDecision[];
+/** Choice offered after the user explicitly cancels a paste scan. */
+export type CancelDecision = (typeof CANCEL_DECISION_BEHAVIORS)[number];
 
 /**
  * What to do after an explicit cancel; `ask` shows the dialog first. The
@@ -125,6 +126,10 @@ export function isCancelDetectionBehavior(value: unknown): value is CancelDetect
 export const LOCAL_AI_UNLOAD_TIMEOUT_CHOICES = [60_000, 300_000, 600_000, 1_800_000, null] as const;
 
 export type LocalAiUnloadTimeoutMs = (typeof LOCAL_AI_UNLOAD_TIMEOUT_CHOICES)[number];
+
+export function isLocalAiUnloadTimeoutMs(value: unknown): value is LocalAiUnloadTimeoutMs {
+  return (LOCAL_AI_UNLOAD_TIMEOUT_CHOICES as readonly unknown[]).includes(value);
+}
 
 /** Whether the sensitivity sliders apply globally or per group. */
 export const SENSITIVITY_MODES = ['global', 'individual'] as const;

@@ -123,4 +123,36 @@ describe('offscreen debug flag', () => {
     // The older read must not restore the pre-change snapshot over the change.
     expect(isDebugEnabled()).toBe(true);
   });
+
+  test('both settings arms read the flag through the shared parser', async () => {
+    const listeners: Array<
+      (changes: Record<string, chrome.storage.StorageChange>, areaName: string) => void
+    > = [];
+    const get = jest.fn().mockResolvedValue({ pg_settings: { debug: 'yes' } });
+    Object.assign(globalThis, {
+      chrome: {
+        storage: {
+          local: { get },
+          onChanged: {
+            addListener: jest.fn((listener: (typeof listeners)[number]) => {
+              listeners.push(listener);
+            }),
+          },
+        },
+      },
+    });
+    const { isDebugEnabled, waitForDebugFlag } = await import('../../src/offscreen/debug');
+
+    await waitForDebugFlag();
+    // An off-contract stored value falls back to the default instead of
+    // reading as whatever truthiness the raw blob has.
+    expect(isDebugEnabled()).toBe(false);
+
+    listeners[0]({ pg_settings: { newValue: { debug: true } } }, 'local');
+    expect(isDebugEnabled()).toBe(true);
+
+    // An explicit false turns breadcrumbs off; it is a value, not an absence.
+    listeners[0]({ pg_settings: { newValue: { debug: false } } }, 'local');
+    expect(isDebugEnabled()).toBe(false);
+  });
 });

@@ -53,6 +53,8 @@ export interface NerWebGpuArtifact {
 export interface NerModelDefinition {
   key: CatalogNerModelKey;
   label: string;
+  /** The provider name alone, for the compact places the full label will not fit. */
+  shortLabel: string;
   modelId: string;
   assetBasePath: string;
   requiredAssets: readonly string[];
@@ -84,7 +86,13 @@ function isNerWebGpuArtifact(value: unknown): boolean {
   );
 }
 
-const REQUIRED_MODEL_STRING_FIELDS = ['key', 'label', 'modelId', 'assetBasePath'] as const;
+const REQUIRED_MODEL_STRING_FIELDS = [
+  'key',
+  'label',
+  'shortLabel',
+  'modelId',
+  'assetBasePath',
+] as const;
 
 /**
  * Membership test against the keys the catalog may define. Using the catalog
@@ -194,6 +202,21 @@ export function runtimeNerModelKey(key: CatalogNerModelKey | undefined): NerMode
  */
 export function nerModelDefinitionFor(key: CatalogNerModelKey): NerModelDefinition {
   return NER_MODELS.find((model) => model.key === key) ?? DEFAULT_NER_MODEL_DEFINITION;
+}
+
+/**
+ * The short name for a status the runtime reported. The catalog owns the
+ * compact form so the UI never keeps a provider list that drifts when a model
+ * is added or renamed; a status whose key the catalog does not have — which a
+ * validated status cannot produce, but a raw reply can — keeps its own label
+ * rather than borrowing another model's name.
+ */
+export function nerModelShortLabel(
+  key: CatalogNerModelKey | undefined,
+  reportedLabel: string,
+): string {
+  const definition = key === undefined ? undefined : NER_MODELS.find((model) => model.key === key);
+  return definition?.shortLabel ?? reportedLabel;
 }
 
 /** One entry in the merged model + GPU precision picker. */

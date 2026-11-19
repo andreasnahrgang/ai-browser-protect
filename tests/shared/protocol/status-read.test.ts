@@ -1,4 +1,9 @@
-import { readStatus } from '../../../src/shared/protocol/status-read';
+import {
+  readStatus,
+  statusFailure,
+  statusOk,
+  type StatusRead,
+} from '../../../src/shared/protocol/status-read';
 import type { BackgroundOperationError } from '../../../src/shared/protocol/message-types';
 import type { TaggedLogger } from '../../../src/shared/logging';
 
@@ -73,5 +78,27 @@ describe('readStatus', () => {
     await readStatus('Status', async () => errorReply, select, fakeLogger());
 
     expect(select).not.toHaveBeenCalled();
+  });
+});
+
+describe('status envelope constructors', () => {
+  test('statusOk builds the value arm and statusFailure the error arm', () => {
+    expect(statusOk('ready')).toEqual({ ok: true, value: 'ready' });
+    expect(statusFailure('engine missing')).toEqual({ ok: false, error: 'engine missing' });
+  });
+
+  test('a failure names no value yet satisfies any StatusRead', () => {
+    const forSettings: StatusRead<{ theme: string }> = statusFailure('still loading');
+    const forVoid: StatusRead<void> = statusFailure('still loading');
+
+    expect(forSettings).toEqual(forVoid);
+  });
+
+  test('readStatus returns exactly the arms the constructors build', async () => {
+    const value = await readStatus('Status', async () => okReply, selectValue, fakeLogger());
+    const failure = await readStatus('Status', async () => errorReply, selectValue, fakeLogger());
+
+    expect(value).toEqual(statusOk('ready'));
+    expect(failure).toEqual(statusFailure('engine missing'));
   });
 });

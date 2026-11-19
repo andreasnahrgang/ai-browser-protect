@@ -87,7 +87,7 @@ function systemCheckStatusReply(
 
 /** Project a dismissal outcome onto the reply shape its handler sends. */
 function dismissReply(
-  outcome: StatusRead<SystemCompatibilityStatus | null>,
+  outcome: StatusRead<SystemCompatibilityStatus>,
 ): DismissCriticalLocalAiModalResponse | BackgroundOperationError {
   return outcome.ok
     ? { ok: true, payload: outcome.value }

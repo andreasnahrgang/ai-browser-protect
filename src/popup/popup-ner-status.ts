@@ -7,6 +7,7 @@ import type {
 import type { Settings } from '../shared/protocol/settings-types';
 
 import type { NerRuntimeState } from '../shared/protocol/ner-runtime-state';
+import { nerModelShortLabel } from '../shared/protocol/ner-catalog';
 import { isBackgroundOperationError, sendMessageTyped } from '../shared/protocol/runtime-transport';
 import { readStatus, type StatusRead } from '../shared/protocol/status-read';
 import { DEFAULT_SETTINGS } from '../shared/protocol/constants';
@@ -34,13 +35,6 @@ export const NER_STATE_PRESENTATION: Record<
 
 export function statusPill(label: string, tone: StatusTone, title?: string): StatusPill {
   return { label, tone, title };
-}
-
-function shortModelLabel(label: string): string {
-  if (label.startsWith('AI4Privacy')) return 'AI4Privacy';
-  if (label.startsWith('BardsAI')) return 'BardsAI';
-  if (label.startsWith('HikmaAI')) return 'HikmaAI';
-  return label;
 }
 
 /**
@@ -91,7 +85,7 @@ export class NerStatusSlice {
     const presentation = NER_STATE_PRESENTATION[statusValue.state];
     const pillLabel =
       statusValue.state === 'ready' && statusValue.modelLabel
-        ? `${presentation.pill}: ${shortModelLabel(statusValue.modelLabel)}`
+        ? `${presentation.pill}: ${nerModelShortLabel(statusValue.model, statusValue.modelLabel)}`
         : presentation.pill;
     this.status.set(statusPill(pillLabel, presentation.tone, title));
   }
