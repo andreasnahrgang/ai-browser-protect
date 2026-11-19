@@ -40,8 +40,12 @@ Rules that follow from the table:
   `detection/`. Shared helpers sit in their owning subdirectory rather than at
   the root: `persistence/synthetic-pool.ts` backs both the identity vault and
   the popup's self-test sample, `local-ai/` holds the model status and warm-up
-  policy the offscreen document and the UI surfaces both read, and `styles/`
-  carries the design tokens every surface styles itself with. Two root
+  policy the offscreen document and the UI surfaces both read, `company-secrets/`
+  holds the pure pack and status policy (pack identity, limits, and the
+  content-free status record) that the background writes and the UI renders,
+  and `styles/` carries the design tokens every surface styles itself with.
+  The company-secrets domain may import protocol and other shared leaves;
+  detection and persistence may depend on it, never the reverse. Two root
   exceptions stay at the root because every layer consumes them: `logging.ts`
   and `text-offsets.ts` (generic UTF-8 byte-offset conversion used by the
   offscreen pipeline, the overlay, review spans and the benchmark harness).
