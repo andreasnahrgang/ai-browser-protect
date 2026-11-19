@@ -304,7 +304,9 @@ describe('local cache fallback', () => {
   test('serves a cache written under the current config and leaves its age untouched', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
-      const cachedAt = seedCache({ configVersion: await sha256Hex(COMPANY_SECRET_DEFAULTS) });
+      const cachedAt = seedCache({
+        configVersion: await sha256Hex({ config: COMPANY_SECRET_DEFAULTS, pack: null }),
+      });
       const sync = await createSync([], nativeUnavailable);
 
       await sync.initialize();
@@ -322,7 +324,9 @@ describe('local cache fallback', () => {
   test('an explicit empty native list clears rules and purges the cache', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
-      seedCache({ configVersion: await sha256Hex(COMPANY_SECRET_DEFAULTS) });
+      seedCache({
+        configVersion: await sha256Hex({ config: COMPANY_SECRET_DEFAULTS, pack: null }),
+      });
       // The host answered with a list — it just contains no rules.
       const sync = await createSync([]);
 
@@ -340,7 +344,9 @@ describe('local cache fallback', () => {
   test('a host response without a rule list still falls back to the cache', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
-      seedCache({ configVersion: await sha256Hex(COMPANY_SECRET_DEFAULTS) });
+      seedCache({
+        configVersion: await sha256Hex({ config: COMPANY_SECRET_DEFAULTS, pack: null }),
+      });
       const sync = new CompanySecretsSync();
       (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({ success: false });
 
@@ -432,7 +438,7 @@ describe('host transport failures and cache purging', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
       const cachedAt = seedValidCache({
-        configVersion: await sha256Hex(COMPANY_SECRET_DEFAULTS),
+        configVersion: await sha256Hex({ config: COMPANY_SECRET_DEFAULTS, pack: null }),
       });
       const failure = new Error('Access to the native messaging host is forbidden.');
       const sync = await createSync([], failure);
@@ -454,7 +460,7 @@ describe('host transport failures and cache purging', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
       seedValidCache(
-        { configVersion: await sha256Hex(COMPANY_SECRET_DEFAULTS) },
+        { configVersion: await sha256Hex({ config: COMPANY_SECRET_DEFAULTS, pack: null }) },
         Date.now() - (COMPANY_SECRET_DEFAULTS.maxCacheAgeHours + 1) * 3_600_000,
       );
       const sync = await createSync([], new Error('host unavailable'));
@@ -495,7 +501,9 @@ describe('host transport failures and cache purging', () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
       (chrome.storage.local.remove as jest.Mock).mockRejectedValue(new Error('storage locked'));
-      seedValidCache({ configVersion: await sha256Hex(COMPANY_SECRET_DEFAULTS) });
+      seedValidCache({
+        configVersion: await sha256Hex({ config: COMPANY_SECRET_DEFAULTS, pack: null }),
+      });
       const sync = await createSync([]);
 
       await sync.initialize();
@@ -567,7 +575,9 @@ describe('host transport failures and cache purging', () => {
   test('drops malformed cached entries as they are read', async () => {
     const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {
-      seedValidCache({ configVersion: await sha256Hex(COMPANY_SECRET_DEFAULTS) });
+      seedValidCache({
+        configVersion: await sha256Hex({ config: COMPANY_SECRET_DEFAULTS, pack: null }),
+      });
       (store[CACHE_KEY] as { rules: unknown[] }).rules.push({ pattern: 7 });
 
       const sync = await createSync([], new Error('host unavailable'));
@@ -648,7 +658,9 @@ describe('lifecycle and cache provenance', () => {
     expect(cache.lastSuccessfulSync).toBeGreaterThanOrEqual(before);
     // The fingerprint is what lets the next read prove the cache was written
     // under these exact settings instead of the additive checksum's guess.
-    expect(cache.configVersion).toBe(await sha256Hex(COMPANY_SECRET_DEFAULTS));
+    expect(cache.configVersion).toBe(
+      await sha256Hex({ config: COMPANY_SECRET_DEFAULTS, pack: null }),
+    );
   });
 
   test('re-enabling fallback serves a cache the disabled period left intact', async () => {
@@ -657,7 +669,7 @@ describe('lifecycle and cache provenance', () => {
       store[CACHE_KEY] = {
         rules: [rule({ id: 'survivor', pattern: 'SURVIVOR-\\d+' })],
         lastSuccessfulSync: Date.now() - 60_000,
-        configVersion: await sha256Hex(COMPANY_SECRET_DEFAULTS),
+        configVersion: await sha256Hex({ config: COMPANY_SECRET_DEFAULTS, pack: null }),
       };
 
       const outage = await createSync([], new Error('host unavailable'));
@@ -669,6 +681,77 @@ describe('lifecycle and cache provenance', () => {
       await recovered.initialize(COMPANY_SECRET_DEFAULTS);
 
       expect(recovered.getActiveRuleBatch().rules.map((r) => r.pattern)).toEqual(['SURVIVOR-\\d+']);
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});
+
+describe('pack provenance', () => {
+  const CACHE_KEY = COMPANY_SECRET_STORAGE_KEYS.CACHE;
+  const PACK = {
+    schemaVersion: 2,
+    packId: 'tenant-pack',
+    packVersion: '1.0.0',
+    publisher: 'Example Corp',
+    createdAt: '2026-11-19T00:00:00Z',
+    minExtensionVersion: '0.6.0',
+    keyId: 'key-1',
+    signatureState: 'verified',
+  };
+  const packIdentity = {
+    packId: PACK.packId,
+    packVersion: PACK.packVersion,
+    schemaVersion: PACK.schemaVersion,
+  };
+
+  test('the host pack identity is cached with the rules', async () => {
+    const sync = new CompanySecretsSync();
+    (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({
+      success: true,
+      rules: [rule({ id: 'fresh' })],
+      pack: PACK,
+    });
+
+    await sync.initialize();
+
+    expect(store[CACHE_KEY]).toEqual(expect.objectContaining({ pack: PACK }));
+  });
+
+  test('a cache written under its pack is served when the host is down', async () => {
+    store[CACHE_KEY] = {
+      rules: [rule({ id: 'cached', pattern: 'CACHE-\\d+' })],
+      lastSuccessfulSync: Date.now() - 60_000,
+      configVersion: await sha256Hex({ config: COMPANY_SECRET_DEFAULTS, pack: packIdentity }),
+      pack: PACK,
+    };
+    const sync = await createSync([], new Error('host unavailable'));
+
+    await sync.initialize();
+
+    expect(sync.getActiveRuleBatch().rules.map((r) => r.pattern)).toEqual(['CACHE-\\d+']);
+    expect(store[CACHE_KEY]).toBeDefined();
+  });
+
+  test('the cache fingerprint covers pack identity', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      store[CACHE_KEY] = {
+        rules: [rule({ id: 'cached' })],
+        lastSuccessfulSync: Date.now() - 60_000,
+        // Fingerprint for "no pack": it must not validate a pack-bearing cache.
+        configVersion: await sha256Hex({ config: COMPANY_SECRET_DEFAULTS, pack: null }),
+        pack: PACK,
+      };
+      const sync = await createSync([], new Error('host unavailable'));
+
+      await sync.initialize();
+
+      expect(sync.getActiveRuleBatch().rules).toEqual([]);
+      expect(store[CACHE_KEY]).toBeUndefined();
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('[PG:background] Cache config version mismatch'),
+      );
     } finally {
       warn.mockRestore();
     }

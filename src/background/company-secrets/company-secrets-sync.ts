@@ -8,8 +8,10 @@ import {
   type CompanySecretRule,
   type CompanySecretsCache,
   type CompanySecretsConfig,
+  type CompanySecretsPackMeta,
   type WasmCompanyRule,
 } from '../../shared/protocol/company-secrets';
+import { normalizeCompanySecretsPackMeta } from '../../shared/company-secrets/pack-validation';
 import { loadSettings } from '../../shared/persistence/storage';
 import { createLogger } from '../../shared/logging';
 import { requestCompanyRules } from './host-client';
@@ -27,6 +29,12 @@ type CompanySecretRuleFields = Pick<
 
 type CompanySecretRuleParse =
   { readonly fields: CompanySecretRuleFields } | { readonly problem: string };
+
+/** Rules plus the pack identity they came from, when the source reported one. */
+interface CompanyRuleSet {
+  readonly rules: CompanySecretRule[];
+  readonly meta: CompanySecretsPackMeta | null;
+}
 
 /**
  * Validate the fields the sync pipeline reads, returning them narrowed to
@@ -170,12 +178,14 @@ export class CompanySecretsSync {
 
   async sync(): Promise<void> {
     let source: 'intune' | 'cache' = 'intune';
+    let pack: CompanySecretsPackMeta | null = null;
 
     // 1. Native messaging host (Win32 App path). Null means the host did not
     // answer with a rule list; an empty array means it answered and the
     // tenant has no rules.
-    const nativeRules = await this.readNativeRules();
-    let rules = nativeRules;
+    const native = await this.readNativeRules();
+    let rules = native?.rules ?? null;
+    pack = native?.meta ?? null;
 
     // 2. Local cache fallback — only when the host was unavailable and the
     // config allows it. Serving from the cache does not refresh
@@ -183,9 +193,10 @@ export class CompanySecretsSync {
     if (rules === null) {
       rules = [];
       if (this.config.fallbackToCache) {
-        const cachedRules = await this.readCacheRules();
-        if (cachedRules && cachedRules.length > 0) {
-          rules = cachedRules;
+        const cached = await this.readCacheRules();
+        if (cached && cached.rules.length > 0) {
+          rules = cached.rules;
+          pack = cached.meta;
           source = 'cache';
         }
       }
@@ -199,14 +210,14 @@ export class CompanySecretsSync {
       // did not answer says nothing about the tenant, so destroying a cache
       // it could still serve later (e.g. after `fallbackToCache` is re-enabled)
       // would turn one transient outage into permanent rule loss.
-      if (nativeRules !== null) await this.purgeCache();
+      if (native !== null) await this.purgeCache();
       return;
     }
 
     this.replaceActiveRules(this.toWasmRules(rules));
 
     if (source === 'intune') {
-      await this.cacheRules(rules);
+      await this.cacheRules(rules, pack);
     }
   }
 
@@ -259,12 +270,15 @@ export class CompanySecretsSync {
    * The host's `error` string is logged: without it an operator sees only that
    * the cache was served and never why the authoritative read failed.
    */
-  private async readNativeRules(): Promise<CompanySecretRule[] | null> {
+  private async readNativeRules(): Promise<CompanyRuleSet | null> {
     try {
       const response = (await requestCompanyRules()) as
-        { success?: boolean; rules?: unknown; error?: unknown } | undefined;
+        { success?: boolean; rules?: unknown; pack?: unknown; error?: unknown } | undefined;
       if (response?.success && Array.isArray(response.rules)) {
-        return parseCompanySecretRules(response.rules, 'native');
+        return {
+          rules: parseCompanySecretRules(response.rules, 'native'),
+          meta: normalizeCompanySecretsPackMeta(response.pack),
+        };
       }
       if (typeof response?.error === 'string' && response.error.length > 0) {
         logger.warn('Native host reported an error:', response.error);
@@ -295,7 +309,7 @@ export class CompanySecretsSync {
    * (e.g. maxCacheAgeHours or fallbackToCache policy) — the cached rules no
    * longer describe the current behavior and are purged instead of served.
    */
-  private async readCacheRules(): Promise<CompanySecretRule[] | null> {
+  private async readCacheRules(): Promise<CompanyRuleSet | null> {
     try {
       const result = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.CACHE);
       const cache = result[COMPANY_SECRET_STORAGE_KEYS.CACHE] as
@@ -313,7 +327,8 @@ export class CompanySecretsSync {
 
       const storedConfigVersion =
         typeof cache.configVersion === 'string' ? cache.configVersion : '';
-      const currentConfigVersion = await this.hashConfig(this.config);
+      const meta = normalizeCompanySecretsPackMeta(cache.pack);
+      const currentConfigVersion = await this.hashConfig(this.config, meta);
       if (storedConfigVersion !== currentConfigVersion) {
         logger.warn(
           'Cache config version mismatch (settings changed since the cached sync), purging',
@@ -322,7 +337,12 @@ export class CompanySecretsSync {
         return null;
       }
 
-      return Array.isArray(cache.rules) ? parseCompanySecretRules(cache.rules, 'cached') : null;
+      return Array.isArray(cache.rules)
+        ? {
+            rules: parseCompanySecretRules(cache.rules, 'cached'),
+            meta,
+          }
+        : null;
     } catch (e) {
       logger.warn('Cache read failed:', e);
       return null;
@@ -393,12 +413,16 @@ export class CompanySecretsSync {
    * costs the offline fallback, never the rules just applied, so it must not
    * abort the sync that is already holding them.
    */
-  private async cacheRules(rules: CompanySecretRule[]): Promise<void> {
+  private async cacheRules(
+    rules: CompanySecretRule[],
+    pack: CompanySecretsPackMeta | null,
+  ): Promise<void> {
     try {
       const cache: CompanySecretsCache = {
         rules,
         lastSuccessfulSync: Date.now(),
-        configVersion: await this.hashConfig(this.config),
+        configVersion: await this.hashConfig(this.config, pack),
+        pack,
       };
       await chrome.storage.local.set({ [COMPANY_SECRET_STORAGE_KEYS.CACHE]: cache });
     } catch (e) {
@@ -413,16 +437,22 @@ export class CompanySecretsSync {
   }
 
   /**
-   * Deterministic SHA-256 fingerprint of the sync configuration,
-   * replacing the additive `charCodeAt` checksum which collided freely and
-   * could not prove a cache was written under the same settings). WebCrypto
-   * keeps it dependency-free; the digest is hex-encoded so it survives as a
-   * plain storage string.
+   * Deterministic SHA-256 fingerprint of the sync configuration and the pack
+   * it describes, replacing the additive `charCodeAt` checksum which collided
+   * freely and could not prove a cache was written under the same settings.
+   * WebCrypto keeps it dependency-free; the digest is hex-encoded so it
+   * survives as a plain storage string.
    */
-  private async hashConfig(config: CompanySecretsConfig): Promise<string> {
+  private async hashConfig(
+    config: CompanySecretsConfig,
+    pack: CompanySecretsPackMeta | null,
+  ): Promise<string> {
+    const identity = pack
+      ? { packId: pack.packId, packVersion: pack.packVersion, schemaVersion: pack.schemaVersion }
+      : null;
     const digest = await crypto.subtle.digest(
       'SHA-256',
-      new TextEncoder().encode(JSON.stringify(config)),
+      new TextEncoder().encode(JSON.stringify({ config, pack: identity })),
     );
     return Array.from(new Uint8Array(digest))
       .map((byte) => byte.toString(16).padStart(2, '0'))

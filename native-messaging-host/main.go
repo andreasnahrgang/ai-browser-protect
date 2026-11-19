@@ -17,7 +17,24 @@ type Request struct {
 type Response struct {
 	Success bool                `json:"success"`
 	Rules   []CompanySecretRule `json:"rules,omitempty"`
+	Pack    *PackMeta           `json:"pack,omitempty"`
 	Error   string              `json:"error,omitempty"`
+}
+
+// PackMeta is the identity and trust block the extension caches alongside the
+// rules. The host reports what the file declares; signature verification is
+// the extension's job, so `signatureState` starts as `unknown` unless the file
+// carries a state the host can repeat.
+type PackMeta struct {
+	SchemaVersion       int    `json:"schemaVersion"`
+	PackID              string `json:"packId"`
+	PackVersion         string `json:"packVersion"`
+	Publisher           string `json:"publisher"`
+	TenantID            string `json:"tenantId,omitempty"`
+	CreatedAt           string `json:"createdAt"`
+	MinExtensionVersion string `json:"minExtensionVersion"`
+	KeyID               string `json:"keyId"`
+	SignatureState      string `json:"signatureState"`
 }
 
 type CompanySecretRule struct {
@@ -30,6 +47,26 @@ type CompanySecretRule struct {
 	Source              string `json:"source"`
 	LastSynced          int64  `json:"lastSynced"`
 	Version             int    `json:"version"`
+
+	// Pack schema v2 metadata. The host forwards it untouched; the extension
+	// owns display, context, allowlist, and replacement policy.
+	Name         string        `json:"name,omitempty"`
+	Description  string        `json:"description,omitempty"`
+	DisplayLabel string        `json:"displayLabel,omitempty"`
+	Severity     string        `json:"severity,omitempty"`
+	Context      *RuleContext  `json:"context,omitempty"`
+	Allowlist    []string      `json:"allowlist,omitempty"`
+	Examples     *RuleExamples `json:"examples,omitempty"`
+}
+
+type RuleContext struct {
+	Keywords []string `json:"keywords"`
+	Window   int      `json:"window"`
+}
+
+type RuleExamples struct {
+	Positive []string `json:"positive"`
+	Negative []string `json:"negative"`
 }
 
 const (
@@ -81,11 +118,11 @@ func main() {
 func handleRequest(req Request) Response {
 	switch req.Type {
 	case "GET_RULES":
-		rules, err := loadRules()
+		rules, pack, err := loadPack()
 		if err != nil {
 			return Response{Success: false, Error: err.Error()}
 		}
-		return Response{Success: true, Rules: rules}
+		return Response{Success: true, Rules: rules, Pack: pack}
 
 	case "PING":
 		return Response{Success: true}
@@ -101,11 +138,34 @@ func rulesFilePath() string {
 	return filepath.Join(os.Getenv("ProgramData"), "PrivacyGuardrail", "company-secrets.json")
 }
 
-func loadRules() ([]CompanySecretRule, error) {
-	return loadRulesFrom(rulesFilePath())
+func loadPack() ([]CompanySecretRule, *PackMeta, error) {
+	return loadPackFrom(rulesFilePath())
 }
 
-// loadRulesFrom reads and validates the tenant rule file at path.
+// loadRulesFrom is the rules-only seam used by the loader tests and by callers
+// that do not need pack identity.
+func loadRulesFrom(path string) ([]CompanySecretRule, error) {
+	rules, _, err := loadPackFrom(path)
+	return rules, err
+}
+
+// legacyPack is the identity reported for a file that predates schema v2. The
+// extension treats it as readable but unsigned, never as verified policy.
+var legacyPack = PackMeta{
+	SchemaVersion:       1,
+	PackID:              "legacy",
+	PackVersion:         "0.0.0",
+	Publisher:           "Legacy local rules",
+	CreatedAt:           "1970-01-01T00:00:00Z",
+	MinExtensionVersion: "0.0.0",
+	SignatureState:      "unsigned-legacy",
+}
+
+// loadPackFrom reads and validates the tenant pack file at path.
+//
+// Two shapes are accepted: a schema v2 pack and the legacy `{ "rules": [...] }`
+// file. Limits are enforced before rule decoding matters: the file-size cap is
+// checked on the raw bytes, and the rule-count cap before any rule is used.
 //
 // Only the `enabled` flag is adjudicated here. Regex validity deliberately is
 // NOT: Go's RE2 engine rejects constructs that the extension's authoritative
@@ -114,24 +174,66 @@ func loadRules() ([]CompanySecretRule, error) {
 // turn a dialect difference into a silent company-secret detection gap.
 // The extension submits every enabled rule to the WASM pipeline and prunes the
 // active set from that pipeline's accept/reject report — see the rule
-// provenance contract in src/background/company-secrets-sync.ts.
-func loadRulesFrom(path string) ([]CompanySecretRule, error) {
+// provenance contract in src/background/company-secrets/company-secrets-sync.ts.
+func loadPackFrom(path string) ([]CompanySecretRule, *PackMeta, error) {
 	data, err := os.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if len(data) > maxRulesFileBytes {
-		return nil, errors.New("company-secrets.json exceeds the size limit")
+		return nil, nil, errors.New("company-secrets.json exceeds the size limit")
 	}
 
 	var payload struct {
-		Rules []CompanySecretRule `json:"rules"`
+		SchemaVersion       *int                `json:"schemaVersion"`
+		PackID              string              `json:"packId"`
+		PackVersion         string              `json:"packVersion"`
+		Publisher           string              `json:"publisher"`
+		TenantID            string              `json:"tenantId"`
+		CreatedAt           string              `json:"createdAt"`
+		MinExtensionVersion string              `json:"minExtensionVersion"`
+		KeyID               string              `json:"keyId"`
+		SignatureState      string              `json:"signatureState"`
+		Rules               []CompanySecretRule `json:"rules"`
 	}
 	if err := json.Unmarshal(data, &payload); err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	if len(payload.Rules) > maxRules {
-		return nil, errors.New("company-secrets.json declares too many rules")
+		return nil, nil, errors.New("company-secrets.json declares too many rules")
+	}
+
+	var pack *PackMeta
+	if payload.SchemaVersion == nil {
+		pack = &legacyPack
+	} else {
+		if *payload.SchemaVersion != 2 {
+			return nil, nil, errors.New("company-secrets.json declares an unsupported schema version")
+		}
+		if payload.PackID == "" || payload.PackVersion == "" || payload.Publisher == "" ||
+			payload.CreatedAt == "" || payload.MinExtensionVersion == "" || payload.KeyID == "" {
+			return nil, nil, errors.New("company-secrets.json is missing required pack metadata")
+		}
+		signatureState := payload.SignatureState
+		if signatureState == "" {
+			signatureState = "unknown"
+		}
+		switch signatureState {
+		case "verified", "unsigned-legacy", "invalid", "unknown":
+		default:
+			return nil, nil, errors.New("company-secrets.json declares an unknown signature state")
+		}
+		pack = &PackMeta{
+			SchemaVersion:       2,
+			PackID:              payload.PackID,
+			PackVersion:         payload.PackVersion,
+			Publisher:           payload.Publisher,
+			TenantID:            payload.TenantID,
+			CreatedAt:           payload.CreatedAt,
+			MinExtensionVersion: payload.MinExtensionVersion,
+			KeyID:               payload.KeyID,
+			SignatureState:      signatureState,
+		}
 	}
 
 	enabled := make([]CompanySecretRule, 0, len(payload.Rules))
@@ -141,7 +243,7 @@ func loadRulesFrom(path string) ([]CompanySecretRule, error) {
 		}
 		enabled = append(enabled, r)
 	}
-	return enabled, nil
+	return enabled, pack, nil
 }
 
 // writeResponse frames resp as a 4-byte little-endian length prefix followed

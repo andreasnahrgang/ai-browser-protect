@@ -146,6 +146,93 @@ func TestLoadRulesFromForwardsPatternsGoCannotCompile(t *testing.T) {
 	}
 }
 
+func TestLoadPackFromLegacyFileReportsLegacyMeta(t *testing.T) {
+	rules := []CompanySecretRule{
+		{ID: "ticket", Pattern: "^TICKET-[0-9]+$", EntityType: "TICKET_ID", Enabled: true},
+	}
+	path := writeRulesFile(t, rulesJSON(t, rules))
+
+	gotRules, pack, err := loadPackFrom(path)
+	if err != nil {
+		t.Fatalf("loadPackFrom: %v", err)
+	}
+	if len(gotRules) != 1 {
+		t.Fatalf("expected one enabled rule, got %+v", gotRules)
+	}
+	if pack == nil {
+		t.Fatal("a legacy file still reports pack identity")
+	}
+	if pack.SchemaVersion != 1 || pack.PackID != "legacy" || pack.SignatureState != "unsigned-legacy" {
+		t.Fatalf("unexpected legacy pack metadata: %+v", pack)
+	}
+}
+
+func TestLoadPackFromV2PreservesMetadataAndRuleFields(t *testing.T) {
+	content := `{
+		"schemaVersion": 2,
+		"packId": "tenant-pack",
+		"packVersion": "1.2.3",
+		"publisher": "Example Corp",
+		"tenantId": "tenant-1",
+		"createdAt": "2026-11-19T00:00:00Z",
+		"minExtensionVersion": "0.6.0",
+		"keyId": "key-1",
+		"signatureState": "verified",
+		"rules": [
+			{
+				"id": "project",
+				"name": "Project code",
+				"pattern": "PRJ-[A-Z]+",
+				"entityType": "PROJECT_CODE",
+				"displayLabel": "Project",
+				"replacementTemplate": "PROJECT",
+				"priority": 150,
+				"enabled": true,
+				"severity": "high",
+				"context": { "keywords": ["project"], "window": 40 },
+				"allowlist": ["PRJ-TEST"],
+				"examples": { "positive": ["PRJ-ABC"], "negative": ["PRJ-"] }
+			}
+		]
+	}`
+	path := writeRulesFile(t, content)
+
+	rules, pack, err := loadPackFrom(path)
+	if err != nil {
+		t.Fatalf("loadPackFrom: %v", err)
+	}
+	if pack == nil || pack.SchemaVersion != 2 || pack.PackID != "tenant-pack" ||
+		pack.SignatureState != "verified" || pack.TenantID != "tenant-1" {
+		t.Fatalf("unexpected v2 pack metadata: %+v", pack)
+	}
+	if len(rules) != 1 {
+		t.Fatalf("expected one rule, got %+v", rules)
+	}
+	rule := rules[0]
+	if rule.DisplayLabel != "Project" || rule.Severity != "high" ||
+		rule.Context == nil || rule.Context.Window != 40 || len(rule.Allowlist) != 1 ||
+		rule.Examples == nil || len(rule.Examples.Positive) != 1 {
+		t.Fatalf("v2 rule metadata was not forwarded: %+v", rule)
+	}
+}
+
+func TestLoadPackFromRejectsInvalidV2Metadata(t *testing.T) {
+	base := `"packId":"p","packVersion":"1.0.0","publisher":"Pub","createdAt":"2026-11-19T00:00:00Z","minExtensionVersion":"0.6.0","keyId":"k","rules":[]`
+	cases := map[string]string{
+		"unsupported schema": `{"schemaVersion":3,` + base + `}`,
+		"missing metadata":   `{"schemaVersion":2,"rules":[]}`,
+		"unknown signature":  `{"schemaVersion":2,"signatureState":"trusted",` + base + `}`,
+	}
+	for name, content := range cases {
+		t.Run(name, func(t *testing.T) {
+			path := writeRulesFile(t, content)
+			if _, _, err := loadPackFrom(path); err == nil {
+				t.Fatalf("expected an error for %s", name)
+			}
+		})
+	}
+}
+
 func TestRulesFilePathUsesProgramData(t *testing.T) {
 	programData := t.TempDir()
 	t.Setenv("ProgramData", programData)
