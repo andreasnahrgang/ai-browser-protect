@@ -4,7 +4,7 @@ const mockResolveConfig = jest.fn();
 const mockInitialize = jest.fn();
 const mockSync = jest.fn();
 
-jest.mock('../../../src/background/company-secrets-sync', () => ({
+jest.mock('../../../src/background/company-secrets/company-secrets-sync', () => ({
   SYNC_ALARM: 'company-secrets-sync',
   resolveCompanySecretsConfig: () => mockResolveConfig(),
   CompanySecretsSync: class {

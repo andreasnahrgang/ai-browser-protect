@@ -9,13 +9,13 @@ import {
   type CompanySecretsCache,
   type CompanySecretsConfig,
   type WasmCompanyRule,
-} from '../shared/protocol/company-secrets';
-import { loadSettings } from '../shared/persistence/storage';
-import { createLogger } from '../shared/logging';
+} from '../../shared/protocol/company-secrets';
+import { loadSettings } from '../../shared/persistence/storage';
+import { createLogger } from '../../shared/logging';
+import { requestCompanyRules } from './host-client';
 
 const logger = createLogger('PG:background');
 
-const NATIVE_MESSAGING_HOST = 'com.privacyguardrail.secrets';
 /** Alarm name owned by this module; the background's alarm listener matches it. */
 export const SYNC_ALARM = 'company-secrets-sync';
 
@@ -261,9 +261,8 @@ export class CompanySecretsSync {
    */
   private async readNativeRules(): Promise<CompanySecretRule[] | null> {
     try {
-      const response = (await chrome.runtime.sendNativeMessage(NATIVE_MESSAGING_HOST, {
-        type: 'GET_RULES',
-      })) as { success?: boolean; rules?: unknown; error?: unknown } | undefined;
+      const response = (await requestCompanyRules()) as
+        { success?: boolean; rules?: unknown; error?: unknown } | undefined;
       if (response?.success && Array.isArray(response.rules)) {
         return parseCompanySecretRules(response.rules, 'native');
       }

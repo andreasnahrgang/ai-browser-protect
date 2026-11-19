@@ -92,12 +92,12 @@ describe('supported-site contract', () => {
 });
 
 describe('native messaging contract', () => {
-  // company-secrets-sync.ts talks to exactly one native messaging host.
-  const SYNC_SOURCE = readSource(resolve('src', 'background', 'company-secrets-sync.ts'));
+  // The host client is the one module that talks to the native host.
+  const HOST_SOURCE = readSource(resolve('src', 'background', 'company-secrets', 'host-client.ts'));
 
-  test('the sync module still targets the declared native host', () => {
-    expect(SYNC_SOURCE).toContain('com.privacyguardrail.secrets');
-    expect(SYNC_SOURCE).toContain('chrome.runtime.sendNativeMessage(');
+  test('the host client still targets the declared native host', () => {
+    expect(HOST_SOURCE).toContain('com.privacyguardrail.secrets');
+    expect(HOST_SOURCE).toContain('chrome.runtime.sendNativeMessage(');
   });
 
   test('nativeMessaging is granted and matches the permission audit', () => {
@@ -109,6 +109,6 @@ describe('native messaging contract', () => {
     expect(manifest.permissions).toContain('nativeMessaging');
 
     // Guard against drift in the other direction: the usage must exist.
-    expect(SYNC_SOURCE).toContain('chrome.runtime.sendNativeMessage(');
+    expect(HOST_SOURCE).toContain('chrome.runtime.sendNativeMessage(');
   });
 });

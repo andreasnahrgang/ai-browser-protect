@@ -6,12 +6,12 @@ import {
   CompanySecretsSync,
   resolveCompanySecretsConfig,
   SYNC_ALARM,
-} from '../../src/background/company-secrets-sync';
+} from '../../../src/background/company-secrets/company-secrets-sync';
 import {
   COMPANY_SECRET_DEFAULTS,
   type CompanySecretsConfig,
-} from '../../src/shared/protocol/company-secrets';
-import { DEFAULT_SETTINGS } from '../../src/shared/protocol/constants';
+} from '../../../src/shared/protocol/company-secrets';
+import { DEFAULT_SETTINGS } from '../../../src/shared/protocol/constants';
 
 const NATIVE_HOST = 'com.privacyguardrail.secrets';
 

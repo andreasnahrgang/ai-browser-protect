@@ -20,8 +20,8 @@ type FakeSync = {
 
 let mockSync: FakeSync;
 
-jest.mock('../../src/background/company-secrets-sync', () => {
-  const actual = jest.requireActual('../../src/background/company-secrets-sync');
+jest.mock('../../src/background/company-secrets/company-secrets-sync', () => {
+  const actual = jest.requireActual('../../src/background/company-secrets/company-secrets-sync');
   return {
     ...actual,
     CompanySecretsSync: jest.fn().mockImplementation(() => mockSync),

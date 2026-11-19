@@ -20,11 +20,14 @@
 // submitted and `applyRuntimeReport` prunes on Rust's authoritative report,
 // so the last column stops mattering and the middle column drives behavior.
 
-import { CompanySecretsSync, SYNC_ALARM } from '../../src/background/company-secrets-sync';
+import {
+  CompanySecretsSync,
+  SYNC_ALARM,
+} from '../../../src/background/company-secrets/company-secrets-sync';
 import {
   COMPANY_SECRET_DEFAULTS,
   COMPANY_SECRET_STORAGE_KEYS,
-} from '../../src/shared/protocol/company-secrets';
+} from '../../../src/shared/protocol/company-secrets';
 
 type Store = Record<string, unknown>;
 

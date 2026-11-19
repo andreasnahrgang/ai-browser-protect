@@ -2,7 +2,7 @@ import {
   CompanySecretsSync,
   resolveCompanySecretsConfig,
   SYNC_ALARM,
-} from '../company-secrets-sync';
+} from './company-secrets-sync';
 import {
   areCompanyRulesResolved,
   markCompanyRulesDirty,

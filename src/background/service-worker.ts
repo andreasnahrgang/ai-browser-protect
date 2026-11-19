@@ -3,7 +3,7 @@ import { asMessage } from '../shared/protocol/message-validation';
 import { loadSettings, saveSettings, SETTINGS_KEY } from '../shared/persistence/storage';
 import { parseSettings } from '../shared/persistence/settings-schema';
 import { backgroundOperationError } from '../shared/protocol/runtime-transport';
-import { SYNC_ALARM } from './company-secrets-sync';
+import { SYNC_ALARM } from './company-secrets/company-secrets-sync';
 import {
   initializeCompanySecrets,
   syncCompanySecretsOnAlarm,
