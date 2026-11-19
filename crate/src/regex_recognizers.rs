@@ -257,6 +257,11 @@ pub fn detect_regex(text: &str) -> Vec<PiiSpan> {
 mod tests {
     use super::*;
 
+    /// The company-rule tests share one global rule set, so they must not
+    /// interleave: an update from one test would otherwise be visible to a
+    /// detection in another. Tests that touch `COMPANY_RULES` take this lock.
+    static COMPANY_TEST_LOCK: Mutex<()> = Mutex::new(());
+
     #[test]
     fn test_email_detection() {
         let spans = detect_regex("Contact me at john.doe@example.com please");
@@ -447,6 +452,7 @@ mod tests {
 
     #[test]
     fn update_company_rules_reports_accepted_and_rejected() {
+        let _guard = COMPANY_TEST_LOCK.lock().unwrap();
         let report = update_company_rules(vec![
             WasmCompanyRule {
                 pattern: "PRJ-[A-Z]{3}-\\d{4}".to_string(),
@@ -484,6 +490,7 @@ mod tests {
 
     #[test]
     fn update_company_rules_replaces_previous_set() {
+        let _guard = COMPANY_TEST_LOCK.lock().unwrap();
         update_company_rules(vec![WasmCompanyRule {
             pattern: "ALPHA-\\d+".to_string(),
             entity_type: "PROJECT_CODE".to_string(),
@@ -495,5 +502,61 @@ mod tests {
         assert_eq!(report.accepted, 0);
         assert!(report.rejected.is_empty());
         assert_eq!(detect_company_secrets("ALPHA-12").len(), 0);
+    }
+
+    /// The starter pack is the reference contract: every pattern must compile
+    /// under the authoritative Rust engine, and every shipped example must
+    /// produce the documented outcome. A rule that fails here cannot ship.
+    #[test]
+    fn starter_pack_compiles_and_matches_its_examples() {
+        let _guard = COMPANY_TEST_LOCK.lock().unwrap();
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../packs/starter/company-secrets.json");
+        let raw = std::fs::read_to_string(&path)
+            .unwrap_or_else(|err| panic!("starter pack missing at {}: {err}", path.display()));
+        let pack: serde_json::Value =
+            serde_json::from_str(&raw).expect("starter pack must be valid JSON");
+        let rules = pack["rules"].as_array().expect("starter pack needs a rules array");
+        assert_eq!(rules.len(), 10, "the starter pack is the documented 10 rules");
+
+        let wire: Vec<WasmCompanyRule> = rules
+            .iter()
+            .map(|rule| WasmCompanyRule {
+                pattern: rule["pattern"].as_str().expect("pattern").to_string(),
+                entity_type: rule["entityType"].as_str().expect("entityType").to_string(),
+                priority: rule["priority"].as_i64().expect("priority") as i32,
+            })
+            .collect();
+        let report = update_company_rules(wire);
+        assert_eq!(report.accepted, 10, "rejected rules: {:?}", report.rejected);
+        assert!(report.rejected.is_empty());
+
+        for rule in rules {
+            let entity = match rule["entityType"].as_str().expect("entityType") {
+                "PROJECT_CODE" => EntityType::ProjectCode,
+                "TICKET_ID" => EntityType::TicketId,
+                "INTERNAL_REF" => EntityType::InternalRef,
+                "CUSTOM_SECRET" => EntityType::CustomSecret,
+                other => panic!("unexpected starter entity type {other}"),
+            };
+            for positive in rule["examples"]["positive"].as_array().expect("positive examples") {
+                let text = positive.as_str().expect("positive text");
+                let spans = detect_company_secrets(text);
+                assert!(
+                    spans.iter().any(|span| span.entity_type == entity),
+                    "positive example {text:?} did not match {entity:?}"
+                );
+            }
+            for negative in rule["examples"]["negative"].as_array().expect("negative examples") {
+                let text = negative.as_str().expect("negative text");
+                let spans = detect_company_secrets(text);
+                assert!(
+                    !spans.iter().any(|span| span.entity_type == entity),
+                    "negative example {text:?} unexpectedly matched {entity:?}"
+                );
+            }
+        }
+
+        update_company_rules(Vec::new());
     }
 }
