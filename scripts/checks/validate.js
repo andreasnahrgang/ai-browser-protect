@@ -300,6 +300,7 @@ function runCiValidation(options = {}) {
   runNpm('Chrome permission audit', ['run', 'check:permissions']);
   runNpm('Privacy boundary check', ['run', 'check:privacy-boundary']);
   runNpm('Rust tests', ['run', 'test:rust']);
+  runNpm('Company Secrets pack contract', ['run', 'check:company-packs']);
   runNpm('Model-free extension build', ['run', 'build:ext']);
   assertNoUnresolvedWasmGlueImports();
   assertSingleOnnxRuntimeCommon();
@@ -326,6 +327,7 @@ function runReleaseStrictValidation(options = {}) {
   runNpm('Svelte and TypeScript component checks', ['run', 'check:svelte']);
   runNpm('Live E2E type check', ['run', 'check:live-e2e']);
   runNpm('Rust tests', ['run', 'test:rust']);
+  runNpm('Company Secrets pack contract', ['run', 'check:company-packs']);
   runNpm('WASM release build', ['run', 'build:wasm']);
   runNpm('Extension build with required BardsAI assets', ['run', 'build:ext'], {
     env: { NER_MODEL_ASSETS_REQUIRED: '1' },

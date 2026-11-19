@@ -34,6 +34,7 @@
     "check:live-e2e": "tsc -p tsconfig.live-e2e.json --noEmit",
     "check:svelte-tests": "node scripts/checks/check-svelte-test-reachability.js",
     "check:coverage-denominator": "node scripts/checks/check-coverage-denominator.js",
+    "check:company-packs": "node scripts/checks/check-company-packs.js",
     "check:permissions": "node scripts/checks/check-extension-permissions.js",
     "check:privacy-boundary": "node scripts/checks/check-privacy-boundary.js",
     "check:site-fixtures": "node scripts/checks/check-site-fixtures.js",
