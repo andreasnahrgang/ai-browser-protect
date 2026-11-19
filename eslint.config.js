@@ -162,6 +162,27 @@ export default [
     },
   },
   {
+    // The company-secrets domain is pure policy over the wire contract. It
+    // may use protocol and other shared leaves; detection and persistence may
+    // depend on it, never the reverse. The parent shared-leaf rule still
+    // applies, so a narrower block must build on SHARED_LEAF_FORBIDDEN.
+    files: ['src/shared/company-secrets/**/*.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        {
+          patterns: [
+            {
+              group: [...SHARED_LEAF_FORBIDDEN, '**/detection/**', '**/persistence/**'],
+              message:
+                'src/shared/company-secrets is a pure domain leaf; detection and persistence depend on it, not the reverse.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // The service worker talks to every other runtime context over runtime
     // messages or offscreen lifecycle calls, never by importing their modules:
     // those modules assume a DOM the worker does not have.

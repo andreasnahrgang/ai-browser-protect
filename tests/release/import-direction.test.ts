@@ -47,6 +47,16 @@ const FORBIDDEN_LAYERS: ForbiddenLayer[] = [
     edge: 'persistence -> detection',
   },
   {
+    file: 'src/shared/company-secrets/LayerProbe.ts',
+    group: '**/detection/**',
+    edge: 'company-secrets -> detection',
+  },
+  {
+    file: 'src/shared/company-secrets/LayerProbe.ts',
+    group: '**/ui/**',
+    edge: 'company-secrets -> ui (the sub-layer must not narrow its parent)',
+  },
+  {
     file: 'src/shared/persistence/LayerProbe.ts',
     group: '**/ui/**',
     edge: 'persistence -> ui (the sub-layer must not narrow its parent)',
