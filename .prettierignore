@@ -5,3 +5,5 @@ coverage/
 node_modules/
 package-lock.json
 *.md
+# Intentionally unparseable: the pack reader must reject it.
+packs/fixtures/malformed.json

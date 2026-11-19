@@ -1,0 +1,26 @@
+{
+  "rules": [
+    {
+      "id": "legacy-project",
+      "pattern": "PRJ-[A-Z]{3}-\\d{4}",
+      "entityType": "PROJECT_CODE",
+      "replacementTemplate": "ANON_PROJECT_CODE_$1",
+      "priority": 150,
+      "enabled": true,
+      "source": "intune",
+      "lastSynced": 1728600000000,
+      "version": 1
+    },
+    {
+      "id": "legacy-ticket",
+      "pattern": "INC\\d{7}",
+      "entityType": "TICKET_ID",
+      "replacementTemplate": "ANON_TICKET_ID_$1",
+      "priority": 150,
+      "enabled": true,
+      "source": "intune",
+      "lastSynced": 1728600000000,
+      "version": 1
+    }
+  ]
+}

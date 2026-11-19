@@ -1,0 +1,8019 @@
+{
+  "schemaVersion": 2,
+  "packId": "over-limit-pack",
+  "packVersion": "1.0.0",
+  "publisher": "Privacy Guardrail fixtures",
+  "createdAt": "2026-11-19T00:00:00Z",
+  "minExtensionVersion": "0.6.0",
+  "keyId": "fixture-1",
+  "rules": [
+    {
+      "id": "rule-0001",
+      "name": "Rule 0001",
+      "pattern": "\\bR-0001\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0002",
+      "name": "Rule 0002",
+      "pattern": "\\bR-0002\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0003",
+      "name": "Rule 0003",
+      "pattern": "\\bR-0003\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0004",
+      "name": "Rule 0004",
+      "pattern": "\\bR-0004\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0005",
+      "name": "Rule 0005",
+      "pattern": "\\bR-0005\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0006",
+      "name": "Rule 0006",
+      "pattern": "\\bR-0006\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0007",
+      "name": "Rule 0007",
+      "pattern": "\\bR-0007\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0008",
+      "name": "Rule 0008",
+      "pattern": "\\bR-0008\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0009",
+      "name": "Rule 0009",
+      "pattern": "\\bR-0009\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0010",
+      "name": "Rule 0010",
+      "pattern": "\\bR-0010\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0011",
+      "name": "Rule 0011",
+      "pattern": "\\bR-0011\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0012",
+      "name": "Rule 0012",
+      "pattern": "\\bR-0012\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0013",
+      "name": "Rule 0013",
+      "pattern": "\\bR-0013\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0014",
+      "name": "Rule 0014",
+      "pattern": "\\bR-0014\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0015",
+      "name": "Rule 0015",
+      "pattern": "\\bR-0015\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0016",
+      "name": "Rule 0016",
+      "pattern": "\\bR-0016\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0017",
+      "name": "Rule 0017",
+      "pattern": "\\bR-0017\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0018",
+      "name": "Rule 0018",
+      "pattern": "\\bR-0018\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0019",
+      "name": "Rule 0019",
+      "pattern": "\\bR-0019\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0020",
+      "name": "Rule 0020",
+      "pattern": "\\bR-0020\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0021",
+      "name": "Rule 0021",
+      "pattern": "\\bR-0021\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0022",
+      "name": "Rule 0022",
+      "pattern": "\\bR-0022\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0023",
+      "name": "Rule 0023",
+      "pattern": "\\bR-0023\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0024",
+      "name": "Rule 0024",
+      "pattern": "\\bR-0024\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0025",
+      "name": "Rule 0025",
+      "pattern": "\\bR-0025\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0026",
+      "name": "Rule 0026",
+      "pattern": "\\bR-0026\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0027",
+      "name": "Rule 0027",
+      "pattern": "\\bR-0027\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0028",
+      "name": "Rule 0028",
+      "pattern": "\\bR-0028\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0029",
+      "name": "Rule 0029",
+      "pattern": "\\bR-0029\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0030",
+      "name": "Rule 0030",
+      "pattern": "\\bR-0030\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0031",
+      "name": "Rule 0031",
+      "pattern": "\\bR-0031\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0032",
+      "name": "Rule 0032",
+      "pattern": "\\bR-0032\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0033",
+      "name": "Rule 0033",
+      "pattern": "\\bR-0033\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0034",
+      "name": "Rule 0034",
+      "pattern": "\\bR-0034\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0035",
+      "name": "Rule 0035",
+      "pattern": "\\bR-0035\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0036",
+      "name": "Rule 0036",
+      "pattern": "\\bR-0036\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0037",
+      "name": "Rule 0037",
+      "pattern": "\\bR-0037\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0038",
+      "name": "Rule 0038",
+      "pattern": "\\bR-0038\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0039",
+      "name": "Rule 0039",
+      "pattern": "\\bR-0039\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0040",
+      "name": "Rule 0040",
+      "pattern": "\\bR-0040\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0041",
+      "name": "Rule 0041",
+      "pattern": "\\bR-0041\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0042",
+      "name": "Rule 0042",
+      "pattern": "\\bR-0042\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0043",
+      "name": "Rule 0043",
+      "pattern": "\\bR-0043\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0044",
+      "name": "Rule 0044",
+      "pattern": "\\bR-0044\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0045",
+      "name": "Rule 0045",
+      "pattern": "\\bR-0045\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0046",
+      "name": "Rule 0046",
+      "pattern": "\\bR-0046\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0047",
+      "name": "Rule 0047",
+      "pattern": "\\bR-0047\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0048",
+      "name": "Rule 0048",
+      "pattern": "\\bR-0048\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0049",
+      "name": "Rule 0049",
+      "pattern": "\\bR-0049\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0050",
+      "name": "Rule 0050",
+      "pattern": "\\bR-0050\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0051",
+      "name": "Rule 0051",
+      "pattern": "\\bR-0051\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0052",
+      "name": "Rule 0052",
+      "pattern": "\\bR-0052\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0053",
+      "name": "Rule 0053",
+      "pattern": "\\bR-0053\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0054",
+      "name": "Rule 0054",
+      "pattern": "\\bR-0054\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0055",
+      "name": "Rule 0055",
+      "pattern": "\\bR-0055\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0056",
+      "name": "Rule 0056",
+      "pattern": "\\bR-0056\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0057",
+      "name": "Rule 0057",
+      "pattern": "\\bR-0057\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0058",
+      "name": "Rule 0058",
+      "pattern": "\\bR-0058\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0059",
+      "name": "Rule 0059",
+      "pattern": "\\bR-0059\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0060",
+      "name": "Rule 0060",
+      "pattern": "\\bR-0060\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0061",
+      "name": "Rule 0061",
+      "pattern": "\\bR-0061\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0062",
+      "name": "Rule 0062",
+      "pattern": "\\bR-0062\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0063",
+      "name": "Rule 0063",
+      "pattern": "\\bR-0063\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0064",
+      "name": "Rule 0064",
+      "pattern": "\\bR-0064\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0065",
+      "name": "Rule 0065",
+      "pattern": "\\bR-0065\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0066",
+      "name": "Rule 0066",
+      "pattern": "\\bR-0066\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0067",
+      "name": "Rule 0067",
+      "pattern": "\\bR-0067\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0068",
+      "name": "Rule 0068",
+      "pattern": "\\bR-0068\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0069",
+      "name": "Rule 0069",
+      "pattern": "\\bR-0069\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0070",
+      "name": "Rule 0070",
+      "pattern": "\\bR-0070\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0071",
+      "name": "Rule 0071",
+      "pattern": "\\bR-0071\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0072",
+      "name": "Rule 0072",
+      "pattern": "\\bR-0072\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0073",
+      "name": "Rule 0073",
+      "pattern": "\\bR-0073\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0074",
+      "name": "Rule 0074",
+      "pattern": "\\bR-0074\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0075",
+      "name": "Rule 0075",
+      "pattern": "\\bR-0075\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0076",
+      "name": "Rule 0076",
+      "pattern": "\\bR-0076\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0077",
+      "name": "Rule 0077",
+      "pattern": "\\bR-0077\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0078",
+      "name": "Rule 0078",
+      "pattern": "\\bR-0078\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0079",
+      "name": "Rule 0079",
+      "pattern": "\\bR-0079\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0080",
+      "name": "Rule 0080",
+      "pattern": "\\bR-0080\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0081",
+      "name": "Rule 0081",
+      "pattern": "\\bR-0081\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0082",
+      "name": "Rule 0082",
+      "pattern": "\\bR-0082\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0083",
+      "name": "Rule 0083",
+      "pattern": "\\bR-0083\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0084",
+      "name": "Rule 0084",
+      "pattern": "\\bR-0084\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0085",
+      "name": "Rule 0085",
+      "pattern": "\\bR-0085\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0086",
+      "name": "Rule 0086",
+      "pattern": "\\bR-0086\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0087",
+      "name": "Rule 0087",
+      "pattern": "\\bR-0087\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0088",
+      "name": "Rule 0088",
+      "pattern": "\\bR-0088\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0089",
+      "name": "Rule 0089",
+      "pattern": "\\bR-0089\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0090",
+      "name": "Rule 0090",
+      "pattern": "\\bR-0090\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0091",
+      "name": "Rule 0091",
+      "pattern": "\\bR-0091\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0092",
+      "name": "Rule 0092",
+      "pattern": "\\bR-0092\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0093",
+      "name": "Rule 0093",
+      "pattern": "\\bR-0093\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0094",
+      "name": "Rule 0094",
+      "pattern": "\\bR-0094\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0095",
+      "name": "Rule 0095",
+      "pattern": "\\bR-0095\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0096",
+      "name": "Rule 0096",
+      "pattern": "\\bR-0096\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0097",
+      "name": "Rule 0097",
+      "pattern": "\\bR-0097\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0098",
+      "name": "Rule 0098",
+      "pattern": "\\bR-0098\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0099",
+      "name": "Rule 0099",
+      "pattern": "\\bR-0099\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0100",
+      "name": "Rule 0100",
+      "pattern": "\\bR-0100\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0101",
+      "name": "Rule 0101",
+      "pattern": "\\bR-0101\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0102",
+      "name": "Rule 0102",
+      "pattern": "\\bR-0102\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0103",
+      "name": "Rule 0103",
+      "pattern": "\\bR-0103\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0104",
+      "name": "Rule 0104",
+      "pattern": "\\bR-0104\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0105",
+      "name": "Rule 0105",
+      "pattern": "\\bR-0105\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0106",
+      "name": "Rule 0106",
+      "pattern": "\\bR-0106\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0107",
+      "name": "Rule 0107",
+      "pattern": "\\bR-0107\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0108",
+      "name": "Rule 0108",
+      "pattern": "\\bR-0108\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0109",
+      "name": "Rule 0109",
+      "pattern": "\\bR-0109\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0110",
+      "name": "Rule 0110",
+      "pattern": "\\bR-0110\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0111",
+      "name": "Rule 0111",
+      "pattern": "\\bR-0111\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0112",
+      "name": "Rule 0112",
+      "pattern": "\\bR-0112\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0113",
+      "name": "Rule 0113",
+      "pattern": "\\bR-0113\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0114",
+      "name": "Rule 0114",
+      "pattern": "\\bR-0114\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0115",
+      "name": "Rule 0115",
+      "pattern": "\\bR-0115\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0116",
+      "name": "Rule 0116",
+      "pattern": "\\bR-0116\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0117",
+      "name": "Rule 0117",
+      "pattern": "\\bR-0117\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0118",
+      "name": "Rule 0118",
+      "pattern": "\\bR-0118\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0119",
+      "name": "Rule 0119",
+      "pattern": "\\bR-0119\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0120",
+      "name": "Rule 0120",
+      "pattern": "\\bR-0120\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0121",
+      "name": "Rule 0121",
+      "pattern": "\\bR-0121\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0122",
+      "name": "Rule 0122",
+      "pattern": "\\bR-0122\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0123",
+      "name": "Rule 0123",
+      "pattern": "\\bR-0123\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0124",
+      "name": "Rule 0124",
+      "pattern": "\\bR-0124\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0125",
+      "name": "Rule 0125",
+      "pattern": "\\bR-0125\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0126",
+      "name": "Rule 0126",
+      "pattern": "\\bR-0126\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0127",
+      "name": "Rule 0127",
+      "pattern": "\\bR-0127\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0128",
+      "name": "Rule 0128",
+      "pattern": "\\bR-0128\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0129",
+      "name": "Rule 0129",
+      "pattern": "\\bR-0129\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0130",
+      "name": "Rule 0130",
+      "pattern": "\\bR-0130\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0131",
+      "name": "Rule 0131",
+      "pattern": "\\bR-0131\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0132",
+      "name": "Rule 0132",
+      "pattern": "\\bR-0132\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0133",
+      "name": "Rule 0133",
+      "pattern": "\\bR-0133\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0134",
+      "name": "Rule 0134",
+      "pattern": "\\bR-0134\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0135",
+      "name": "Rule 0135",
+      "pattern": "\\bR-0135\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0136",
+      "name": "Rule 0136",
+      "pattern": "\\bR-0136\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0137",
+      "name": "Rule 0137",
+      "pattern": "\\bR-0137\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0138",
+      "name": "Rule 0138",
+      "pattern": "\\bR-0138\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0139",
+      "name": "Rule 0139",
+      "pattern": "\\bR-0139\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0140",
+      "name": "Rule 0140",
+      "pattern": "\\bR-0140\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0141",
+      "name": "Rule 0141",
+      "pattern": "\\bR-0141\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0142",
+      "name": "Rule 0142",
+      "pattern": "\\bR-0142\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0143",
+      "name": "Rule 0143",
+      "pattern": "\\bR-0143\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0144",
+      "name": "Rule 0144",
+      "pattern": "\\bR-0144\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0145",
+      "name": "Rule 0145",
+      "pattern": "\\bR-0145\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0146",
+      "name": "Rule 0146",
+      "pattern": "\\bR-0146\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0147",
+      "name": "Rule 0147",
+      "pattern": "\\bR-0147\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0148",
+      "name": "Rule 0148",
+      "pattern": "\\bR-0148\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0149",
+      "name": "Rule 0149",
+      "pattern": "\\bR-0149\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0150",
+      "name": "Rule 0150",
+      "pattern": "\\bR-0150\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0151",
+      "name": "Rule 0151",
+      "pattern": "\\bR-0151\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0152",
+      "name": "Rule 0152",
+      "pattern": "\\bR-0152\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0153",
+      "name": "Rule 0153",
+      "pattern": "\\bR-0153\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0154",
+      "name": "Rule 0154",
+      "pattern": "\\bR-0154\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0155",
+      "name": "Rule 0155",
+      "pattern": "\\bR-0155\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0156",
+      "name": "Rule 0156",
+      "pattern": "\\bR-0156\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0157",
+      "name": "Rule 0157",
+      "pattern": "\\bR-0157\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0158",
+      "name": "Rule 0158",
+      "pattern": "\\bR-0158\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0159",
+      "name": "Rule 0159",
+      "pattern": "\\bR-0159\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0160",
+      "name": "Rule 0160",
+      "pattern": "\\bR-0160\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0161",
+      "name": "Rule 0161",
+      "pattern": "\\bR-0161\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0162",
+      "name": "Rule 0162",
+      "pattern": "\\bR-0162\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0163",
+      "name": "Rule 0163",
+      "pattern": "\\bR-0163\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0164",
+      "name": "Rule 0164",
+      "pattern": "\\bR-0164\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0165",
+      "name": "Rule 0165",
+      "pattern": "\\bR-0165\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0166",
+      "name": "Rule 0166",
+      "pattern": "\\bR-0166\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0167",
+      "name": "Rule 0167",
+      "pattern": "\\bR-0167\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0168",
+      "name": "Rule 0168",
+      "pattern": "\\bR-0168\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0169",
+      "name": "Rule 0169",
+      "pattern": "\\bR-0169\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0170",
+      "name": "Rule 0170",
+      "pattern": "\\bR-0170\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0171",
+      "name": "Rule 0171",
+      "pattern": "\\bR-0171\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0172",
+      "name": "Rule 0172",
+      "pattern": "\\bR-0172\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0173",
+      "name": "Rule 0173",
+      "pattern": "\\bR-0173\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0174",
+      "name": "Rule 0174",
+      "pattern": "\\bR-0174\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0175",
+      "name": "Rule 0175",
+      "pattern": "\\bR-0175\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0176",
+      "name": "Rule 0176",
+      "pattern": "\\bR-0176\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0177",
+      "name": "Rule 0177",
+      "pattern": "\\bR-0177\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0178",
+      "name": "Rule 0178",
+      "pattern": "\\bR-0178\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0179",
+      "name": "Rule 0179",
+      "pattern": "\\bR-0179\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0180",
+      "name": "Rule 0180",
+      "pattern": "\\bR-0180\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0181",
+      "name": "Rule 0181",
+      "pattern": "\\bR-0181\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0182",
+      "name": "Rule 0182",
+      "pattern": "\\bR-0182\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0183",
+      "name": "Rule 0183",
+      "pattern": "\\bR-0183\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0184",
+      "name": "Rule 0184",
+      "pattern": "\\bR-0184\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0185",
+      "name": "Rule 0185",
+      "pattern": "\\bR-0185\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0186",
+      "name": "Rule 0186",
+      "pattern": "\\bR-0186\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0187",
+      "name": "Rule 0187",
+      "pattern": "\\bR-0187\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0188",
+      "name": "Rule 0188",
+      "pattern": "\\bR-0188\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0189",
+      "name": "Rule 0189",
+      "pattern": "\\bR-0189\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0190",
+      "name": "Rule 0190",
+      "pattern": "\\bR-0190\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0191",
+      "name": "Rule 0191",
+      "pattern": "\\bR-0191\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0192",
+      "name": "Rule 0192",
+      "pattern": "\\bR-0192\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0193",
+      "name": "Rule 0193",
+      "pattern": "\\bR-0193\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0194",
+      "name": "Rule 0194",
+      "pattern": "\\bR-0194\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0195",
+      "name": "Rule 0195",
+      "pattern": "\\bR-0195\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0196",
+      "name": "Rule 0196",
+      "pattern": "\\bR-0196\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0197",
+      "name": "Rule 0197",
+      "pattern": "\\bR-0197\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0198",
+      "name": "Rule 0198",
+      "pattern": "\\bR-0198\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0199",
+      "name": "Rule 0199",
+      "pattern": "\\bR-0199\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0200",
+      "name": "Rule 0200",
+      "pattern": "\\bR-0200\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0201",
+      "name": "Rule 0201",
+      "pattern": "\\bR-0201\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0202",
+      "name": "Rule 0202",
+      "pattern": "\\bR-0202\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0203",
+      "name": "Rule 0203",
+      "pattern": "\\bR-0203\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0204",
+      "name": "Rule 0204",
+      "pattern": "\\bR-0204\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0205",
+      "name": "Rule 0205",
+      "pattern": "\\bR-0205\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0206",
+      "name": "Rule 0206",
+      "pattern": "\\bR-0206\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0207",
+      "name": "Rule 0207",
+      "pattern": "\\bR-0207\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0208",
+      "name": "Rule 0208",
+      "pattern": "\\bR-0208\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0209",
+      "name": "Rule 0209",
+      "pattern": "\\bR-0209\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0210",
+      "name": "Rule 0210",
+      "pattern": "\\bR-0210\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0211",
+      "name": "Rule 0211",
+      "pattern": "\\bR-0211\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0212",
+      "name": "Rule 0212",
+      "pattern": "\\bR-0212\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0213",
+      "name": "Rule 0213",
+      "pattern": "\\bR-0213\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0214",
+      "name": "Rule 0214",
+      "pattern": "\\bR-0214\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0215",
+      "name": "Rule 0215",
+      "pattern": "\\bR-0215\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0216",
+      "name": "Rule 0216",
+      "pattern": "\\bR-0216\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0217",
+      "name": "Rule 0217",
+      "pattern": "\\bR-0217\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0218",
+      "name": "Rule 0218",
+      "pattern": "\\bR-0218\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0219",
+      "name": "Rule 0219",
+      "pattern": "\\bR-0219\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0220",
+      "name": "Rule 0220",
+      "pattern": "\\bR-0220\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0221",
+      "name": "Rule 0221",
+      "pattern": "\\bR-0221\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0222",
+      "name": "Rule 0222",
+      "pattern": "\\bR-0222\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0223",
+      "name": "Rule 0223",
+      "pattern": "\\bR-0223\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0224",
+      "name": "Rule 0224",
+      "pattern": "\\bR-0224\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0225",
+      "name": "Rule 0225",
+      "pattern": "\\bR-0225\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0226",
+      "name": "Rule 0226",
+      "pattern": "\\bR-0226\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0227",
+      "name": "Rule 0227",
+      "pattern": "\\bR-0227\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0228",
+      "name": "Rule 0228",
+      "pattern": "\\bR-0228\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0229",
+      "name": "Rule 0229",
+      "pattern": "\\bR-0229\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0230",
+      "name": "Rule 0230",
+      "pattern": "\\bR-0230\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0231",
+      "name": "Rule 0231",
+      "pattern": "\\bR-0231\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0232",
+      "name": "Rule 0232",
+      "pattern": "\\bR-0232\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0233",
+      "name": "Rule 0233",
+      "pattern": "\\bR-0233\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0234",
+      "name": "Rule 0234",
+      "pattern": "\\bR-0234\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0235",
+      "name": "Rule 0235",
+      "pattern": "\\bR-0235\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0236",
+      "name": "Rule 0236",
+      "pattern": "\\bR-0236\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0237",
+      "name": "Rule 0237",
+      "pattern": "\\bR-0237\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0238",
+      "name": "Rule 0238",
+      "pattern": "\\bR-0238\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0239",
+      "name": "Rule 0239",
+      "pattern": "\\bR-0239\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0240",
+      "name": "Rule 0240",
+      "pattern": "\\bR-0240\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0241",
+      "name": "Rule 0241",
+      "pattern": "\\bR-0241\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0242",
+      "name": "Rule 0242",
+      "pattern": "\\bR-0242\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0243",
+      "name": "Rule 0243",
+      "pattern": "\\bR-0243\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0244",
+      "name": "Rule 0244",
+      "pattern": "\\bR-0244\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0245",
+      "name": "Rule 0245",
+      "pattern": "\\bR-0245\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0246",
+      "name": "Rule 0246",
+      "pattern": "\\bR-0246\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0247",
+      "name": "Rule 0247",
+      "pattern": "\\bR-0247\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0248",
+      "name": "Rule 0248",
+      "pattern": "\\bR-0248\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0249",
+      "name": "Rule 0249",
+      "pattern": "\\bR-0249\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0250",
+      "name": "Rule 0250",
+      "pattern": "\\bR-0250\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0251",
+      "name": "Rule 0251",
+      "pattern": "\\bR-0251\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0252",
+      "name": "Rule 0252",
+      "pattern": "\\bR-0252\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0253",
+      "name": "Rule 0253",
+      "pattern": "\\bR-0253\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0254",
+      "name": "Rule 0254",
+      "pattern": "\\bR-0254\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0255",
+      "name": "Rule 0255",
+      "pattern": "\\bR-0255\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0256",
+      "name": "Rule 0256",
+      "pattern": "\\bR-0256\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0257",
+      "name": "Rule 0257",
+      "pattern": "\\bR-0257\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0258",
+      "name": "Rule 0258",
+      "pattern": "\\bR-0258\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0259",
+      "name": "Rule 0259",
+      "pattern": "\\bR-0259\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0260",
+      "name": "Rule 0260",
+      "pattern": "\\bR-0260\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0261",
+      "name": "Rule 0261",
+      "pattern": "\\bR-0261\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0262",
+      "name": "Rule 0262",
+      "pattern": "\\bR-0262\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0263",
+      "name": "Rule 0263",
+      "pattern": "\\bR-0263\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0264",
+      "name": "Rule 0264",
+      "pattern": "\\bR-0264\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0265",
+      "name": "Rule 0265",
+      "pattern": "\\bR-0265\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0266",
+      "name": "Rule 0266",
+      "pattern": "\\bR-0266\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0267",
+      "name": "Rule 0267",
+      "pattern": "\\bR-0267\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0268",
+      "name": "Rule 0268",
+      "pattern": "\\bR-0268\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0269",
+      "name": "Rule 0269",
+      "pattern": "\\bR-0269\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0270",
+      "name": "Rule 0270",
+      "pattern": "\\bR-0270\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0271",
+      "name": "Rule 0271",
+      "pattern": "\\bR-0271\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0272",
+      "name": "Rule 0272",
+      "pattern": "\\bR-0272\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0273",
+      "name": "Rule 0273",
+      "pattern": "\\bR-0273\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0274",
+      "name": "Rule 0274",
+      "pattern": "\\bR-0274\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0275",
+      "name": "Rule 0275",
+      "pattern": "\\bR-0275\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0276",
+      "name": "Rule 0276",
+      "pattern": "\\bR-0276\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0277",
+      "name": "Rule 0277",
+      "pattern": "\\bR-0277\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0278",
+      "name": "Rule 0278",
+      "pattern": "\\bR-0278\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0279",
+      "name": "Rule 0279",
+      "pattern": "\\bR-0279\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0280",
+      "name": "Rule 0280",
+      "pattern": "\\bR-0280\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0281",
+      "name": "Rule 0281",
+      "pattern": "\\bR-0281\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0282",
+      "name": "Rule 0282",
+      "pattern": "\\bR-0282\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0283",
+      "name": "Rule 0283",
+      "pattern": "\\bR-0283\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0284",
+      "name": "Rule 0284",
+      "pattern": "\\bR-0284\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0285",
+      "name": "Rule 0285",
+      "pattern": "\\bR-0285\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0286",
+      "name": "Rule 0286",
+      "pattern": "\\bR-0286\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0287",
+      "name": "Rule 0287",
+      "pattern": "\\bR-0287\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0288",
+      "name": "Rule 0288",
+      "pattern": "\\bR-0288\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0289",
+      "name": "Rule 0289",
+      "pattern": "\\bR-0289\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0290",
+      "name": "Rule 0290",
+      "pattern": "\\bR-0290\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0291",
+      "name": "Rule 0291",
+      "pattern": "\\bR-0291\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0292",
+      "name": "Rule 0292",
+      "pattern": "\\bR-0292\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0293",
+      "name": "Rule 0293",
+      "pattern": "\\bR-0293\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0294",
+      "name": "Rule 0294",
+      "pattern": "\\bR-0294\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0295",
+      "name": "Rule 0295",
+      "pattern": "\\bR-0295\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0296",
+      "name": "Rule 0296",
+      "pattern": "\\bR-0296\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0297",
+      "name": "Rule 0297",
+      "pattern": "\\bR-0297\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0298",
+      "name": "Rule 0298",
+      "pattern": "\\bR-0298\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0299",
+      "name": "Rule 0299",
+      "pattern": "\\bR-0299\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0300",
+      "name": "Rule 0300",
+      "pattern": "\\bR-0300\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0301",
+      "name": "Rule 0301",
+      "pattern": "\\bR-0301\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0302",
+      "name": "Rule 0302",
+      "pattern": "\\bR-0302\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0303",
+      "name": "Rule 0303",
+      "pattern": "\\bR-0303\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0304",
+      "name": "Rule 0304",
+      "pattern": "\\bR-0304\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0305",
+      "name": "Rule 0305",
+      "pattern": "\\bR-0305\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0306",
+      "name": "Rule 0306",
+      "pattern": "\\bR-0306\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0307",
+      "name": "Rule 0307",
+      "pattern": "\\bR-0307\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0308",
+      "name": "Rule 0308",
+      "pattern": "\\bR-0308\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0309",
+      "name": "Rule 0309",
+      "pattern": "\\bR-0309\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0310",
+      "name": "Rule 0310",
+      "pattern": "\\bR-0310\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0311",
+      "name": "Rule 0311",
+      "pattern": "\\bR-0311\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0312",
+      "name": "Rule 0312",
+      "pattern": "\\bR-0312\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0313",
+      "name": "Rule 0313",
+      "pattern": "\\bR-0313\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0314",
+      "name": "Rule 0314",
+      "pattern": "\\bR-0314\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0315",
+      "name": "Rule 0315",
+      "pattern": "\\bR-0315\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0316",
+      "name": "Rule 0316",
+      "pattern": "\\bR-0316\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0317",
+      "name": "Rule 0317",
+      "pattern": "\\bR-0317\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0318",
+      "name": "Rule 0318",
+      "pattern": "\\bR-0318\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0319",
+      "name": "Rule 0319",
+      "pattern": "\\bR-0319\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0320",
+      "name": "Rule 0320",
+      "pattern": "\\bR-0320\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0321",
+      "name": "Rule 0321",
+      "pattern": "\\bR-0321\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0322",
+      "name": "Rule 0322",
+      "pattern": "\\bR-0322\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0323",
+      "name": "Rule 0323",
+      "pattern": "\\bR-0323\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0324",
+      "name": "Rule 0324",
+      "pattern": "\\bR-0324\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0325",
+      "name": "Rule 0325",
+      "pattern": "\\bR-0325\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0326",
+      "name": "Rule 0326",
+      "pattern": "\\bR-0326\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0327",
+      "name": "Rule 0327",
+      "pattern": "\\bR-0327\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0328",
+      "name": "Rule 0328",
+      "pattern": "\\bR-0328\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0329",
+      "name": "Rule 0329",
+      "pattern": "\\bR-0329\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0330",
+      "name": "Rule 0330",
+      "pattern": "\\bR-0330\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0331",
+      "name": "Rule 0331",
+      "pattern": "\\bR-0331\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0332",
+      "name": "Rule 0332",
+      "pattern": "\\bR-0332\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0333",
+      "name": "Rule 0333",
+      "pattern": "\\bR-0333\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0334",
+      "name": "Rule 0334",
+      "pattern": "\\bR-0334\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0335",
+      "name": "Rule 0335",
+      "pattern": "\\bR-0335\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0336",
+      "name": "Rule 0336",
+      "pattern": "\\bR-0336\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0337",
+      "name": "Rule 0337",
+      "pattern": "\\bR-0337\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0338",
+      "name": "Rule 0338",
+      "pattern": "\\bR-0338\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0339",
+      "name": "Rule 0339",
+      "pattern": "\\bR-0339\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0340",
+      "name": "Rule 0340",
+      "pattern": "\\bR-0340\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0341",
+      "name": "Rule 0341",
+      "pattern": "\\bR-0341\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0342",
+      "name": "Rule 0342",
+      "pattern": "\\bR-0342\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0343",
+      "name": "Rule 0343",
+      "pattern": "\\bR-0343\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0344",
+      "name": "Rule 0344",
+      "pattern": "\\bR-0344\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0345",
+      "name": "Rule 0345",
+      "pattern": "\\bR-0345\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0346",
+      "name": "Rule 0346",
+      "pattern": "\\bR-0346\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0347",
+      "name": "Rule 0347",
+      "pattern": "\\bR-0347\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0348",
+      "name": "Rule 0348",
+      "pattern": "\\bR-0348\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0349",
+      "name": "Rule 0349",
+      "pattern": "\\bR-0349\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0350",
+      "name": "Rule 0350",
+      "pattern": "\\bR-0350\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0351",
+      "name": "Rule 0351",
+      "pattern": "\\bR-0351\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0352",
+      "name": "Rule 0352",
+      "pattern": "\\bR-0352\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0353",
+      "name": "Rule 0353",
+      "pattern": "\\bR-0353\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0354",
+      "name": "Rule 0354",
+      "pattern": "\\bR-0354\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0355",
+      "name": "Rule 0355",
+      "pattern": "\\bR-0355\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0356",
+      "name": "Rule 0356",
+      "pattern": "\\bR-0356\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0357",
+      "name": "Rule 0357",
+      "pattern": "\\bR-0357\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0358",
+      "name": "Rule 0358",
+      "pattern": "\\bR-0358\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0359",
+      "name": "Rule 0359",
+      "pattern": "\\bR-0359\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0360",
+      "name": "Rule 0360",
+      "pattern": "\\bR-0360\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0361",
+      "name": "Rule 0361",
+      "pattern": "\\bR-0361\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0362",
+      "name": "Rule 0362",
+      "pattern": "\\bR-0362\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0363",
+      "name": "Rule 0363",
+      "pattern": "\\bR-0363\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0364",
+      "name": "Rule 0364",
+      "pattern": "\\bR-0364\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0365",
+      "name": "Rule 0365",
+      "pattern": "\\bR-0365\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0366",
+      "name": "Rule 0366",
+      "pattern": "\\bR-0366\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0367",
+      "name": "Rule 0367",
+      "pattern": "\\bR-0367\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0368",
+      "name": "Rule 0368",
+      "pattern": "\\bR-0368\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0369",
+      "name": "Rule 0369",
+      "pattern": "\\bR-0369\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0370",
+      "name": "Rule 0370",
+      "pattern": "\\bR-0370\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0371",
+      "name": "Rule 0371",
+      "pattern": "\\bR-0371\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0372",
+      "name": "Rule 0372",
+      "pattern": "\\bR-0372\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0373",
+      "name": "Rule 0373",
+      "pattern": "\\bR-0373\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0374",
+      "name": "Rule 0374",
+      "pattern": "\\bR-0374\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0375",
+      "name": "Rule 0375",
+      "pattern": "\\bR-0375\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0376",
+      "name": "Rule 0376",
+      "pattern": "\\bR-0376\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0377",
+      "name": "Rule 0377",
+      "pattern": "\\bR-0377\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0378",
+      "name": "Rule 0378",
+      "pattern": "\\bR-0378\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0379",
+      "name": "Rule 0379",
+      "pattern": "\\bR-0379\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0380",
+      "name": "Rule 0380",
+      "pattern": "\\bR-0380\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0381",
+      "name": "Rule 0381",
+      "pattern": "\\bR-0381\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0382",
+      "name": "Rule 0382",
+      "pattern": "\\bR-0382\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0383",
+      "name": "Rule 0383",
+      "pattern": "\\bR-0383\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0384",
+      "name": "Rule 0384",
+      "pattern": "\\bR-0384\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0385",
+      "name": "Rule 0385",
+      "pattern": "\\bR-0385\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0386",
+      "name": "Rule 0386",
+      "pattern": "\\bR-0386\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0387",
+      "name": "Rule 0387",
+      "pattern": "\\bR-0387\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0388",
+      "name": "Rule 0388",
+      "pattern": "\\bR-0388\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0389",
+      "name": "Rule 0389",
+      "pattern": "\\bR-0389\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0390",
+      "name": "Rule 0390",
+      "pattern": "\\bR-0390\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0391",
+      "name": "Rule 0391",
+      "pattern": "\\bR-0391\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0392",
+      "name": "Rule 0392",
+      "pattern": "\\bR-0392\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0393",
+      "name": "Rule 0393",
+      "pattern": "\\bR-0393\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0394",
+      "name": "Rule 0394",
+      "pattern": "\\bR-0394\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0395",
+      "name": "Rule 0395",
+      "pattern": "\\bR-0395\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0396",
+      "name": "Rule 0396",
+      "pattern": "\\bR-0396\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0397",
+      "name": "Rule 0397",
+      "pattern": "\\bR-0397\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0398",
+      "name": "Rule 0398",
+      "pattern": "\\bR-0398\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0399",
+      "name": "Rule 0399",
+      "pattern": "\\bR-0399\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0400",
+      "name": "Rule 0400",
+      "pattern": "\\bR-0400\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0401",
+      "name": "Rule 0401",
+      "pattern": "\\bR-0401\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0402",
+      "name": "Rule 0402",
+      "pattern": "\\bR-0402\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0403",
+      "name": "Rule 0403",
+      "pattern": "\\bR-0403\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0404",
+      "name": "Rule 0404",
+      "pattern": "\\bR-0404\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0405",
+      "name": "Rule 0405",
+      "pattern": "\\bR-0405\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0406",
+      "name": "Rule 0406",
+      "pattern": "\\bR-0406\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0407",
+      "name": "Rule 0407",
+      "pattern": "\\bR-0407\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0408",
+      "name": "Rule 0408",
+      "pattern": "\\bR-0408\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0409",
+      "name": "Rule 0409",
+      "pattern": "\\bR-0409\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0410",
+      "name": "Rule 0410",
+      "pattern": "\\bR-0410\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0411",
+      "name": "Rule 0411",
+      "pattern": "\\bR-0411\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0412",
+      "name": "Rule 0412",
+      "pattern": "\\bR-0412\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0413",
+      "name": "Rule 0413",
+      "pattern": "\\bR-0413\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0414",
+      "name": "Rule 0414",
+      "pattern": "\\bR-0414\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0415",
+      "name": "Rule 0415",
+      "pattern": "\\bR-0415\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0416",
+      "name": "Rule 0416",
+      "pattern": "\\bR-0416\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0417",
+      "name": "Rule 0417",
+      "pattern": "\\bR-0417\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0418",
+      "name": "Rule 0418",
+      "pattern": "\\bR-0418\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0419",
+      "name": "Rule 0419",
+      "pattern": "\\bR-0419\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0420",
+      "name": "Rule 0420",
+      "pattern": "\\bR-0420\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0421",
+      "name": "Rule 0421",
+      "pattern": "\\bR-0421\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0422",
+      "name": "Rule 0422",
+      "pattern": "\\bR-0422\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0423",
+      "name": "Rule 0423",
+      "pattern": "\\bR-0423\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0424",
+      "name": "Rule 0424",
+      "pattern": "\\bR-0424\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0425",
+      "name": "Rule 0425",
+      "pattern": "\\bR-0425\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0426",
+      "name": "Rule 0426",
+      "pattern": "\\bR-0426\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0427",
+      "name": "Rule 0427",
+      "pattern": "\\bR-0427\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0428",
+      "name": "Rule 0428",
+      "pattern": "\\bR-0428\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0429",
+      "name": "Rule 0429",
+      "pattern": "\\bR-0429\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0430",
+      "name": "Rule 0430",
+      "pattern": "\\bR-0430\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0431",
+      "name": "Rule 0431",
+      "pattern": "\\bR-0431\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0432",
+      "name": "Rule 0432",
+      "pattern": "\\bR-0432\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0433",
+      "name": "Rule 0433",
+      "pattern": "\\bR-0433\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0434",
+      "name": "Rule 0434",
+      "pattern": "\\bR-0434\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0435",
+      "name": "Rule 0435",
+      "pattern": "\\bR-0435\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0436",
+      "name": "Rule 0436",
+      "pattern": "\\bR-0436\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0437",
+      "name": "Rule 0437",
+      "pattern": "\\bR-0437\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0438",
+      "name": "Rule 0438",
+      "pattern": "\\bR-0438\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0439",
+      "name": "Rule 0439",
+      "pattern": "\\bR-0439\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0440",
+      "name": "Rule 0440",
+      "pattern": "\\bR-0440\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0441",
+      "name": "Rule 0441",
+      "pattern": "\\bR-0441\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0442",
+      "name": "Rule 0442",
+      "pattern": "\\bR-0442\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0443",
+      "name": "Rule 0443",
+      "pattern": "\\bR-0443\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0444",
+      "name": "Rule 0444",
+      "pattern": "\\bR-0444\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0445",
+      "name": "Rule 0445",
+      "pattern": "\\bR-0445\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0446",
+      "name": "Rule 0446",
+      "pattern": "\\bR-0446\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0447",
+      "name": "Rule 0447",
+      "pattern": "\\bR-0447\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0448",
+      "name": "Rule 0448",
+      "pattern": "\\bR-0448\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0449",
+      "name": "Rule 0449",
+      "pattern": "\\bR-0449\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0450",
+      "name": "Rule 0450",
+      "pattern": "\\bR-0450\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0451",
+      "name": "Rule 0451",
+      "pattern": "\\bR-0451\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0452",
+      "name": "Rule 0452",
+      "pattern": "\\bR-0452\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0453",
+      "name": "Rule 0453",
+      "pattern": "\\bR-0453\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0454",
+      "name": "Rule 0454",
+      "pattern": "\\bR-0454\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0455",
+      "name": "Rule 0455",
+      "pattern": "\\bR-0455\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0456",
+      "name": "Rule 0456",
+      "pattern": "\\bR-0456\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0457",
+      "name": "Rule 0457",
+      "pattern": "\\bR-0457\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0458",
+      "name": "Rule 0458",
+      "pattern": "\\bR-0458\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0459",
+      "name": "Rule 0459",
+      "pattern": "\\bR-0459\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0460",
+      "name": "Rule 0460",
+      "pattern": "\\bR-0460\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0461",
+      "name": "Rule 0461",
+      "pattern": "\\bR-0461\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0462",
+      "name": "Rule 0462",
+      "pattern": "\\bR-0462\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0463",
+      "name": "Rule 0463",
+      "pattern": "\\bR-0463\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0464",
+      "name": "Rule 0464",
+      "pattern": "\\bR-0464\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0465",
+      "name": "Rule 0465",
+      "pattern": "\\bR-0465\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0466",
+      "name": "Rule 0466",
+      "pattern": "\\bR-0466\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0467",
+      "name": "Rule 0467",
+      "pattern": "\\bR-0467\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0468",
+      "name": "Rule 0468",
+      "pattern": "\\bR-0468\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0469",
+      "name": "Rule 0469",
+      "pattern": "\\bR-0469\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0470",
+      "name": "Rule 0470",
+      "pattern": "\\bR-0470\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0471",
+      "name": "Rule 0471",
+      "pattern": "\\bR-0471\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0472",
+      "name": "Rule 0472",
+      "pattern": "\\bR-0472\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0473",
+      "name": "Rule 0473",
+      "pattern": "\\bR-0473\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0474",
+      "name": "Rule 0474",
+      "pattern": "\\bR-0474\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0475",
+      "name": "Rule 0475",
+      "pattern": "\\bR-0475\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0476",
+      "name": "Rule 0476",
+      "pattern": "\\bR-0476\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0477",
+      "name": "Rule 0477",
+      "pattern": "\\bR-0477\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0478",
+      "name": "Rule 0478",
+      "pattern": "\\bR-0478\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0479",
+      "name": "Rule 0479",
+      "pattern": "\\bR-0479\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0480",
+      "name": "Rule 0480",
+      "pattern": "\\bR-0480\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0481",
+      "name": "Rule 0481",
+      "pattern": "\\bR-0481\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0482",
+      "name": "Rule 0482",
+      "pattern": "\\bR-0482\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0483",
+      "name": "Rule 0483",
+      "pattern": "\\bR-0483\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0484",
+      "name": "Rule 0484",
+      "pattern": "\\bR-0484\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0485",
+      "name": "Rule 0485",
+      "pattern": "\\bR-0485\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0486",
+      "name": "Rule 0486",
+      "pattern": "\\bR-0486\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0487",
+      "name": "Rule 0487",
+      "pattern": "\\bR-0487\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0488",
+      "name": "Rule 0488",
+      "pattern": "\\bR-0488\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0489",
+      "name": "Rule 0489",
+      "pattern": "\\bR-0489\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0490",
+      "name": "Rule 0490",
+      "pattern": "\\bR-0490\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0491",
+      "name": "Rule 0491",
+      "pattern": "\\bR-0491\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0492",
+      "name": "Rule 0492",
+      "pattern": "\\bR-0492\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0493",
+      "name": "Rule 0493",
+      "pattern": "\\bR-0493\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0494",
+      "name": "Rule 0494",
+      "pattern": "\\bR-0494\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0495",
+      "name": "Rule 0495",
+      "pattern": "\\bR-0495\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0496",
+      "name": "Rule 0496",
+      "pattern": "\\bR-0496\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0497",
+      "name": "Rule 0497",
+      "pattern": "\\bR-0497\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0498",
+      "name": "Rule 0498",
+      "pattern": "\\bR-0498\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0499",
+      "name": "Rule 0499",
+      "pattern": "\\bR-0499\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0500",
+      "name": "Rule 0500",
+      "pattern": "\\bR-0500\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0501",
+      "name": "Rule 0501",
+      "pattern": "\\bR-0501\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0502",
+      "name": "Rule 0502",
+      "pattern": "\\bR-0502\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0503",
+      "name": "Rule 0503",
+      "pattern": "\\bR-0503\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0504",
+      "name": "Rule 0504",
+      "pattern": "\\bR-0504\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0505",
+      "name": "Rule 0505",
+      "pattern": "\\bR-0505\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0506",
+      "name": "Rule 0506",
+      "pattern": "\\bR-0506\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0507",
+      "name": "Rule 0507",
+      "pattern": "\\bR-0507\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0508",
+      "name": "Rule 0508",
+      "pattern": "\\bR-0508\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0509",
+      "name": "Rule 0509",
+      "pattern": "\\bR-0509\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0510",
+      "name": "Rule 0510",
+      "pattern": "\\bR-0510\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0511",
+      "name": "Rule 0511",
+      "pattern": "\\bR-0511\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0512",
+      "name": "Rule 0512",
+      "pattern": "\\bR-0512\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0513",
+      "name": "Rule 0513",
+      "pattern": "\\bR-0513\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0514",
+      "name": "Rule 0514",
+      "pattern": "\\bR-0514\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0515",
+      "name": "Rule 0515",
+      "pattern": "\\bR-0515\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0516",
+      "name": "Rule 0516",
+      "pattern": "\\bR-0516\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0517",
+      "name": "Rule 0517",
+      "pattern": "\\bR-0517\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0518",
+      "name": "Rule 0518",
+      "pattern": "\\bR-0518\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0519",
+      "name": "Rule 0519",
+      "pattern": "\\bR-0519\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0520",
+      "name": "Rule 0520",
+      "pattern": "\\bR-0520\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0521",
+      "name": "Rule 0521",
+      "pattern": "\\bR-0521\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0522",
+      "name": "Rule 0522",
+      "pattern": "\\bR-0522\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0523",
+      "name": "Rule 0523",
+      "pattern": "\\bR-0523\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0524",
+      "name": "Rule 0524",
+      "pattern": "\\bR-0524\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0525",
+      "name": "Rule 0525",
+      "pattern": "\\bR-0525\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0526",
+      "name": "Rule 0526",
+      "pattern": "\\bR-0526\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0527",
+      "name": "Rule 0527",
+      "pattern": "\\bR-0527\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0528",
+      "name": "Rule 0528",
+      "pattern": "\\bR-0528\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0529",
+      "name": "Rule 0529",
+      "pattern": "\\bR-0529\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0530",
+      "name": "Rule 0530",
+      "pattern": "\\bR-0530\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0531",
+      "name": "Rule 0531",
+      "pattern": "\\bR-0531\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0532",
+      "name": "Rule 0532",
+      "pattern": "\\bR-0532\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0533",
+      "name": "Rule 0533",
+      "pattern": "\\bR-0533\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0534",
+      "name": "Rule 0534",
+      "pattern": "\\bR-0534\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0535",
+      "name": "Rule 0535",
+      "pattern": "\\bR-0535\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0536",
+      "name": "Rule 0536",
+      "pattern": "\\bR-0536\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0537",
+      "name": "Rule 0537",
+      "pattern": "\\bR-0537\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0538",
+      "name": "Rule 0538",
+      "pattern": "\\bR-0538\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0539",
+      "name": "Rule 0539",
+      "pattern": "\\bR-0539\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0540",
+      "name": "Rule 0540",
+      "pattern": "\\bR-0540\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0541",
+      "name": "Rule 0541",
+      "pattern": "\\bR-0541\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0542",
+      "name": "Rule 0542",
+      "pattern": "\\bR-0542\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0543",
+      "name": "Rule 0543",
+      "pattern": "\\bR-0543\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0544",
+      "name": "Rule 0544",
+      "pattern": "\\bR-0544\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0545",
+      "name": "Rule 0545",
+      "pattern": "\\bR-0545\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0546",
+      "name": "Rule 0546",
+      "pattern": "\\bR-0546\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0547",
+      "name": "Rule 0547",
+      "pattern": "\\bR-0547\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0548",
+      "name": "Rule 0548",
+      "pattern": "\\bR-0548\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0549",
+      "name": "Rule 0549",
+      "pattern": "\\bR-0549\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0550",
+      "name": "Rule 0550",
+      "pattern": "\\bR-0550\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0551",
+      "name": "Rule 0551",
+      "pattern": "\\bR-0551\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0552",
+      "name": "Rule 0552",
+      "pattern": "\\bR-0552\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0553",
+      "name": "Rule 0553",
+      "pattern": "\\bR-0553\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0554",
+      "name": "Rule 0554",
+      "pattern": "\\bR-0554\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0555",
+      "name": "Rule 0555",
+      "pattern": "\\bR-0555\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0556",
+      "name": "Rule 0556",
+      "pattern": "\\bR-0556\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0557",
+      "name": "Rule 0557",
+      "pattern": "\\bR-0557\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0558",
+      "name": "Rule 0558",
+      "pattern": "\\bR-0558\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0559",
+      "name": "Rule 0559",
+      "pattern": "\\bR-0559\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0560",
+      "name": "Rule 0560",
+      "pattern": "\\bR-0560\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0561",
+      "name": "Rule 0561",
+      "pattern": "\\bR-0561\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0562",
+      "name": "Rule 0562",
+      "pattern": "\\bR-0562\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0563",
+      "name": "Rule 0563",
+      "pattern": "\\bR-0563\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0564",
+      "name": "Rule 0564",
+      "pattern": "\\bR-0564\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0565",
+      "name": "Rule 0565",
+      "pattern": "\\bR-0565\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0566",
+      "name": "Rule 0566",
+      "pattern": "\\bR-0566\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0567",
+      "name": "Rule 0567",
+      "pattern": "\\bR-0567\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0568",
+      "name": "Rule 0568",
+      "pattern": "\\bR-0568\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0569",
+      "name": "Rule 0569",
+      "pattern": "\\bR-0569\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0570",
+      "name": "Rule 0570",
+      "pattern": "\\bR-0570\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0571",
+      "name": "Rule 0571",
+      "pattern": "\\bR-0571\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0572",
+      "name": "Rule 0572",
+      "pattern": "\\bR-0572\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0573",
+      "name": "Rule 0573",
+      "pattern": "\\bR-0573\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0574",
+      "name": "Rule 0574",
+      "pattern": "\\bR-0574\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0575",
+      "name": "Rule 0575",
+      "pattern": "\\bR-0575\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0576",
+      "name": "Rule 0576",
+      "pattern": "\\bR-0576\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0577",
+      "name": "Rule 0577",
+      "pattern": "\\bR-0577\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0578",
+      "name": "Rule 0578",
+      "pattern": "\\bR-0578\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0579",
+      "name": "Rule 0579",
+      "pattern": "\\bR-0579\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0580",
+      "name": "Rule 0580",
+      "pattern": "\\bR-0580\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0581",
+      "name": "Rule 0581",
+      "pattern": "\\bR-0581\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0582",
+      "name": "Rule 0582",
+      "pattern": "\\bR-0582\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0583",
+      "name": "Rule 0583",
+      "pattern": "\\bR-0583\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0584",
+      "name": "Rule 0584",
+      "pattern": "\\bR-0584\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0585",
+      "name": "Rule 0585",
+      "pattern": "\\bR-0585\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0586",
+      "name": "Rule 0586",
+      "pattern": "\\bR-0586\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0587",
+      "name": "Rule 0587",
+      "pattern": "\\bR-0587\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0588",
+      "name": "Rule 0588",
+      "pattern": "\\bR-0588\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0589",
+      "name": "Rule 0589",
+      "pattern": "\\bR-0589\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0590",
+      "name": "Rule 0590",
+      "pattern": "\\bR-0590\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0591",
+      "name": "Rule 0591",
+      "pattern": "\\bR-0591\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0592",
+      "name": "Rule 0592",
+      "pattern": "\\bR-0592\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0593",
+      "name": "Rule 0593",
+      "pattern": "\\bR-0593\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0594",
+      "name": "Rule 0594",
+      "pattern": "\\bR-0594\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0595",
+      "name": "Rule 0595",
+      "pattern": "\\bR-0595\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0596",
+      "name": "Rule 0596",
+      "pattern": "\\bR-0596\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0597",
+      "name": "Rule 0597",
+      "pattern": "\\bR-0597\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0598",
+      "name": "Rule 0598",
+      "pattern": "\\bR-0598\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0599",
+      "name": "Rule 0599",
+      "pattern": "\\bR-0599\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0600",
+      "name": "Rule 0600",
+      "pattern": "\\bR-0600\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0601",
+      "name": "Rule 0601",
+      "pattern": "\\bR-0601\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0602",
+      "name": "Rule 0602",
+      "pattern": "\\bR-0602\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0603",
+      "name": "Rule 0603",
+      "pattern": "\\bR-0603\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0604",
+      "name": "Rule 0604",
+      "pattern": "\\bR-0604\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0605",
+      "name": "Rule 0605",
+      "pattern": "\\bR-0605\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0606",
+      "name": "Rule 0606",
+      "pattern": "\\bR-0606\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0607",
+      "name": "Rule 0607",
+      "pattern": "\\bR-0607\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0608",
+      "name": "Rule 0608",
+      "pattern": "\\bR-0608\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0609",
+      "name": "Rule 0609",
+      "pattern": "\\bR-0609\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0610",
+      "name": "Rule 0610",
+      "pattern": "\\bR-0610\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0611",
+      "name": "Rule 0611",
+      "pattern": "\\bR-0611\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0612",
+      "name": "Rule 0612",
+      "pattern": "\\bR-0612\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0613",
+      "name": "Rule 0613",
+      "pattern": "\\bR-0613\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0614",
+      "name": "Rule 0614",
+      "pattern": "\\bR-0614\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0615",
+      "name": "Rule 0615",
+      "pattern": "\\bR-0615\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0616",
+      "name": "Rule 0616",
+      "pattern": "\\bR-0616\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0617",
+      "name": "Rule 0617",
+      "pattern": "\\bR-0617\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0618",
+      "name": "Rule 0618",
+      "pattern": "\\bR-0618\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0619",
+      "name": "Rule 0619",
+      "pattern": "\\bR-0619\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0620",
+      "name": "Rule 0620",
+      "pattern": "\\bR-0620\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0621",
+      "name": "Rule 0621",
+      "pattern": "\\bR-0621\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0622",
+      "name": "Rule 0622",
+      "pattern": "\\bR-0622\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0623",
+      "name": "Rule 0623",
+      "pattern": "\\bR-0623\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0624",
+      "name": "Rule 0624",
+      "pattern": "\\bR-0624\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0625",
+      "name": "Rule 0625",
+      "pattern": "\\bR-0625\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0626",
+      "name": "Rule 0626",
+      "pattern": "\\bR-0626\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0627",
+      "name": "Rule 0627",
+      "pattern": "\\bR-0627\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0628",
+      "name": "Rule 0628",
+      "pattern": "\\bR-0628\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0629",
+      "name": "Rule 0629",
+      "pattern": "\\bR-0629\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0630",
+      "name": "Rule 0630",
+      "pattern": "\\bR-0630\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0631",
+      "name": "Rule 0631",
+      "pattern": "\\bR-0631\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0632",
+      "name": "Rule 0632",
+      "pattern": "\\bR-0632\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0633",
+      "name": "Rule 0633",
+      "pattern": "\\bR-0633\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0634",
+      "name": "Rule 0634",
+      "pattern": "\\bR-0634\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0635",
+      "name": "Rule 0635",
+      "pattern": "\\bR-0635\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0636",
+      "name": "Rule 0636",
+      "pattern": "\\bR-0636\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0637",
+      "name": "Rule 0637",
+      "pattern": "\\bR-0637\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0638",
+      "name": "Rule 0638",
+      "pattern": "\\bR-0638\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0639",
+      "name": "Rule 0639",
+      "pattern": "\\bR-0639\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0640",
+      "name": "Rule 0640",
+      "pattern": "\\bR-0640\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0641",
+      "name": "Rule 0641",
+      "pattern": "\\bR-0641\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0642",
+      "name": "Rule 0642",
+      "pattern": "\\bR-0642\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0643",
+      "name": "Rule 0643",
+      "pattern": "\\bR-0643\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0644",
+      "name": "Rule 0644",
+      "pattern": "\\bR-0644\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0645",
+      "name": "Rule 0645",
+      "pattern": "\\bR-0645\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0646",
+      "name": "Rule 0646",
+      "pattern": "\\bR-0646\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0647",
+      "name": "Rule 0647",
+      "pattern": "\\bR-0647\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0648",
+      "name": "Rule 0648",
+      "pattern": "\\bR-0648\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0649",
+      "name": "Rule 0649",
+      "pattern": "\\bR-0649\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0650",
+      "name": "Rule 0650",
+      "pattern": "\\bR-0650\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0651",
+      "name": "Rule 0651",
+      "pattern": "\\bR-0651\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0652",
+      "name": "Rule 0652",
+      "pattern": "\\bR-0652\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0653",
+      "name": "Rule 0653",
+      "pattern": "\\bR-0653\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0654",
+      "name": "Rule 0654",
+      "pattern": "\\bR-0654\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0655",
+      "name": "Rule 0655",
+      "pattern": "\\bR-0655\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0656",
+      "name": "Rule 0656",
+      "pattern": "\\bR-0656\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0657",
+      "name": "Rule 0657",
+      "pattern": "\\bR-0657\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0658",
+      "name": "Rule 0658",
+      "pattern": "\\bR-0658\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0659",
+      "name": "Rule 0659",
+      "pattern": "\\bR-0659\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0660",
+      "name": "Rule 0660",
+      "pattern": "\\bR-0660\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0661",
+      "name": "Rule 0661",
+      "pattern": "\\bR-0661\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0662",
+      "name": "Rule 0662",
+      "pattern": "\\bR-0662\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0663",
+      "name": "Rule 0663",
+      "pattern": "\\bR-0663\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0664",
+      "name": "Rule 0664",
+      "pattern": "\\bR-0664\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0665",
+      "name": "Rule 0665",
+      "pattern": "\\bR-0665\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0666",
+      "name": "Rule 0666",
+      "pattern": "\\bR-0666\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0667",
+      "name": "Rule 0667",
+      "pattern": "\\bR-0667\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0668",
+      "name": "Rule 0668",
+      "pattern": "\\bR-0668\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0669",
+      "name": "Rule 0669",
+      "pattern": "\\bR-0669\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0670",
+      "name": "Rule 0670",
+      "pattern": "\\bR-0670\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0671",
+      "name": "Rule 0671",
+      "pattern": "\\bR-0671\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0672",
+      "name": "Rule 0672",
+      "pattern": "\\bR-0672\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0673",
+      "name": "Rule 0673",
+      "pattern": "\\bR-0673\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0674",
+      "name": "Rule 0674",
+      "pattern": "\\bR-0674\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0675",
+      "name": "Rule 0675",
+      "pattern": "\\bR-0675\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0676",
+      "name": "Rule 0676",
+      "pattern": "\\bR-0676\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0677",
+      "name": "Rule 0677",
+      "pattern": "\\bR-0677\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0678",
+      "name": "Rule 0678",
+      "pattern": "\\bR-0678\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0679",
+      "name": "Rule 0679",
+      "pattern": "\\bR-0679\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0680",
+      "name": "Rule 0680",
+      "pattern": "\\bR-0680\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0681",
+      "name": "Rule 0681",
+      "pattern": "\\bR-0681\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0682",
+      "name": "Rule 0682",
+      "pattern": "\\bR-0682\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0683",
+      "name": "Rule 0683",
+      "pattern": "\\bR-0683\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0684",
+      "name": "Rule 0684",
+      "pattern": "\\bR-0684\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0685",
+      "name": "Rule 0685",
+      "pattern": "\\bR-0685\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0686",
+      "name": "Rule 0686",
+      "pattern": "\\bR-0686\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0687",
+      "name": "Rule 0687",
+      "pattern": "\\bR-0687\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0688",
+      "name": "Rule 0688",
+      "pattern": "\\bR-0688\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0689",
+      "name": "Rule 0689",
+      "pattern": "\\bR-0689\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0690",
+      "name": "Rule 0690",
+      "pattern": "\\bR-0690\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0691",
+      "name": "Rule 0691",
+      "pattern": "\\bR-0691\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0692",
+      "name": "Rule 0692",
+      "pattern": "\\bR-0692\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0693",
+      "name": "Rule 0693",
+      "pattern": "\\bR-0693\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0694",
+      "name": "Rule 0694",
+      "pattern": "\\bR-0694\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0695",
+      "name": "Rule 0695",
+      "pattern": "\\bR-0695\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0696",
+      "name": "Rule 0696",
+      "pattern": "\\bR-0696\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0697",
+      "name": "Rule 0697",
+      "pattern": "\\bR-0697\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0698",
+      "name": "Rule 0698",
+      "pattern": "\\bR-0698\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0699",
+      "name": "Rule 0699",
+      "pattern": "\\bR-0699\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0700",
+      "name": "Rule 0700",
+      "pattern": "\\bR-0700\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0701",
+      "name": "Rule 0701",
+      "pattern": "\\bR-0701\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0702",
+      "name": "Rule 0702",
+      "pattern": "\\bR-0702\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0703",
+      "name": "Rule 0703",
+      "pattern": "\\bR-0703\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0704",
+      "name": "Rule 0704",
+      "pattern": "\\bR-0704\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0705",
+      "name": "Rule 0705",
+      "pattern": "\\bR-0705\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0706",
+      "name": "Rule 0706",
+      "pattern": "\\bR-0706\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0707",
+      "name": "Rule 0707",
+      "pattern": "\\bR-0707\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0708",
+      "name": "Rule 0708",
+      "pattern": "\\bR-0708\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0709",
+      "name": "Rule 0709",
+      "pattern": "\\bR-0709\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0710",
+      "name": "Rule 0710",
+      "pattern": "\\bR-0710\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0711",
+      "name": "Rule 0711",
+      "pattern": "\\bR-0711\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0712",
+      "name": "Rule 0712",
+      "pattern": "\\bR-0712\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0713",
+      "name": "Rule 0713",
+      "pattern": "\\bR-0713\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0714",
+      "name": "Rule 0714",
+      "pattern": "\\bR-0714\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0715",
+      "name": "Rule 0715",
+      "pattern": "\\bR-0715\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0716",
+      "name": "Rule 0716",
+      "pattern": "\\bR-0716\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0717",
+      "name": "Rule 0717",
+      "pattern": "\\bR-0717\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0718",
+      "name": "Rule 0718",
+      "pattern": "\\bR-0718\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0719",
+      "name": "Rule 0719",
+      "pattern": "\\bR-0719\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0720",
+      "name": "Rule 0720",
+      "pattern": "\\bR-0720\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0721",
+      "name": "Rule 0721",
+      "pattern": "\\bR-0721\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0722",
+      "name": "Rule 0722",
+      "pattern": "\\bR-0722\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0723",
+      "name": "Rule 0723",
+      "pattern": "\\bR-0723\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0724",
+      "name": "Rule 0724",
+      "pattern": "\\bR-0724\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0725",
+      "name": "Rule 0725",
+      "pattern": "\\bR-0725\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0726",
+      "name": "Rule 0726",
+      "pattern": "\\bR-0726\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0727",
+      "name": "Rule 0727",
+      "pattern": "\\bR-0727\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0728",
+      "name": "Rule 0728",
+      "pattern": "\\bR-0728\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0729",
+      "name": "Rule 0729",
+      "pattern": "\\bR-0729\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0730",
+      "name": "Rule 0730",
+      "pattern": "\\bR-0730\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0731",
+      "name": "Rule 0731",
+      "pattern": "\\bR-0731\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0732",
+      "name": "Rule 0732",
+      "pattern": "\\bR-0732\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0733",
+      "name": "Rule 0733",
+      "pattern": "\\bR-0733\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0734",
+      "name": "Rule 0734",
+      "pattern": "\\bR-0734\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0735",
+      "name": "Rule 0735",
+      "pattern": "\\bR-0735\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0736",
+      "name": "Rule 0736",
+      "pattern": "\\bR-0736\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0737",
+      "name": "Rule 0737",
+      "pattern": "\\bR-0737\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0738",
+      "name": "Rule 0738",
+      "pattern": "\\bR-0738\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0739",
+      "name": "Rule 0739",
+      "pattern": "\\bR-0739\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0740",
+      "name": "Rule 0740",
+      "pattern": "\\bR-0740\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0741",
+      "name": "Rule 0741",
+      "pattern": "\\bR-0741\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0742",
+      "name": "Rule 0742",
+      "pattern": "\\bR-0742\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0743",
+      "name": "Rule 0743",
+      "pattern": "\\bR-0743\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0744",
+      "name": "Rule 0744",
+      "pattern": "\\bR-0744\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0745",
+      "name": "Rule 0745",
+      "pattern": "\\bR-0745\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0746",
+      "name": "Rule 0746",
+      "pattern": "\\bR-0746\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0747",
+      "name": "Rule 0747",
+      "pattern": "\\bR-0747\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0748",
+      "name": "Rule 0748",
+      "pattern": "\\bR-0748\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0749",
+      "name": "Rule 0749",
+      "pattern": "\\bR-0749\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0750",
+      "name": "Rule 0750",
+      "pattern": "\\bR-0750\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0751",
+      "name": "Rule 0751",
+      "pattern": "\\bR-0751\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0752",
+      "name": "Rule 0752",
+      "pattern": "\\bR-0752\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0753",
+      "name": "Rule 0753",
+      "pattern": "\\bR-0753\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0754",
+      "name": "Rule 0754",
+      "pattern": "\\bR-0754\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0755",
+      "name": "Rule 0755",
+      "pattern": "\\bR-0755\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0756",
+      "name": "Rule 0756",
+      "pattern": "\\bR-0756\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0757",
+      "name": "Rule 0757",
+      "pattern": "\\bR-0757\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0758",
+      "name": "Rule 0758",
+      "pattern": "\\bR-0758\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0759",
+      "name": "Rule 0759",
+      "pattern": "\\bR-0759\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0760",
+      "name": "Rule 0760",
+      "pattern": "\\bR-0760\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0761",
+      "name": "Rule 0761",
+      "pattern": "\\bR-0761\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0762",
+      "name": "Rule 0762",
+      "pattern": "\\bR-0762\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0763",
+      "name": "Rule 0763",
+      "pattern": "\\bR-0763\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0764",
+      "name": "Rule 0764",
+      "pattern": "\\bR-0764\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0765",
+      "name": "Rule 0765",
+      "pattern": "\\bR-0765\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0766",
+      "name": "Rule 0766",
+      "pattern": "\\bR-0766\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0767",
+      "name": "Rule 0767",
+      "pattern": "\\bR-0767\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0768",
+      "name": "Rule 0768",
+      "pattern": "\\bR-0768\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0769",
+      "name": "Rule 0769",
+      "pattern": "\\bR-0769\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0770",
+      "name": "Rule 0770",
+      "pattern": "\\bR-0770\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0771",
+      "name": "Rule 0771",
+      "pattern": "\\bR-0771\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0772",
+      "name": "Rule 0772",
+      "pattern": "\\bR-0772\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0773",
+      "name": "Rule 0773",
+      "pattern": "\\bR-0773\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0774",
+      "name": "Rule 0774",
+      "pattern": "\\bR-0774\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0775",
+      "name": "Rule 0775",
+      "pattern": "\\bR-0775\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0776",
+      "name": "Rule 0776",
+      "pattern": "\\bR-0776\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0777",
+      "name": "Rule 0777",
+      "pattern": "\\bR-0777\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0778",
+      "name": "Rule 0778",
+      "pattern": "\\bR-0778\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0779",
+      "name": "Rule 0779",
+      "pattern": "\\bR-0779\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0780",
+      "name": "Rule 0780",
+      "pattern": "\\bR-0780\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0781",
+      "name": "Rule 0781",
+      "pattern": "\\bR-0781\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0782",
+      "name": "Rule 0782",
+      "pattern": "\\bR-0782\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0783",
+      "name": "Rule 0783",
+      "pattern": "\\bR-0783\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0784",
+      "name": "Rule 0784",
+      "pattern": "\\bR-0784\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0785",
+      "name": "Rule 0785",
+      "pattern": "\\bR-0785\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0786",
+      "name": "Rule 0786",
+      "pattern": "\\bR-0786\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0787",
+      "name": "Rule 0787",
+      "pattern": "\\bR-0787\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0788",
+      "name": "Rule 0788",
+      "pattern": "\\bR-0788\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0789",
+      "name": "Rule 0789",
+      "pattern": "\\bR-0789\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0790",
+      "name": "Rule 0790",
+      "pattern": "\\bR-0790\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0791",
+      "name": "Rule 0791",
+      "pattern": "\\bR-0791\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0792",
+      "name": "Rule 0792",
+      "pattern": "\\bR-0792\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0793",
+      "name": "Rule 0793",
+      "pattern": "\\bR-0793\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0794",
+      "name": "Rule 0794",
+      "pattern": "\\bR-0794\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0795",
+      "name": "Rule 0795",
+      "pattern": "\\bR-0795\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0796",
+      "name": "Rule 0796",
+      "pattern": "\\bR-0796\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0797",
+      "name": "Rule 0797",
+      "pattern": "\\bR-0797\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0798",
+      "name": "Rule 0798",
+      "pattern": "\\bR-0798\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0799",
+      "name": "Rule 0799",
+      "pattern": "\\bR-0799\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0800",
+      "name": "Rule 0800",
+      "pattern": "\\bR-0800\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0801",
+      "name": "Rule 0801",
+      "pattern": "\\bR-0801\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0802",
+      "name": "Rule 0802",
+      "pattern": "\\bR-0802\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0803",
+      "name": "Rule 0803",
+      "pattern": "\\bR-0803\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0804",
+      "name": "Rule 0804",
+      "pattern": "\\bR-0804\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0805",
+      "name": "Rule 0805",
+      "pattern": "\\bR-0805\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0806",
+      "name": "Rule 0806",
+      "pattern": "\\bR-0806\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0807",
+      "name": "Rule 0807",
+      "pattern": "\\bR-0807\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0808",
+      "name": "Rule 0808",
+      "pattern": "\\bR-0808\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0809",
+      "name": "Rule 0809",
+      "pattern": "\\bR-0809\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0810",
+      "name": "Rule 0810",
+      "pattern": "\\bR-0810\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0811",
+      "name": "Rule 0811",
+      "pattern": "\\bR-0811\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0812",
+      "name": "Rule 0812",
+      "pattern": "\\bR-0812\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0813",
+      "name": "Rule 0813",
+      "pattern": "\\bR-0813\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0814",
+      "name": "Rule 0814",
+      "pattern": "\\bR-0814\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0815",
+      "name": "Rule 0815",
+      "pattern": "\\bR-0815\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0816",
+      "name": "Rule 0816",
+      "pattern": "\\bR-0816\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0817",
+      "name": "Rule 0817",
+      "pattern": "\\bR-0817\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0818",
+      "name": "Rule 0818",
+      "pattern": "\\bR-0818\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0819",
+      "name": "Rule 0819",
+      "pattern": "\\bR-0819\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0820",
+      "name": "Rule 0820",
+      "pattern": "\\bR-0820\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0821",
+      "name": "Rule 0821",
+      "pattern": "\\bR-0821\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0822",
+      "name": "Rule 0822",
+      "pattern": "\\bR-0822\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0823",
+      "name": "Rule 0823",
+      "pattern": "\\bR-0823\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0824",
+      "name": "Rule 0824",
+      "pattern": "\\bR-0824\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0825",
+      "name": "Rule 0825",
+      "pattern": "\\bR-0825\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0826",
+      "name": "Rule 0826",
+      "pattern": "\\bR-0826\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0827",
+      "name": "Rule 0827",
+      "pattern": "\\bR-0827\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0828",
+      "name": "Rule 0828",
+      "pattern": "\\bR-0828\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0829",
+      "name": "Rule 0829",
+      "pattern": "\\bR-0829\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0830",
+      "name": "Rule 0830",
+      "pattern": "\\bR-0830\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0831",
+      "name": "Rule 0831",
+      "pattern": "\\bR-0831\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0832",
+      "name": "Rule 0832",
+      "pattern": "\\bR-0832\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0833",
+      "name": "Rule 0833",
+      "pattern": "\\bR-0833\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0834",
+      "name": "Rule 0834",
+      "pattern": "\\bR-0834\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0835",
+      "name": "Rule 0835",
+      "pattern": "\\bR-0835\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0836",
+      "name": "Rule 0836",
+      "pattern": "\\bR-0836\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0837",
+      "name": "Rule 0837",
+      "pattern": "\\bR-0837\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0838",
+      "name": "Rule 0838",
+      "pattern": "\\bR-0838\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0839",
+      "name": "Rule 0839",
+      "pattern": "\\bR-0839\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0840",
+      "name": "Rule 0840",
+      "pattern": "\\bR-0840\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0841",
+      "name": "Rule 0841",
+      "pattern": "\\bR-0841\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0842",
+      "name": "Rule 0842",
+      "pattern": "\\bR-0842\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0843",
+      "name": "Rule 0843",
+      "pattern": "\\bR-0843\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0844",
+      "name": "Rule 0844",
+      "pattern": "\\bR-0844\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0845",
+      "name": "Rule 0845",
+      "pattern": "\\bR-0845\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0846",
+      "name": "Rule 0846",
+      "pattern": "\\bR-0846\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0847",
+      "name": "Rule 0847",
+      "pattern": "\\bR-0847\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0848",
+      "name": "Rule 0848",
+      "pattern": "\\bR-0848\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0849",
+      "name": "Rule 0849",
+      "pattern": "\\bR-0849\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0850",
+      "name": "Rule 0850",
+      "pattern": "\\bR-0850\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0851",
+      "name": "Rule 0851",
+      "pattern": "\\bR-0851\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0852",
+      "name": "Rule 0852",
+      "pattern": "\\bR-0852\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0853",
+      "name": "Rule 0853",
+      "pattern": "\\bR-0853\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0854",
+      "name": "Rule 0854",
+      "pattern": "\\bR-0854\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0855",
+      "name": "Rule 0855",
+      "pattern": "\\bR-0855\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0856",
+      "name": "Rule 0856",
+      "pattern": "\\bR-0856\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0857",
+      "name": "Rule 0857",
+      "pattern": "\\bR-0857\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0858",
+      "name": "Rule 0858",
+      "pattern": "\\bR-0858\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0859",
+      "name": "Rule 0859",
+      "pattern": "\\bR-0859\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0860",
+      "name": "Rule 0860",
+      "pattern": "\\bR-0860\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0861",
+      "name": "Rule 0861",
+      "pattern": "\\bR-0861\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0862",
+      "name": "Rule 0862",
+      "pattern": "\\bR-0862\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0863",
+      "name": "Rule 0863",
+      "pattern": "\\bR-0863\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0864",
+      "name": "Rule 0864",
+      "pattern": "\\bR-0864\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0865",
+      "name": "Rule 0865",
+      "pattern": "\\bR-0865\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0866",
+      "name": "Rule 0866",
+      "pattern": "\\bR-0866\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0867",
+      "name": "Rule 0867",
+      "pattern": "\\bR-0867\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0868",
+      "name": "Rule 0868",
+      "pattern": "\\bR-0868\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0869",
+      "name": "Rule 0869",
+      "pattern": "\\bR-0869\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0870",
+      "name": "Rule 0870",
+      "pattern": "\\bR-0870\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0871",
+      "name": "Rule 0871",
+      "pattern": "\\bR-0871\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0872",
+      "name": "Rule 0872",
+      "pattern": "\\bR-0872\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0873",
+      "name": "Rule 0873",
+      "pattern": "\\bR-0873\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0874",
+      "name": "Rule 0874",
+      "pattern": "\\bR-0874\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0875",
+      "name": "Rule 0875",
+      "pattern": "\\bR-0875\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0876",
+      "name": "Rule 0876",
+      "pattern": "\\bR-0876\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0877",
+      "name": "Rule 0877",
+      "pattern": "\\bR-0877\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0878",
+      "name": "Rule 0878",
+      "pattern": "\\bR-0878\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0879",
+      "name": "Rule 0879",
+      "pattern": "\\bR-0879\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0880",
+      "name": "Rule 0880",
+      "pattern": "\\bR-0880\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0881",
+      "name": "Rule 0881",
+      "pattern": "\\bR-0881\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0882",
+      "name": "Rule 0882",
+      "pattern": "\\bR-0882\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0883",
+      "name": "Rule 0883",
+      "pattern": "\\bR-0883\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0884",
+      "name": "Rule 0884",
+      "pattern": "\\bR-0884\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0885",
+      "name": "Rule 0885",
+      "pattern": "\\bR-0885\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0886",
+      "name": "Rule 0886",
+      "pattern": "\\bR-0886\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0887",
+      "name": "Rule 0887",
+      "pattern": "\\bR-0887\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0888",
+      "name": "Rule 0888",
+      "pattern": "\\bR-0888\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0889",
+      "name": "Rule 0889",
+      "pattern": "\\bR-0889\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0890",
+      "name": "Rule 0890",
+      "pattern": "\\bR-0890\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0891",
+      "name": "Rule 0891",
+      "pattern": "\\bR-0891\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0892",
+      "name": "Rule 0892",
+      "pattern": "\\bR-0892\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0893",
+      "name": "Rule 0893",
+      "pattern": "\\bR-0893\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0894",
+      "name": "Rule 0894",
+      "pattern": "\\bR-0894\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0895",
+      "name": "Rule 0895",
+      "pattern": "\\bR-0895\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0896",
+      "name": "Rule 0896",
+      "pattern": "\\bR-0896\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0897",
+      "name": "Rule 0897",
+      "pattern": "\\bR-0897\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0898",
+      "name": "Rule 0898",
+      "pattern": "\\bR-0898\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0899",
+      "name": "Rule 0899",
+      "pattern": "\\bR-0899\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0900",
+      "name": "Rule 0900",
+      "pattern": "\\bR-0900\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0901",
+      "name": "Rule 0901",
+      "pattern": "\\bR-0901\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0902",
+      "name": "Rule 0902",
+      "pattern": "\\bR-0902\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0903",
+      "name": "Rule 0903",
+      "pattern": "\\bR-0903\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0904",
+      "name": "Rule 0904",
+      "pattern": "\\bR-0904\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0905",
+      "name": "Rule 0905",
+      "pattern": "\\bR-0905\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0906",
+      "name": "Rule 0906",
+      "pattern": "\\bR-0906\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0907",
+      "name": "Rule 0907",
+      "pattern": "\\bR-0907\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0908",
+      "name": "Rule 0908",
+      "pattern": "\\bR-0908\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0909",
+      "name": "Rule 0909",
+      "pattern": "\\bR-0909\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0910",
+      "name": "Rule 0910",
+      "pattern": "\\bR-0910\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0911",
+      "name": "Rule 0911",
+      "pattern": "\\bR-0911\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0912",
+      "name": "Rule 0912",
+      "pattern": "\\bR-0912\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0913",
+      "name": "Rule 0913",
+      "pattern": "\\bR-0913\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0914",
+      "name": "Rule 0914",
+      "pattern": "\\bR-0914\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0915",
+      "name": "Rule 0915",
+      "pattern": "\\bR-0915\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0916",
+      "name": "Rule 0916",
+      "pattern": "\\bR-0916\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0917",
+      "name": "Rule 0917",
+      "pattern": "\\bR-0917\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0918",
+      "name": "Rule 0918",
+      "pattern": "\\bR-0918\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0919",
+      "name": "Rule 0919",
+      "pattern": "\\bR-0919\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0920",
+      "name": "Rule 0920",
+      "pattern": "\\bR-0920\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0921",
+      "name": "Rule 0921",
+      "pattern": "\\bR-0921\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0922",
+      "name": "Rule 0922",
+      "pattern": "\\bR-0922\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0923",
+      "name": "Rule 0923",
+      "pattern": "\\bR-0923\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0924",
+      "name": "Rule 0924",
+      "pattern": "\\bR-0924\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0925",
+      "name": "Rule 0925",
+      "pattern": "\\bR-0925\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0926",
+      "name": "Rule 0926",
+      "pattern": "\\bR-0926\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0927",
+      "name": "Rule 0927",
+      "pattern": "\\bR-0927\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0928",
+      "name": "Rule 0928",
+      "pattern": "\\bR-0928\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0929",
+      "name": "Rule 0929",
+      "pattern": "\\bR-0929\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0930",
+      "name": "Rule 0930",
+      "pattern": "\\bR-0930\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0931",
+      "name": "Rule 0931",
+      "pattern": "\\bR-0931\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0932",
+      "name": "Rule 0932",
+      "pattern": "\\bR-0932\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0933",
+      "name": "Rule 0933",
+      "pattern": "\\bR-0933\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0934",
+      "name": "Rule 0934",
+      "pattern": "\\bR-0934\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0935",
+      "name": "Rule 0935",
+      "pattern": "\\bR-0935\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0936",
+      "name": "Rule 0936",
+      "pattern": "\\bR-0936\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0937",
+      "name": "Rule 0937",
+      "pattern": "\\bR-0937\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0938",
+      "name": "Rule 0938",
+      "pattern": "\\bR-0938\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0939",
+      "name": "Rule 0939",
+      "pattern": "\\bR-0939\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0940",
+      "name": "Rule 0940",
+      "pattern": "\\bR-0940\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0941",
+      "name": "Rule 0941",
+      "pattern": "\\bR-0941\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0942",
+      "name": "Rule 0942",
+      "pattern": "\\bR-0942\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0943",
+      "name": "Rule 0943",
+      "pattern": "\\bR-0943\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0944",
+      "name": "Rule 0944",
+      "pattern": "\\bR-0944\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0945",
+      "name": "Rule 0945",
+      "pattern": "\\bR-0945\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0946",
+      "name": "Rule 0946",
+      "pattern": "\\bR-0946\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0947",
+      "name": "Rule 0947",
+      "pattern": "\\bR-0947\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0948",
+      "name": "Rule 0948",
+      "pattern": "\\bR-0948\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0949",
+      "name": "Rule 0949",
+      "pattern": "\\bR-0949\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0950",
+      "name": "Rule 0950",
+      "pattern": "\\bR-0950\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0951",
+      "name": "Rule 0951",
+      "pattern": "\\bR-0951\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0952",
+      "name": "Rule 0952",
+      "pattern": "\\bR-0952\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0953",
+      "name": "Rule 0953",
+      "pattern": "\\bR-0953\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0954",
+      "name": "Rule 0954",
+      "pattern": "\\bR-0954\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0955",
+      "name": "Rule 0955",
+      "pattern": "\\bR-0955\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0956",
+      "name": "Rule 0956",
+      "pattern": "\\bR-0956\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0957",
+      "name": "Rule 0957",
+      "pattern": "\\bR-0957\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0958",
+      "name": "Rule 0958",
+      "pattern": "\\bR-0958\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0959",
+      "name": "Rule 0959",
+      "pattern": "\\bR-0959\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0960",
+      "name": "Rule 0960",
+      "pattern": "\\bR-0960\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0961",
+      "name": "Rule 0961",
+      "pattern": "\\bR-0961\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0962",
+      "name": "Rule 0962",
+      "pattern": "\\bR-0962\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0963",
+      "name": "Rule 0963",
+      "pattern": "\\bR-0963\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0964",
+      "name": "Rule 0964",
+      "pattern": "\\bR-0964\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0965",
+      "name": "Rule 0965",
+      "pattern": "\\bR-0965\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0966",
+      "name": "Rule 0966",
+      "pattern": "\\bR-0966\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0967",
+      "name": "Rule 0967",
+      "pattern": "\\bR-0967\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0968",
+      "name": "Rule 0968",
+      "pattern": "\\bR-0968\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0969",
+      "name": "Rule 0969",
+      "pattern": "\\bR-0969\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0970",
+      "name": "Rule 0970",
+      "pattern": "\\bR-0970\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0971",
+      "name": "Rule 0971",
+      "pattern": "\\bR-0971\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0972",
+      "name": "Rule 0972",
+      "pattern": "\\bR-0972\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0973",
+      "name": "Rule 0973",
+      "pattern": "\\bR-0973\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0974",
+      "name": "Rule 0974",
+      "pattern": "\\bR-0974\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0975",
+      "name": "Rule 0975",
+      "pattern": "\\bR-0975\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0976",
+      "name": "Rule 0976",
+      "pattern": "\\bR-0976\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0977",
+      "name": "Rule 0977",
+      "pattern": "\\bR-0977\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0978",
+      "name": "Rule 0978",
+      "pattern": "\\bR-0978\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0979",
+      "name": "Rule 0979",
+      "pattern": "\\bR-0979\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0980",
+      "name": "Rule 0980",
+      "pattern": "\\bR-0980\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0981",
+      "name": "Rule 0981",
+      "pattern": "\\bR-0981\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0982",
+      "name": "Rule 0982",
+      "pattern": "\\bR-0982\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0983",
+      "name": "Rule 0983",
+      "pattern": "\\bR-0983\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0984",
+      "name": "Rule 0984",
+      "pattern": "\\bR-0984\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0985",
+      "name": "Rule 0985",
+      "pattern": "\\bR-0985\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0986",
+      "name": "Rule 0986",
+      "pattern": "\\bR-0986\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0987",
+      "name": "Rule 0987",
+      "pattern": "\\bR-0987\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0988",
+      "name": "Rule 0988",
+      "pattern": "\\bR-0988\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0989",
+      "name": "Rule 0989",
+      "pattern": "\\bR-0989\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0990",
+      "name": "Rule 0990",
+      "pattern": "\\bR-0990\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0991",
+      "name": "Rule 0991",
+      "pattern": "\\bR-0991\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0992",
+      "name": "Rule 0992",
+      "pattern": "\\bR-0992\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0993",
+      "name": "Rule 0993",
+      "pattern": "\\bR-0993\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0994",
+      "name": "Rule 0994",
+      "pattern": "\\bR-0994\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0995",
+      "name": "Rule 0995",
+      "pattern": "\\bR-0995\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0996",
+      "name": "Rule 0996",
+      "pattern": "\\bR-0996\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0997",
+      "name": "Rule 0997",
+      "pattern": "\\bR-0997\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0998",
+      "name": "Rule 0998",
+      "pattern": "\\bR-0998\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-0999",
+      "name": "Rule 0999",
+      "pattern": "\\bR-0999\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-1000",
+      "name": "Rule 1000",
+      "pattern": "\\bR-1000\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    },
+    {
+      "id": "rule-1001",
+      "name": "Rule 1001",
+      "pattern": "\\bR-1001\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 1,
+      "enabled": false
+    }
+  ]
+}

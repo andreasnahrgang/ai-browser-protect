@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 2,
+  "packId": "unsigned-pack",
+  "packVersion": "1.0.0",
+  "publisher": "Privacy Guardrail fixtures",
+  "createdAt": "2026-11-19T00:00:00Z",
+  "minExtensionVersion": "0.6.0",
+  "keyId": "fixture-1",
+  "rules": [
+    {
+      "id": "unsigned-rule",
+      "name": "Unsigned rule",
+      "pattern": "\\bUNSIGNED-\\d{4}\\b",
+      "entityType": "CUSTOM_SECRET",
+      "priority": 150,
+      "enabled": true
+    }
+  ]
+}
