@@ -21,6 +21,7 @@ const COMPANY_SECRETS_CONFIG_KEYS = {
   syncIntervalMinutes: true,
   fallbackToCache: true,
   maxCacheAgeHours: true,
+  starterPackEnabled: true,
 } satisfies Record<keyof CompanySecretsConfig, true>;
 
 /**

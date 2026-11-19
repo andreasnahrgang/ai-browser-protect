@@ -49,6 +49,74 @@ export interface CompanySecretsConfig {
   syncIntervalMinutes: number;
   fallbackToCache: boolean;
   maxCacheAgeHours: number;
+  /**
+   * Consumer evaluation switch for the bundled starter pack. Off by default:
+   * a managed host delivers active policy, while a consumer must opt in.
+   */
+  starterPackEnabled: boolean;
+}
+
+/** Company-secret severities; advisory ordering only, never blocking. */
+export const COMPANY_SECRET_SEVERITIES = ['high', 'medium', 'low'] as const;
+export type CompanySecretSeverity = (typeof COMPANY_SECRET_SEVERITIES)[number];
+
+export interface CompanySecretRuleContext {
+  /** Keywords that must appear within `window` characters of a match. */
+  keywords: string[];
+  /** Characters on each side of the match to search for a keyword. */
+  window: number;
+}
+
+export interface CompanySecretRuleExamples {
+  positive: string[];
+  negative: string[];
+}
+
+/**
+ * Pack schema v2 rule. It keeps every v1 detection field and adds display,
+ * context, allowlist, severity, and example metadata. The Rust pipeline still
+ * receives only pattern/entity/priority; the rest is extension-side policy.
+ */
+export interface CompanySecretRuleV2 {
+  id: string;
+  name: string;
+  description?: string;
+  pattern: string;
+  entityType: CompanySecretEntityType;
+  displayLabel?: string;
+  replacementTemplate?: string;
+  priority: number;
+  enabled: boolean;
+  severity?: CompanySecretSeverity;
+  context?: CompanySecretRuleContext;
+  allowlist?: string[];
+  examples?: CompanySecretRuleExamples;
+}
+
+/**
+ * How a pack's signature was established. `unsigned-legacy` is accepted for
+ * the v1 rules file; v2 packs must reach `verified` once the trust chain lands.
+ */
+export type CompanySecretsSignatureState = 'verified' | 'unsigned-legacy' | 'invalid' | 'unknown';
+
+/** The schema versions the reader understands: legacy v1 and pack v2. */
+export type CompanySecretsSchemaVersion = 1 | 2;
+
+/** Pack identity and trust metadata, without the rules themselves. */
+export interface CompanySecretsPackMeta {
+  schemaVersion: CompanySecretsSchemaVersion;
+  packId: string;
+  packVersion: string;
+  publisher: string;
+  tenantId?: string;
+  createdAt: string;
+  minExtensionVersion: string;
+  keyId: string;
+  signatureState: CompanySecretsSignatureState;
+}
+
+export interface CompanySecretsPack extends CompanySecretsPackMeta {
+  rules: CompanySecretRuleV2[];
 }
 
 export interface CompanySecretsCache {
@@ -56,6 +124,8 @@ export interface CompanySecretsCache {
   lastSuccessfulSync: number;
   /** SHA-256 fingerprint of the config the cache was written under. */
   configVersion: string;
+  /** Identity of the pack the cached rules came from, when known. */
+  pack?: CompanySecretsPackMeta | null;
 }
 
 /**
@@ -175,11 +245,21 @@ export const COMPANY_SECRET_DEFAULTS: CompanySecretsConfig = {
   syncIntervalMinutes: 60,
   fallbackToCache: true,
   maxCacheAgeHours: 168,
+  starterPackEnabled: false,
 };
 
 /** Maximum accepted pattern length; longer patterns are rejected before they
  * reach either regex engine (defense against pathological policy input). */
 export const COMPANY_SECRET_MAX_PATTERN_LENGTH = 512;
+
+/** The pack schema version this build writes. The reader also accepts 1. */
+export const COMPANY_SECRETS_SCHEMA_VERSION = 2;
+
+/** Maximum rules in one pack, matching the native host's own cap. */
+export const COMPANY_SECRET_MAX_RULES = 1000;
+
+/** Maximum pack file size, matching the native host's own cap. */
+export const COMPANY_SECRET_MAX_PACK_BYTES = 4 * 1024 * 1024;
 
 /** Upper bound for the company-secrets sync interval (one day). */
 export const MAX_SYNC_INTERVAL_MINUTES = 24 * 60;

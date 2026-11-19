@@ -62,6 +62,8 @@ function normalizeCompanySecretsConfig(raw: unknown): CompanySecretsConfig {
   if (typeof candidate.enabled === 'boolean') base.enabled = candidate.enabled;
   if (typeof candidate.fallbackToCache === 'boolean')
     base.fallbackToCache = candidate.fallbackToCache;
+  if (typeof candidate.starterPackEnabled === 'boolean')
+    base.starterPackEnabled = candidate.starterPackEnabled;
   if (
     typeof candidate.syncIntervalMinutes === 'number' &&
     Number.isFinite(candidate.syncIntervalMinutes) &&

@@ -107,6 +107,7 @@ describe('company-secrets constants and guards', () => {
       syncIntervalMinutes: 60,
       fallbackToCache: true,
       maxCacheAgeHours: 168,
+      starterPackEnabled: false,
     });
     expect(MAX_SYNC_INTERVAL_MINUTES).toBe(1440);
     expect(MAX_CACHE_AGE_HOURS).toBe(8760);

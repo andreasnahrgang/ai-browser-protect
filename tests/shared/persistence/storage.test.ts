@@ -172,6 +172,7 @@ describe('settings storage', () => {
           syncIntervalMinutes: DEFAULT_SETTINGS.companySecrets.syncIntervalMinutes,
           fallbackToCache: DEFAULT_SETTINGS.companySecrets.fallbackToCache,
           maxCacheAgeHours: DEFAULT_SETTINGS.companySecrets.maxCacheAgeHours,
+          starterPackEnabled: DEFAULT_SETTINGS.companySecrets.starterPackEnabled,
         },
       }),
     );
@@ -192,7 +193,34 @@ describe('settings storage', () => {
           syncIntervalMinutes: DEFAULT_SETTINGS.companySecrets.syncIntervalMinutes,
           fallbackToCache: DEFAULT_SETTINGS.companySecrets.fallbackToCache,
           maxCacheAgeHours: DEFAULT_SETTINGS.companySecrets.maxCacheAgeHours,
+          starterPackEnabled: false,
         }),
+      }),
+    );
+  });
+
+  test('keeps an explicit starter-pack opt-in and ignores non-boolean values', async () => {
+    (chrome.storage.local.get as jest.Mock).mockResolvedValueOnce({
+      pg_settings: {
+        ...DEFAULT_SETTINGS,
+        companySecrets: { ...DEFAULT_SETTINGS.companySecrets, starterPackEnabled: true },
+      },
+    });
+    await expect(loadSettings()).resolves.toEqual(
+      expect.objectContaining({
+        companySecrets: expect.objectContaining({ starterPackEnabled: true }),
+      }),
+    );
+
+    (chrome.storage.local.get as jest.Mock).mockResolvedValueOnce({
+      pg_settings: {
+        ...DEFAULT_SETTINGS,
+        companySecrets: { ...DEFAULT_SETTINGS.companySecrets, starterPackEnabled: 'yes' },
+      },
+    });
+    await expect(loadSettings()).resolves.toEqual(
+      expect.objectContaining({
+        companySecrets: expect.objectContaining({ starterPackEnabled: false }),
       }),
     );
   });

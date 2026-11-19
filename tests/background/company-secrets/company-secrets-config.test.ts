@@ -20,6 +20,7 @@ const DISABLED_CONFIG: CompanySecretsConfig = {
   syncIntervalMinutes: 15,
   fallbackToCache: false,
   maxCacheAgeHours: 24,
+  starterPackEnabled: false,
 };
 
 const sendNativeMessage = jest.fn();
