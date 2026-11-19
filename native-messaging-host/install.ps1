@@ -25,6 +25,29 @@ $companyName = "PrivacyGuardrail"
 $installDir = "$env:ProgramData\$companyName"
 $hostName = "com.privacyguardrail.secrets"
 
+# The host trusts only Ed25519 PKIX public keys. Validate the file shape here so
+# a truncated or wrong-algorithm key fails at install time instead of turning
+# every pack into "signature invalid" on the endpoint.
+function Test-Ed25519PublicKey([string]$Path) {
+    $text = Get-Content -Path $Path -Raw
+    $match = [regex]::Match($text, '(?s)-----BEGIN PUBLIC KEY-----(.*?)-----END PUBLIC KEY-----')
+    if (-not $match.Success) {
+        throw "Trusted key $Path is not a PEM PUBLIC KEY block."
+    }
+    $bytes = [Convert]::FromBase64String(($match.Groups[1].Value -replace '\s', ''))
+    # Ed25519 SubjectPublicKeyInfo prefix: SEQUENCE(42) / AlgorithmIdentifier
+    # (1.3.101.112) / BIT STRING(33), followed by the 32-byte key.
+    $prefix = [byte[]](0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70, 0x03, 0x21, 0x00)
+    if ($bytes.Length -ne 44) {
+        throw "Trusted key $Path is not a 44-byte Ed25519 SPKI value."
+    }
+    for ($i = 0; $i -lt $prefix.Length; $i++) {
+        if ($bytes[$i] -ne $prefix[$i]) {
+            throw "Trusted key $Path is not an Ed25519 key."
+        }
+    }
+}
+
 # Chrome extension IDs are exactly 32 characters of a-p. A wrong ID here
 # produces a manifest Chrome silently ignores, and the tenant finds out only
 # because company secrets never load — so fail loudly at install time.
@@ -46,6 +69,43 @@ try {
         $dest = Join-Path $installDir $file
         Copy-Item -Path $source -Destination $dest -Force
         Write-Host "Copied $file to $dest"
+    }
+
+    # The detached signature is optional: a legacy rules file is accepted as
+    # unsigned-legacy, while a v2 pack without its .sig is rejected by the host.
+    $signatureSource = Join-Path $PSScriptRoot "company-secrets.sig"
+    if (Test-Path $signatureSource) {
+        Copy-Item -Path $signatureSource -Destination (Join-Path $installDir "company-secrets.sig") -Force
+        Write-Host "Copied company-secrets.sig to $installDir"
+    }
+
+    # 2b. Install trusted keys without deleting anything an administrator added.
+    # A missing default key on upgrade is filled in; an existing key with the
+    # same name is left untouched so an administrator can pin a replacement.
+    $trustedSource = Join-Path $PSScriptRoot "trusted-keys"
+    $trustedDest = Join-Path $installDir "trusted-keys"
+    if (Test-Path $trustedSource) {
+        if (-not (Test-Path $trustedDest)) {
+            New-Item -ItemType Directory -Path $trustedDest -Force | Out-Null
+        }
+        Get-ChildItem -Path $trustedSource -Filter "*.pub" -File | ForEach-Object {
+            Test-Ed25519PublicKey $_.FullName
+            $dest = Join-Path $trustedDest $_.Name
+            if (-not (Test-Path $dest)) {
+                Copy-Item -Path $_.FullName -Destination $dest
+                Write-Host "Installed trusted key $($_.Name)"
+            } else {
+                Write-Host "Preserved existing trusted key $($_.Name)"
+            }
+        }
+    }
+
+    # A revocation list is administrator-owned. Install the packaged default
+    # only when none exists; never overwrite local revocations.
+    $revocationsSource = Join-Path $trustedSource "revoked.json"
+    if ((Test-Path $revocationsSource) -and -not (Test-Path (Join-Path $trustedDest "revoked.json"))) {
+        Copy-Item -Path $revocationsSource -Destination (Join-Path $trustedDest "revoked.json")
+        Write-Host "Installed the default revocation list"
     }
 
     # 3. Fix the manifest for this machine by string replacement on the RAW

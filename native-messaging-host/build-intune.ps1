@@ -62,6 +62,21 @@ Copy-Item $RulesPath (Join-Path $packageDir "company-secrets.json")
 Copy-Item "install.ps1" $packageDir
 Copy-Item "uninstall.ps1" $packageDir
 Copy-Item "detection.ps1" $packageDir
+
+# The detached signature lives next to the pack. A legacy rules file has none;
+# a v2 pack without one is rejected by the host at load time.
+$signaturePath = [System.IO.Path]::ChangeExtension($RulesPath, ".sig")
+if (Test-Path $signaturePath) {
+    Copy-Item $signaturePath (Join-Path $packageDir "company-secrets.sig")
+    Write-Host "Staged pack signature from $signaturePath"
+}
+
+# Trusted keys and the optional revocation list travel with the installer.
+# install.ps1 preserves anything already on the endpoint.
+if (Test-Path "trusted-keys") {
+    Copy-Item "trusted-keys" (Join-Path $packageDir "trusted-keys") -Recurse
+    Write-Host "Staged trusted-keys directory"
+}
 Write-Host "Staged package directory: $packageDir"
 
 # 4. Create .intunewin (requires the Microsoft Win32 Content Prep Tool).
