@@ -59,6 +59,17 @@ describe('company-secrets status contract', () => {
         status({ rejectedRules: [{ index: 0, pattern: '(', reason: 7 as never }] }),
       ),
     ).toBeNull();
+    expect(normalizeCompanySecretsStatus(status({ rejectedRules: ['nope' as never] }))).toBeNull();
+    expect(
+      normalizeCompanySecretsStatus(
+        status({ rejectedRules: [{ index: 0, pattern: 'x'.repeat(513), reason: 'r' }] }),
+      ),
+    ).toBeNull();
+    expect(
+      normalizeCompanySecretsStatus(
+        status({ rejectedRules: [{ index: 0, pattern: 'x', reason: 'r'.repeat(201) }] }),
+      ),
+    ).toBeNull();
   });
 
   test('rejects malformed timestamps and errors', () => {
@@ -73,5 +84,29 @@ describe('company-secrets status contract', () => {
     expect(normalizeCompanySecretsStatus(null)).toBeNull();
     expect(normalizeCompanySecretsStatus([])).toBeNull();
     expect(normalizeCompanySecretsStatus('status')).toBeNull();
+  });
+
+  test('rejects malformed optional identities and rejected-rule arrays', () => {
+    expect(normalizeCompanySecretsStatus(status({ packId: 'x'.repeat(201) }))).toBeNull();
+    expect(normalizeCompanySecretsStatus(status({ packVersion: 'x'.repeat(65) }))).toBeNull();
+    expect(normalizeCompanySecretsStatus(status({ activeRuleCount: 1001 }))).toBeNull();
+    expect(normalizeCompanySecretsStatus(status({ rejectedRules: 'none' as never }))).toBeNull();
+    expect(
+      normalizeCompanySecretsStatus(
+        status({
+          rejectedRules: Array.from({ length: 1001 }, (_, index) => ({
+            index,
+            pattern: 'x',
+            reason: 'r',
+          })),
+        }),
+      ),
+    ).toBeNull();
+  });
+
+  test('accepts an integer cache age and a null error', () => {
+    expect(normalizeCompanySecretsStatus(status({ cacheAgeHours: 0, lastError: null }))).toEqual(
+      status({ cacheAgeHours: 0, lastError: null }),
+    );
   });
 });

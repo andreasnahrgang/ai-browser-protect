@@ -7,9 +7,12 @@
  * prompts, responses, matched values, or user identifiers.
  */
 
+import type { CompanySecretsSignatureState } from '../protocol/company-secrets';
+
+export type { CompanySecretsSignatureState };
+
 export type CompanySecretsHostState = 'reachable' | 'not-installed' | 'error';
 export type CompanySecretsSource = 'native' | 'cache' | 'none';
-export type CompanySecretsSignatureState = 'verified' | 'unsigned-legacy' | 'invalid' | 'unknown';
 
 export interface CompanySecretsRejectedRule {
   /** Zero-based index in the submitted rule array. */
