@@ -757,3 +757,81 @@ describe('pack provenance', () => {
     }
   });
 });
+
+describe('fail-closed trust', () => {
+  const CACHE_KEY = COMPANY_SECRET_STORAGE_KEYS.CACHE;
+
+  test('a revoked pack clears the active rules and the cache', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      store[CACHE_KEY] = {
+        rules: [rule({ id: 'cached', pattern: 'CACHE-\\d+' })],
+        lastSuccessfulSync: Date.now() - 60_000,
+        configVersion: 'irrelevant',
+      };
+      const sync = new CompanySecretsSync();
+      (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({
+        success: false,
+        code: 'PACK_REVOKED',
+        error: 'pack is revoked',
+      });
+
+      await sync.initialize();
+
+      expect(sync.getActiveRuleBatch().rules).toEqual([]);
+      expect(store[CACHE_KEY]).toBeUndefined();
+      expect(warn).toHaveBeenCalledWith(
+        '[PG:background] Native host revoked the pack (PACK_REVOKED): pack is revoked',
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('an invalid pack keeps the last known good active set', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      const sync = await createSync([rule({ id: 'trusted', pattern: 'TRUSTED-\\d+' })]);
+      await sync.initialize();
+      expect(sync.getActiveRuleBatch().rules.map((r) => r.pattern)).toEqual(['TRUSTED-\\d+']);
+
+      (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({
+        success: false,
+        code: 'PACK_SIGNATURE_INVALID',
+        error: 'signature mismatch',
+      });
+      await sync.sync();
+
+      expect(sync.getActiveRuleBatch().rules.map((r) => r.pattern)).toEqual(['TRUSTED-\\d+']);
+      expect(warn).toHaveBeenCalledWith(
+        '[PG:background] Native host rejected the pack (PACK_SIGNATURE_INVALID): signature mismatch; keeping last known good',
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('an invalid pack falls back to a cache written under the current config', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      store[CACHE_KEY] = {
+        rules: [rule({ id: 'cached', pattern: 'CACHE-\\d+' })],
+        lastSuccessfulSync: Date.now() - 60_000,
+        configVersion: await sha256Hex({ config: COMPANY_SECRET_DEFAULTS, pack: null }),
+      };
+      const sync = new CompanySecretsSync();
+      (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({
+        success: false,
+        code: 'PACK_KEY_UNKNOWN',
+        error: 'unknown key',
+      });
+
+      await sync.initialize();
+
+      expect(sync.getActiveRuleBatch().rules.map((r) => r.pattern)).toEqual(['CACHE-\\d+']);
+      expect(store[CACHE_KEY]).toBeDefined();
+    } finally {
+      warn.mockRestore();
+    }
+  });
+});

@@ -36,6 +36,13 @@ interface CompanyRuleSet {
   readonly meta: CompanySecretsPackMeta | null;
 }
 
+/** What one native-host read concluded. */
+type NativeRead =
+  | ({ readonly kind: 'ok' } & CompanyRuleSet)
+  | { readonly kind: 'unavailable' }
+  | { readonly kind: 'rejected'; readonly code: string; readonly error: string }
+  | { readonly kind: 'revoked'; readonly code: string; readonly error: string };
+
 /**
  * Validate the fields the sync pipeline reads, returning them narrowed to
  * their declared types or a reason the entry was dropped. `id`, `source`,
@@ -180,26 +187,48 @@ export class CompanySecretsSync {
     let source: 'intune' | 'cache' = 'intune';
     let pack: CompanySecretsPackMeta | null = null;
 
-    // 1. Native messaging host (Win32 App path). Null means the host did not
-    // answer with a rule list; an empty array means it answered and the
-    // tenant has no rules.
+    // 1. Native messaging host (Win32 App path). A successful empty list means
+    // the tenant has no rules; a rejection means the pack must not be trusted.
     const native = await this.readNativeRules();
-    let rules = native?.rules ?? null;
-    pack = native?.meta ?? null;
+
+    // A revoked pack or key is authoritative *and* hostile: clear the active
+    // set and the cache rather than letting a previously trusted pack survive.
+    if (native.kind === 'revoked') {
+      logger.warn(`Native host revoked the pack (${native.code}): ${native.error}`);
+      this.replaceActiveRules([]);
+      await this.purgeCache();
+      return;
+    }
+
+    let rules = native.kind === 'ok' ? native.rules : null;
+    pack = native.kind === 'ok' ? native.meta : null;
+
+    if (native.kind === 'rejected') {
+      logger.warn(
+        `Native host rejected the pack (${native.code}): ${native.error}; keeping last known good`,
+      );
+    }
 
     // 2. Local cache fallback — only when the host was unavailable and the
     // config allows it. Serving from the cache does not refresh
     // `lastSuccessfulSync` (see class doc).
-    if (rules === null) {
-      rules = [];
-      if (this.config.fallbackToCache) {
-        const cached = await this.readCacheRules();
-        if (cached && cached.rules.length > 0) {
-          rules = cached.rules;
-          pack = cached.meta;
-          source = 'cache';
-        }
+    if (rules === null && this.config.fallbackToCache) {
+      const cached = await this.readCacheRules();
+      if (cached && cached.rules.length > 0) {
+        rules = cached.rules;
+        pack = cached.meta;
+        source = 'cache';
       }
+    }
+
+    if (rules === null) {
+      // A rejected pack with no usable cache keeps whatever is already active:
+      // fail closed means "do not replace trusted rules with untrusted ones",
+      // not "delete the last good set". A host that did not answer at all is
+      // the ordinary first-run/outage state and clears an empty set.
+      if (native.kind === 'rejected') return;
+      this.replaceActiveRules([]);
+      return;
     }
 
     if (rules.length === 0) {
@@ -210,7 +239,7 @@ export class CompanySecretsSync {
       // did not answer says nothing about the tenant, so destroying a cache
       // it could still serve later (e.g. after `fallbackToCache` is re-enabled)
       // would turn one transient outage into permanent rule loss.
-      if (native !== null) await this.purgeCache();
+      if (native.kind === 'ok') await this.purgeCache();
       return;
     }
 
@@ -262,32 +291,32 @@ export class CompanySecretsSync {
   }
 
   /**
-   * Native-host rules, or null when the host did not answer with a list.
+   * Native-host rules, or the reason the host could not supply them.
    * The distinction matters: a success response with `rules: []` is the
    * tenant saying "no rules" and must not fall through to the cache, while
-   * a missing/failed host is exactly what the cache fallback covers.
-   *
-   * The host's `error` string is logged: without it an operator sees only that
-   * the cache was served and never why the authoritative read failed.
+   * a missing host is exactly what the cache fallback covers. A structured
+   * pack rejection is neither: it keeps the last known good set.
    */
-  private async readNativeRules(): Promise<CompanyRuleSet | null> {
+  private async readNativeRules(): Promise<NativeRead> {
     try {
-      const response = (await requestCompanyRules()) as
-        { success?: boolean; rules?: unknown; pack?: unknown; error?: unknown } | undefined;
+      const response = await requestCompanyRules();
       if (response?.success && Array.isArray(response.rules)) {
         return {
+          kind: 'ok',
           rules: parseCompanySecretRules(response.rules, 'native'),
           meta: normalizeCompanySecretsPackMeta(response.pack),
         };
       }
-      if (typeof response?.error === 'string' && response.error.length > 0) {
-        logger.warn('Native host reported an error:', response.error);
-      }
-      return null;
+      const code = typeof response?.code === 'string' ? response.code : '';
+      const error = typeof response?.error === 'string' ? response.error : '';
+      if (code === 'PACK_REVOKED') return { kind: 'revoked', code, error };
+      if (code.length > 0) return { kind: 'rejected', code, error };
+      if (error.length > 0) logger.warn('Native host reported an error:', error);
+      return { kind: 'unavailable' };
     } catch (e) {
       // An uninstalled host is the normal case outside managed deployments.
       logger.warn('Native messaging failed:', e);
-      return null;
+      return { kind: 'unavailable' };
     }
   }
 

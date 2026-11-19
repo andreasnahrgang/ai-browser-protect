@@ -12,6 +12,14 @@
 export const NATIVE_MESSAGING_HOST = 'com.privacyguardrail.secrets';
 
 /** Ask the host for the rules it is currently serving. */
-export async function requestCompanyRules(): Promise<unknown> {
+export interface CompanyRulesResponse {
+  success?: boolean;
+  rules?: unknown;
+  pack?: unknown;
+  code?: unknown;
+  error?: unknown;
+}
+
+export async function requestCompanyRules(): Promise<CompanyRulesResponse | undefined> {
   return chrome.runtime.sendNativeMessage(NATIVE_MESSAGING_HOST, { type: 'GET_RULES' });
 }
