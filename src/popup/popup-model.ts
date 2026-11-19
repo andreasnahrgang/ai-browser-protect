@@ -90,7 +90,7 @@ const CATEGORY_DESCRIPTIONS: Record<GroupName, string> = {
   Password: 'Secrets and keys',
   Organization: 'Companies and orgs',
   'Low-signal': 'URLs, dates, misc',
-  'Company Secrets': 'Enterprise rules (Intune)',
+  'Company Secrets': 'Company secrets (organization rules)',
 };
 
 function categoriesFromSettings(settings: Settings): DetectionCategory[] {
