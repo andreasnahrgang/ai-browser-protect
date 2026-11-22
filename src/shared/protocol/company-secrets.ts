@@ -20,7 +20,8 @@ export interface CompanySecretRule {
   enabled: boolean;
 
   // ─── PG extensions ───
-  source: 'intune';
+  /** Where this rule was read from: the native host or the local cache. */
+  source: 'native' | 'cache';
   lastSynced: number;
   version: number;
 }
@@ -274,4 +275,22 @@ export const MAX_CACHE_AGE_HOURS = 365 * 24;
  */
 export const COMPANY_SECRET_STORAGE_KEYS = {
   CACHE: 'companySecretsCache',
+  /**
+   * Content-free health record for the popup and options page. It is written
+   * by the background, read on worker start, and bounded by the status
+   * validator; it never carries rule patterns or matched text.
+   */
+  STATUS: 'companySecretsStatus',
 } as const;
+
+/**
+ * One active rule as the options page lists it. This is administrator-authored
+ * configuration, not detection content: it names the pattern and target type
+ * so an operator can see what the pipeline is running.
+ */
+export interface CompanySecretsRuleSummary {
+  id: string;
+  pattern: string;
+  entityType: CompanySecretEntityType;
+  priority: number;
+}

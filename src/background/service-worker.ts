@@ -4,6 +4,7 @@ import { loadSettings, saveSettings, SETTINGS_KEY } from '../shared/persistence/
 import { parseSettings } from '../shared/persistence/settings-schema';
 import { backgroundOperationError } from '../shared/protocol/runtime-transport';
 import { SYNC_ALARM } from './company-secrets/company-secrets-sync';
+import { restoreCompanySecretsStatus } from './company-secrets/company-secrets-status';
 import {
   initializeCompanySecrets,
   syncCompanySecretsOnAlarm,
@@ -83,6 +84,10 @@ void ensureContentScriptSessionAccess();
 // Start the activity restore off the critical path; its readers await the same
 // memoized promise in `supported-page-activity.ts`.
 void ensureSupportedPageVisibilityLoaded();
+
+// Restore the last local status so the popup and options page can render
+// before (or without) a fresh sync. A missing or malformed record is ignored.
+void restoreCompanySecretsStatus();
 
 /** Initialize default settings on install. */
 async function initializeOnInstall(): Promise<void> {

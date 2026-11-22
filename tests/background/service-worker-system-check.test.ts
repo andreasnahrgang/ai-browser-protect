@@ -22,6 +22,12 @@ const CONTENT_SENDER = {
   tab: { id: 7, url: 'https://chatgpt.com/c/1' },
 } as chrome.runtime.MessageSender;
 
+// Each test boots the background graph from scratch. Under coverage and the
+// parallel suites in `validate:ci`, that import occasionally crosses Jest's
+// 5 s default on a loaded machine even though the orchestration itself is
+// fast; a 20 s ceiling keeps the suite honest without hiding a real hang.
+jest.setTimeout(20_000);
+
 describe('background system compatibility orchestration', () => {
   let store: Record<string, unknown>;
   let sessionStore: Record<string, unknown>;

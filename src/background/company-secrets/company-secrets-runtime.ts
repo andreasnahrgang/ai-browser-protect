@@ -3,6 +3,7 @@ import {
   resolveCompanySecretsConfig,
   SYNC_ALARM,
 } from './company-secrets-sync';
+import { resetCompanySecretsStatus } from './company-secrets-status';
 import {
   areCompanyRulesResolved,
   markCompanyRulesDirty,
@@ -10,6 +11,7 @@ import {
   resetCompanyRules,
   resolveCompanyRulesSource,
 } from './company-secrets-rules';
+import type { CompanySecretsRuleSummary } from '../../shared/protocol/company-secrets';
 import { createLogger } from '../../shared/logging';
 
 const logger = createLogger('PG:background');
@@ -25,6 +27,11 @@ let initializationGeneration = 0;
 
 /** Caps how long a caller waits for tenant rules before proceeding without them. */
 export const COMPANY_SECRETS_INIT_LIMIT_MS = 5_000;
+
+/** The active rules as summaries, for the options page's read-only list. */
+export function getCompanySecretsRuleSummaries(): CompanySecretsRuleSummary[] {
+  return companySecretsSync?.getActiveRuleSummaries() ?? [];
+}
 
 /** Invalidate the resolved rules and any initialization still in flight. */
 function resetCompanySecretsResolution(): void {
@@ -52,7 +59,9 @@ export async function initializeCompanySecrets(): Promise<void> {
       if (!config.enabled) {
         // Resolved with no rules: declaring the source lets a running
         // offscreen pipeline clear itself, and later detections skip the
-        // settings read.
+        // settings read. The status goes too; a disabled feature has no
+        // Company Secrets state to show.
+        resetCompanySecretsStatus();
         resolveCompanyRulesSource(null);
         return;
       }

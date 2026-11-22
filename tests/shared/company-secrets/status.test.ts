@@ -15,6 +15,7 @@ function status(overrides: Partial<CompanySecretsStatus> = {}): CompanySecretsSt
     rejectedRules: [],
     lastSyncAt: 1_700_000_000_000,
     lastError: null,
+    lastErrorCode: null,
     cacheAgeHours: null,
     ...overrides,
   };
@@ -78,6 +79,18 @@ describe('company-secrets status contract', () => {
     expect(normalizeCompanySecretsStatus(status({ cacheAgeHours: -1 }))).toBeNull();
     expect(normalizeCompanySecretsStatus(status({ lastError: 7 as never }))).toBeNull();
     expect(normalizeCompanySecretsStatus(status({ lastError: 'x'.repeat(501) }))).toBeNull();
+    expect(normalizeCompanySecretsStatus(status({ lastErrorCode: 7 as never }))).toBeNull();
+    expect(normalizeCompanySecretsStatus(status({ lastErrorCode: 'x'.repeat(65) }))).toBeNull();
+  });
+
+  test('keeps a structured error code beside its message', () => {
+    const rejected = status({
+      source: 'none',
+      signatureState: 'invalid',
+      lastError: 'PACK_SIGNATURE_INVALID: signature mismatch',
+      lastErrorCode: 'PACK_SIGNATURE_INVALID',
+    });
+    expect(normalizeCompanySecretsStatus(rejected)).toEqual(rejected);
   });
 
   test('rejects non-object and array inputs', () => {

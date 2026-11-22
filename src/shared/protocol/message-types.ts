@@ -1,4 +1,9 @@
-import type { CompanyRulesUpdateReport, WasmCompanyRule } from './company-secrets';
+import type {
+  CompanyRulesUpdateReport,
+  CompanySecretsRuleSummary,
+  WasmCompanyRule,
+} from './company-secrets';
+import type { CompanySecretsStatus } from '../company-secrets/status';
 import type { SystemCheckResult } from './system-check';
 import type { PassiveSystemSignals } from './system-compatibility-policy';
 import type { EntityType } from './entity-types';
@@ -451,6 +456,23 @@ export interface PageProtectionStateResponse {
   };
 }
 
+/**
+ * Asks the background for the local Company Secrets state. The reply carries
+ * the persisted, content-free status plus the active rules for the options
+ * page's read-only list; the request itself never carries a sample.
+ */
+export interface GetCompanySecretsStatusRequest {
+  type: 'GET_COMPANY_SECRETS_STATUS';
+}
+
+export interface CompanySecretsStatusResponse {
+  type: 'COMPANY_SECRETS_STATUS';
+  payload: {
+    status: CompanySecretsStatus | null;
+    rules: CompanySecretsRuleSummary[];
+  };
+}
+
 export interface UpdateCompanyRulesRequest {
   type: 'UPDATE_COMPANY_RULES';
   payload: {
@@ -507,6 +529,8 @@ export type Message =
   | ApplyCriticalRecommendationRequest
   | GetPageProtectionStateRequest
   | PageProtectionStateResponse
+  | GetCompanySecretsStatusRequest
+  | CompanySecretsStatusResponse
   | UpdateCompanyRulesRequest
   | UpdateCompanyRulesResultResponse;
 
@@ -544,6 +568,8 @@ export const MESSAGE_DISCRIMINANTS = [
   'APPLY_CRITICAL_RECOMMENDATION',
   'GET_PAGE_PROTECTION_STATE',
   'PAGE_PROTECTION_STATE',
+  'GET_COMPANY_SECRETS_STATUS',
+  'COMPANY_SECRETS_STATUS',
   'UPDATE_COMPANY_RULES',
   'UPDATE_COMPANY_RULES_RESULT',
 ] as const satisfies readonly Message['type'][];
@@ -569,6 +595,7 @@ export const BACKGROUND_REQUEST_TYPES = [
   'DISMISS_CRITICAL_LOCAL_AI_MODAL',
   'RE_RUN_SYSTEM_CHECK',
   'APPLY_CRITICAL_RECOMMENDATION',
+  'GET_COMPANY_SECRETS_STATUS',
 ] as const satisfies readonly Message['type'][];
 
 export type BackgroundRequestType = (typeof BACKGROUND_REQUEST_TYPES)[number];
@@ -599,6 +626,7 @@ export interface RequestReplyMap {
   GET_PAGE_PROTECTION_STATE: PageProtectionStateResponse;
   COLLECT_SYSTEM_SIGNALS: SystemSignalsResponse;
   OFFSCREEN_PING: OffscreenPongResponse;
+  GET_COMPANY_SECRETS_STATUS: CompanySecretsStatusResponse;
   UPDATE_COMPANY_RULES: UpdateCompanyRulesResultResponse;
 }
 
@@ -658,6 +686,7 @@ export const REQUEST_REPLY_DISCRIMINANTS = {
   GET_PAGE_PROTECTION_STATE: ['PAGE_PROTECTION_STATE'],
   COLLECT_SYSTEM_SIGNALS: ['SYSTEM_SIGNALS'],
   OFFSCREEN_PING: ['OFFSCREEN_PONG'],
+  GET_COMPANY_SECRETS_STATUS: ['COMPANY_SECRETS_STATUS'],
   UPDATE_COMPANY_RULES: ['UPDATE_COMPANY_RULES_RESULT'],
 } as const satisfies {
   [K in RequestType]: readonly (RequestReplyMap[K] extends { type: infer D } ? D : never)[];

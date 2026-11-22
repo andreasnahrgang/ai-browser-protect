@@ -25,6 +25,10 @@ import {
   SYNC_ALARM,
 } from '../../../src/background/company-secrets/company-secrets-sync';
 import {
+  getCompanySecretsStatus,
+  resetCompanySecretsStatus,
+} from '../../../src/background/company-secrets/company-secrets-status';
+import {
   COMPANY_SECRET_DEFAULTS,
   COMPANY_SECRET_STORAGE_KEYS,
 } from '../../../src/shared/protocol/company-secrets';
@@ -89,6 +93,7 @@ beforeEach(() => {
       create: jest.fn(),
     },
   };
+  resetCompanySecretsStatus();
 });
 
 describe('company secret sync submits, JS RegExp is a hint only', () => {
@@ -359,7 +364,7 @@ describe('local cache fallback', () => {
   });
 
   test('a host error payload is logged instead of being discarded', async () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
     try {
       const sync = new CompanySecretsSync();
       (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({
@@ -369,12 +374,12 @@ describe('local cache fallback', () => {
 
       await sync.initialize();
 
-      expect(warn).toHaveBeenCalledWith(
+      expect(log).toHaveBeenCalledWith(
         '[PG:background] Native host reported an error:',
         'tenant policy is not configured',
       );
     } finally {
-      warn.mockRestore();
+      log.mockRestore();
     }
   });
 
@@ -434,8 +439,8 @@ describe('host transport failures and cache purging', () => {
     return cachedAt;
   }
 
-  test('a host rejection warns and serves the cache without refreshing its age', async () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+  test('a host rejection serves the cache without refreshing its age or warning', async () => {
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
     try {
       const cachedAt = seedValidCache({
         configVersion: await sha256Hex({ config: COMPANY_SECRET_DEFAULTS, pack: null }),
@@ -446,12 +451,12 @@ describe('host transport failures and cache purging', () => {
       await sync.initialize();
 
       expect(sync.getActiveRuleBatch().rules.map((r) => r.pattern)).toEqual(['CACHE-\\d+']);
-      expect(warn).toHaveBeenCalledWith('[PG:background] Native messaging failed:', failure);
+      expect(log).toHaveBeenCalledWith('[PG:background] Native messaging unavailable:', failure);
       expect((store[CACHE_KEY] as { lastSuccessfulSync: number }).lastSuccessfulSync).toBe(
         cachedAt,
       );
     } finally {
-      warn.mockRestore();
+      log.mockRestore();
     }
   });
 
@@ -477,7 +482,7 @@ describe('host transport failures and cache purging', () => {
   });
 
   test('fallbackToCache: false serves nothing and leaves the cache for later', async () => {
-    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const log = jest.spyOn(console, 'log').mockImplementation(() => undefined);
     try {
       seedValidCache({ configVersion: 'ignored-when-fallback-is-off' });
       const sync = await createSync([], new Error('host unavailable'));
@@ -488,12 +493,12 @@ describe('host transport failures and cache purging', () => {
       // The host never answered, so this is not an authoritative "no rules"
       // answer and must not destroy a cache a later sync can still use.
       expect(store[CACHE_KEY]).toBeDefined();
-      expect(warn).toHaveBeenCalledWith(
-        '[PG:background] Native messaging failed:',
+      expect(log).toHaveBeenCalledWith(
+        '[PG:background] Native messaging unavailable:',
         expect.any(Error),
       );
     } finally {
-      warn.mockRestore();
+      log.mockRestore();
     }
   });
 
@@ -563,7 +568,7 @@ describe('host transport failures and cache purging', () => {
         rules: [
           expect.objectContaining({
             id: 'fresh',
-            source: 'intune',
+            source: 'native',
             lastSynced: 0,
             version: 0,
           }),
@@ -833,5 +838,159 @@ describe('fail-closed trust', () => {
     } finally {
       warn.mockRestore();
     }
+  });
+});
+
+describe('status record', () => {
+  const PACK = {
+    schemaVersion: 2,
+    packId: 'tenant-pack',
+    packVersion: '1.0.0',
+    publisher: 'Example Corp',
+    createdAt: '2026-11-19T00:00:00Z',
+    minExtensionVersion: '0.6.0',
+    keyId: 'key-1',
+    signatureState: 'verified',
+  };
+
+  function hostResult(overrides: Record<string, unknown>): void {
+    (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({
+      success: true,
+      rules: [],
+      ...overrides,
+    });
+  }
+
+  test('a native sync publishes pack identity, count, and rule summaries', async () => {
+    hostResult({
+      rules: [rule({ id: 'alpha' }), rule({ id: 'beta', enabled: false })],
+      pack: PACK,
+    });
+    const sync = new CompanySecretsSync();
+
+    await sync.initialize();
+
+    expect(getCompanySecretsStatus()).toEqual(
+      expect.objectContaining({
+        hostState: 'reachable',
+        source: 'native',
+        packId: 'tenant-pack',
+        packVersion: '1.0.0',
+        signatureState: 'verified',
+        activeRuleCount: 1,
+        rejectedRules: [],
+        lastError: null,
+        lastErrorCode: null,
+      }),
+    );
+    expect(sync.getActiveRuleSummaries()).toEqual([
+      { id: 'alpha', pattern: 'PG-\\d{4}', entityType: 'PROJECT_CODE', priority: 10 },
+    ]);
+  });
+
+  test('a cache fallback is distinguishable and carries its age', async () => {
+    store[COMPANY_SECRET_STORAGE_KEYS.CACHE] = {
+      rules: [rule({ id: 'cached', pattern: 'CACHE-\\d+' })],
+      lastSuccessfulSync: Date.now() - 2 * 3_600_000,
+      configVersion: await sha256Hex({ config: COMPANY_SECRET_DEFAULTS, pack: null }),
+    };
+    const sync = await createSync([], new Error('host unavailable'));
+
+    await sync.initialize();
+
+    const status = getCompanySecretsStatus();
+    expect(status).toEqual(
+      expect.objectContaining({
+        hostState: 'not-installed',
+        source: 'cache',
+        activeRuleCount: 1,
+      }),
+    );
+    expect(status?.cacheAgeHours).toBeGreaterThanOrEqual(2);
+  });
+
+  test('a rejected pack reports its code and keeps the last known good set', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      hostResult({ rules: [rule({ id: 'trusted', pattern: 'TRUSTED-\\d+' })], pack: PACK });
+      const sync = new CompanySecretsSync();
+      await sync.initialize();
+      // No cache to fall back to: this is the "keep the last known good set"
+      // branch, not "serve a verified cache written before the bad pack".
+      delete store[COMPANY_SECRET_STORAGE_KEYS.CACHE];
+
+      (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({
+        success: false,
+        code: 'PACK_SIGNATURE_INVALID',
+        error: 'signature mismatch',
+      });
+      await sync.sync();
+
+      expect(getCompanySecretsStatus()).toEqual(
+        expect.objectContaining({
+          hostState: 'reachable',
+          source: 'none',
+          signatureState: 'invalid',
+          activeRuleCount: 1,
+          lastErrorCode: 'PACK_SIGNATURE_INVALID',
+          lastError: 'PACK_SIGNATURE_INVALID: signature mismatch',
+        }),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('a revoked pack publishes an empty, invalid state', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      hostResult({ rules: [rule({})], pack: PACK });
+      const sync = new CompanySecretsSync();
+      await sync.initialize();
+
+      (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({
+        success: false,
+        code: 'PACK_REVOKED',
+        error: 'pack is revoked',
+      });
+      await sync.sync();
+
+      expect(getCompanySecretsStatus()).toEqual(
+        expect.objectContaining({
+          source: 'none',
+          signatureState: 'invalid',
+          activeRuleCount: 0,
+          lastErrorCode: 'PACK_REVOKED',
+        }),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('runtime rejections are stored and cleared by a full accept', async () => {
+    hostResult({
+      rules: [rule({ id: 'alpha' }), rule({ id: 'beta', pattern: 'BETA-\\d+' })],
+      pack: PACK,
+    });
+    const sync = new CompanySecretsSync();
+    await sync.initialize();
+
+    const sent = sync.getActiveRuleBatch();
+    sync.applyRuntimeReport(sent, {
+      accepted: 1,
+      rejected: [{ index: 1, pattern: 'BETA-\\d+', reason: 'invalid regex' }],
+    });
+
+    expect(getCompanySecretsStatus()?.rejectedRules).toEqual([
+      { index: 1, pattern: 'BETA-\\d+', reason: 'invalid regex' },
+    ]);
+    expect(getCompanySecretsStatus()?.activeRuleCount).toBe(1);
+
+    const afterPrune = sync.getActiveRuleBatch();
+    sync.applyRuntimeReport(afterPrune, { accepted: 1, rejected: [] });
+
+    expect(getCompanySecretsStatus()?.rejectedRules).toEqual([]);
+    expect(getCompanySecretsStatus()?.activeRuleCount).toBe(1);
   });
 });

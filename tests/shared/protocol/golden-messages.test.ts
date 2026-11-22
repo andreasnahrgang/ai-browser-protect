@@ -31,9 +31,11 @@ import {
   type BackgroundOperationError,
   type CancelDetectionRequest,
   type CollectSystemSignalsRequest,
+  type CompanySecretsStatusResponse,
   type DetectionCanceledResponse,
   type DismissCriticalLocalAiModalResponse,
   type GetCachedNerStatusRequest,
+  type GetCompanySecretsStatusRequest,
   type GetNerStatusRequest,
   type GetSystemCompatibilityStatusRequest,
   type GetWasmStatusRequest,
@@ -259,6 +261,37 @@ const wasmCompanyRule: WasmCompanyRule = {
   source: 'company-secret',
 };
 
+const getCompanySecretsStatus: GetCompanySecretsStatusRequest = {
+  type: 'GET_COMPANY_SECRETS_STATUS',
+};
+
+const companySecretsStatus: CompanySecretsStatusResponse = {
+  type: 'COMPANY_SECRETS_STATUS',
+  payload: {
+    status: {
+      hostState: 'reachable',
+      source: 'native',
+      packId: 'fixture-pack',
+      packVersion: '1.0.0',
+      signatureState: 'verified',
+      activeRuleCount: 1,
+      rejectedRules: [],
+      lastSyncAt: 1_700_000_000_000,
+      lastError: null,
+      lastErrorCode: null,
+      cacheAgeHours: null,
+    },
+    rules: [
+      {
+        id: 'project',
+        pattern: 'PRJ-[0-9]{4}',
+        entityType: 'PROJECT_CODE',
+        priority: 10,
+      },
+    ],
+  },
+};
+
 const updateCompanyRules: UpdateCompanyRulesRequest = {
   type: 'UPDATE_COMPANY_RULES',
   payload: { rules: [wasmCompanyRule] },
@@ -312,6 +345,8 @@ const SAMPLES = [
   applyCriticalRecommendation,
   getPageProtectionState,
   pageProtectionState,
+  getCompanySecretsStatus,
+  companySecretsStatus,
   updateCompanyRules,
   updateCompanyRulesResult,
 ] as const satisfies readonly Message[];
@@ -341,7 +376,7 @@ const AD_HOC_RESPONSES = [
  * The `Message` union has 29 members (message-types.ts), each with its own
  * discriminant: a reply can never type-check or validate as a request.
  */
-const EXPECTED_MESSAGE_KINDS = 29;
+const EXPECTED_MESSAGE_KINDS = 31;
 
 /** Discriminant → samples registry (completeness asserted in the registry tests). */
 const COVERAGE = {
@@ -372,6 +407,8 @@ const COVERAGE = {
   APPLY_CRITICAL_RECOMMENDATION: [applyCriticalRecommendation],
   GET_PAGE_PROTECTION_STATE: [getPageProtectionState],
   PAGE_PROTECTION_STATE: [pageProtectionState],
+  GET_COMPANY_SECRETS_STATUS: [getCompanySecretsStatus],
+  COMPANY_SECRETS_STATUS: [companySecretsStatus],
   UPDATE_COMPANY_RULES: [updateCompanyRules],
   UPDATE_COMPANY_RULES_RESULT: [updateCompanyRulesResult],
 } satisfies Record<string, readonly Message[]>;

@@ -36,7 +36,11 @@ import {
 } from '../shared/detection/detection-config';
 import { errorMessage } from '../shared/protocol/error-message';
 import { createCanceledDetectionTombstones } from '../shared/detection/detection-tombstones';
-import { initializeCompanySecretsWithin } from './company-secrets/company-secrets-runtime';
+import {
+  initializeCompanySecretsWithin,
+  getCompanySecretsRuleSummaries,
+} from './company-secrets/company-secrets-runtime';
+import { readCompanySecretsStatus } from './company-secrets/company-secrets-status';
 import { unauthorizedSenderDenial } from '../shared/protocol/message-authorization';
 import {
   detectionOwnerScopes,
@@ -386,6 +390,18 @@ export const BACKGROUND_HANDLERS: { [T in BackgroundRequestType]: HandlerFor<T> 
 
   SET_LOCAL_AI_DETECTION: async (message, _sender, sendResponse) => {
     sendResponse(systemCheckStatusReply(await setLocalAiDetection(message.payload.enabled)));
+  },
+
+  GET_COMPANY_SECRETS_STATUS: async (_message, _sender, sendResponse) => {
+    // Waking the worker for this read is normal: the popup asks when it opens.
+    // No sync is started here; the status names the last completed one.
+    sendResponse({
+      type: 'COMPANY_SECRETS_STATUS',
+      payload: {
+        status: await readCompanySecretsStatus(),
+        rules: getCompanySecretsRuleSummaries(),
+      },
+    });
   },
 };
 

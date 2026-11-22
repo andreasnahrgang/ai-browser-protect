@@ -40,7 +40,7 @@ describe('company-secrets wire contract', () => {
       replacementTemplate: 'PROJECT',
       priority: 150,
       enabled: true,
-      source: 'intune',
+      source: 'native',
       lastSynced: 1_728_600_000_000,
       version: 1,
     } satisfies CompanySecretRule;
@@ -112,7 +112,10 @@ describe('company-secrets constants and guards', () => {
     expect(MAX_SYNC_INTERVAL_MINUTES).toBe(1440);
     expect(MAX_CACHE_AGE_HOURS).toBe(8760);
     expect(COMPANY_SECRET_MAX_PATTERN_LENGTH).toBe(512);
-    expect(COMPANY_SECRET_STORAGE_KEYS).toEqual({ CACHE: 'companySecretsCache' });
+    expect(COMPANY_SECRET_STORAGE_KEYS).toEqual({
+      CACHE: 'companySecretsCache',
+      STATUS: 'companySecretsStatus',
+    });
   });
 
   test('the entity-type tuple is the four v1 types', () => {

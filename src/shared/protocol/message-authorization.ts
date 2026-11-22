@@ -89,6 +89,7 @@ export const BACKGROUND_CALLER_POLICY = {
   DISMISS_CRITICAL_LOCAL_AI_MODAL: ['content-script'],
   RE_RUN_SYSTEM_CHECK: ['extension-page'],
   APPLY_CRITICAL_RECOMMENDATION: ['extension-page'],
+  GET_COMPANY_SECRETS_STATUS: ['extension-page'],
   NER_STATUS_CHANGED: ['offscreen-document'],
 } as const satisfies Record<
   (typeof BACKGROUND_HANDLED_TYPES)[number],

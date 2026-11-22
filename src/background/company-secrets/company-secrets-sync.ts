@@ -9,12 +9,24 @@ import {
   type CompanySecretsCache,
   type CompanySecretsConfig,
   type CompanySecretsPackMeta,
+  type CompanySecretsRuleSummary,
+  type CompanySecretsSignatureState,
   type WasmCompanyRule,
 } from '../../shared/protocol/company-secrets';
+import {
+  type CompanySecretsHostState,
+  type CompanySecretsSource,
+  type CompanySecretsStatus,
+} from '../../shared/company-secrets/status';
 import { normalizeCompanySecretsPackMeta } from '../../shared/company-secrets/pack-validation';
 import { loadSettings } from '../../shared/persistence/storage';
 import { createLogger } from '../../shared/logging';
 import { requestCompanyRules } from './host-client';
+import {
+  getCompanySecretsStatus,
+  resetCompanySecretsStatus,
+  setCompanySecretsStatus,
+} from './company-secrets-status';
 
 const logger = createLogger('PG:background');
 
@@ -34,14 +46,26 @@ type CompanySecretRuleParse =
 interface CompanyRuleSet {
   readonly rules: CompanySecretRule[];
   readonly meta: CompanySecretsPackMeta | null;
+  /** When this set was read from the host or written to the cache. */
+  readonly syncedAt: number;
 }
 
 /** What one native-host read concluded. */
 type NativeRead =
-  | ({ readonly kind: 'ok' } & CompanyRuleSet)
+  | ({ readonly kind: 'ok' } & Omit<CompanyRuleSet, 'syncedAt'>)
   | { readonly kind: 'unavailable' }
   | { readonly kind: 'rejected'; readonly code: string; readonly error: string }
   | { readonly kind: 'revoked'; readonly code: string; readonly error: string };
+
+/** Bound a host error to the status contract's 500-character ceiling. */
+function statusError(code: string, message: string): string {
+  return `${code}: ${message}`.slice(0, 500);
+}
+
+/** Hours since a cache was written, for the status record. */
+function cacheAge(now: number, syncedAt: number): number {
+  return Math.max(0, (now - syncedAt) / 3_600_000);
+}
 
 /**
  * Validate the fields the sync pipeline reads, returning them narrowed to
@@ -99,7 +123,7 @@ function parseCompanySecretRules(
     rules.push({
       id: typeof raw.id === 'string' ? raw.id : '',
       ...parsed.fields,
-      source: 'intune',
+      source: origin === 'native' ? 'native' : 'cache',
       lastSynced: typeof raw.lastSynced === 'number' ? raw.lastSynced : 0,
       version: typeof raw.version === 'number' ? raw.version : 0,
     });
@@ -145,13 +169,16 @@ export async function resolveCompanySecretsConfig(): Promise<CompanySecretsConfi
  *   active rule set. A rule is "applied" only once Rust accepted it.
  *
  * Failures are reported through the module logger's `warn` level under the
- * `[PG:background]` tag: the sync runs headless behind native messaging, and
- * there is no settings surface that could show a status.
+ * `[PG:background]` tag, and the latest content-free outcome is also published
+ * to the status record the popup and options page render. A host that is simply
+ * not installed is not a warning: the status names it, and the options page
+ * shows it on demand.
  */
 export class CompanySecretsSync {
   private config: CompanySecretsConfig = { ...COMPANY_SECRET_DEFAULTS };
   private initialized = false;
   private activeRules: WasmCompanyRule[] = [];
+  private activeRuleSummaries: CompanySecretsRuleSummary[] = [];
   /** Mints a new token whenever `activeRules` is replaced. */
   private activeBatchToken = 0;
 
@@ -161,6 +188,7 @@ export class CompanySecretsSync {
     this.config = config ?? (await resolveCompanySecretsConfig());
     if (!this.config.enabled) {
       logger.log('Disabled in settings');
+      resetCompanySecretsStatus();
       return;
     }
 
@@ -176,16 +204,30 @@ export class CompanySecretsSync {
     return { token: this.activeBatchToken, rules: this.activeRules };
   }
 
+  /** The active rules as administrator-facing summaries (no match content). */
+  getActiveRuleSummaries(): CompanySecretsRuleSummary[] {
+    return this.activeRuleSummaries.map((summary) => ({ ...summary }));
+  }
+
   /** Replace the active set; every replacement mints a new batch token so an
    *  in-flight report for the previous set is recognisably stale. */
-  private replaceActiveRules(rules: WasmCompanyRule[]): void {
+  private replaceActiveRules(
+    rules: WasmCompanyRule[],
+    summaries: CompanySecretsRuleSummary[] = [],
+  ): void {
     this.activeRules = rules;
+    this.activeRuleSummaries = summaries;
     this.activeBatchToken += 1;
   }
 
   async sync(): Promise<void> {
-    let source: 'intune' | 'cache' = 'intune';
+    const now = Date.now();
+    let source: CompanySecretsSource = 'native';
     let pack: CompanySecretsPackMeta | null = null;
+    let syncedAt: number | null = null;
+    let lastError: string | null = null;
+    let lastErrorCode: string | null = null;
+    let signatureState: CompanySecretsSignatureState = 'unknown';
 
     // 1. Native messaging host (Win32 App path). A successful empty list means
     // the tenant has no rules; a rejection means the pack must not be trusted.
@@ -197,16 +239,34 @@ export class CompanySecretsSync {
       logger.warn(`Native host revoked the pack (${native.code}): ${native.error}`);
       this.replaceActiveRules([]);
       await this.purgeCache();
+      this.publishStatus({
+        hostState: 'reachable',
+        source: 'none',
+        pack: null,
+        signatureState: 'invalid',
+        lastSyncAt: getCompanySecretsStatus()?.lastSyncAt ?? null,
+        lastError: statusError(native.code, native.error),
+        lastErrorCode: native.code,
+        cacheAgeHours: null,
+        rejectedRules: [],
+      });
       return;
     }
 
     let rules = native.kind === 'ok' ? native.rules : null;
-    pack = native.kind === 'ok' ? native.meta : null;
+    if (native.kind === 'ok') {
+      pack = native.meta;
+      syncedAt = now;
+      signatureState = native.meta?.signatureState ?? 'unknown';
+    }
 
     if (native.kind === 'rejected') {
       logger.warn(
         `Native host rejected the pack (${native.code}): ${native.error}; keeping last known good`,
       );
+      lastError = statusError(native.code, native.error);
+      lastErrorCode = native.code;
+      signatureState = 'invalid';
     }
 
     // 2. Local cache fallback — only when the host was unavailable and the
@@ -218,6 +278,8 @@ export class CompanySecretsSync {
         rules = cached.rules;
         pack = cached.meta;
         source = 'cache';
+        syncedAt = cached.syncedAt;
+        signatureState = cached.meta?.signatureState ?? 'unknown';
       }
     }
 
@@ -226,8 +288,34 @@ export class CompanySecretsSync {
       // fail closed means "do not replace trusted rules with untrusted ones",
       // not "delete the last good set". A host that did not answer at all is
       // the ordinary first-run/outage state and clears an empty set.
-      if (native.kind === 'rejected') return;
+      if (native.kind === 'rejected') {
+        this.publishStatus({
+          hostState: 'reachable',
+          source: 'none',
+          pack: null,
+          signatureState: 'invalid',
+          lastSyncAt: getCompanySecretsStatus()?.lastSyncAt ?? null,
+          lastError,
+          lastErrorCode,
+          cacheAgeHours: null,
+          rejectedRules: getCompanySecretsStatus()?.rejectedRules ?? [],
+        });
+        return;
+      }
       this.replaceActiveRules([]);
+      // An uninstalled host is not a warning: the status carries it and the
+      // options page shows it on demand.
+      this.publishStatus({
+        hostState: 'not-installed',
+        source: 'none',
+        pack: null,
+        signatureState: 'unknown',
+        lastSyncAt: getCompanySecretsStatus()?.lastSyncAt ?? null,
+        lastError: null,
+        lastErrorCode: null,
+        cacheAgeHours: null,
+        rejectedRules: [],
+      });
       return;
     }
 
@@ -240,14 +328,38 @@ export class CompanySecretsSync {
       // it could still serve later (e.g. after `fallbackToCache` is re-enabled)
       // would turn one transient outage into permanent rule loss.
       if (native.kind === 'ok') await this.purgeCache();
+      this.publishStatus({
+        hostState: native.kind === 'ok' ? 'reachable' : 'not-installed',
+        source,
+        pack,
+        signatureState,
+        lastSyncAt: syncedAt ?? getCompanySecretsStatus()?.lastSyncAt ?? null,
+        lastError,
+        lastErrorCode,
+        cacheAgeHours: source === 'cache' && syncedAt ? cacheAge(now, syncedAt) : null,
+        rejectedRules: [],
+      });
       return;
     }
 
-    this.replaceActiveRules(this.toWasmRules(rules));
+    const prepared = this.prepareRules(rules);
+    this.replaceActiveRules(prepared.wasm, prepared.summaries);
 
-    if (source === 'intune') {
+    if (source === 'native') {
       await this.cacheRules(rules, pack);
     }
+
+    this.publishStatus({
+      hostState: native.kind === 'ok' ? 'reachable' : 'not-installed',
+      source,
+      pack,
+      signatureState,
+      lastSyncAt: syncedAt ?? getCompanySecretsStatus()?.lastSyncAt ?? null,
+      lastError,
+      lastErrorCode,
+      cacheAgeHours: source === 'cache' && syncedAt ? cacheAge(now, syncedAt) : null,
+      rejectedRules: [],
+    });
   }
 
   /**
@@ -282,12 +394,74 @@ export class CompanySecretsSync {
     }
     const rejectedIndices = new Set(report.rejected.map((rejected) => rejected.index));
     const pruned = this.activeRules.filter((_, index) => !rejectedIndices.has(index));
+    const prunedSummaries = this.activeRuleSummaries.filter(
+      (_, index) => !rejectedIndices.has(index),
+    );
     if (pruned.length !== this.activeRules.length) {
       logger.warn(
         `Runtime pruned ${this.activeRules.length - pruned.length} rule(s) the Rust regex engine rejected`,
       );
-      this.replaceActiveRules(pruned);
+      this.replaceActiveRules(pruned, prunedSummaries);
     }
+    this.recordRejectedRules(report.rejected, rejectedIndices.size === 0);
+  }
+
+  /**
+   * Store the runtime's accept/reject outcome in the status record. A full
+   * accept clears any previous rejections; a partial accept replaces them.
+   * The status is the only place the options page reads these reasons, so it
+   * is updated even when the active set did not change.
+   */
+  private recordRejectedRules(
+    rejected: CompanyRulesUpdateReport['rejected'],
+    acceptedAll: boolean,
+  ): void {
+    const previous = getCompanySecretsStatus();
+    if (!previous) return;
+    const rejectedRules = acceptedAll
+      ? []
+      : rejected.slice(0, 1000).map((rule) => ({
+          index: rule.index,
+          pattern: rule.pattern.slice(0, 512),
+          reason: rule.reason.slice(0, 200),
+        }));
+    setCompanySecretsStatus({
+      ...previous,
+      activeRuleCount: this.activeRules.length,
+      rejectedRules,
+    });
+  }
+
+  /**
+   * Publish the sync outcome for the popup and options page. Rejected rules
+   * arrive later through {@link applyRuntimeReport}; a sync that replaces the
+   * active set starts them empty, while a fail-closed sync preserves the last
+   * known good set and its rejection reasons.
+   */
+  private publishStatus(input: {
+    hostState: CompanySecretsHostState;
+    source: CompanySecretsSource;
+    pack: CompanySecretsPackMeta | null;
+    signatureState: CompanySecretsSignatureState;
+    lastSyncAt: number | null;
+    lastError: string | null;
+    lastErrorCode: string | null;
+    cacheAgeHours: number | null;
+    rejectedRules: CompanySecretsStatus['rejectedRules'];
+  }): void {
+    setCompanySecretsStatus({
+      hostState: input.hostState,
+      source: input.source,
+      packId: input.pack?.packId ?? null,
+      packVersion: input.pack?.packVersion ?? null,
+      signatureState: input.signatureState,
+      activeRuleCount: this.activeRules.length,
+      rejectedRules: input.rejectedRules,
+      lastSyncAt: input.lastSyncAt,
+      lastError: input.lastError,
+      lastErrorCode: input.lastErrorCode,
+      cacheAgeHours: input.cacheAgeHours,
+    });
   }
 
   /**
@@ -307,15 +481,19 @@ export class CompanySecretsSync {
           meta: normalizeCompanySecretsPackMeta(response.pack),
         };
       }
-      const code = typeof response?.code === 'string' ? response.code : '';
+      // The status contract bounds a code to 64 characters; a malformed frame
+      // must not be able to block the status from being recorded at all.
+      const code = typeof response?.code === 'string' ? response.code.slice(0, 64) : '';
       const error = typeof response?.error === 'string' ? response.error : '';
       if (code === 'PACK_REVOKED') return { kind: 'revoked', code, error };
       if (code.length > 0) return { kind: 'rejected', code, error };
-      if (error.length > 0) logger.warn('Native host reported an error:', error);
+      if (error.length > 0) logger.log('Native host reported an error:', error);
       return { kind: 'unavailable' };
     } catch (e) {
       // An uninstalled host is the normal case outside managed deployments.
-      logger.warn('Native messaging failed:', e);
+      // The status record carries it; logging it as a warning on every worker
+      // start would train operators to ignore the warn channel.
+      logger.log('Native messaging unavailable:', e);
       return { kind: 'unavailable' };
     }
   }
@@ -370,6 +548,7 @@ export class CompanySecretsSync {
         ? {
             rules: parseCompanySecretRules(cache.rules, 'cached'),
             meta,
+            syncedAt: lastSuccessfulSync,
           }
         : null;
     } catch (e) {
@@ -391,8 +570,12 @@ export class CompanySecretsSync {
    * neither engine accepts are pruned by the runtime report instead, so no
    * broken pattern ever reaches the active set.
    */
-  private toWasmRules(rules: CompanySecretRule[]): WasmCompanyRule[] {
-    const wasmRules: WasmCompanyRule[] = [];
+  private prepareRules(rules: CompanySecretRule[]): {
+    wasm: WasmCompanyRule[];
+    summaries: CompanySecretsRuleSummary[];
+  } {
+    const wasm: WasmCompanyRule[] = [];
+    const summaries: CompanySecretsRuleSummary[] = [];
     for (const rule of rules) {
       const ruleId = typeof rule.id === 'string' ? rule.id : '<no id>';
       if (!rule.enabled) {
@@ -417,15 +600,21 @@ export class CompanySecretsSync {
           `JS-side hint: ${ruleId} is not a valid JS RegExp — submitted for Rust-side validation anyway`,
         );
       }
-      wasmRules.push({
+      wasm.push({
         pattern: rule.pattern,
         entity_type: rule.entityType,
         replacement: rule.replacementTemplate,
         priority: rule.priority,
         source: 'company-secret',
       });
+      summaries.push({
+        id: ruleId,
+        pattern: rule.pattern,
+        entityType: rule.entityType,
+        priority: rule.priority,
+      });
     }
-    return wasmRules;
+    return { wasm, summaries };
   }
 
   private isValidRegex(pattern: string): boolean {

@@ -21,6 +21,7 @@ import { describeAllowlistEntryProblem } from './allowlist-validation';
 import { describePiiSpanProblem } from './pii-span-validation';
 import { isCatalogNerModelKey, isNerWebGpuDtype } from './ner-catalog';
 import { isCompanyRulesRejectedRule, isCompanySecretEntityType } from './company-secrets';
+import { isCompanySecretsStatus } from '../company-secrets/status';
 import { isNonNegativeInteger, isRecord } from './primitive-guards';
 import {
   isBrowserMemoryTier,
@@ -192,6 +193,22 @@ function rejectedRuleProblem(value: unknown): string | null {
     : 'rejected rule must carry index, pattern and reason';
 }
 
+function ruleSummaryProblem(value: unknown): string | null {
+  if (!isRecord(value)) return 'rule summary must be an object';
+  const ok =
+    isString(value.id) &&
+    isString(value.pattern) &&
+    isCompanySecretEntityType(value.entityType) &&
+    isNumber(value.priority);
+  return ok ? null : 'rule summary must carry id, pattern, entityType and priority';
+}
+
+function companySecretsStatusProblem(value: unknown): string | null {
+  return value === null || isCompanySecretsStatus(value)
+    ? null
+    : 'payload.status must be null or a company-secrets status';
+}
+
 function arrayItemProblem(
   value: unknown,
   label: string,
@@ -311,6 +328,14 @@ const MESSAGE_PAYLOAD_VALIDATORS = {
       payload.composerMatch === null || isOneOf(payload.composerMatch, COMPOSER_MATCH_STATES)
         ? null
         : 'payload.composerMatch must be null, adapter, generic or none',
+    ),
+  GET_COMPANY_SECRETS_STATUS: noPayloadProblem,
+  COMPANY_SECRETS_STATUS: (message) =>
+    payloadProblem(message, (payload) =>
+      firstProblem(
+        companySecretsStatusProblem(payload.status),
+        arrayItemProblem(payload.rules, 'payload.rules', ruleSummaryProblem),
+      ),
     ),
   UPDATE_COMPANY_RULES: (message) =>
     payloadProblem(message, (payload) =>

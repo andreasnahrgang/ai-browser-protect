@@ -3,6 +3,7 @@ import { COMPANY_SECRET_DEFAULTS } from '../../../src/shared/protocol/company-se
 const mockResolveConfig = jest.fn();
 const mockInitialize = jest.fn();
 const mockSync = jest.fn();
+const mockSummaries = jest.fn<unknown[], []>(() => []);
 
 jest.mock('../../../src/background/company-secrets/company-secrets-sync', () => ({
   SYNC_ALARM: 'company-secrets-sync',
@@ -13,6 +14,9 @@ jest.mock('../../../src/background/company-secrets/company-secrets-sync', () => 
     }
     sync(): Promise<void> {
       return mockSync();
+    }
+    getActiveRuleSummaries(): unknown[] {
+      return mockSummaries();
     }
   },
 }));
@@ -62,6 +66,21 @@ describe('company secrets runtime', () => {
     mockInitialize.mockResolvedValue(undefined);
     mockSync.mockResolvedValue(undefined);
     mockPush.mockResolvedValue(undefined);
+  });
+
+  test('exposes the active rules as summaries for the options page', async () => {
+    mockSummaries.mockReturnValue([
+      { id: 'project', pattern: 'PRJ-[A-Z]{3}', entityType: 'PROJECT_CODE', priority: 10 },
+    ]);
+    const { initializeCompanySecrets, getCompanySecretsRuleSummaries } = await loadRuntime();
+
+    expect(getCompanySecretsRuleSummaries()).toEqual([]);
+
+    await initializeCompanySecrets();
+
+    expect(getCompanySecretsRuleSummaries()).toEqual([
+      { id: 'project', pattern: 'PRJ-[A-Z]{3}', entityType: 'PROJECT_CODE', priority: 10 },
+    ]);
   });
 
   test('a disabled configuration never constructs a sync', async () => {

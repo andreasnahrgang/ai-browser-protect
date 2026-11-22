@@ -31,6 +31,8 @@ export interface CompanySecretsStatus {
   rejectedRules: CompanySecretsRejectedRule[];
   lastSyncAt: number | null;
   lastError: string | null;
+  /** Structured host code (e.g. `PACK_SIGNATURE_INVALID`), when one was reported. */
+  lastErrorCode: string | null;
   cacheAgeHours: number | null;
 }
 
@@ -83,6 +85,7 @@ export function normalizeCompanySecretsStatus(value: unknown): CompanySecretsSta
     rejectedRules,
     lastSyncAt,
     lastError,
+    lastErrorCode,
     cacheAgeHours,
   } = value;
 
@@ -112,6 +115,7 @@ export function normalizeCompanySecretsStatus(value: unknown): CompanySecretsSta
     normalizedLastSync = lastSyncAt;
   }
   if (!isNullableString(lastError, MAX_ERROR_LENGTH)) return null;
+  if (!isNullableString(lastErrorCode, 64)) return null;
   let normalizedCacheAge: number | null = null;
   if (cacheAgeHours !== null) {
     if (!isNonNegativeNumber(cacheAgeHours)) return null;
@@ -128,6 +132,7 @@ export function normalizeCompanySecretsStatus(value: unknown): CompanySecretsSta
     rejectedRules: normalizedRejected,
     lastSyncAt: normalizedLastSync,
     lastError,
+    lastErrorCode,
     cacheAgeHours: normalizedCacheAge,
   };
 }
