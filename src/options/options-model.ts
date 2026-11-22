@@ -47,6 +47,14 @@ import {
 } from '../shared/persistence/identity-vault';
 import { detectionOptionsFromSettings } from '../shared/detection/detection-config';
 import { loadSettings, SETTINGS_KEY } from '../shared/persistence/storage';
+import {
+  normalizeCompanySecretsStatus,
+  type CompanySecretsStatus,
+} from '../shared/company-secrets/status';
+import {
+  COMPANY_SECRET_STORAGE_KEYS,
+  type CompanySecretsRuleSummary,
+} from '../shared/protocol/company-secrets';
 import { PageSettingsWriter } from '../shared/persistence/settings-apply';
 import { parseSettings } from '../shared/persistence/settings-schema';
 import {
@@ -134,6 +142,10 @@ export class OptionsModelStore {
   readonly saveError = writable<string | null>(null);
   readonly vaultRecords = writable<IdentityRecord[]>([]);
   readonly systemCompatibility = writable<SystemCompatibilityStatus | null>(null);
+  readonly companySecretsStatus = writable<CompanySecretsStatus | null>(null);
+  readonly companySecretsRules = writable<CompanySecretsRuleSummary[]>([]);
+  /** Why the Company Secrets card could not reach the background, if it couldn't. */
+  readonly companySecretsError = writable<string | null>(null);
   readonly localAiWarmupState = writable<LocalAiWarmupState>('idle');
   /** Why the last System Compatibility action did not take effect, if it didn't. */
   readonly compatibilityError = writable<string | null>(null);
@@ -184,6 +196,12 @@ export class OptionsModelStore {
           normalizeSystemCheckResult,
           (status) => this.applySystemCompatibility(status),
         );
+        if (changes[COMPANY_SECRET_STORAGE_KEYS.STATUS]) {
+          const next = changes[COMPANY_SECRET_STORAGE_KEYS.STATUS].newValue;
+          this.companySecretsStatus.set(
+            next === undefined ? null : normalizeCompanySecretsStatus(next),
+          );
+        }
       });
     }
 
@@ -596,11 +614,35 @@ export class OptionsModelStore {
     this.compatibilityError.set(errorMessage(err));
   }
 
+  /**
+   * Read the content-free sync status and the active rules the background is
+   * running. The sample an administrator types into the local test field never
+   * leaves the page, so this request carries no payload and this method stores
+   * no test input.
+   */
+  readonly refreshCompanySecrets = async (): Promise<void> => {
+    if (!hasBackgroundMessaging()) return;
+    const response = await this.sendBackground({ type: 'GET_COMPANY_SECRETS_STATUS' });
+    if (response === null) {
+      this.companySecretsError.set(BACKGROUND_UNREACHABLE);
+      return;
+    }
+    if (isBackgroundOperationError(response)) {
+      this.companySecretsError.set(response.error);
+      return;
+    }
+    this.companySecretsError.set(null);
+    this.companySecretsStatus.set(normalizeCompanySecretsStatus(response.payload.status));
+    this.companySecretsRules.set(
+      Array.isArray(response.payload.rules) ? response.payload.rules : [],
+    );
+  };
+
   private async init(): Promise<void> {
     await Promise.all([
       readGuarded(this.settingsReadGuard, loadSettings, (settings) => this.applySettings(settings)),
       readGuarded(this.vaultReadGuard, loadIdentityVault, (vault) => this.applyVault(vault)),
     ]);
-    await this.loadSystemCompatibility();
+    await Promise.all([this.loadSystemCompatibility(), this.refreshCompanySecrets()]);
   }
 }

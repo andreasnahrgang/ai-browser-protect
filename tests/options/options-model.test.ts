@@ -946,6 +946,86 @@ describe('createOptionsModel — debug system-check scenarios', () => {
   });
 });
 
+describe('createOptionsModel — Company Secrets', () => {
+  const SECRETS_STATUS = {
+    hostState: 'reachable',
+    source: 'native',
+    packId: 'tenant-pack',
+    packVersion: '1.0.0',
+    signatureState: 'verified',
+    activeRuleCount: 1,
+    rejectedRules: [],
+    lastSyncAt: 1_700_000_000_000,
+    lastError: null,
+    lastErrorCode: null,
+    cacheAgeHours: null,
+  };
+  const SECRETS_RULES = [
+    { id: 'project', pattern: 'PRJ-[A-Z]{3}', entityType: 'PROJECT_CODE', priority: 10 },
+  ];
+
+  const reply = (status: unknown = SECRETS_STATUS, rules: unknown = SECRETS_RULES) => ({
+    type: 'COMPANY_SECRETS_STATUS',
+    payload: { status, rules },
+  });
+
+  test('loads the content-free status and the active rule summaries', async () => {
+    setupHarness({
+      status: okStatus(),
+      handle: (message) => (message?.type === 'GET_COMPANY_SECRETS_STATUS' ? reply() : undefined),
+    });
+    const model = await loadModel();
+
+    expect(get(model.companySecretsStatus)).toEqual(SECRETS_STATUS);
+    expect(get(model.companySecretsRules)).toEqual(SECRETS_RULES);
+    expect(get(model.companySecretsError)).toBeNull();
+  });
+
+  test('reports a background error instead of showing stale facts', async () => {
+    setupHarness({
+      status: okStatus(),
+      handle: (message) =>
+        message?.type === 'GET_COMPANY_SECRETS_STATUS'
+          ? { ok: false, error: 'background unavailable' }
+          : undefined,
+    });
+    const model = await loadModel();
+
+    expect(get(model.companySecretsError)).toBe('background unavailable');
+  });
+
+  test('ignores a malformed status but keeps a valid rule list', async () => {
+    setupHarness({
+      status: okStatus(),
+      handle: (message) =>
+        message?.type === 'GET_COMPANY_SECRETS_STATUS'
+          ? reply({ hostState: 'reachable' })
+          : undefined,
+    });
+    const model = await loadModel();
+
+    expect(get(model.companySecretsStatus)).toBeNull();
+    expect(get(model.companySecretsRules)).toEqual(SECRETS_RULES);
+  });
+
+  test('adopts a stored status written by another context without a request', async () => {
+    const harness = setupHarness({
+      status: okStatus(),
+      handle: (message) => (message?.type === 'GET_COMPANY_SECRETS_STATUS' ? reply() : undefined),
+    });
+    const model = await loadModel();
+    const before = harness.sendMessage.mock.calls.length;
+
+    harness.changedListeners[0](
+      { companySecretsStatus: { newValue: { ...SECRETS_STATUS, source: 'cache' } } },
+      'local',
+    );
+
+    expect(get(model.companySecretsStatus)).toEqual({ ...SECRETS_STATUS, source: 'cache' });
+    expect(harness.sendMessage.mock.calls.length).toBe(before);
+  });
+});
+
 describe('createOptionsModel — initial load failure', () => {
   test('records the failure on loadError instead of rejecting unhandled', async () => {
     setupHarness();

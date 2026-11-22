@@ -11,6 +11,7 @@
   import PublicSupportCard from './components/PublicSupportCard.svelte';
   import SensitivityCard from './components/SensitivityCard.svelte';
   import SystemCompatibilityCard from './components/SystemCompatibilityCard.svelte';
+  import CompanySecretsCard from './components/CompanySecretsCard.svelte';
   import VaultCard from './components/VaultCard.svelte';
 
   const model = createOptionsModel();
@@ -54,6 +55,13 @@
       setLocalAiUnloadTimeoutMs={model.setLocalAiUnloadTimeoutMs}
       setKeepLocalAiLoadedWhileActive={model.setKeepLocalAiLoadedWhileActive}
       setAutoWarmLocalAiOnActiveSupportedPage={model.setAutoWarmLocalAiOnActiveSupportedPage}
+    />
+
+    <CompanySecretsCard
+      status={model.companySecretsStatus}
+      rules={model.companySecretsRules}
+      error={model.companySecretsError}
+      refresh={model.refreshCompanySecrets}
     />
 
     <SensitivityCard
