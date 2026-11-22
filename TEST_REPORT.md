@@ -92,6 +92,38 @@ Recorded on `feat/company-secrets-core` (branched from `refactor/r3` at `d5b6613
 
 **Known gaps recorded by the plan:** no pack metadata, no default starter pack, no signature/trust chain, no status surface, no `displayLabel`/context/allowlist, `replacementTemplate` carried but not applied, Windows-only host, no large-pack prefilter.
 
+## Company Secrets C4: status and UI (2026-11-22)
+
+Recorded on `feat/company-secrets-core` after C4 (status persistence, popup line, options card). C1–C3 were validated when they landed; this section records the gate that closes C4.
+
+**Environment:** macOS (darwin/arm64), Node 22.22.3, npm 10.9.8, cargo 1.99.0, wasm-bindgen 0.2.129, Go 1.27.1. `$HOME/.cargo/bin` on `PATH` for the WASM and Rust steps.
+
+| Gate | Command | Result |
+|------|---------|--------|
+| Full CI | `npm run validate:ci` | **exit 0** |
+| Main Jest suite | included above | **182 suites, 2351/2351 passed** |
+| Svelte component suite | included above | **11 suites, 102/102 passed**; 43/43 components reachable |
+| Statements / Branches / Functions / Lines | included above | **96.38% / 88.57% / 97.96% / 98.00%** (ratchet 96.2/88.4/97.7/97.8) |
+| Rust | included above | **93 passed** |
+| Production build | included above | exit 0 (bundle-size warnings only) |
+
+C4 states verified by tests:
+
+| State | Popup line | Options card |
+|-------|------------|--------------|
+| Unconfigured (no host, no pack) | hidden | says no local sync has completed |
+| Working | `10 rules · v1.0.0 · 5m ago` (ok) | pack, signature, count, last sync |
+| Host missing, no cache | `host not installed` (muted) | host/source facts |
+| Cache fallback | `cached · v1.0.0 · 3h old` (muted); title names the missing host | cache age |
+| Invalid signature | `signature invalid` (danger) | signature and last error |
+| Rejected pack | `pack rejected` (danger) | last error with bounded code |
+| Revoked pack/key | `revoked` (danger); active rules and cache cleared | no active rules |
+| Runtime rule rejections | `N rejected` (danger) | index, reason, and pattern per rejection |
+| Host error | `host error` (danger) | last error with bounded code |
+| Empty tenant | `no rules` (muted) | zero active rules |
+
+The status record is content-free: host state, source, pack identity/version, signature state, counts, rejection metadata (index, pattern, reason), timestamps, bounded error code/text, and cache age. It carries no pasted text, prompt, response, or matched value. `GET_COMPANY_SECRETS_STATUS` is read-only (it never starts a sync), and the options page's local sample test runs in the page and is never stored or sent.
+
 ## Executive summary
 
 All rows except the last two were run locally on 2026-11-03.
