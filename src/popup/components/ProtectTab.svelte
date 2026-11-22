@@ -24,6 +24,7 @@
     enabled={protection.enabled}
     wasmStatus={protection.wasmStatus}
     nerStatus={protection.nerStatus}
+    companySecrets={protection.companySecrets}
     cpuFallback={protection.cpuFallback}
     resourceSummary={protection.resourceSummary}
     composerMatch={protection.composerMatch}

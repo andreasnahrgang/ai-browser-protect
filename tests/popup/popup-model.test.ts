@@ -194,6 +194,92 @@ describe('createAppModels — page protection state', () => {
   });
 });
 
+describe('createAppModels — Company Secrets status', () => {
+  const SECRETS_STATUS = {
+    hostState: 'reachable',
+    source: 'native',
+    packId: 'tenant-pack',
+    packVersion: '1.0.0',
+    signatureState: 'verified',
+    activeRuleCount: 3,
+    rejectedRules: [],
+    lastSyncAt: Date.now() - 60_000,
+    lastError: null,
+    lastErrorCode: null,
+    cacheAgeHours: null,
+  };
+
+  test('reads the content-free status and renders its pill', async () => {
+    await setupHarness({
+      systemStatus: okStatus(),
+      handle: (message: any) =>
+        message?.type === 'GET_COMPANY_SECRETS_STATUS'
+          ? {
+              type: 'COMPANY_SECRETS_STATUS',
+              payload: { status: SECRETS_STATUS, rules: [] },
+            }
+          : undefined,
+    });
+    const { createAppModels } = jest.requireActual<typeof import('../../src/popup/popup-model')>(
+      '../../src/popup/popup-model.ts',
+    );
+    const app = createAppModels();
+    await app.ready;
+
+    expect(get(app.protection.companySecrets)).toEqual(
+      expect.objectContaining({ label: expect.stringContaining('3 rules'), tone: 'ok' }),
+    );
+  });
+
+  test('updates the pill when the background rewrites the stored status', async () => {
+    const harness = await setupHarness({
+      systemStatus: okStatus(),
+      handle: (message: any) =>
+        message?.type === 'GET_COMPANY_SECRETS_STATUS'
+          ? {
+              type: 'COMPANY_SECRETS_STATUS',
+              payload: { status: SECRETS_STATUS, rules: [] },
+            }
+          : undefined,
+    });
+    const { createAppModels } = jest.requireActual<typeof import('../../src/popup/popup-model')>(
+      '../../src/popup/popup-model.ts',
+    );
+    const app = createAppModels();
+    await app.ready;
+
+    const listener = harness.storageChangedListeners[0];
+    listener(
+      {
+        companySecretsStatus: {
+          newValue: {
+            ...SECRETS_STATUS,
+            source: 'cache',
+            cacheAgeHours: 5,
+            activeRuleCount: 0,
+          },
+        },
+      },
+      'local',
+    );
+
+    expect(get(app.protection.companySecrets)).toEqual(
+      expect.objectContaining({ label: expect.stringContaining('cached'), tone: 'muted' }),
+    );
+  });
+
+  test('leaves the pill hidden when the status read is unavailable', async () => {
+    await setupHarness({ systemStatus: okStatus() });
+    const { createAppModels } = jest.requireActual<typeof import('../../src/popup/popup-model')>(
+      '../../src/popup/popup-model.ts',
+    );
+    const app = createAppModels();
+    await app.ready;
+
+    expect(get(app.protection.companySecrets)).toBeNull();
+  });
+});
+
 describe('createAppModels — resource-safe popup', () => {
   test('opens public support and legal links in new tabs', async () => {
     await setupHarness({ systemStatus: okStatus() });

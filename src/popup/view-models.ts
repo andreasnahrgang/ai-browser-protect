@@ -58,6 +58,8 @@ export interface ProtectionModel {
   enabled: Readable<boolean>;
   wasmStatus: Readable<StatusPill>;
   nerStatus: Readable<StatusPill>;
+  /** Company Secrets state, or null while the layer is unconfigured. */
+  companySecrets: Readable<StatusPill | null>;
   cpuFallback: Readable<boolean>;
   version: Readable<string>;
   modelLabel: Readable<string>;

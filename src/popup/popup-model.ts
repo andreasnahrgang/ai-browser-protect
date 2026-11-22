@@ -44,6 +44,12 @@ import { errorMessage } from '../shared/protocol/error-message';
 import { createLogger, fireAndForget } from '../shared/logging';
 import { loadIdentityVault, VAULT_STORAGE_KEY } from '../shared/persistence/identity-vault';
 import {
+  normalizeCompanySecretsStatus,
+  type CompanySecretsStatus,
+} from '../shared/company-secrets/status';
+import { COMPANY_SECRET_STORAGE_KEYS } from '../shared/protocol/company-secrets';
+import { companySecretsPill } from './popup-company-secrets';
+import {
   adoptStorageChange,
   readGuarded,
   StorageReadGuard,
@@ -133,6 +139,11 @@ export class PopupModelStore implements AppModels {
   readonly settingsStore = writable<Settings | null>(null);
   readonly enabled = settingsSlice(this.settingsStore, (settings) => settings.enabled, true);
   readonly wasmStatus = writable<StatusPill>(statusPill('Loading...', 'muted'));
+  /** Latest content-free Company Secrets state; null before the first read. */
+  readonly companySecretsStatus = writable<CompanySecretsStatus | null>(null);
+  readonly companySecrets = derived(this.companySecretsStatus, ($status) =>
+    companySecretsPill($status),
+  );
   readonly version = writable(
     typeof chrome !== 'undefined' ? chrome.runtime.getManifest().version : '',
   );
@@ -286,6 +297,25 @@ export class PopupModelStore implements AppModels {
   readonly setClipboardInterceptEnabled = (enabled: boolean): Promise<StatusRead<void>> =>
     this.settingsWriter.commit({ clipboardInterceptEnabled: enabled });
 
+  /**
+   * Read the background's content-free Company Secrets status. A failure is
+   * quiet: the popup still works without the line, and the options page is the
+   * place an administrator goes to diagnose a missing host.
+   */
+  readonly refreshCompanySecrets = async (): Promise<void> => {
+    const result = await readStatus(
+      'Company secrets',
+      () => sendMessageTyped({ type: 'GET_COMPANY_SECRETS_STATUS' }),
+      (reply) => reply.payload,
+      logger,
+    );
+    if (result.ok) {
+      this.companySecretsStatus.set(normalizeCompanySecretsStatus(result.value.status));
+    } else {
+      logger.debug('Company secrets status unavailable:', result.error);
+    }
+  };
+
   readonly setNerModelChoice = (value: string): Promise<StatusRead<void>> =>
     this.settingsWriter.commitNerModelChoice(value, async () => {
       this.ner.beginLoad();
@@ -329,6 +359,12 @@ export class PopupModelStore implements AppModels {
             this.systemCheckReadGuard,
             normalizeSystemCheckResult,
             (status) => this.systemCompatibility.set(status),
+          );
+        }
+        if (changes[COMPANY_SECRET_STORAGE_KEYS.STATUS]) {
+          const next = changes[COMPANY_SECRET_STORAGE_KEYS.STATUS].newValue;
+          this.companySecretsStatus.set(
+            next === undefined ? null : normalizeCompanySecretsStatus(next),
           );
         }
       });
@@ -471,7 +507,10 @@ export class PopupModelStore implements AppModels {
 
   private async init(): Promise<void> {
     await this.loadStoredSettings();
-    const systemStatus = await this.loadRuntimeState();
+    const [systemStatus] = await Promise.all([
+      this.loadRuntimeState(),
+      this.refreshCompanySecrets(),
+    ]);
     await this.ner.load(this.currentSettings, systemStatus);
   }
 
@@ -511,6 +550,7 @@ export class PopupModelStore implements AppModels {
     enabled: this.enabled,
     wasmStatus: this.wasmStatus,
     nerStatus: this.nerStatus,
+    companySecrets: this.companySecrets,
     cpuFallback: this.cpuFallback,
     version: this.version,
     modelLabel: this.modelLabel,

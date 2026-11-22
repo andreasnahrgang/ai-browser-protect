@@ -10,6 +10,7 @@ interface Props {
   enabled: Writable<boolean>;
   wasmStatus: Writable<StatusPill>;
   nerStatus: Writable<StatusPill>;
+  companySecrets: Writable<StatusPill | null>;
   cpuFallback: Writable<boolean>;
   resourceSummary: Writable<ResourceSummary | null>;
   composerMatch: Writable<ComposerMatchState | null>;
@@ -21,6 +22,7 @@ function renderCard(overrides: Partial<Props> = {}) {
     enabled: writable(true),
     wasmStatus: writable(pill('ready')),
     nerStatus: writable(pill('ready', 'ok')),
+    companySecrets: writable(null),
     cpuFallback: writable(false),
     resourceSummary: writable(null),
     composerMatch: writable(null),
@@ -84,5 +86,25 @@ describe('ProtectionStatusCard.svelte', () => {
         .getAllByRole('note')
         .some((n) => n.textContent?.includes('System compatibility could not be read')),
     ).toBe(true);
+  });
+
+  test('hides the Company Secrets pill while the layer is unconfigured', () => {
+    const screen = renderCard();
+    expect(screen.queryByText('secrets')).toBeNull();
+  });
+
+  test('renders the Company Secrets label and tone when one is available', () => {
+    const screen = renderCard({
+      companySecrets: writable({
+        label: '2 rejected',
+        tone: 'danger',
+        title: 'Company secrets: the Rust pipeline rejected 2 rule(s).',
+      } satisfies StatusPill),
+    });
+
+    const pill = screen.getByTitle('Company secrets: the Rust pipeline rejected 2 rule(s).');
+    expect(pill.textContent).toContain('secrets');
+    expect(pill.textContent).toContain('2 rejected');
+    expect(pill.querySelector('.dot.danger')).toBeTruthy();
   });
 });

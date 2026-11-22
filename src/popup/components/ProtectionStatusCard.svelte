@@ -7,6 +7,7 @@
     | 'enabled'
     | 'wasmStatus'
     | 'nerStatus'
+    | 'companySecrets'
     | 'cpuFallback'
     | 'resourceSummary'
     | 'composerMatch'
@@ -17,6 +18,7 @@
     enabled,
     wasmStatus,
     nerStatus,
+    companySecrets,
     cpuFallback,
     resourceSummary,
     composerMatch,
@@ -40,6 +42,13 @@
     <span class="key">wasm</span>
     <span class="value">{$wasmStatus.label}</span>
   </span>
+  {#if $companySecrets}
+    <span class="pill" title={$companySecrets.title}>
+      <span class={['dot', $companySecrets.tone]}></span>
+      <span class="key">secrets</span>
+      <span class="value">{$companySecrets.label}</span>
+    </span>
+  {/if}
 </div>
 
 <p class="ai-notice" role="note">{AI_TRANSPARENCY_NOTICE}</p>
