@@ -30,6 +30,37 @@ Each rule carries an `id`, `name`, `pattern`, `entityType`, `priority`,
 Ids are unique within a pack. Unknown fields are rejected so a typo cannot be
 silently ignored.
 
+## Detection semantics
+
+Company rules run in the Rust pipeline and keep the highest precedence among
+non-structured detections. Structured PII (email, phone, card, IBAN, SSN, IP,
+date) and manual user decisions still outrank them; NER guesses do not.
+
+- **`replacementTemplate`** is applied when a match is inserted. The Rust
+  engine expands numbered and named captures (`${1}`, `$name`) before the span
+  reaches the extension. Use braces when a capture is followed by a digit or
+  underscore: `${1}_${2}`. An empty template keeps the normal vault
+  placeholder/synthetic path, and templated spans are not written to the
+  vault because a fixed label is not an identity.
+- **`displayLabel`** is shown beside the matched text in the review overlay.
+  It never adds a Rust entity type; the entity stays one of `PROJECT_CODE`,
+  `TICKET_ID`, `INTERNAL_REF`, or `CUSTOM_SECRET`.
+- **`context`** gates a rule to matches with one of its `keywords` within
+  `window` characters on either side (case-insensitive). A keyword inside the
+  match counts.
+- **`allowlist`** suppresses exact match values for that rule only. Another
+  rule matching the same text is unaffected.
+- **`severity`** (`high`/`medium`/`low`) orders review items. It never
+  approves, blocks, or hides a detection.
+- **Compile budgets** bound the damage a pathological pack can do: 1 MiB of
+  compiled regex per pattern and 64 KiB of total pattern text per update.
+  Over-budget rules are rejected with `compile budget exceeded`, alongside
+  `invalid regex` and `unsupported entity type`.
+
+A `RegexSet` prefilter decides which patterns occur in the text before any
+capture loop runs, so 1,000 rules on 100 KB stay within the recorded budget
+(see `TEST_REPORT.md`). Detection results are unchanged by the prefilter.
+
 ## Signing
 
 Generate an Ed25519 key pair with Node's built-in crypto (no dependency):

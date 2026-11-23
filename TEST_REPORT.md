@@ -124,6 +124,47 @@ C4 states verified by tests:
 
 The status record is content-free: host state, source, pack identity/version, signature state, counts, rejection metadata (index, pattern, reason), timestamps, bounded error code/text, and cache age. It carries no pasted text, prompt, response, or matched value. `GET_COMPANY_SECRETS_STATUS` is read-only (it never starts a sync), and the options page's local sample test runs in the page and is never stored or sent.
 
+## Company Secrets C5: detection semantics (2026-11-23)
+
+Recorded on `feat/company-secrets-core` after C5 (replacement templates, labels, context, allowlist, severity, prefilter, budgets). The gate was run on the final C5 tree; the only later edit is documentation.
+
+**Environment:** macOS (darwin/arm64), Node 22.22.3, npm 10.9.8, cargo 1.99.0, wasm-bindgen 0.2.129, Go 1.27.1. `$HOME/.cargo/bin` on `PATH` for the WASM and Rust steps.
+
+| Gate | Command | Result |
+|------|---------|--------|
+| Full CI | `npm run validate:ci` | **exit 0** |
+| Main Jest suite | included above | **182 suites, 2359/2359 passed** |
+| Svelte component suite | included above | **11 suites, 104/104 passed**; 43/43 components reachable |
+| Statements / Branches / Functions / Lines | included above | **96.42% / 88.84% / 97.97% / 98.03%** (ratchet 96.3/88.7/97.8/97.9) |
+| Rust | included above | **101 passed** |
+| Production build | included above | exit 0 (bundle-size warnings only) |
+| Pack contract | included above | starter pack and fixtures valid; signature verified |
+
+C5 semantics verified by tests:
+
+| Behavior | Test surface |
+|----------|--------------|
+| `replacementTemplate` expands `$1`/`${name}` captures in Rust; the expanded text reaches `anonymize`/`anonymizeWithVault` and the preview | `crate/src/regex_recognizers.rs`, `anonymizer*.test.ts`, `content-session` tests |
+| Empty template keeps the vault placeholder path; templated spans add no vault record | anonymizer and vault suites |
+| An expansion over the 1,000-character bridge limit falls back to the vault path instead of failing the run | Rust `oversized_expansion…` |
+| `displayLabel` reaches the overlay without adding a fifth company entity type | Rust span test, `EntityRow.svelte.test.ts` |
+| `context.keywords` + `window` gates matches, case-insensitively, inside/outside the window | Rust context test |
+| `allowlist` suppresses an exact value for its rule only | Rust allowlist test |
+| `severity` orders review items; no approval or blocking behavior changes | `overlay-model.test.ts` plus Rust precedence tests |
+| `RegexSet` prefilter runs only matching patterns; results unchanged | Rust suite and starter-pack examples |
+| Compile budgets reject over-budget rules with `compile budget exceeded` | Rust budget test and protocol contract test |
+| Company rules stay above NER and generic regex, below structured PII | `crate/src/merger.rs` precedence tests |
+
+Performance harness (`cargo test company_rules_performance_harness -- --nocapture`, unoptimized debug build, representative run; the test asserts a 5 s ceiling):
+
+| Rules | 10 KB text | 100 KB text |
+|-------|------------|-------------|
+| 10 | 1.75 ms | 8.59 ms |
+| 100 | 7.68 ms | 28.42 ms |
+| 1,000 | 72.81 ms | 251.43 ms |
+
+The 1,000-rule / 100 KB case is the documented budget target; the prefilter keeps it well below the assertion ceiling. Numbers are from a local debug build, not a release build, so they bound the test cost rather than claim production latency.
+
 ## Executive summary
 
 All rows except the last two were run locally on 2026-11-03.

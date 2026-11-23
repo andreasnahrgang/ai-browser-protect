@@ -64,10 +64,11 @@ The unit of configuration is a **Company Secrets Pack**.
    prompts, responses, matched values, or user identifiers. The popup shows one line; the options
    page shows a read-only card. There is no telemetry and no fleet reporting.
 7. **Detection semantics become first-class.** `replacementTemplate` is applied at insert time
-   (the field is already advertised by the schema), `displayLabel` reaches the overlay without
-   creating a new Rust entity type, `context` and `allowlist` make generic patterns precise, and
-   a `RegexSet` prefilter with compile and size budgets keeps large packs within the detection
-   budget. Company rules remain assistive: no blocking, no DLP enforcement, no compliance claim.
+   (captures expand in Rust; an empty template keeps the vault path), `displayLabel` reaches the
+   overlay without creating a new Rust entity type, `context` and `allowlist` make generic patterns
+   precise, `severity` orders review items without blocking, and a `RegexSet` prefilter with compile
+   and size budgets keeps large packs within the detection budget. Company rules remain assistive:
+   no blocking, no DLP enforcement, no compliance claim.
 8. **Scope is Windows/Intune for this cycle.** macOS and Linux hosts are out of scope. No new
    permission, no new network primitive, and no new runtime dependency is introduced.
 9. **The release is `0.6.0`.** Documentation, privacy policy, threat model, architecture, release
