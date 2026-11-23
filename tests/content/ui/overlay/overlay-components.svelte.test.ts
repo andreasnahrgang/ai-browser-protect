@@ -206,6 +206,33 @@ describe('EntityRow.svelte', () => {
     expect(handlers.onDismissClick).toHaveBeenCalledWith(1, dismiss);
   });
 
+  test('renders a rule-provided display label without changing the entity type', () => {
+    const handlers = callbacks();
+    const { getByText, getByLabelText } = render(EntityRow, {
+      props: {
+        state: spanState({
+          span: span({ entity_type: 'PROJECT_CODE', display_label: 'Project code' }),
+          entityType: 'PROJECT_CODE',
+        }),
+        index: 0,
+        belowThreshold: false,
+        ...handlers,
+      },
+    });
+
+    expect(getByText('Project code')).toBeTruthy();
+    expect((getByLabelText('Entity type') as HTMLSelectElement).value).toBe('PROJECT_CODE');
+  });
+
+  test('omits the label badge when the rule carries none', () => {
+    const handlers = callbacks();
+    const { container } = render(EntityRow, {
+      props: { state: spanState(), index: 0, belowThreshold: false, ...handlers },
+    });
+
+    expect(container.querySelector('.pg-entity-label')).toBeNull();
+  });
+
   test('ignores a select value outside the entity taxonomy', async () => {
     const handlers = callbacks();
     const { getByLabelText } = render(EntityRow, {

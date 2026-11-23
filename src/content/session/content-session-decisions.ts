@@ -7,6 +7,7 @@
  */
 
 import type { AnonymizeResult } from '../../shared/detection/placeholder/anonymizer';
+import { templatedReplacement } from '../../shared/detection/placeholder/anonymizer';
 import {
   type IdentityVaultData,
   allocateReplacement,
@@ -48,6 +49,8 @@ export function makePreviewResolverFactory(
     const seen = new Map<string, string>();
     const pending = vault ? { ...vault.counters } : entityMap.countersSnapshot();
     return (span) => {
+      const templated = templatedReplacement(span);
+      if (templated !== null) return templated;
       if (vault) {
         const existing = findRecord(vault, span.text, span.entity_type);
         if (existing) return activeReplacement(existing);

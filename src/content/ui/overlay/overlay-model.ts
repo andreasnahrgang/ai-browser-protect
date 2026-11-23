@@ -27,6 +27,23 @@ import {
 } from './overlay-render';
 
 /**
+ * Advisory review ordering. Company rules may carry a severity; spans without
+ * one sort as `medium`, so existing detections keep their positional order.
+ * This affects presentation only — every item is still reviewed and nothing
+ * is blocked or auto-approved.
+ */
+export function severityRank(span: PiiSpan): number {
+  switch (span.severity) {
+    case 'high':
+      return 0;
+    case 'low':
+      return 2;
+    default:
+      return 1;
+  }
+}
+
+/**
  * What the overlay does with each user decision. A callback that hands work to
  * the content session may return a promise; the model awaits whatever each
  * returns, so async actions stay observable instead of being hidden behind a
@@ -147,6 +164,7 @@ export class OverlayModel {
     this.mainIndices = derived(this.spanStates, (states) => {
       const out: number[] = [];
       for (let i = 0; i < states.length; i++) if (!states[i].span.inCodeBlock) out.push(i);
+      out.sort((a, b) => severityRank(states[a].span) - severityRank(states[b].span) || a - b);
       return out;
     });
     this.codeBlockIndices = derived(this.spanStates, (states) => {

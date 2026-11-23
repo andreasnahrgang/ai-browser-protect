@@ -371,6 +371,29 @@ describe('OverlayModel rendering', () => {
     expect(get(model.previewText)).not.toContain('pg-highlight');
   });
 
+  test('orders review items by advisory severity, keeping ties positional', () => {
+    const spans = [
+      span({ start: 0, end: 3, text: 'Ada', entity_type: 'PERSON', severity: 'low' }),
+      span({
+        start: 13,
+        end: 28,
+        text: 'ada@example.com',
+        entity_type: 'EMAIL',
+        severity: 'high',
+      }),
+    ];
+    const model = modelFor(REVIEW_TEXT, spans, callbacks(), 0.5);
+
+    // High first, then the low item; a span without a severity would sort as
+    // medium between them.
+    expect(get(model.mainIndices)).toEqual([1, 0]);
+  });
+
+  test('keeps positional order when no span carries a severity', () => {
+    const model = modelFor(REVIEW_TEXT, reviewSpans(), callbacks(), 0.5);
+    expect(get(model.mainIndices)).toEqual([0, 1]);
+  });
+
   test('replaces enabled spans in the preview and leaves disabled ones as text', () => {
     const model = modelFor(REVIEW_TEXT, reviewSpans(), callbacks(), 0.5);
     model.toggle(1, false);

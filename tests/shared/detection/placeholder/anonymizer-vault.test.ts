@@ -66,6 +66,25 @@ describe('anonymizeWithVault', () => {
     expect(vault.records).toHaveLength(2);
   });
 
+  test('a rule-provided replacement bypasses the vault entirely', () => {
+    const vault = emptyVaultData();
+    const text = 'review PRJ-ABC-1234 today';
+    const span = {
+      ...makeSpan(7, 19, 'PROJECT_CODE', 'PRJ-ABC-1234'),
+      replacement: 'ANON_PROJECT_CODE_ABC_1234',
+    };
+
+    const r = anonymizeWithVault(text, [span], vault, 'placeholder');
+
+    expect(r.text).toBe('review ANON_PROJECT_CODE_ABC_1234 today');
+    expect(r.replacements).toEqual(['ANON_PROJECT_CODE_ABC_1234']);
+    // A fixed organization label is not an identity: no vault record, and
+    // nothing to de-anonymize later.
+    expect(r.recordsTouched).toHaveLength(0);
+    expect(vault.records).toHaveLength(0);
+    expect(r.entityMap.getOriginal('ANON_PROJECT_CODE_ABC_1234')).toBeUndefined();
+  });
+
   test('synthetic mode emits realistic replacements', () => {
     const vault = emptyVaultData();
     const text = 'Alice met Bob in Berlin.';

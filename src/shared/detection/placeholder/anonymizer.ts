@@ -44,7 +44,9 @@ export interface VaultAnonymizeResult extends AnonymizeResult {
  * placeholder→original pairs. When the setting is on, the paste handler
  * calls `anonymizeWithVault` instead.
  *
- * `spans` must be non-overlapping; run the span merger first.
+ * `spans` must be non-overlapping; run the span merger first. A span that
+ * carries a `replacement` (a company rule's expanded template) uses it
+ * verbatim and is not recorded in the map or vault.
  */
 export function anonymize(
   originalText: string,
@@ -52,8 +54,22 @@ export function anonymize(
   existingMap?: EntityMap,
 ): AnonymizeResult {
   const entityMap = existingMap || new EntityMap();
-  const { text, replacements } = renderSpans(originalText, spans, (span) => entityMap.add(span));
+  const { text, replacements } = renderSpans(originalText, spans, (span) => {
+    const templated = templatedReplacement(span);
+    return templated ?? entityMap.add(span);
+  });
   return { text, entityMap, replacements };
+}
+
+/**
+ * A rule-provided replacement (already capture-expanded by the Rust engine)
+ * wins over vault placeholders. An empty string is not a template: the schema
+ * permits it, and the documented fallback is the normal placeholder path.
+ */
+export function templatedReplacement(span: PiiSpan): string | null {
+  return typeof span.replacement === 'string' && span.replacement.length > 0
+    ? span.replacement
+    : null;
 }
 
 /**
@@ -123,6 +139,12 @@ export function anonymizeWithVault(
   const entityMap = existingMap || new EntityMap();
   const recordsTouched: IdentityRecord[] = [];
   const { text, replacements } = renderSpans(originalText, spans, (span) => {
+    const templated = templatedReplacement(span);
+    if (templated !== null) {
+      // A fixed organization label is not an identity: nothing to remember,
+      // and no vault record to leak the original text into.
+      return templated;
+    }
     const { record } = upsertEntity(vaultData, span, defaultMode);
     recordsTouched.push(record);
 

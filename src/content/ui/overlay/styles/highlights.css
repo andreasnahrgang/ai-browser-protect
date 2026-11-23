@@ -135,6 +135,22 @@
   min-width: 0;
 }
 
+/* Rule-provided label. Sits between the matched text and the entity type so
+ * the tenant's vocabulary is visible without changing the entity taxonomy. */
+.pg-entity-label {
+  flex: 0 1 auto;
+  max-width: 120px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: var(--color-muted);
+  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.15));
+  border-radius: var(--radius-sm);
+  padding: 1px 6px;
+}
+
 .pg-entity-type {
   appearance: none;
   -webkit-appearance: none;

@@ -66,6 +66,28 @@ describe('round-trip: anonymize → de-anonymize', () => {
     );
   });
 
+  test('a rule-template replacement is final and never restored', () => {
+    const original = 'Project PRJ-ABC-1234 is late; ping Ada.';
+    const spans = [
+      {
+        ...makeSpan(8, 20, 'PROJECT_CODE', 'PRJ-ABC-1234'),
+        replacement: 'ANON_PROJECT_CODE_ABC_1234',
+      },
+      makeSpan(35, 38, 'PERSON', 'Ada'),
+    ];
+
+    const anonymized = anonymize(original, spans);
+    expect(anonymized.text).toBe('Project ANON_PROJECT_CODE_ABC_1234 is late; ping [PERSON_1].');
+
+    // The model echoes the organization label. Only the placeholder resolves;
+    // a fixed label deliberately carries no original text.
+    const restored = restoreFromLedger(
+      anonymized.entityMap.toStored(),
+      'Project ANON_PROJECT_CODE_ABC_1234 is late; ping [PERSON_1].',
+    );
+    expect(restored).toBe('Project ANON_PROJECT_CODE_ABC_1234 is late; ping Ada.');
+  });
+
   test('handles multiple entities of same type', () => {
     const original = 'Alice and Bob went to Paris and London.';
     const spans = [

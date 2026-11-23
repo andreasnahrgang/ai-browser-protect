@@ -47,6 +47,10 @@
 
   <span class="pg-entity-text" title={state.span.text}>{truncate(state.span.text, 24)}</span>
 
+  {#if state.span.display_label}
+    <span class="pg-entity-label" title={state.span.display_label}>{state.span.display_label}</span>
+  {/if}
+
   {#if state.allowlisted}
     <!-- Disabled select so the layout box is identical to the real
          select in non-allowlisted rows (UA gives selects an intrinsic

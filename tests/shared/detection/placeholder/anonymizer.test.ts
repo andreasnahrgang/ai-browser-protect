@@ -198,6 +198,35 @@ describe('anonymize detector offsets', () => {
   });
 });
 
+describe('company rule replacements', () => {
+  test('renders a rule replacement instead of a vault placeholder', () => {
+    const text = 'code PRJ-ABC-1234 here';
+    const span = {
+      ...spanForText(text, 'PROJECT_CODE', 'PRJ-ABC-1234'),
+      replacement: 'ANON_PROJECT_CODE_ABC_1234',
+    };
+
+    const result = anonymize(text, [span]);
+
+    expect(result.text).toBe('code ANON_PROJECT_CODE_ABC_1234 here');
+    expect(result.replacements).toEqual(['ANON_PROJECT_CODE_ABC_1234']);
+    expect(result.entityMap.toStored()).toEqual({});
+  });
+
+  test('an empty replacement keeps the normal placeholder path', () => {
+    const text = 'code PRJ-ABC-1234 here';
+    const span = {
+      ...spanForText(text, 'PROJECT_CODE', 'PRJ-ABC-1234'),
+      replacement: '',
+    };
+
+    const result = anonymize(text, [span]);
+
+    expect(result.text).toBe('code [PROJECT_CODE_1] here');
+    expect(result.entityMap.getOriginal('[PROJECT_CODE_1]')).toBe('PRJ-ABC-1234');
+  });
+});
+
 describe('anonymize multilingual PII fixtures', () => {
   test.each(multilingualPiiFixtures)('$name', (fixture) => {
     const spans = spansForFixture(fixture);
