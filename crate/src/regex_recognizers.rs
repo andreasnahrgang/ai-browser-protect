@@ -1,4 +1,4 @@
-use regex::Regex;
+use regex::{Regex, RegexBuilder, RegexSet, RegexSetBuilder};
 use std::sync::{LazyLock, Mutex};
 
 use crate::types::{DetectionSource, EntityType, PiiSpan};
@@ -10,23 +10,76 @@ struct Recognizer {
     base_score: f64,
 }
 
+/// Keyword gate for a company rule. A match only counts when one of the
+/// keywords appears within `window` characters on either side of it.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct WasmRuleContext {
+    pub keywords: Vec<String>,
+    pub window: usize,
+}
+
 /// Company secret rule provided at runtime via WASM bridge.
 ///
-/// The TypeScript wire type additionally carries `replacement` and `source`
-/// fields; serde ignores unknown fields, so only what the pipeline uses is
-/// declared here.
-#[derive(Debug, Clone, serde::Deserialize)]
+/// The TypeScript wire type additionally carries `source`; serde ignores
+/// unknown fields, so only what the pipeline uses is declared here.
+#[derive(Debug, Clone, Default, serde::Deserialize)]
 pub struct WasmCompanyRule {
     pub pattern: String,
     pub entity_type: String,
     pub priority: i32,
+    /// Organization-defined replacement template. Empty means "use the
+    /// extension's normal placeholders". `$1`/`$name` expand from captures.
+    #[serde(default)]
+    pub replacement: String,
+    /// Overlay label; does not create a new entity type.
+    #[serde(default)]
+    pub display_label: Option<String>,
+    /// Advisory severity (`high`/`medium`/`low`), ordering only.
+    #[serde(default)]
+    pub severity: Option<String>,
+    /// Optional keyword/window gate.
+    #[serde(default)]
+    pub context: Option<WasmRuleContext>,
+    /// Exact values this rule must never report.
+    #[serde(default)]
+    pub allowlist: Vec<String>,
 }
 
 struct CompiledCompanyRule {
     regex: Regex,
     entity_type: EntityType,
     priority: i32,
+    replacement: Option<String>,
+    display_label: Option<String>,
+    severity: Option<String>,
+    context: Option<WasmRuleContext>,
+    allowlist: Vec<String>,
 }
+
+/// Compiled rules plus the prefilter that answers "which patterns occur at
+/// all?". Kept in one lock so a detection pass can never see a rule set and a
+/// prefilter from different updates.
+struct CompanyRuleStore {
+    rules: Vec<CompiledCompanyRule>,
+    /// `None` when the set could not be built; detection then scans every
+    /// rule, which is slower but still correct.
+    prefilter: Option<RegexSet>,
+}
+
+/// Per-pattern compiled-size cap. The regex crate's default is 10 MB, which is
+/// far beyond anything a tenant rule needs and lets a pathological pack exhaust
+/// worker memory.
+const RULE_SIZE_LIMIT: usize = 1 << 20;
+
+/// Total pattern-byte budget for one update. Patterns are cheap to store but
+/// expensive to compile, and this bounds a pack that submits 1,000 large
+/// alternations.
+const TOTAL_PATTERN_BUDGET: usize = 64 * 1024;
+
+/// The TypeScript span contract rejects a replacement longer than this. A
+/// template whose captures expand past it is dropped (the vault placeholder
+/// path applies) rather than failing the whole detection run at the bridge.
+const MAX_REPLACEMENT_CHARS: usize = 1000;
 
 /// A rule that was rejected during an update, with the reason it was dropped.
 #[derive(Debug, Clone, serde::Serialize)]
@@ -35,7 +88,8 @@ pub struct RejectedCompanyRule {
     pub index: usize,
     /// The submitted pattern (for diagnostics in the extension's audit log).
     pub pattern: String,
-    /// Why the rule was rejected ("unsupported entity type" | "invalid regex").
+    /// Why the rule was rejected: "unsupported entity type" | "invalid regex"
+    /// | "compile budget exceeded".
     pub reason: String,
 }
 
@@ -52,14 +106,18 @@ pub struct CompanyRulesUpdateReport {
 }
 
 /// Thread-safe storage for dynamically loaded company secret rules.
-static COMPANY_RULES: Mutex<Vec<CompiledCompanyRule>> = Mutex::new(Vec::new());
+static COMPANY_RULES: Mutex<CompanyRuleStore> = Mutex::new(CompanyRuleStore {
+    rules: Vec::new(),
+    prefilter: None,
+});
 
 /// Update company secret rules from WASM bridge (called from JS).
 /// Replaces all existing rules and reports which rules were accepted or
 /// rejected so invalid Intune patterns are visible instead of silently lost.
 pub fn update_company_rules(rules: Vec<WasmCompanyRule>) -> CompanyRulesUpdateReport {
-    let mut compiled = Vec::new();
+    let mut compiled: Vec<CompiledCompanyRule> = Vec::new();
     let mut rejected = Vec::new();
+    let mut total_pattern_bytes = 0usize;
     for (index, rule) in rules.into_iter().enumerate() {
         let entity_type = match parse_company_entity_type(&rule.entity_type) {
             Ok(entity_type) => entity_type,
@@ -72,21 +130,43 @@ pub fn update_company_rules(rules: Vec<WasmCompanyRule>) -> CompanyRulesUpdateRe
                 continue;
             }
         };
-        let regex = match Regex::new(&rule.pattern) {
+        if total_pattern_bytes.saturating_add(rule.pattern.len()) > TOTAL_PATTERN_BUDGET {
+            rejected.push(RejectedCompanyRule {
+                index,
+                pattern: rule.pattern.clone(),
+                reason: "compile budget exceeded".to_string(),
+            });
+            continue;
+        }
+        let regex = match RegexBuilder::new(&rule.pattern)
+            .size_limit(RULE_SIZE_LIMIT)
+            .build()
+        {
             Ok(regex) => regex,
-            Err(_) => {
+            Err(error) => {
+                let reason = if error.to_string().contains("size limit") {
+                    "compile budget exceeded"
+                } else {
+                    "invalid regex"
+                };
                 rejected.push(RejectedCompanyRule {
                     index,
                     pattern: rule.pattern.clone(),
-                    reason: "invalid regex".to_string(),
+                    reason: reason.to_string(),
                 });
                 continue;
             }
         };
+        total_pattern_bytes += rule.pattern.len();
         compiled.push(CompiledCompanyRule {
             regex,
             entity_type,
             priority: rule.priority,
+            replacement: (!rule.replacement.is_empty()).then_some(rule.replacement),
+            display_label: rule.display_label,
+            severity: rule.severity,
+            context: rule.context,
+            allowlist: rule.allowlist,
         });
     }
     // Sort by priority desc, then pattern length desc
@@ -96,7 +176,11 @@ pub fn update_company_rules(rules: Vec<WasmCompanyRule>) -> CompanyRulesUpdateRe
             .then(b.regex.as_str().len().cmp(&a.regex.as_str().len()))
     });
     let accepted = compiled.len();
-    *COMPANY_RULES.lock().unwrap() = compiled;
+    let prefilter = build_prefilter(&compiled);
+    *COMPANY_RULES.lock().unwrap() = CompanyRuleStore {
+        rules: compiled,
+        prefilter,
+    };
     CompanyRulesUpdateReport {
         accepted,
         rejected,
@@ -104,23 +188,93 @@ pub fn update_company_rules(rules: Vec<WasmCompanyRule>) -> CompanyRulesUpdateRe
     }
 }
 
+/// Build the `RegexSet` prefilter over the accepted patterns. A set failure is
+/// not fatal: every pattern already compiled on its own, so detection falls
+/// back to scanning all rules.
+fn build_prefilter(rules: &[CompiledCompanyRule]) -> Option<RegexSet> {
+    if rules.is_empty() {
+        return None;
+    }
+    let patterns: Vec<&str> = rules.iter().map(|rule| rule.regex.as_str()).collect();
+    RegexSetBuilder::new(patterns)
+        .size_limit(RULE_SIZE_LIMIT)
+        .build()
+        .ok()
+}
+
 /// Run company secret recognizers against the input text.
 pub fn detect_company_secrets(text: &str) -> Vec<PiiSpan> {
-    let rules = COMPANY_RULES.lock().unwrap();
+    let store = COMPANY_RULES.lock().unwrap();
+    let indices: Vec<usize> = match &store.prefilter {
+        Some(prefilter) => prefilter.matches(text).iter().collect(),
+        None => (0..store.rules.len()).collect(),
+    };
     let mut spans = Vec::new();
-    for rule in rules.iter() {
-        for mat in rule.regex.find_iter(text) {
-            spans.push(PiiSpan::new(
+    for index in indices {
+        let rule = &store.rules[index];
+        for captures in rule.regex.captures_iter(text) {
+            let Some(mat) = captures.get(0) else {
+                continue;
+            };
+            let matched = mat.as_str();
+            if rule.allowlist.iter().any(|value| value == matched) {
+                continue;
+            }
+            if let Some(context) = rule.context.as_ref() {
+                if !context_matches(text, mat.start(), mat.end(), context) {
+                    continue;
+                }
+            }
+            let mut span = PiiSpan::new(
                 mat.start(),
                 mat.end(),
                 rule.entity_type,
                 0.99, // Company secrets = high confidence (exact regex)
-                mat.as_str().to_string(),
+                matched.to_string(),
                 DetectionSource::Regex,
-            ));
+            );
+            if let Some(template) = rule.replacement.as_deref() {
+                let mut replacement = String::new();
+                captures.expand(template, &mut replacement);
+                if replacement.chars().count() <= MAX_REPLACEMENT_CHARS {
+                    span.replacement = Some(replacement);
+                }
+            }
+            span.display_label = rule.display_label.clone();
+            span.severity = rule.severity.clone();
+            spans.push(span);
         }
     }
     spans
+}
+
+/// True when any keyword appears within `window` characters before or after
+/// the match. Matching is case-insensitive; the keyword itself may be part of
+/// the matched span, which is what tenant authors expect for patterns like
+/// `(?:project|proj)[ -]?([A-Z]{3}-\d{4})`.
+fn context_matches(text: &str, start: usize, end: usize, context: &WasmRuleContext) -> bool {
+    if context.keywords.is_empty() {
+        return true;
+    }
+    let mut lo = start;
+    for _ in 0..context.window {
+        match text[..lo].char_indices().next_back() {
+            Some((index, _)) => lo = index,
+            None => break,
+        }
+    }
+    let mut hi = end;
+    for _ in 0..context.window {
+        match text[hi..].chars().next() {
+            Some(character) => hi += character.len_utf8(),
+            None => break,
+        }
+    }
+    let window_text = text[lo..hi].to_lowercase();
+    context
+        .keywords
+        .iter()
+        .any(|keyword| window_text.contains(&keyword.to_lowercase()))
 }
 
 fn parse_company_entity_type(s: &str) -> Result<EntityType, ()> {
@@ -332,7 +486,10 @@ mod tests {
                 .into_iter()
                 .filter(|s| s.entity_type == EntityType::Phone)
                 .collect();
-            assert!(phones.is_empty(), "expected no phones in {text:?}, got {phones:?}");
+            assert!(
+                phones.is_empty(),
+                "expected no phones in {text:?}, got {phones:?}"
+            );
         }
     }
 
@@ -458,16 +615,22 @@ mod tests {
                 pattern: "PRJ-[A-Z]{3}-\\d{4}".to_string(),
                 entity_type: "PROJECT_CODE".to_string(),
                 priority: 150,
+                replacement: String::new(),
+                ..Default::default()
             },
             WasmCompanyRule {
                 pattern: "(bad[".to_string(),
                 entity_type: "TICKET_ID".to_string(),
                 priority: 150,
+                replacement: String::new(),
+                ..Default::default()
             },
             WasmCompanyRule {
                 pattern: "SECRET-[0-9]+".to_string(),
                 entity_type: "NOT_A_TYPE".to_string(),
                 priority: 150,
+                replacement: String::new(),
+                ..Default::default()
             },
         ]);
 
@@ -495,6 +658,8 @@ mod tests {
             pattern: "ALPHA-\\d+".to_string(),
             entity_type: "PROJECT_CODE".to_string(),
             priority: 150,
+            replacement: String::new(),
+            ..Default::default()
         }]);
         assert_eq!(detect_company_secrets("ALPHA-12").len(), 1);
 
@@ -516,8 +681,14 @@ mod tests {
             .unwrap_or_else(|err| panic!("starter pack missing at {}: {err}", path.display()));
         let pack: serde_json::Value =
             serde_json::from_str(&raw).expect("starter pack must be valid JSON");
-        let rules = pack["rules"].as_array().expect("starter pack needs a rules array");
-        assert_eq!(rules.len(), 10, "the starter pack is the documented 10 rules");
+        let rules = pack["rules"]
+            .as_array()
+            .expect("starter pack needs a rules array");
+        assert_eq!(
+            rules.len(),
+            10,
+            "the starter pack is the documented 10 rules"
+        );
 
         let wire: Vec<WasmCompanyRule> = rules
             .iter()
@@ -525,6 +696,25 @@ mod tests {
                 pattern: rule["pattern"].as_str().expect("pattern").to_string(),
                 entity_type: rule["entityType"].as_str().expect("entityType").to_string(),
                 priority: rule["priority"].as_i64().expect("priority") as i32,
+                replacement: rule["replacementTemplate"]
+                    .as_str()
+                    .unwrap_or_default()
+                    .to_string(),
+                display_label: rule["displayLabel"].as_str().map(str::to_string),
+                severity: rule["severity"].as_str().map(str::to_string),
+                context: rule
+                    .get("context")
+                    .cloned()
+                    .and_then(|value| serde_json::from_value(value).ok()),
+                allowlist: rule["allowlist"]
+                    .as_array()
+                    .map(|values| {
+                        values
+                            .iter()
+                            .filter_map(|value| value.as_str().map(str::to_string))
+                            .collect()
+                    })
+                    .unwrap_or_default(),
             })
             .collect();
         let report = update_company_rules(wire);
@@ -539,15 +729,38 @@ mod tests {
                 "CUSTOM_SECRET" => EntityType::CustomSecret,
                 other => panic!("unexpected starter entity type {other}"),
             };
-            for positive in rule["examples"]["positive"].as_array().expect("positive examples") {
+            for positive in rule["examples"]["positive"]
+                .as_array()
+                .expect("positive examples")
+            {
                 let text = positive.as_str().expect("positive text");
                 let spans = detect_company_secrets(text);
-                assert!(
-                    spans.iter().any(|span| span.entity_type == entity),
-                    "positive example {text:?} did not match {entity:?}"
+                let span = spans
+                    .iter()
+                    .find(|span| span.entity_type == entity)
+                    .unwrap_or_else(|| {
+                        panic!("positive example {text:?} did not match {entity:?}")
+                    });
+                assert_eq!(
+                    span.display_label.as_deref(),
+                    rule["displayLabel"].as_str(),
+                    "display label did not reach span for {text:?}"
+                );
+                assert_eq!(
+                    span.severity.as_deref(),
+                    rule["severity"].as_str(),
+                    "severity did not reach span for {text:?}"
+                );
+                assert_eq!(
+                    span.replacement.as_deref(),
+                    rule["replacementTemplate"].as_str(),
+                    "replacement did not reach span for {text:?}"
                 );
             }
-            for negative in rule["examples"]["negative"].as_array().expect("negative examples") {
+            for negative in rule["examples"]["negative"]
+                .as_array()
+                .expect("negative examples")
+            {
                 let text = negative.as_str().expect("negative text");
                 let spans = detect_company_secrets(text);
                 assert!(
@@ -556,6 +769,240 @@ mod tests {
                 );
             }
         }
+
+        update_company_rules(Vec::new());
+    }
+
+    #[test]
+    fn replacement_template_expands_numbered_and_named_captures() {
+        let _guard = COMPANY_TEST_LOCK.lock().unwrap();
+        update_company_rules(vec![
+            WasmCompanyRule {
+                pattern: r"PRJ-([A-Z]{3})-(\d{4})".to_string(),
+                entity_type: "PROJECT_CODE".to_string(),
+                priority: 100,
+                replacement: "ANON_PROJECT_CODE_${1}_${2}".to_string(),
+                ..Default::default()
+            },
+            WasmCompanyRule {
+                pattern: r"TKT-(?P<team>[A-Z]+)-(\d+)".to_string(),
+                entity_type: "TICKET_ID".to_string(),
+                priority: 100,
+                replacement: "ANON_TICKET_${team}".to_string(),
+                ..Default::default()
+            },
+        ]);
+
+        let spans = detect_company_secrets("PRJ-ABC-1234 and TKT-OPS-77");
+        assert_eq!(spans.len(), 2);
+        let project = spans
+            .iter()
+            .find(|span| span.entity_type == EntityType::ProjectCode)
+            .expect("project code span");
+        let ticket = spans
+            .iter()
+            .find(|span| span.entity_type == EntityType::TicketId)
+            .expect("ticket span");
+        assert_eq!(
+            project.replacement.as_deref(),
+            Some("ANON_PROJECT_CODE_ABC_1234")
+        );
+        assert_eq!(ticket.replacement.as_deref(), Some("ANON_TICKET_OPS"));
+
+        update_company_rules(Vec::new());
+    }
+
+    #[test]
+    fn empty_replacement_template_keeps_the_vault_fallback() {
+        let _guard = COMPANY_TEST_LOCK.lock().unwrap();
+        update_company_rules(vec![WasmCompanyRule {
+            pattern: r"SECRET-\d+".to_string(),
+            entity_type: "CUSTOM_SECRET".to_string(),
+            priority: 100,
+            ..Default::default()
+        }]);
+
+        let spans = detect_company_secrets("SECRET-42");
+        assert_eq!(spans.len(), 1);
+        assert_eq!(spans[0].replacement, None);
+
+        update_company_rules(Vec::new());
+    }
+
+    #[test]
+    fn oversized_expansion_falls_back_to_the_vault_path() {
+        let _guard = COMPANY_TEST_LOCK.lock().unwrap();
+        update_company_rules(vec![WasmCompanyRule {
+            pattern: r"BIG-[A-Z]+".to_string(),
+            entity_type: "CUSTOM_SECRET".to_string(),
+            priority: 100,
+            replacement: "$0".to_string(),
+            ..Default::default()
+        }]);
+
+        let padded = format!("BIG-{}", "A".repeat(1_100));
+        let spans = detect_company_secrets(&padded);
+        assert_eq!(spans.len(), 1);
+        // The replacement would exceed the bridge's 1,000-character contract,
+        // so the span arrives without one and the extension uses a placeholder.
+        assert_eq!(spans[0].replacement, None);
+
+        update_company_rules(Vec::new());
+    }
+
+    #[test]
+    fn display_label_and_severity_reach_the_span_without_new_entity_types() {
+        let _guard = COMPANY_TEST_LOCK.lock().unwrap();
+        update_company_rules(vec![WasmCompanyRule {
+            pattern: r"COST-\d+".to_string(),
+            entity_type: "INTERNAL_REF".to_string(),
+            priority: 100,
+            display_label: Some("Cost centre".to_string()),
+            severity: Some("high".to_string()),
+            ..Default::default()
+        }]);
+
+        let spans = detect_company_secrets("COST-7");
+        assert_eq!(spans.len(), 1);
+        assert_eq!(spans[0].entity_type, EntityType::InternalRef);
+        assert_eq!(spans[0].display_label.as_deref(), Some("Cost centre"));
+        assert_eq!(spans[0].severity.as_deref(), Some("high"));
+
+        update_company_rules(Vec::new());
+    }
+
+    #[test]
+    fn context_keywords_gate_matches_inside_the_window_only() {
+        let _guard = COMPANY_TEST_LOCK.lock().unwrap();
+        update_company_rules(vec![WasmCompanyRule {
+            pattern: r"\b[A-Z]{3}-\d{4}\b".to_string(),
+            entity_type: "PROJECT_CODE".to_string(),
+            priority: 100,
+            context: Some(WasmRuleContext {
+                keywords: vec!["project".to_string()],
+                window: 20,
+            }),
+            ..Default::default()
+        }]);
+
+        // Keyword within the window, case-insensitive.
+        assert_eq!(
+            detect_company_secrets("the PROJECT code is ABC-1234").len(),
+            1
+        );
+        // Keyword outside the window.
+        assert_eq!(
+            detect_company_secrets("project note with a very long aside before ABC-1234").len(),
+            0
+        );
+        // No keyword at all.
+        assert_eq!(detect_company_secrets("code ABC-1234").len(), 0);
+
+        update_company_rules(Vec::new());
+    }
+
+    #[test]
+    fn allowlist_suppresses_values_for_that_rule_only() {
+        let _guard = COMPANY_TEST_LOCK.lock().unwrap();
+        update_company_rules(vec![
+            WasmCompanyRule {
+                pattern: r"ID-\d+".to_string(),
+                entity_type: "TICKET_ID".to_string(),
+                priority: 100,
+                allowlist: vec!["ID-1".to_string()],
+                ..Default::default()
+            },
+            WasmCompanyRule {
+                pattern: r"ID-\d+".to_string(),
+                entity_type: "INTERNAL_REF".to_string(),
+                priority: 90,
+                ..Default::default()
+            },
+        ]);
+
+        let spans = detect_company_secrets("ID-1 ID-2");
+        // ID-1 is suppressed for TICKET_ID but still reported by INTERNAL_REF;
+        // ID-2 is reported by both.
+        assert_eq!(
+            spans
+                .iter()
+                .filter(|span| span.entity_type == EntityType::TicketId)
+                .count(),
+            1
+        );
+        assert!(spans
+            .iter()
+            .any(|span| span.entity_type == EntityType::TicketId && span.text == "ID-2"));
+        assert_eq!(
+            spans
+                .iter()
+                .filter(|span| span.entity_type == EntityType::InternalRef)
+                .count(),
+            2
+        );
+
+        update_company_rules(Vec::new());
+    }
+
+    /// C5-8: record (and bound) the cost of the prefilter across the pack
+    /// sizes the contract allows. Run with `--nocapture` to see the numbers.
+    #[test]
+    fn company_rules_performance_harness() {
+        let _guard = COMPANY_TEST_LOCK.lock().unwrap();
+        let text_10k = "RULE0001-ABCD-1234 filler text for the ten kilobyte case. ".repeat(200);
+        let text_100k =
+            "RULE0001-ABCD-1234 filler text for the hundred kilobyte case. ".repeat(2000);
+        assert!(text_10k.len() >= 10_000);
+        assert!(text_100k.len() >= 100_000);
+
+        for rule_count in [10usize, 100, 1000] {
+            let rules: Vec<WasmCompanyRule> = (0..rule_count)
+                .map(|index| WasmCompanyRule {
+                    pattern: format!("RULE{index:04}-[A-Z]{{4}}-\\d{{4}}"),
+                    entity_type: "CUSTOM_SECRET".to_string(),
+                    priority: 100,
+                    ..Default::default()
+                })
+                .collect();
+            let report = update_company_rules(rules);
+            assert_eq!(report.accepted, rule_count);
+
+            for (label, text) in [("10KB", &text_10k), ("100KB", &text_100k)] {
+                let started = std::time::Instant::now();
+                let spans = detect_company_secrets(text);
+                let elapsed = started.elapsed();
+                println!(
+                    "company perf: {rule_count:>4} rules on {label}: {:?} ({} spans)",
+                    elapsed,
+                    spans.len()
+                );
+                assert!(!spans.is_empty());
+                assert!(
+                    elapsed < std::time::Duration::from_secs(5),
+                    "{rule_count} rules on {label} exceeded the 5s budget"
+                );
+            }
+        }
+
+        update_company_rules(Vec::new());
+    }
+
+    #[test]
+    fn compile_budget_rejects_pathological_packs() {
+        let _guard = COMPANY_TEST_LOCK.lock().unwrap();
+        // Seven ~10 KB literal patterns exceed the 64 KiB total budget.
+        let rules: Vec<WasmCompanyRule> = (0..7)
+            .map(|index| WasmCompanyRule {
+                pattern: "a".repeat(9_999) + &index.to_string(),
+                entity_type: "CUSTOM_SECRET".to_string(),
+                priority: 100,
+                ..Default::default()
+            })
+            .collect();
+        let report = update_company_rules(rules);
+        assert_eq!(report.accepted, 6);
+        assert_eq!(report.rejected.len(), 1);
+        assert_eq!(report.rejected[0].reason, "compile budget exceeded");
 
         update_company_rules(Vec::new());
     }

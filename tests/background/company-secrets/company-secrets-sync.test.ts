@@ -168,6 +168,51 @@ describe('company secret sync submits, JS RegExp is a hint only', () => {
     }
   });
 
+  test('carries display label, severity, context, and allowlist to the WASM rule', async () => {
+    const sync = await createSync([
+      rule({
+        id: 'project',
+        displayLabel: 'Project code',
+        severity: 'high',
+        context: { keywords: ['project'], window: 20 },
+        allowlist: ['PG-0000'],
+      }),
+    ]);
+    await sync.initialize();
+
+    expect(sync.getActiveRuleBatch().rules[0]).toEqual({
+      pattern: 'PG-\\d{4}',
+      entity_type: 'PROJECT_CODE',
+      replacement: '[PROJECT]',
+      priority: 10,
+      source: 'company-secret',
+      display_label: 'Project code',
+      severity: 'high',
+      context: { keywords: ['project'], window: 20 },
+      allowlist: ['PG-0000'],
+    });
+  });
+
+  test('drops malformed optional metadata without dropping the rule', async () => {
+    const sync = await createSync([
+      rule({
+        id: 'metadata',
+        displayLabel: 'x'.repeat(81),
+        severity: 'critical',
+        context: { keywords: [], window: 0 },
+        allowlist: [42],
+      }),
+    ]);
+    await sync.initialize();
+
+    const [sent] = sync.getActiveRuleBatch().rules;
+    expect(sent.pattern).toBe('PG-\\d{4}');
+    expect(sent.display_label).toBeUndefined();
+    expect(sent.severity).toBeUndefined();
+    expect(sent.context).toBeUndefined();
+    expect(sent.allowlist).toBeUndefined();
+  });
+
   test('structural skips still apply locally (disabled/empty/over-length/unsupported type)', async () => {
     const consoleWarn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
     try {

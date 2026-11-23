@@ -14,6 +14,10 @@ function isUnitScore(value: unknown): value is number {
   return typeof value === 'number' && Number.isFinite(value) && value >= 0 && value <= 1;
 }
 
+/** A 200-character rule template can grow through capture expansion; the
+ * bridge still refuses anything a rule could not plausibly produce. */
+const MAX_SPAN_REPLACEMENT_LENGTH = 1000;
+
 function offsetsProblem(start: unknown, end: unknown): string | null {
   if (!isNonNegativeInteger(start)) {
     return `start is not a non-negative integer (${JSON.stringify(start)})`;
@@ -34,7 +38,9 @@ function offsetsProblem(start: unknown, end: unknown): string | null {
  */
 export function describePiiSpanProblem(span: unknown): string | null {
   if (!isRecord(span)) return 'span is not an object';
-  const { start, end, entity_type, score, text, source, inCodeBlock, nerRawLabel } = span;
+  const { start, end, entity_type, score, text, source, inCodeBlock, nerRawLabel, replacement } =
+    span;
+  const { display_label, severity } = span;
 
   const offsets = offsetsProblem(start, end);
   if (offsets) return offsets;
@@ -53,6 +59,21 @@ export function describePiiSpanProblem(span: unknown): string | null {
   }
   if (nerRawLabel !== undefined && typeof nerRawLabel !== 'string') {
     return 'nerRawLabel is present but not a string';
+  }
+  if (
+    replacement !== undefined &&
+    (typeof replacement !== 'string' || replacement.length > MAX_SPAN_REPLACEMENT_LENGTH)
+  ) {
+    return `replacement is present but not a string of at most ${MAX_SPAN_REPLACEMENT_LENGTH} characters`;
+  }
+  if (
+    display_label !== undefined &&
+    (typeof display_label !== 'string' || display_label.length > 80)
+  ) {
+    return 'display_label is present but not a string of at most 80 characters';
+  }
+  if (severity !== undefined && !['high', 'medium', 'low'].includes(severity as string)) {
+    return 'severity is present but not high, medium, or low';
   }
   return null;
 }

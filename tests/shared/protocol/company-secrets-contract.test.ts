@@ -131,8 +131,10 @@ describe('company-secrets constants and guards', () => {
     expect([...COMPANY_RULE_REJECTION_REASONS]).toEqual([
       'unsupported entity type',
       'invalid regex',
+      'compile budget exceeded',
       'unknown',
     ]);
+    expect(isCompanyRuleRejectionReason('compile budget exceeded')).toBe(true);
     expect(isCompanyRuleRejectionReason('invalid regex')).toBe(true);
     expect(isCompanyRuleRejectionReason('new reason')).toBe(false);
   });

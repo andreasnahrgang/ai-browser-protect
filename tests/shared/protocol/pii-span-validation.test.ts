@@ -23,6 +23,9 @@ describe('describePiiSpanProblem', () => {
       ...validSpan(),
       inCodeBlock: true,
       nerRawLabel: 'PERSON',
+      replacement: 'ANON_PROJECT_CODE_ABC_1234',
+      display_label: 'Project code',
+      severity: 'high',
     } as PiiSpan;
     expect(describePiiSpanProblem(span)).toBeNull();
   });
@@ -89,6 +92,18 @@ describe('describePiiSpanProblem', () => {
     );
     expect(describePiiSpanProblem(validSpan({ nerRawLabel: 9 }))).toBe(
       'nerRawLabel is present but not a string',
+    );
+    expect(describePiiSpanProblem(validSpan({ replacement: 9 }))).toBe(
+      'replacement is present but not a string of at most 1000 characters',
+    );
+    expect(describePiiSpanProblem(validSpan({ replacement: 'x'.repeat(1001) }))).toBe(
+      'replacement is present but not a string of at most 1000 characters',
+    );
+    expect(describePiiSpanProblem(validSpan({ display_label: 'x'.repeat(81) }))).toBe(
+      'display_label is present but not a string of at most 80 characters',
+    );
+    expect(describePiiSpanProblem(validSpan({ severity: 'critical' }))).toBe(
+      'severity is present but not high, medium, or low',
     );
   });
 });

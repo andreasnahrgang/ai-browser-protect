@@ -82,6 +82,20 @@ pub struct PiiSpan {
     pub text: String,
     /// Which detection stage produced this span.
     pub source: DetectionSource,
+    /// Final replacement rendered from a company rule's `replacementTemplate`.
+    /// Absent for rules without a template; the extension then falls back to
+    /// its vault placeholders. Capture groups are expanded by the Rust regex
+    /// engine before this crosses the bridge.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub replacement: Option<String>,
+    /// Rule-provided overlay label. Only company-secret spans carry one; the
+    /// entity type itself is unchanged.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_label: Option<String>,
+    /// Rule-provided advisory severity (`high`/`medium`/`low`). Never used for
+    /// blocking; the review overlay uses it for ordering.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub severity: Option<String>,
 }
 
 impl PiiSpan {
@@ -100,6 +114,9 @@ impl PiiSpan {
             score,
             text,
             source,
+            replacement: None,
+            display_label: None,
+            severity: None,
         }
     }
 

@@ -10,14 +10,21 @@ export interface CompanySecretRule {
   pattern: string;
   entityType: CompanySecretEntityType;
   /**
-   * Replacement template (e.g. `ANON_PROJECT_CODE_$1`). Carried through the
-   * sync pipeline and WASM wire format for contract compatibility, but the
-   * anonymizer currently always applies vault placeholders/synthetics;
-   * templates are not yet substituted at insert time.
+   * Replacement template (e.g. `ANON_PROJECT_CODE_$1`). The Rust engine
+   * expands `$1`/`$name` captures and returns the finished text on the span;
+   * an empty value keeps the normal vault placeholder path.
    */
   replacementTemplate: string;
   priority: number;
   enabled: boolean;
+  /** Label shown in the review overlay, without adding a Rust entity type. */
+  displayLabel?: string;
+  /** Advisory review ordering; never blocks a detection. */
+  severity?: CompanySecretSeverity;
+  /** Keyword/window gate that must hold for a match to count. */
+  context?: CompanySecretRuleContext;
+  /** Exact match values suppressed for this rule only. */
+  allowlist?: string[];
 
   // ─── PG extensions ───
   /** Where this rule was read from: the native host or the local cache. */
@@ -75,8 +82,9 @@ export interface CompanySecretRuleExamples {
 
 /**
  * Pack schema v2 rule. It keeps every v1 detection field and adds display,
- * context, allowlist, severity, and example metadata. The Rust pipeline still
- * receives only pattern/entity/priority; the rest is extension-side policy.
+ * context, allowlist, severity, and example metadata. The Rust pipeline
+ * receives display label, severity, context, allowlist, and the replacement
+ * template too; only `examples` stays extension-side validation data.
  */
 export interface CompanySecretRuleV2 {
   id: string;
@@ -130,16 +138,20 @@ export interface CompanySecretsCache {
 }
 
 /**
- * Wire shape sent to the offscreen document / WASM pipeline. The Rust struct
- * ignores unknown fields, so the extra `replacement`/`source` entries are
- * tolerated by the pipeline without being used.
+ * Wire shape sent to the offscreen document / WASM pipeline. Field names are
+ * snake_case because the Rust struct deserializes them directly.
  */
 export interface WasmCompanyRule {
   pattern: string;
   entity_type: CompanySecretEntityType;
+  /** Raw template; the Rust engine expands captures per match. */
   replacement: string;
   priority: number;
   source: 'company-secret';
+  display_label?: string;
+  severity?: CompanySecretSeverity;
+  context?: CompanySecretRuleContext;
+  allowlist?: string[];
 }
 
 /**
@@ -161,6 +173,7 @@ export interface CompanyRuleBatch {
 export const COMPANY_RULE_REJECTION_REASONS = [
   'unsupported entity type',
   'invalid regex',
+  'compile budget exceeded',
   'unknown',
 ] as const;
 

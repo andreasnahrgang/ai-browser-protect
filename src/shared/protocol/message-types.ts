@@ -48,6 +48,17 @@ export interface PiiSpan {
   inCodeBlock?: boolean;
   /** For NER-sourced spans: the raw model label before it was mapped to entity_type. Debug aid only. */
   nerRawLabel?: string;
+  /**
+   * Final replacement for a company-secret span whose rule carried a
+   * `replacementTemplate`. The Rust engine expands `$1`/`$name` captures, so
+   * this is ready to render. Absent means the normal vault placeholder logic
+   * applies.
+   */
+  replacement?: string;
+  /** Rule-provided overlay label. Company-secret spans only. */
+  display_label?: string;
+  /** Rule-provided advisory severity. Company-secret spans only. */
+  severity?: 'high' | 'medium' | 'low';
 }
 
 /**

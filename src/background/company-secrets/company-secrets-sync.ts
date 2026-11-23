@@ -1,11 +1,14 @@
 import {
   COMPANY_SECRET_DEFAULTS,
   COMPANY_SECRET_MAX_PATTERN_LENGTH,
+  COMPANY_SECRET_SEVERITIES,
   COMPANY_SECRET_STORAGE_KEYS,
   isCompanySecretEntityType,
   type CompanyRuleBatch,
   type CompanyRulesUpdateReport,
   type CompanySecretRule,
+  type CompanySecretRuleContext,
+  type CompanySecretSeverity,
   type CompanySecretsCache,
   type CompanySecretsConfig,
   type CompanySecretsPackMeta,
@@ -36,7 +39,15 @@ export const SYNC_ALARM = 'company-secrets-sync';
 /** The fields a tenant rule must carry; provenance is normalized on read. */
 type CompanySecretRuleFields = Pick<
   CompanySecretRule,
-  'pattern' | 'entityType' | 'replacementTemplate' | 'priority' | 'enabled'
+  | 'pattern'
+  | 'entityType'
+  | 'replacementTemplate'
+  | 'priority'
+  | 'enabled'
+  | 'displayLabel'
+  | 'severity'
+  | 'context'
+  | 'allowlist'
 >;
 
 type CompanySecretRuleParse =
@@ -91,7 +102,79 @@ function parseCompanySecretRuleFields(value: unknown): CompanySecretRuleParse {
   }
   if (typeof enabled !== 'boolean') return { problem: 'enabled is not a boolean' };
 
-  return { fields: { pattern, entityType, replacementTemplate, priority, enabled } };
+  return {
+    fields: {
+      pattern,
+      entityType,
+      replacementTemplate,
+      priority,
+      enabled,
+      ...parseOptionalRuleMetadata(value as Record<string, unknown>),
+    },
+  };
+}
+
+/**
+ * Optional presentation fields. A malformed optional field is dropped rather
+ * than failing the rule: losing a label or severity should never disable
+ * detection, and the pack validator already rejects such packs at the
+ * structural boundary. The host may also be older than the extension and omit
+ * them entirely.
+ */
+function parseOptionalRuleMetadata(
+  raw: Record<string, unknown>,
+): Pick<CompanySecretRuleFields, 'displayLabel' | 'severity' | 'context' | 'allowlist'> {
+  const metadata: Pick<
+    CompanySecretRuleFields,
+    'displayLabel' | 'severity' | 'context' | 'allowlist'
+  > = {};
+
+  const { displayLabel } = raw;
+  if (typeof displayLabel === 'string' && displayLabel.length >= 1 && displayLabel.length <= 80) {
+    metadata.displayLabel = displayLabel;
+  }
+
+  const { severity } = raw;
+  if (
+    typeof severity === 'string' &&
+    (COMPANY_SECRET_SEVERITIES as readonly string[]).includes(severity)
+  ) {
+    metadata.severity = severity as CompanySecretSeverity;
+  }
+
+  const context = parseRuleContext(raw.context);
+  if (context !== null) metadata.context = context;
+
+  const { allowlist } = raw;
+  if (
+    Array.isArray(allowlist) &&
+    allowlist.length <= 100 &&
+    allowlist.every(
+      (entry) => typeof entry === 'string' && entry.length >= 1 && entry.length <= 256,
+    )
+  ) {
+    metadata.allowlist = allowlist;
+  }
+
+  return metadata;
+}
+
+/** Narrow a context block, or null when it is not usable. */
+function parseRuleContext(value: unknown): CompanySecretRuleContext | null {
+  if (typeof value !== 'object' || value === null) return null;
+  const { keywords, window } = value as Record<string, unknown>;
+  if (
+    !Array.isArray(keywords) ||
+    keywords.length < 1 ||
+    keywords.length > 32 ||
+    !keywords.every((entry) => typeof entry === 'string' && entry.length >= 1 && entry.length <= 64)
+  ) {
+    return null;
+  }
+  if (typeof window !== 'number' || !Number.isInteger(window) || window < 1 || window > 2000) {
+    return null;
+  }
+  return { keywords, window };
 }
 
 /**
@@ -606,6 +689,10 @@ export class CompanySecretsSync {
         replacement: rule.replacementTemplate,
         priority: rule.priority,
         source: 'company-secret',
+        ...(rule.displayLabel !== undefined ? { display_label: rule.displayLabel } : {}),
+        ...(rule.severity !== undefined ? { severity: rule.severity } : {}),
+        ...(rule.context !== undefined ? { context: rule.context } : {}),
+        ...(rule.allowlist !== undefined ? { allowlist: rule.allowlist } : {}),
       });
       summaries.push({
         id: ruleId,
