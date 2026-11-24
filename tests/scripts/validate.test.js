@@ -4,6 +4,7 @@ const path = require('path');
 
 const {
   assertNoDirectProductionAdvisories,
+  assertNoTrackedTenantPacks,
   assertNoUnresolvedWasmGlueImports,
   assertOnnxAliasExports,
   assertOrtVersionLockstep,
@@ -305,5 +306,69 @@ describe('direct production advisory gate', () => {
         audit: () => ({ error: new Error('npm not found') }),
       }),
     ).toThrow(/npm audit --json could not run: npm not found/);
+  });
+});
+
+describe('release-strict tracked pack boundary', () => {
+  const pack = (overrides = {}) => ({
+    schemaVersion: 2,
+    packId: 'acme-internal',
+    packVersion: '1.2.3',
+    publisher: 'Acme',
+    createdAt: '2026-11-24T00:00:00Z',
+    minExtensionVersion: '0.6.0',
+    keyId: 'acme-key',
+    rules: [{ id: 'project', pattern: 'ACME-[0-9]+', entityType: 'PROJECT_CODE' }],
+    ...overrides,
+  });
+
+  test('accepts the starter pack, fixtures, and the documented legacy sample', () => {
+    expect(() =>
+      assertNoTrackedTenantPacks({
+        rootDir: REPO_ROOT,
+        trackedFiles: () => [
+          'packs/starter/company-secrets.json',
+          'packs/fixtures/v2-signed.json',
+          'native-messaging-host/company-secrets.json',
+        ],
+        readFile: () => JSON.stringify(pack()),
+      }),
+    ).not.toThrow();
+  });
+
+  test('rejects a tenant pack outside the allowlist even when renamed', () => {
+    expect(() =>
+      assertNoTrackedTenantPacks({
+        rootDir: REPO_ROOT,
+        trackedFiles: () => ['docs/example-rules.json', 'packs/tenants/acme/company-secrets.json'],
+        readFile: () => JSON.stringify(pack()),
+      }),
+    ).toThrow(/Tenant pack files are tracked in Git.*docs\/example-rules\.json/s);
+  });
+
+  test('rejects a legacy tenant rules file with no schemaVersion', () => {
+    expect(() =>
+      assertNoTrackedTenantPacks({
+        rootDir: REPO_ROOT,
+        trackedFiles: () => ['tenant/company-secrets.json'],
+        readFile: () =>
+          JSON.stringify({
+            rules: [{ id: 'ticket', pattern: 'INC-[0-9]+', entityType: 'TICKET_ID' }],
+          }),
+      }),
+    ).toThrow(/tenant\/company-secrets\.json/);
+  });
+
+  test('ignores unrelated JSON, non-JSON files, and unparseable tracked files', () => {
+    expect(() =>
+      assertNoTrackedTenantPacks({
+        rootDir: REPO_ROOT,
+        trackedFiles: () => ['package.json', 'README.md', 'packs/fixtures/malformed.json'],
+        readFile: (file) => {
+          if (file === 'packs/fixtures/malformed.json') return '{';
+          return JSON.stringify({ name: 'privacy-guardrail', version: '0.6.0' });
+        },
+      }),
+    ).not.toThrow();
   });
 });

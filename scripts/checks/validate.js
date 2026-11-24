@@ -59,6 +59,79 @@ function readPackageVersion(rootDir = process.cwd()) {
   return packageJson.version;
 }
 
+// A release may ship the starter pack, the contract fixtures, and the
+// documented legacy sample. Any other tracked JSON that has pack shape is a
+// tenant pack in public Git, which the public-source boundary forbids.
+const ALLOWED_TRACKED_PACKS = new Set([
+  'packs/starter/company-secrets.json',
+  'packs/fixtures/legacy.json',
+  'packs/fixtures/malformed.json',
+  'packs/fixtures/over-limit.json',
+  'packs/fixtures/tampered.json',
+  'packs/fixtures/v2-signed.json',
+  'packs/fixtures/v2-unsigned.json',
+  'native-messaging-host/company-secrets.json',
+]);
+
+function looksLikeCompanyPack(value) {
+  if (typeof value !== 'object' || value === null || Array.isArray(value)) return false;
+  if (!Array.isArray(value.rules)) return false;
+  if (value.schemaVersion === 2) return true;
+  // Legacy `{ rules: [...] }` files have no schemaVersion, so look at the rule
+  // shape instead. An arbitrary JSON file with a `rules` array does not match.
+  return value.rules.some(
+    (rule) =>
+      typeof rule === 'object' &&
+      rule !== null &&
+      typeof rule.pattern === 'string' &&
+      typeof rule.entityType === 'string',
+  );
+}
+
+function defaultTrackedFiles(rootDir) {
+  return childProcess
+    .execFileSync('git', ['ls-files'], { cwd: rootDir, encoding: 'utf8' })
+    .split('\n')
+    .filter((line) => line.length > 0);
+}
+
+/**
+ * Fail a release when a tenant pack (or legacy tenant rules file) is tracked.
+ *
+ * The check reads a pack by shape rather than by path, so a tenant pack moved
+ * out of `packs/` or renamed still fails. Fixtures and the starter pack are
+ * allowlisted; `malformed.json` is tracked but unparseable by design and is
+ * skipped when it cannot be read as JSON.
+ */
+function assertNoTrackedTenantPacks(options = {}) {
+  const rootDir = options.rootDir || process.cwd();
+  const trackedFiles =
+    typeof options.trackedFiles === 'function'
+      ? options.trackedFiles()
+      : (options.trackedFiles ?? defaultTrackedFiles(rootDir));
+  const readFile =
+    options.readFile || ((relative) => fs.readFileSync(path.join(rootDir, relative), 'utf8'));
+
+  const offenders = [];
+  for (const file of trackedFiles) {
+    if (!file.endsWith('.json') || ALLOWED_TRACKED_PACKS.has(file)) continue;
+    let value;
+    try {
+      value = JSON.parse(readFile(file));
+    } catch {
+      continue;
+    }
+    if (looksLikeCompanyPack(value)) offenders.push(file);
+  }
+
+  if (offenders.length > 0) {
+    throw new Error(
+      'Tenant pack files are tracked in Git (public boundary violation): ' +
+        `${offenders.join(', ')}. Keep tenant packs in the managed deployment, not the repository.`,
+    );
+  }
+}
+
 /**
  * High or critical advisories a direct production dependency carries itself.
  *
@@ -328,6 +401,7 @@ function runReleaseStrictValidation(options = {}) {
   runNpm('Live E2E type check', ['run', 'check:live-e2e']);
   runNpm('Rust tests', ['run', 'test:rust']);
   runNpm('Company Secrets pack contract', ['run', 'check:company-packs']);
+  assertNoTrackedTenantPacks();
   runNpm('WASM release build', ['run', 'build:wasm']);
   runNpm('Extension build with required BardsAI assets', ['run', 'build:ext'], {
     env: { NER_MODEL_ASSETS_REQUIRED: '1' },
@@ -366,6 +440,7 @@ if (require.main === module) {
 module.exports = {
   DEFAULT_VERSION,
   assertNoDirectProductionAdvisories,
+  assertNoTrackedTenantPacks,
   assertNoUnresolvedWasmGlueImports,
   assertOnnxAliasExports,
   assertOrtVersionLockstep,
