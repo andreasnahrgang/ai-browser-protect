@@ -1,8 +1,15 @@
 # Privacy Guardrail
 
-Privacy Guardrail is a Chrome extension that reviews PII in pasted text **before it reaches LLM chat pages** (ChatGPT, Claude, Gemini). It runs entirely in the browser: local pattern recognition in a Rust/WASM pipeline, local transformer inference for names/organizations/locations in the extension's offscreen document. Nothing leaves the device.
+Privacy Guardrail is a Chrome extension that reviews text **before it reaches LLM chat pages** (ChatGPT, Claude, Gemini). It runs entirely on your device: local pattern recognition in a Rust/WASM pipeline, optional local transformer inference for names, organizations, locations and more, and a local native host for managed company rules. Nothing leaves the device.
 
-**Status:** public beta for Chrome desktop on supported chat sites. The B2B extras (company-secrets rules, Intune deployment) stand on the same detection core and are usable today, but are early — treat them as a roadmap in progress, not a finished enterprise product. Honest limitations and per-category caveats are in [`docs/user/detected-categories-and-limitations.md`](docs/user/detected-categories-and-limitations.md).
+It has two core concepts:
+
+1. **Personal-data review.** Reviews a paste, shows what was detected, replaces selected items with placeholders or synthetic values, and restores the originals locally when a reply comes back.
+2. **Company Secrets.** Reviews organization-specific identifiers — project codes, ticket IDs, internal references, and custom secrets — from a **signed, versioned rules pack**. The pack, trusted keys, and revocation list stay on the device; a Windows native-messaging host serves the active pack, and Intune can deploy it. The starter pack is a generic 10-rule reference and is **off by default** for consumer installs; a managed host can activate a tenant pack.
+
+Both concepts are **assistive**, not a guarantee. Detection can miss content or flag harmless text, and neither feature claims legal anonymization, data-loss prevention, or regulatory compliance.
+
+**Status:** public beta for Chrome desktop on supported chat sites. Company Secrets is an early second core concept: the pack contract, local trust chain, detection semantics, and Windows/Intune deployment path are implemented and tested, while tenant rollout remains an operator-managed step. Honest limitations and per-category caveats are in [`docs/user/detected-categories-and-limitations.md`](docs/user/detected-categories-and-limitations.md).
 
 [![CI](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/actions/workflows/ci.yml/badge.svg)](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-Apache--2.0-blue.svg)](LICENSE)
@@ -13,6 +20,8 @@ Privacy Guardrail is a Chrome extension that reviews PII in pasted text **before
 2. Detection runs locally: Rust/WASM pattern recognizers (with checksum validation and context scoring) plus an optional Local AI model (Transformers.js, WebGPU when available, CPU/WASM otherwise) for names, organizations, locations and more.
 3. You confirm; the text enters the chat with placeholders or synthetic values, and the originals are kept in per-conversation scope and (optionally) the local identity vault.
 4. When a reply contains your placeholders, a de-anonymization banner lets you restore the originals — resolved locally, never sent anywhere.
+
+When a Company Secrets pack is active, its rules join the same review pass. Company matches outrank generic pattern matches but not structured PII (credit cards, IBANs, and similar) or your manual keep/replace decisions; severity only orders the review list.
 
 ## Supported sites
 
@@ -50,16 +59,26 @@ All suites run inside `npm run validate:ci`. The coverage ratchet lives in `jest
 
 Dependency updates arrive through `.github/dependabot.yml` (weekly npm and cargo pull requests; the inference runtime pair moves together). `npm audit --omit=dev` runs inside `validate:ci` and prints every production advisory. A high or critical advisory that a package in `dependencies` carries itself fails the run, because that is a bump this repository can make; inherited and transitive advisories stay informational so upstream noise does not block unrelated pull requests.
 
-## Company Secrets (tenant rules)
+## Company Secrets
 
-Managed tenants can deploy a `company-secrets.json` rules file through a native messaging host instead of Chrome's managed-policy path. See [`native-messaging-host/`](native-messaging-host/) for the Go host, the install/uninstall/detection scripts and `build-intune.ps1`.
+Company Secrets is the second core concept: a local, signed rules layer for identifiers that are sensitive to an organization but are not personal data. It runs on the same review overlay and the same local detection pipeline as personal-data review.
 
-Notes on packaging:
+**What a pack contains.** A schema v2 pack carries identity (`packId`, `packVersion`, `publisher`, `keyId`), a compatibility range, and up to 1,000 enabled rules. Each rule names one of four entity types (`PROJECT_CODE`, `TICKET_ID`, `INTERNAL_REF`, `CUSTOM_SECRET`), a pattern, and optional metadata: display label, replacement template, priority, severity, context keywords and window, allowlist, and positive/negative examples. Replacement templates expand `$1`/`${name}` captures; an empty template keeps the normal placeholder path.
 
-- `native-messaging-host/build-intune.ps1` stages the Win32 package directory; wrapping into `.intunewin` needs the Microsoft Win32 Content Prep Tool, which Microsoft distributes as source only (`-IntuneWinAppUtilPath <path>` locally, or `-SkipWrap`).
+**Trust and deployment are local.** A pack is signed with Ed25519 over its exact bytes. The Windows native host verifies the detached signature against administrator-owned trusted keys, applies the revocation list, and fails closed. There is no remote fetch, key server, or telemetry. The installer stores each version under `%ProgramData%\PrivacyGuardrail\packs\<packId>\<version>\`, verifies it with the host, switches `current.json` atomically, supports rollback, and restricts writes to SYSTEM/Administrators. The starter pack's detached signature verifies against the bundled default public key.
+
+The starter pack is deliberately generic and **off by default** for consumer installs. A managed Windows/Intune install can activate the starter pack or a tenant pack through the host; tenant packs are organization-specific and are not part of this repository. Deployment is Windows/Intune-only in this cycle.
+
+**Limits.** Rules are regular expressions with optional context and allowlist gates, so they can over-match or miss. Severity only orders review items; it never auto-approves or blocks. A templated replacement is a fixed label with no original value to restore, whereas a placeholder replacement remains restorable through the local vault when that setting is enabled. A tenant pack can encode organizational policy, but only the organization can validate that policy.
+
+See the [pack authoring and trust guide](docs/developer/company-secrets-packs.md), the [Windows/Intune deployment guide](docs/release/company-secrets-deployment.md), and [ADR-0002](docs/adr/0002-company-secret-packs.md).
+
+Operational notes:
+
+- `native-messaging-host/build-intune.ps1` stages the Win32 package; wrapping into `.intunewin` needs the Microsoft Win32 Content Prep Tool, which Microsoft distributes as source only (`-IntuneWinAppUtilPath <path>` locally, or `-SkipWrap`).
 - `install.ps1` takes a mandatory `-ExtensionId` (a 32-character `[a-p]` Chrome extension ID) and bakes it into the native messaging manifest.
-- The Go host only forwards rules that are enabled; it does not judge regex validity. Go's RE2 engine has a different dialect, so the extension submits enabled rules to the WASM pipeline and the pipeline's accept/reject report is the single authority on what runs.
-- Host tests: `cd native-messaging-host && go test ./...` (also run by `build-company-secrets.yml` on changes to the host).
+- The Go host only forwards enabled rules; it does not judge regex validity. Its engine has a different dialect from Rust, so the extension submits enabled rules to the WASM pipeline and the pipeline's accept/reject report is the single authority on what runs.
+- Host tests: `cd native-messaging-host && go test ./...` (also run by `build-company-secrets.yml` on host changes).
 
 ## Contributing
 

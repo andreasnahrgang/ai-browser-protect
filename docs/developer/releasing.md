@@ -88,6 +88,25 @@ Run the manual smoke checklist in `docs/release/smoke-test-checklist.md` against
 
 Before packaging, review `docs/release/chrome-permissions.md` and `docs/release/privacy-boundary.md`. Reuse the permission justifications for the Chrome Web Store listing, and keep the privacy-boundary check green before creating release artifacts.
 
+## Company Secrets Release Artifacts
+
+Company Secrets adds a signed pack and a separate Windows host package to the release, not a new remote service.
+
+Pack signing:
+
+- The Ed25519 private key is held off-endpoint by the release owner. It is never committed, packaged, or passed through CI as a file.
+- Public keys live in `native-messaging-host/trusted-keys/<keyId>.pub` and travel with the host package. Administrators may add keys; the installer preserves them.
+- Sign the exact pack bytes with `node scripts/company-secrets/sign-pack.js <pack.json> --private-key <key.pem>` (or the documented tooling) and commit the matching `.sig` with the pack. Any byte edit requires a new signature.
+- `npm run check:company-packs` validates the schema, fixtures, the 10-rule starter pack, and the starter signature. It runs in both `validate:ci` and `validate:release-strict`.
+- `validate:release-strict` also runs the tracked-pack boundary check: a pack-shaped JSON file outside the starter pack, fixtures, and the documented legacy sample fails the release. Tenant packs belong in the managed deployment, never in public Git.
+- The starter pack is the packaged reference. Its `packVersion` and `minExtensionVersion` must be compatible with the extension version being released; the host rejects unsupported packs.
+
+Host packaging:
+
+- `native-messaging-host/build-intune.ps1` (or the `build-company-secrets.yml` workflow) builds the host and stages the Intune package. The build verifies the selected pack with the staged trust root before wrapping.
+- Run the Windows lifecycle procedure in `docs/release/company-secrets-deployment.md` before calling the host package release-ready. Installation, ACL enforcement, registration, rollback, and uninstall cannot be proven on the TypeScript/Jest gate.
+- Never attach a tenant pack, private key, or endpoint-specific rules file to a public GitHub release.
+
 ## Legal And License Review
 
 Before publishing a release, confirm the Apache-2.0 redistribution duties:

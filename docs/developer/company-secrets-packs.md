@@ -132,7 +132,8 @@ the new public key.
 | Public keys in the trust root | Administrator; installer seeds defaults |
 | Revocation list | Administrator |
 | Pack signing private key | Release custody, off-endpoint |
-| Sync interval, cache fallback, starter-pack opt-in | Extension settings |
+| Sync interval, cache fallback | Extension settings |
+| Starter-pack activation | Administrator, through the native host |
 
 The extension reports state through a content-free status record and the native
 host's `GET_STATUS` reply: pack identity, signature state, active rule count,

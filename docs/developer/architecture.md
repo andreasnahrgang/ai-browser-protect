@@ -31,6 +31,18 @@ Rules that follow from the table:
   `offscreen-documents/` package is not the `src/offscreen/` context: the
   context is the detection document itself, the package is the background-owned
   lifecycle that drives it.
+- Company Secrets follows that split. The Go host is outside the TypeScript
+  layers: it resolves `packs/current.json` and returns enabled rules over native
+  messaging. Inside the background package, `host-client.ts` owns the single
+  native-messaging seam, `company-secrets-sync.ts` owns pack interpretation,
+  cache and fail-closed transitions, `company-secrets-rules.ts` owns the rule
+  set the wasm pipeline should be running and its coalesced push,
+  `company-secrets-status.ts` owns the persisted content-free status, and
+  `company-secrets-runtime.ts` wires the capability into the worker. The pure
+  contract and policy — pack schema, legacy normalization, structural
+  validation, limits, and status normalization — live in
+  `src/shared/company-secrets/`. UI surfaces read status and rule summaries;
+  they never receive pasted text or matched values from this path.
 - Inside `src/shared`, `protocol/` is the contract leaf. It owns the wire
   shapes and the plumbing that carries them: the typed send/receive helpers
   (`runtime-transport.ts`), the ok/error envelope every round trip shares

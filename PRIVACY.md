@@ -44,6 +44,7 @@ Email: datenschutz@dfki.de
 The extension processes data on your device for the following purposes:
 
 - **Local detection** of personal data in text you paste or enter on supported sites.
+- **Company Secrets matching** of organization-provided identifiers in the same local review flow, when a managed pack is active.
 - **Review and marking** of detected items so you can decide what to keep, replace, or ignore.
 - **Replacement** of selected items with placeholders or synthetic substitutes.
 - **Restoration** of original values in responses, where you have chosen to do so.
@@ -85,10 +86,16 @@ Privacy Guardrail does **not** include:
 - upload of identity maps or vault data
 - upload of local feedback logs
 - upload of model input
+- upload of Company Secrets pack contents, matched values, or pack status
 
 Detection runs in the browser using local deterministic recognizers and, where available, a
 local AI/NER model packaged with the extension. Pasted text is **not** sent to any remote
 inference service by the extension.
+
+When a managed Company Secrets pack is active, the native host reads it from local storage and
+the extension applies it in the same local detection pipeline. Pack contents, rule matches,
+pack identity, signature state, and deployment status stay on the device; the extension does not
+fetch packs or keys from a server.
 
 ## 6. Clipboard Access
 
@@ -184,6 +191,8 @@ you use:
 | `pg_identity_vault` | Identity vault entries (stable replacements for recurring identities), including the original values | To produce consistent replacements across pastes, and to restore originals |
 | `pg_feedback` | Local correction/feedback records: the corrected item's text, a short excerpt of the text around it, the detected and corrected category, and a timestamp (capped at the last 1000 entries) | To improve your local experience; never uploaded |
 | `pg_system_check` | Result of the local system/compatibility check | To show whether Local AI can run on your device |
+| `companySecretsCache` | The last accepted Company Secrets rule set plus pack identity (pack id, version, schema) and a configuration fingerprint. It contains rules, never pasted text, prompts, responses, or matched values | To keep managed rules working when the native host is briefly unavailable |
+| `companySecretsStatus` | Content-free pack health: pack id/version, signature state, rule count, last modified/sync time, rejected-rule count and reason codes, and a bounded error code | To show Company Secrets health in the popup and options page without storing user text |
 
 **Where it is stored:** locally in your browser profile, on your device. It is **not** collected
 by DFKI.
@@ -198,7 +207,9 @@ between conversations, and nothing outlives the session.
 provide functions you explicitly request, including applying your settings, keeping
 records of which placeholders a conversation used, maintaining stable local replacement
 identities and the original values they stand for,
-storing local correction records, and showing the local system-compatibility result. This local
+storing local correction records, showing the local system-compatibility result, keeping the
+last accepted Company Secrets rule set when a managed pack is active, and showing that pack's
+content-free health. This local
 storage is necessary for those requested extension functions. It is not used for tracking,
 analytics, telemetry, advertising, or remote profiling.
 
@@ -211,6 +222,9 @@ server-side copy. The feedback log is additionally capped at the most recent 100
 - Clear identity vault entries from the Vault card in the options page.
 - Clear the local feedback log from the options page.
 - Reset settings from the options page.
+- Clear the extension's local data to remove `companySecretsCache` and
+  `companySecretsStatus`; the organization's installed pack and trusted keys are
+  removed by the native host's uninstaller.
 
 **On uninstall or browser-profile deletion:** Chrome removes the extension's
 `chrome.storage.local` data, so all of the above is deleted by the browser.

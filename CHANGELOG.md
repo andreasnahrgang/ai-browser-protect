@@ -4,6 +4,17 @@ All notable public changes to Privacy Guardrail will be documented in this file.
 
 The project follows public beta release notes for `0.x` versions.
 
+## [0.6.0] - Public Beta
+
+- Company Secrets is now a second core concept beside personal-data review. Organizations can supply a signed, versioned rules pack for project codes, ticket IDs, internal references, and custom secrets; the same review overlay shows those matches, and the pack, trusted keys, and revocation list stay on the device.
+- Added the schema v2 pack contract: pack identity, publisher, compatibility range, key id, up to 1,000 rules, and per-rule display labels, replacement templates, severity, context keywords and window, allowlists, and positive/negative examples. Older `{ "rules": [...] }` files remain readable as `unsigned-legacy`.
+- Company rules run in the local Rust/WASM pipeline and keep their place above generic pattern matches, below structured personal-data matches and manual decisions. `replacementTemplate` expands `$1`/`${name}` captures locally; rules without a template use the normal placeholder and vault path. A `RegexSet` prefilter limits capture work, and per-pattern/total compile budgets reject pathological packs instead of stalling detection.
+- Added a local Ed25519 trust chain: detached pack signatures, administrator-owned trusted public keys, revocation by pack id or key id, unknown/malformed/tampered/unsigned packs fail closed, and a revoked pack clears active rules. No key server, remote fetch, telemetry, or new permission.
+- Added content-free pack status to the popup and options page: pack version, rule count, signature state, last sync, rejected-rule reasons, and a bounded error code. The UI never stores or shows matched text, prompts, responses, or original values.
+- Hardened Windows/Intune deployment for the native host: versioned pack directories under `packs\<packId>\<version>\` with an atomic `current.json`, host verification before activation, explicit rollback, administrator-only write ACLs, a stronger Intune detection script, and a package that includes the starter pack, schema, trusted keys, revocation list, and checksums.
+- The generic 10-rule starter pack now ships signed but remains off by default for consumer installs. A managed host can activate it or a tenant pack. Tenant packs are organization-specific and are not part of this repository.
+- Company Secrets remains assistive: regex rules can over-match or miss, severity only orders review items, and fixed replacement templates are not reversible. It is not a data-loss-prevention system and does not provide a compliance guarantee.
+
 ## [0.5.0] - Public Beta
 
 - Privacy Guardrail now recognizes a chat by what is on the page instead of by its web address. It used to carry a list of what a conversation's address looks like on each site, and a site quietly changing that shape was enough to lose your replacements — which happened twice in two releases. A replacement is now filed under a conversation when it is actually seen in that conversation's messages, so a site renaming a chat, redesigning its pages, or serving you a different layout no longer costs you anything. This also works on chat sites the extension has no specific knowledge of.

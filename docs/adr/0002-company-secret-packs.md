@@ -55,8 +55,8 @@ The unit of configuration is a **Company Secrets Pack**.
 5. **A signed 10-rule starter pack ships with the repository and the Intune package.** It is the
    reference implementation of the contract: project code, ticket ID, employee ID, customer
    reference, contract/order reference, supplier code, cost centre, internal host, private network
-   range, and credential-like token. It is **off by default in consumer installs** and active when
-   a managed host delivers it. Consumer users may enable it explicitly for evaluation. No
+   range, and credential-like token. It is **off by default in consumer installs** and active only
+   when a managed host delivers it; the Chrome extension neither bundles nor activates it. No
    customer-specific rule may enter the public repository.
 6. **Status is local and content-free.** `CompanySecretsStatus` records host reachability, source
    (`native`/`cache`/`none`), pack identity, signature state, active rule count, rejected rules

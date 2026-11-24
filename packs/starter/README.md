@@ -6,9 +6,10 @@ a customer name, tenant ID, project, or real credential.
 
 ## Delivery policy
 
-- **Consumer install:** the pack ships with the extension but is **off by
-  default**. The options page offers an explicit evaluation toggle.
-- **Managed install:** the native host delivers the pack as active policy.
+- **Consumer install:** the Chrome extension does not bundle or activate the
+  pack, so it stays **off by default** with no consumer toggle.
+- **Managed install:** the native host delivers the pack as active policy. It is
+  the Intune package's default `-RulesPath`.
 - **Tenant packs:** organization-specific rules belong in a tenant pack and
   must never enter this repository.
 

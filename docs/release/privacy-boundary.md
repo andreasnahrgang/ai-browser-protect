@@ -29,6 +29,8 @@ If a future change needs another network primitive, document the user-visible re
 
 ## Local Data Boundary
 
-The extension stores settings, placeholder maps, identity vault records, allow/block lists, system compatibility state, and feedback records in Chrome extension local storage or in local runtime memory. The public beta does not include telemetry, analytics, automatic remote feedback collection, automatic crash-report upload, or remote inference.
+The extension stores settings, placeholder maps, identity vault records, allow/block lists, system compatibility state, and feedback records in Chrome extension local storage or in local runtime memory. When a managed Company Secrets pack is active, it also stores the last accepted rule set (`companySecretsCache`) and a content-free health record (`companySecretsStatus`); the active pack, trusted keys, and revocation list live in the administrator-owned `%ProgramData%\PrivacyGuardrail` tree. The public beta does not include telemetry, analytics, automatic remote feedback collection, automatic crash-report upload, or remote inference.
+
+Company Secrets does not add a network primitive: the extension reads pack data through the local native-messaging host, and the host does not fetch packs or keys. Status and cache contain pack identity, rule counts, signature state, sync time, rejection reasons, and bounded error codes, never matched text, prompts, responses, or original values.
 
 User content and local feedback logs are not used for training by this project unless a user separately creates and contributes a sanitized sample outside the extension.
