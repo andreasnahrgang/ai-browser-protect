@@ -8,7 +8,7 @@ The date-stamped phase sections below are historical records of their own gate r
 
 ## Company Secrets C7: documentation and release (2026-11-24)
 
-Recorded on `feat/company-secrets-core` after C7: product framing, privacy policy, threat model, architecture, release guide, user limitations, changelog, the release-strict tracked-pack boundary, and version `0.6.0`.
+Recorded on `feat/company-secrets-core` after C7: product framing, privacy policy, threat model, architecture, release guide, user limitations, changelog, the store listing, the release-strict tracked-pack boundary, and version `0.6.0`.
 
 **Environment:** macOS (darwin/arm64), Node 22.22.3, npm 10.9.8, cargo 1.99.0, wasm-bindgen 0.2.129. `$HOME/.cargo/bin` on `PATH`.
 
@@ -43,7 +43,7 @@ Public-boundary sweep (C7-10):
 - No analytics, telemetry, or crash-reporting dependency; the manifest permission set is unchanged (`nativeMessaging`, `storage`, `offscreen`, `alarms`) and its rationale needs no edit.
 - No partner artifact, `d-fine` integration, reseller, marketplace, or admin console. The only mentions of those terms are the ADR's explicit rejections and a starter-pack test that asserts no `d-fine` string appears.
 
-Documentation consistency pass: the starter pack's delivery policy now matches the shipped behavior. The Chrome extension neither bundles nor activates the starter pack; the native host delivers it as managed policy, and the Intune package uses it as the default `-RulesPath`.
+Documentation consistency pass: the starter pack's delivery policy now matches the shipped behavior. The Chrome extension neither bundles nor activates the starter pack; the native host delivers it as managed policy, and the Intune package uses it as the default `-RulesPath`. The Chrome Web Store listing targets `0.6.0`, describes Company Secrets in user terms, keeps the same permission justifications, and its pre-submission version check now names `0.6.0`.
 
 ## Phase R0 baseline (refactor/phase-plan)
 

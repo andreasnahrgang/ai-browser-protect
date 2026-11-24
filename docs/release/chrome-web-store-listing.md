@@ -1,6 +1,6 @@
 # Chrome Web Store Listing Copy
 
-Upload-ready copy and permission justifications for Privacy Guardrail `0.5.0`. This document mirrors the live Chrome Web Store listing. The Chrome Web Store upload itself remains manual — this document only prepares the text and asset references the operator pastes into the Developer Dashboard.
+Upload-ready copy and permission justifications for Privacy Guardrail `0.6.0`. This document mirrors the live Chrome Web Store listing. The Chrome Web Store upload itself remains manual — this document only prepares the text and asset references the operator pastes into the Developer Dashboard.
 
 ## Item Name
 
@@ -34,14 +34,13 @@ This is a public beta.
 Detection is assistive: it helps you catch things, but it will not catch everything and it is not a compliance or data-loss-prevention product.
 
 
-WHAT’S NEW IN 0.5.0
+WHAT’S NEW IN 0.6.0
 
-• Fixed a bug introduced by ChatGPT's newer desktop layout
-• Better resilience against HTML changes of the supported chat assistants. Pastes are now reviewed even when Privacy Guardrail no longer recognizes a site's message box, by using the box you pasted into. The popup tells you when it is working this way, and the on-page warning is now reserved for pastes that were not reviewed at all.
-• Privacy Guardrail now recognizes a chat by what is on the page instead of by its web address
-• Your original values are no longer stored against a conversation; they live only in the identity vault. With cross-session memory switched off, nothing is written to durable storage at all.
-• Fixed a bug that sometimes marked the wrong texts as sensitive
-• Conversations recorded by earlier versions keep working. Nothing is migrated, rewritten, or deleted
+• Company Secrets: when your organization deploys the local Windows host, signed organization rules for project codes, ticket IDs, internal references, and custom secrets join the same local review. The rules, trusted keys, and status stay on your device.
+• Rule packs are signed and versioned. The host verifies the signature and revocation list locally, rejects a tampered, unsigned, or unknown pack, and keeps the last working rules instead of applying a broken update.
+• A content-free Company Secrets status line in the popup and options page shows the pack version, rule count, and health without storing matched text, prompts, or responses.
+• The generic starter pack stays off unless a managed deployment activates it. Tenant rules are supplied by the organization, not collected by the extension.
+• Includes the 0.5.0 improvements to chat recognition, paste review reliability, and local-only original values.
 
 
 WHAT IT DOES
@@ -53,6 +52,7 @@ WHAT IT DOES
 • Combines fast pattern recognizers with an optional local AI model that runs entirely in your browser through ONNX Runtime Web, using WebGPU when available and CPU/WASM otherwise.
 • Falls back to a clearly degraded pattern-only mode when local AI is unavailable, instead of silently pasting unchecked text.
 • Keeps reviewing pastes when a chat site changes enough that Privacy Guardrail no longer recognizes its message box, and warns you on the page when a paste was not reviewed.
+• On managed Windows deployments, adds organization-specific Company Secrets matches from a signed local rule pack to the same review, with the same keep, replace, or ignore decisions.
 
 
 SUPPORTED CHAT APPS
@@ -73,6 +73,7 @@ PRIVACY POSTURE
 • With cross-session memory switched off, no original values are written to durable storage at all; restoration lasts only as long as the browser session.
 • The local AI model and runtime are packaged with the extension; there is no remote model fetch.
 • Settings, identity vault, allow/block lists, and local feedback logs are stored only in Chrome extension storage on your device.
+• Company Secrets pack contents, rule matches, signatures, trusted keys, and pack health stay on your device. Managed packs are read through the local native host; the extension does not fetch rules or keys from a server.
 • Full details in the project's Privacy Policy: https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/blob/main/PRIVACY.md
 
 
@@ -92,7 +93,7 @@ These requirements exist because the AI model runs locally on your device instea
 
 KNOWN LIMITATIONS — PLEASE READ
 
-Privacy Guardrail is an assistive tool, not a compliance or data loss prevention (DLP) product. It is currently in public beta (version 0.5.0).
+Privacy Guardrail is an assistive tool, not a compliance or data loss prevention (DLP) product. It is currently in public beta (version 0.6.0).
 
 • Detection can miss sensitive content (false negatives) and can flag harmless text (false positives). Always review the suggestions before sending.
 • Short names, ambiguous words, code blocks, tables, and unusual formatting reduce detection quality.
@@ -100,6 +101,7 @@ Privacy Guardrail is an assistive tool, not a compliance or data loss prevention
 • Restoration of placeholders in model responses depends on local records and may not handle every rewrite the model produces. Placeholders the model has altered, for example by changing capitalization or dropping brackets, are not offered for restoration.
 • The extension does not protect text you type directly into the chat input — it triggers on paste events.
 • Detection quality varies by language; English and major European languages are the primary focus during the beta. Local AI's vocabulary covers Latin, Greek, and Cyrillic script only, so names and addresses written in other scripts, for example Chinese, Japanese, or Arabic, are less likely to be flagged. Pattern detection is unaffected.
+• Company Secrets rules are regular expressions with optional context and allowlists. They can over-match or miss, and severity only orders review items; it never approves or blocks automatically. The organization that authors a tenant pack is responsible for validating its policy. A fixed replacement template is not reversible.
 
 If accidentally sharing personal data with an AI service would have serious legal, financial, or safety consequences for you, please do not rely on this extension as your sole safeguard.
 
@@ -137,7 +139,7 @@ These match the manifest after the permission audit (`docs/release/chrome-permis
 ### `storage`
 
 ```
-Stores user settings, the local identity vault used to keep the same placeholder for the same value across a conversation, allow/block lists, local feedback logs, and local system compatibility state in Chrome extension storage. No data leaves the device.
+Stores user settings, the local identity vault used to keep the same placeholder for the same value across a conversation, allow/block lists, local feedback logs, and local system compatibility state in Chrome extension storage. On managed deployments it also stores the last accepted local Company Secrets rule set and a content-free pack health record (pack version, rule count, signature state, rejection counts, and a bounded error code). No data leaves the device.
 ```
 
 ### `offscreen`
@@ -222,7 +224,7 @@ Variant selection rules:
 
 ## Pre-Submission Checklist
 
-- [ ] `manifest.json` version equals the released `0.5.0` artifact (`npm run version:check -- 0.5.0 --require-tag`).
+- [ ] `manifest.json` version equals the released `0.6.0` artifact (`npm run version:check -- 0.6.0 --require-tag`).
 - [ ] Uploaded ZIP is the exact artifact built by `npm run package:release` and matches the published SHA-256 checksum.
 - [ ] Listing only references the four supported sites and does not advertise generic or custom site support.
 - [ ] Listing uses "review", "replace", and "restore"; it avoids legal de-identification
