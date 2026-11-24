@@ -12,6 +12,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"time"
 )
@@ -138,9 +139,20 @@ const (
 	maxRules = 1000
 )
 
+// The installer stages a pack and runs `CompanySecretsHost.exe -verify <path>`
+// before switching current.json. That keeps a tampered or unsigned upgrade
+// from becoming active even if the pointer write would have succeeded.
 func main() {
 	log.SetOutput(os.Stderr)
 	log.SetFlags(log.LstdFlags | log.Lshortfile)
+
+	if len(os.Args) == 3 && os.Args[1] == "-verify" {
+		if _, _, err := loadPackFrom(os.Args[2]); err != nil {
+			log.Printf("Pack verification failed: %v", err)
+			os.Exit(1)
+		}
+		os.Exit(0)
+	}
 
 	for {
 		// Read 4-byte length prefix (little-endian)
@@ -196,9 +208,15 @@ func handleRequest(req Request) Response {
 
 // loadStatus reports the pack's health without returning any rule content.
 func loadStatus() *PackStatus {
-	path := rulesFilePath()
 	status := &PackStatus{SignatureState: "unknown"}
-	if info, err := os.Stat(path); err == nil {
+	path, err := resolvePackPath()
+	if err != nil {
+		status.SignatureState = "invalid"
+		status.Code = codeOf(err)
+		status.Error = err.Error()
+		return status
+	}
+	if info, statErr := os.Stat(path); statErr == nil {
 		status.LastModified = info.ModTime().UTC().Format(time.RFC3339)
 	}
 
@@ -215,14 +233,87 @@ func loadStatus() *PackStatus {
 	return status
 }
 
-// rulesFilePath is where the Win32 App installer (install.ps1) writes the
-// tenant rule file.
-func rulesFilePath() string {
-	return filepath.Join(os.Getenv("ProgramData"), "PrivacyGuardrail", "company-secrets.json")
+const (
+	installDirectoryName = "PrivacyGuardrail"
+	legacyRulesFileName  = "company-secrets.json"
+	packsDirectoryName   = "packs"
+	currentPackFileName  = "current.json"
+)
+
+// packIDPattern and packVersionPattern mirror the extension's pack contract.
+// The pointer is administrator-writable, so it is validated before being
+// joined into a path; otherwise a crafted id could escape the packs directory.
+var (
+	packIDPattern      = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$`)
+	packVersionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$`)
+)
+
+// packPointer is the atomic switch between installed pack versions. The
+// installer writes this file last, so a failed upgrade leaves the previous
+// version active.
+type packPointer struct {
+	PackID      string `json:"packId"`
+	PackVersion string `json:"version"`
+}
+
+func installDirectory() string {
+	return filepath.Join(os.Getenv("ProgramData"), installDirectoryName)
+}
+
+// legacyRulesFilePath is the pre-C6 flat layout. It remains the fallback when
+// no pointer exists, so an upgrade from an older installer keeps working.
+func legacyRulesFilePath() string {
+	return filepath.Join(installDirectory(), legacyRulesFileName)
+}
+
+func packsDirectory() string {
+	return filepath.Join(installDirectory(), packsDirectoryName)
+}
+
+func currentPackPointerPath() string {
+	return filepath.Join(packsDirectory(), currentPackFileName)
+}
+
+// resolvePackPath returns the active pack file. A pointer is authoritative: if
+// it exists but is unreadable, malformed, or points at a missing file, the
+// host fails closed instead of silently serving a stale sibling.
+func resolvePackPath() (string, error) {
+	pointerBytes, err := os.ReadFile(currentPackPointerPath())
+	if err != nil {
+		if os.IsNotExist(err) {
+			return legacyRulesFilePath(), nil
+		}
+		return "", packErr(codePackMalformed, "pack pointer is unreadable")
+	}
+
+	var pointer packPointer
+	if err := json.Unmarshal(pointerBytes, &pointer); err != nil {
+		return "", packErr(codePackMalformed, "pack pointer is malformed")
+	}
+	if !packIDPattern.MatchString(pointer.PackID) ||
+		!packVersionPattern.MatchString(pointer.PackVersion) {
+		return "", packErr(codePackMalformed, "pack pointer names an invalid pack")
+	}
+
+	path := filepath.Join(
+		packsDirectory(),
+		pointer.PackID,
+		pointer.PackVersion,
+		legacyRulesFileName,
+	)
+	info, err := os.Stat(path)
+	if err != nil || info.IsDir() {
+		return "", packErr(codePackMissing, "current pack file is missing")
+	}
+	return path, nil
 }
 
 func loadPack() ([]CompanySecretRule, *PackMeta, error) {
-	return loadPackFrom(rulesFilePath())
+	path, err := resolvePackPath()
+	if err != nil {
+		return nil, nil, err
+	}
+	return loadPackFrom(path)
 }
 
 // loadRulesFrom is the rules-only seam used by the loader tests and by callers

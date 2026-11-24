@@ -360,13 +360,156 @@ func TestStarterPackSignatureVerifies(t *testing.T) {
 	}
 }
 
-func TestRulesFilePathUsesProgramData(t *testing.T) {
+func TestLegacyRulesFilePathUsesProgramData(t *testing.T) {
 	programData := t.TempDir()
 	t.Setenv("ProgramData", programData)
 
 	want := filepath.Join(programData, "PrivacyGuardrail", "company-secrets.json")
-	if got := rulesFilePath(); got != want {
-		t.Fatalf("rulesFilePath() = %q, want %q", got, want)
+	if got := legacyRulesFilePath(); got != want {
+		t.Fatalf("legacyRulesFilePath() = %q, want %q", got, want)
+	}
+}
+
+func TestResolvePackPathFallsBackWithoutPointer(t *testing.T) {
+	programData := t.TempDir()
+	t.Setenv("ProgramData", programData)
+
+	got, err := resolvePackPath()
+	if err != nil {
+		t.Fatalf("resolvePackPath: %v", err)
+	}
+	if want := legacyRulesFilePath(); got != want {
+		t.Fatalf("resolvePackPath() = %q, want %q", got, want)
+	}
+}
+
+// installPackVersion stages a valid v2 pack in packs/<id>/<version>/.
+func installPackVersion(t *testing.T, packID, version string) string {
+	t.Helper()
+	source := writeSignedPack(t, v2Pack(testKeyID, `{
+		"id": "project",
+		"name": "Project code",
+		"pattern": "PRJ-[A-Z]+",
+		"entityType": "PROJECT_CODE",
+		"replacementTemplate": "PROJECT",
+		"priority": 100,
+		"enabled": true
+	}`))
+	dir := filepath.Join(packsDirectory(), packID, version)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		t.Fatalf("mkdir pack version: %v", err)
+	}
+	for _, ext := range []string{".json", ".sig"} {
+		data, err := os.ReadFile(strings.TrimSuffix(source, ".json") + ext)
+		if err != nil {
+			t.Fatalf("read staged %s: %v", ext, err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "company-secrets"+ext), data, 0o600); err != nil {
+			t.Fatalf("write staged %s: %v", ext, err)
+		}
+	}
+	return dir
+}
+
+func writePackPointer(t *testing.T, content string) {
+	t.Helper()
+	if err := os.MkdirAll(packsDirectory(), 0o700); err != nil {
+		t.Fatalf("mkdir packs: %v", err)
+	}
+	if err := os.WriteFile(currentPackPointerPath(), []byte(content), 0o600); err != nil {
+		t.Fatalf("write pointer: %v", err)
+	}
+}
+
+func TestResolvePackPathUsesCurrentPointer(t *testing.T) {
+	t.Setenv("ProgramData", t.TempDir())
+	dir := installPackVersion(t, "tenant-pack", "1.2.3")
+	writePackPointer(t, `{"packId":"tenant-pack","version":"1.2.3"}`)
+
+	got, err := resolvePackPath()
+	if err != nil {
+		t.Fatalf("resolvePackPath: %v", err)
+	}
+	if want := filepath.Join(dir, "company-secrets.json"); got != want {
+		t.Fatalf("resolvePackPath() = %q, want %q", got, want)
+	}
+}
+
+func TestResolvePackPathRejectsMalformedPointer(t *testing.T) {
+	cases := map[string]string{
+		"not json":          `{`,
+		"traversal id":      `{"packId":"../../evil","version":"1.2.3"}`,
+		"invalid version":   `{"packId":"tenant-pack","version":"..\\..\\evil"}`,
+		"empty fields":      `{}`,
+		"missing pack file": `{"packId":"tenant-pack","version":"9.9.9"}`,
+	}
+	for name, pointer := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Setenv("ProgramData", t.TempDir())
+			writePackPointer(t, pointer)
+
+			_, err := resolvePackPath()
+			if err == nil {
+				t.Fatal("expected a fail-closed error")
+			}
+			if code := codeOf(err); code != codePackMalformed && code != codePackMissing {
+				t.Fatalf("codeOf(err) = %q, want malformed or missing", code)
+			}
+		})
+	}
+}
+
+func TestFailedUpgradeKeepsPreviousPackActive(t *testing.T) {
+	t.Setenv("ProgramData", t.TempDir())
+	previous := installPackVersion(t, "tenant-pack", "1.0.0")
+	writePackPointer(t, `{"packId":"tenant-pack","version":"1.0.0"}`)
+
+	// A later upgrade stages 2.0.0 but never switches the pointer (the
+	// installer's verify step failed, for example).
+	installPackVersion(t, "tenant-pack", "2.0.0")
+
+	got, err := resolvePackPath()
+	if err != nil {
+		t.Fatalf("resolvePackPath: %v", err)
+	}
+	if want := filepath.Join(previous, "company-secrets.json"); got != want {
+		t.Fatalf("active pack = %q, want the previous %q", got, want)
+	}
+}
+
+func TestPointerToTamperedPackFailsClosed(t *testing.T) {
+	t.Setenv("ProgramData", t.TempDir())
+	previous := installPackVersion(t, "tenant-pack", "1.0.0")
+	writePackPointer(t, `{"packId":"tenant-pack","version":"1.0.0"}`)
+
+	// Stage 2.0.0, then edit the bytes so the detached signature no longer
+	// matches. The pointer is moved to it as if an upgrade had switched.
+	dir := installPackVersion(t, "tenant-pack", "2.0.0")
+	tampered := filepath.Join(dir, "company-secrets.json")
+	data, err := os.ReadFile(tampered)
+	if err != nil {
+		t.Fatalf("read pack: %v", err)
+	}
+	if err := os.WriteFile(tampered, bytes.Replace(data, []byte(`"1.2.3"`), []byte(`"2.0.0"`), 1), 0o600); err != nil {
+		t.Fatalf("tamper pack: %v", err)
+	}
+	writePackPointer(t, `{"packId":"tenant-pack","version":"2.0.0"}`)
+
+	got := handleRequest(Request{Type: "GET_RULES"})
+	if got.Success {
+		t.Fatalf("expected the tampered pack to be rejected, got %+v", got)
+	}
+	if got.Code != codeSignatureInvalid {
+		t.Fatalf("Code = %q, want %q", got.Code, codeSignatureInvalid)
+	}
+	// Fail closed: the host must not silently fall back to the previous
+	// version behind the administrator's back.
+	path, err := resolvePackPath()
+	if err != nil || filepath.Dir(path) != dir {
+		t.Fatalf("resolvePackPath() = %q, %v; want the pointed-at version %q", path, err, dir)
+	}
+	if previous == dir {
+		t.Fatal("test setup error: versions share a directory")
 	}
 }
 
