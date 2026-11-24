@@ -138,3 +138,9 @@ The extension reports state through a content-free status record and the native
 host's `GET_STATUS` reply: pack identity, signature state, active rule count,
 last modified, and a structured error code. It never reports matched text,
 prompts, responses, or user identifiers.
+
+## Deployment
+
+The Windows/Intune package, ACL model, versioned pack directories, rollback,
+detection rule, and lifecycle test procedure are documented in
+[`docs/release/company-secrets-deployment.md`](../release/company-secrets-deployment.md).

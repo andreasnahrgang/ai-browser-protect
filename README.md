@@ -71,7 +71,7 @@ Branch from a topic, keep tests green (`npm run validate:ci`), and use Conventio
 |------|----------|
 | [`docs/user/`](docs/user/) | Install, first steps, troubleshooting (~chrome scope), detected categories and limits, Local AI explained, managing local data, safe bug reports |
 | [`docs/developer/`](docs/developer/) | Building, model assets, architecture and import direction, releasing |
-| [`docs/release/`](docs/release/) | Store listing, permissions rationale, privacy boundary, smoke-test checklist |
+| [`docs/release/`](docs/release/) | Store listing, permissions rationale, privacy boundary, Company Secrets deployment, smoke-test checklist |
 | [`docs/security/threat-model.md`](docs/security/threat-model.md) | Threat model |
 | [`docs/adr/`](docs/adr/) | Architecture decision records |
 | [PRIVACY.md](PRIVACY.md) / [SECURITY.md](SECURITY.md) / [SUPPORT.md](SUPPORT.md) | Data policy, security policy, support contact |

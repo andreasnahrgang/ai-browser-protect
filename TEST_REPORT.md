@@ -1,6 +1,6 @@
 # Test Report — Privacy Guardrail
 
-**Latest gate:** local validation run on 2026-11-03 (Jest + component suites + static checks + production build). The full `validate:ci` gate, including Rust/WASM, was last run on a toolchain machine in 2026-10 (Phase 6/7) — this machine has no `cargo`.
+**Latest gate:** local validation run on 2026-11-24 (Jest + component suites + Rust/WASM + static checks + production build). Go host tests were run separately; Windows VM lifecycle checks remain an operator step (see the C6 section).
 **Version:** package.json version 0.5.0
 **This report is maintained by hand.** It states what the current validation runs actually report — no projected numbers, no claims without a matching command.
 
@@ -123,6 +123,45 @@ C4 states verified by tests:
 | Empty tenant | `no rules` (muted) | zero active rules |
 
 The status record is content-free: host state, source, pack identity/version, signature state, counts, rejection metadata (index, pattern, reason), timestamps, bounded error code/text, and cache age. It carries no pasted text, prompt, response, or matched value. `GET_COMPANY_SECRETS_STATUS` is read-only (it never starts a sync), and the options page's local sample test runs in the page and is never stored or sent.
+
+## Company Secrets C6: deployment hardening (2026-11-24)
+
+Recorded on `feat/company-secrets-core` after C6 (ACLs, versioned pack
+directories, atomic pointer, rollback, stronger Intune detection, package
+contents, lifecycle procedure, deployment docs).
+
+**Environment:** macOS (darwin/arm64), Node 22.22.3, npm 10.9.8, cargo 1.99.0,
+wasm-bindgen 0.2.129, Go 1.27.1. This host has no PowerShell or Windows VM, so
+the scripts were reviewed here and are syntax-checked by the
+`build-company-secrets.yml` workflow on `windows-latest`; ACL, registry,
+Intune, and uninstall behavior are verified by the documented VM procedure.
+
+| Gate | Command | Result |
+|------|---------|--------|
+| Full CI | `npm run validate:ci` | **exit 0** |
+| Main Jest suite | included above | **182 suites, 2359/2359 passed** |
+| Svelte component suite | included above | **11 suites, 104/104 passed**; 43/43 components reachable |
+| Statements / Branches / Functions / Lines | included above | **96.42% / 88.84% / 97.97% / 98.03%** (ratchet unchanged) |
+| Rust | included above | **101 passed** |
+| Go host | `cd native-messaging-host && go test ./...` | **28/28 passed** |
+| Go static checks | `gofmt -l .`, `go vet ./...` | clean |
+| Pack contract | included above | starter pack and fixtures valid; signature verified |
+| Production build | included above | exit 0 (bundle-size warnings only) |
+
+C6 work and its evidence:
+
+| Work item | Implementation | Evidence |
+|-----------|----------------|----------|
+| C6-1 ACLs | `install.ps1` removes inheritance and grants SYSTEM/Administrators full control, Users read+execute, using language-neutral SIDs; applied before pack bytes land and again after the tree is complete | VM procedure step 2 (non-admin write denied); `icacls` command is in the script |
+| C6-2 Versioned packs | `packs\<packId>\<version>\company-secrets.json` plus `packs\current.json`; host validates the pointer charset and fails closed on a malformed or dangling pointer | `TestResolvePackPathUsesCurrentPointer`, `TestResolvePackPathRejectsMalformedPointer`, `TestResolvePackPathFallsBackWithoutPointer` |
+| C6-3 Rollback | install/verify/pointer-switch sequence; `-RollbackPackId`/`-RollbackVersion` re-verifies a staged v2 pack before repointing; failed verification leaves the previous pointer | `TestFailedUpgradeKeepsPreviousPackActive`, `TestPointerToTamperedPackFailsClosed`; VM procedure steps 4–5 |
+| C6-4 Detection | `detection.ps1` checks registry state, pointer resolution, pack/pointer version agreement, signature shape, trusted `keyId`, legacy state, and finally runs the host's Ed25519 verification | script and VM procedure step 3 |
+| C6-5 Packaging | `build-intune.ps1` stages host, manifest, selected pack + signature, starter reference, schema, trusted keys/revocations, lifecycle scripts, and SHA-256 `checksums.txt`; the host verifies the staged pack before the wrap | script; `checksums.txt` verification runs again in `install.ps1` |
+| C6-6 Lifecycle | Automated pointer/tamper/failed-upgrade tests plus the Windows VM install/upgrade/rollback/uninstall procedure | Go suite above; `docs/release/company-secrets-deployment.md` |
+| C6-7 Deployment docs | Package contents, Intune commands, return codes, ACL model, upgrade/rollback, detection rule, error codes, and lifecycle procedure | new `docs/release/company-secrets-deployment.md`; linked from the pack-authoring guide and README docs index |
+
+The Windows lifecycle gate (G7) is not executable on this machine. It is
+recorded here as an operator step rather than claimed as passed.
 
 ## Company Secrets C5: detection semantics (2026-11-23)
 
