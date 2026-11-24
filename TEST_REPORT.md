@@ -1,10 +1,49 @@
 # Test Report — Privacy Guardrail
 
-**Latest gate:** local validation run on 2026-11-24 (Jest + component suites + Rust/WASM + static checks + production build). Go host tests were run separately; Windows VM lifecycle checks remain an operator step (see the C6 section).
-**Version:** package.json version 0.5.0
+**Latest gate:** local validation run on 2026-11-24 (Jest + component suites + Rust/WASM + static checks + production build). Go host tests were run separately; Windows VM lifecycle checks remain an operator step (see the C6 section), and the release-strict gate still needs live site-fixture captures and prepared BardsAI assets (see the C7 section).
+**Version:** package.json version 0.6.0
 **This report is maintained by hand.** It states what the current validation runs actually report — no projected numbers, no claims without a matching command.
 
 The date-stamped phase sections below are historical records of their own gate runs. The Executive summary and Coverage sections describe the latest run.
+
+## Company Secrets C7: documentation and release (2026-11-24)
+
+Recorded on `feat/company-secrets-core` after C7: product framing, privacy policy, threat model, architecture, release guide, user limitations, changelog, the release-strict tracked-pack boundary, and version `0.6.0`.
+
+**Environment:** macOS (darwin/arm64), Node 22.22.3, npm 10.9.8, cargo 1.99.0, wasm-bindgen 0.2.129. `$HOME/.cargo/bin` on `PATH`.
+
+| Gate | Command | Result |
+|------|---------|--------|
+| Full CI | `npm run validate:ci` | **exit 0** |
+| Main Jest suite | included above | **182 suites, 2363/2363 passed** |
+| Svelte component suite | included above | **11 suites, 104/104 passed**; 43/43 components reachable |
+| Statements / Branches / Functions / Lines | included above | **96.39% / 88.8% / 97.97% / 98.0%** (ratchet 96.3/88.7/97.8/97.9) |
+| Rust | included above | **101 passed** |
+| Company Secrets pack contract | included above | starter pack and fixtures valid; signature verified |
+| Permission and privacy-boundary audits | included above | exit 0; permission set unchanged |
+| Version alignment | included above | `0.6.0` in `package.json`, `package-lock.json`, and `manifest.json`; expected tag `v0.6.0` |
+| Production build | included above | exit 0 (bundle-size warnings only) |
+| Go host | `cd native-messaging-host && go test ./...` | 28 passed (last run in C6; host code unchanged in C7) |
+| Release-strict | `npm run validate:release-strict` | **not fully run here**: four site fixtures have never been captured from a live page and the prepared BardsAI assets are absent. Both are release inputs, not Company Secrets code. The Company Secrets steps it adds pass on their own. |
+
+C7 additions verified by tests:
+
+| Behavior | Test surface |
+|----------|--------------|
+| `release-strict` fails when a tenant pack is tracked, even when renamed or moved out of `packs/` | `tests/scripts/validate.test.js` (`release-strict tracked pack boundary`, 4 cases) |
+| The starter pack, contract fixtures, and the documented legacy sample are permitted | same suite |
+| A legacy `{ "rules": [...] }` tenant file without `schemaVersion` is still recognized by shape | same suite |
+| Unrelated JSON, non-JSON paths, and intentionally unparseable fixtures do not false-positive | same suite |
+
+Public-boundary sweep (C7-10):
+
+- No tracked `.pem`, key, keystore, or credential file, and no `BEGIN PRIVATE KEY` block in tracked content.
+- No tracked tenant/company pack outside the starter pack, the contract fixtures, and the documented legacy sample; the check matches pack shape rather than path, so a renamed or relocated tenant pack still fails.
+- No tracked `.private-docs/`, `docs/issues/`, `.model-sources/`, `generated/`, or `dist/` path.
+- No analytics, telemetry, or crash-reporting dependency; the manifest permission set is unchanged (`nativeMessaging`, `storage`, `offscreen`, `alarms`) and its rationale needs no edit.
+- No partner artifact, `d-fine` integration, reseller, marketplace, or admin console. The only mentions of those terms are the ADR's explicit rejections and a starter-pack test that asserts no `d-fine` string appears.
+
+Documentation consistency pass: the starter pack's delivery policy now matches the shipped behavior. The Chrome extension neither bundles nor activates the starter pack; the native host delivers it as managed policy, and the Intune package uses it as the default `-RulesPath`.
 
 ## Phase R0 baseline (refactor/phase-plan)
 
@@ -206,31 +245,34 @@ The 1,000-rule / 100 KB case is the documented budget target; the prefilter keep
 
 ## Executive summary
 
-All rows except the last two were run locally on 2026-11-03.
+All rows were run locally on 2026-11-24 as part of `npm run validate:ci`, except where noted.
 
 | Suite | Command | Result |
 |-------|---------|--------|
-| Main Jest suite (unit/integration) | `npm test` | 174 suites, **2214/2214 passed** |
-| Svelte component tests | `npm run test:components` | 10 suites, **90/90 passed** |
+| Main Jest suite (unit/integration) | `npm test` | 182 suites, **2363/2363 passed** |
+| Svelte component tests | `npm run test:components` | 11 suites, **104/104 passed** |
+| Svelte render reachability | `npm run check:svelte-tests` | 43/43 components reachable |
 | Svelte + TypeScript checks | `npm run check:svelte` | 0 errors, 0 warnings |
 | ESLint / Prettier | `npm run lint` / `npm run fmt:check` | 0 errors, 0 warnings; all files formatted |
-| Privacy boundary / permissions / coverage-denominator guards | `npm run check:privacy-boundary` / `npm run check:permissions` / `npm run check:coverage-denominator` | exit 0 |
-| Production build | `npx webpack --mode production` | exit 0 (pre-existing bundle-size warnings only) |
-| Rust/WASM | `npm run test:rust` | **not run here** — `cargo` is not installed on this machine |
-| Full CI gate | `npm run validate:ci` | **not run here** — requires the Rust/WASM stage |
+| Privacy boundary / permissions / coverage-denominator guards | `npm run check:privacy-boundary` / `npm run check:permissions` / `npm run check:coverage-denominator` | exit 0; all 137 runtime src modules in the report |
+| Production build | `npm run build:ext` | exit 0 (bundle-size warnings only) |
+| Rust/WASM | `npm run test:rust` | **101 passed** |
+| Full CI gate | `npm run validate:ci` | **exit 0** |
+| Release-strict gate | `npm run validate:release-strict` | **not fully run here** — needs live site-fixture captures and prepared BardsAI assets (see C7) |
+| Go host | `cd native-messaging-host && go test ./...` | 28 passed (C6; host code unchanged since) |
 
-Because the Rust toolchain is absent, this report does not claim a fresh `validate:ci` result. The workflow (`.github/workflows/ci.yml`) runs that gate on a machine that has the toolchain, plus the Intune packaging workflow builds the native messaging host on Windows.
+The release-strict gate is the only local gap. Its site-fixture freshness check requires fixtures captured from real pages, and its strict extension build requires the prepared BardsAI model assets; neither input is present on this machine. The Company Secrets release checks it adds (pack contract and tracked-pack boundary) pass on their own. Windows host installation, ACL enforcement, and uninstall remain the C6 operator step.
 
 ## Coverage
 
-Collected via `npm test -- --coverage` over the whole source tree on 2026-11-03. `collectCoverageFrom` in `jest.config.js` instruments every `src/**/*.ts` module (excluding declaration files), including ones no test imports, so an untested module counts against the gate instead of quietly shrinking the denominator. This run reports 131 src modules; `npm run check:coverage-denominator` asserts that all of them appear in the generated report. `.svelte` files are compiled and covered by the separate component suite.
+Collected via `npm test -- --coverage` over the whole source tree on 2026-11-24. `collectCoverageFrom` in `jest.config.js` instruments every `src/**/*.ts` module (excluding declaration files), including ones no test imports, so an untested module counts against the gate instead of quietly shrinking the denominator. This run reports 137 runtime src modules; `npm run check:coverage-denominator` asserts that all of them appear in the generated report. `.svelte` files are compiled and covered by the separate component suite.
 
 | Metric | Value |
 |--------|-------|
-| Statements | 96.24% (6414/6664) |
-| Branches | 87.90% (2028/2307) |
-| Functions | 97.88% (1345/1374) |
-| Lines | 97.90% (5875/6001) |
+| Statements | 96.39% |
+| Branches | 88.80% |
+| Functions | 97.97% |
+| Lines | 98.00% |
 
 The coverage ratchet is `coverageThreshold` in `jest.config.js` — that file is the source of truth for the current floors, so the values are not restated here. Coverage below a floor fails the gate; the floors rise as coverage work continues and are never lowered.
 
