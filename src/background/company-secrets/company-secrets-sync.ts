@@ -21,7 +21,10 @@ import {
   type CompanySecretsSource,
   type CompanySecretsStatus,
 } from '../../shared/company-secrets/status';
-import { normalizeCompanySecretsPackMeta } from '../../shared/company-secrets/pack-validation';
+import {
+  normalizeCompanySecretsPackMeta,
+  meetsMinExtensionVersion,
+} from '../../shared/company-secrets/pack-validation';
 import { loadSettings } from '../../shared/persistence/storage';
 import { createLogger } from '../../shared/logging';
 import { requestCompanyRules } from './host-client';
@@ -71,6 +74,25 @@ type NativeRead =
 /** Bound a host error to the status contract's 500-character ceiling. */
 function statusError(code: string, message: string): string {
   return `${code}: ${message}`.slice(0, 500);
+}
+
+/** The packaged extension version; '' when the runtime cannot report it. */
+function extensionVersion(): string {
+  try {
+    return chrome.runtime.getManifest().version ?? '';
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * A pack declares the lowest extension version that understands it. The host
+ * cannot make this call because it does not know the extension version, so the
+ * extension rejects an incompatible pack instead of running rules whose
+ * semantics it may not implement.
+ */
+function packRequiresNewerExtension(meta: CompanySecretsPackMeta | null): boolean {
+  return meta !== null && !meetsMinExtensionVersion(meta.minExtensionVersion, extensionVersion());
 }
 
 /** Hours since a cache was written, for the status record. */
@@ -314,7 +336,18 @@ export class CompanySecretsSync {
 
     // 1. Native messaging host (Win32 App path). A successful empty list means
     // the tenant has no rules; a rejection means the pack must not be trusted.
-    const native = await this.readNativeRules();
+    let native = await this.readNativeRules();
+    if (native.kind === 'ok' && packRequiresNewerExtension(native.meta)) {
+      const required = native.meta?.minExtensionVersion ?? 'unknown';
+      logger.warn(
+        `Native host pack requires extension ${required} or newer; keeping last known good`,
+      );
+      native = {
+        kind: 'rejected',
+        code: 'PACK_UNSUPPORTED',
+        error: `pack requires Privacy Guardrail ${required} or newer`,
+      };
+    }
 
     // A revoked pack or key is authoritative *and* hostile: clear the active
     // set and the cache rather than letting a previously trusted pack survive.
@@ -357,12 +390,14 @@ export class CompanySecretsSync {
     // `lastSuccessfulSync` (see class doc).
     if (rules === null && this.config.fallbackToCache) {
       const cached = await this.readCacheRules();
-      if (cached && cached.rules.length > 0) {
+      if (cached && cached.rules.length > 0 && !packRequiresNewerExtension(cached.meta)) {
         rules = cached.rules;
         pack = cached.meta;
         source = 'cache';
         syncedAt = cached.syncedAt;
         signatureState = cached.meta?.signatureState ?? 'unknown';
+      } else if (cached && packRequiresNewerExtension(cached.meta)) {
+        logger.warn('Cached pack requires a newer extension; ignoring the cache');
       }
     }
 

@@ -82,9 +82,8 @@ type PackStatus struct {
 }
 
 // PackMeta is the identity and trust block the extension caches alongside the
-// rules. The host reports what the file declares; signature verification is
-// the extension's job, so `signatureState` starts as `unknown` unless the file
-// carries a state the host can repeat.
+// rules. `signatureState` is computed by the host from a verified detached
+// signature; the pack file cannot declare its own trust.
 type PackMeta struct {
 	SchemaVersion       int    `json:"schemaVersion"`
 	PackID              string `json:"packId"`
@@ -246,6 +245,9 @@ const (
 var (
 	packIDPattern      = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$`)
 	packVersionPattern = regexp.MustCompile(`^[0-9]+\.[0-9]+\.[0-9]+(?:-[0-9A-Za-z.-]+)?$`)
+	// keyIDPattern mirrors the schema. The key id is joined into a trusted-keys
+	// path, so a pack must not be able to point that join outside the trust root.
+	keyIDPattern = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 )
 
 // packPointer is the atomic switch between installed pack versions. The
@@ -390,6 +392,11 @@ func loadPackFrom(path string) ([]CompanySecretRule, *PackMeta, error) {
 	if payload.PackID == "" || payload.PackVersion == "" || payload.Publisher == "" ||
 		payload.CreatedAt == "" || payload.MinExtensionVersion == "" || payload.KeyID == "" {
 		return nil, nil, packErr(codePackMalformed, "company-secrets.json is missing required pack metadata")
+	}
+	if !packIDPattern.MatchString(payload.PackID) ||
+		!packVersionPattern.MatchString(payload.PackVersion) ||
+		!keyIDPattern.MatchString(payload.KeyID) {
+		return nil, nil, packErr(codePackMalformed, "company-secrets.json has invalid pack metadata")
 	}
 	if len(payload.Rules) == 0 {
 		return nil, nil, packErr(codePackMalformed, "company-secrets.json declares no rules")

@@ -255,3 +255,32 @@ export function normalizeCompanySecretsPackMeta(value: unknown): CompanySecretsP
     signatureState: signatureState as CompanySecretsSignatureState,
   };
 }
+
+const CORE_VERSION = /^(\d+)\.(\d+)\.(\d+)(?:[-+][0-9A-Za-z.-]+)?$/;
+
+function coreVersion(value: string): [number, number, number] | null {
+  const match = CORE_VERSION.exec(value);
+  if (match === null) return null;
+  return [Number(match[1]), Number(match[2]), Number(match[3])];
+}
+
+/**
+ * Whether `extensionVersion` satisfies a pack's `minExtensionVersion`.
+ *
+ * Only the numeric core is compared; a prerelease tag on either side is
+ * treated as the same core. That is the conservative direction for a minimum:
+ * a `0.6.0` extension satisfies a `0.6.0-beta` requirement, while a pack that
+ * requires `0.6.1` is still rejected. An unparseable extension version returns
+ * true because the packaged manifest is trusted and a malformed value must not
+ * silently disable managed rules; an unparseable minimum fails closed.
+ */
+export function meetsMinExtensionVersion(minVersion: string, extensionVersion: string): boolean {
+  const current = coreVersion(extensionVersion);
+  if (current === null) return true;
+  const minimum = coreVersion(minVersion);
+  if (minimum === null) return false;
+  for (let index = 0; index < 3; index += 1) {
+    if (current[index] !== minimum[index]) return current[index] > minimum[index];
+  }
+  return true;
+}

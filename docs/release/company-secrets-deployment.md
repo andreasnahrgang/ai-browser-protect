@@ -141,7 +141,7 @@ The extension branches on these codes; they are stable.
 |------|---------|
 | `PACK_MISSING` | Active pack (or pointer target) does not exist |
 | `PACK_MALFORMED` | Unreadable JSON, limit violation, bad pointer, bad revocation list |
-| `PACK_UNSUPPORTED` | Schema version other than 2 |
+| `PACK_UNSUPPORTED` | Schema version other than 2, or the extension is older than the pack's `minExtensionVersion` (reported by the extension, not the host) |
 | `PACK_SIGNATURE_MISSING` | v2 pack has no `.sig` |
 | `PACK_SIGNATURE_INVALID` | Signature is not Ed25519 or does not match the bytes |
 | `PACK_KEY_UNKNOWN` | `keyId` has no trusted public key |

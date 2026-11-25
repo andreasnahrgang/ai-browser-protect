@@ -884,6 +884,79 @@ describe('fail-closed trust', () => {
       warn.mockRestore();
     }
   });
+
+  test('a pack that requires a newer extension is rejected, not run', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      (chrome.runtime as any).getManifest = jest.fn(() => ({ version: '0.6.0' }));
+      const sync = new CompanySecretsSync();
+      (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({
+        success: true,
+        rules: [rule({ id: 'future', pattern: 'FUTURE-\\d+' })],
+        pack: {
+          schemaVersion: 2,
+          packId: 'tenant-pack',
+          packVersion: '1.0.0',
+          publisher: 'Example Corp',
+          createdAt: '2026-11-19T00:00:00Z',
+          minExtensionVersion: '0.7.0',
+          keyId: 'key-1',
+          signatureState: 'verified',
+        },
+      });
+
+      await sync.initialize();
+
+      expect(sync.getActiveRuleBatch().rules).toEqual([]);
+      expect(store[CACHE_KEY]).toBeUndefined();
+      expect(getCompanySecretsStatus()?.lastErrorCode).toBe('PACK_UNSUPPORTED');
+      expect(warn).toHaveBeenCalledWith(
+        expect.stringContaining('requires extension 0.7.0 or newer'),
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
+
+  test('an incompatible cached pack is ignored instead of run', async () => {
+    const warn = jest.spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      (chrome.runtime as any).getManifest = jest.fn(() => ({ version: '0.6.0' }));
+      const cachedPack = {
+        schemaVersion: 2,
+        packId: 'tenant-pack',
+        packVersion: '1.0.0',
+        publisher: 'Example Corp',
+        createdAt: '2026-11-19T00:00:00Z',
+        minExtensionVersion: '0.7.0',
+        keyId: 'key-1',
+        signatureState: 'verified',
+      };
+      store[CACHE_KEY] = {
+        rules: [rule({ id: 'cached', pattern: 'CACHE-\\d+' })],
+        lastSuccessfulSync: Date.now() - 60_000,
+        configVersion: await sha256Hex({
+          config: COMPANY_SECRET_DEFAULTS,
+          pack: {
+            packId: cachedPack.packId,
+            packVersion: cachedPack.packVersion,
+            schemaVersion: cachedPack.schemaVersion,
+          },
+        }),
+        pack: cachedPack,
+      };
+      const sync = await createSync([], new Error('host unavailable'));
+
+      await sync.initialize();
+
+      expect(sync.getActiveRuleBatch().rules).toEqual([]);
+      expect(warn).toHaveBeenCalledWith(
+        '[PG:background] Cached pack requires a newer extension; ignoring the cache',
+      );
+    } finally {
+      warn.mockRestore();
+    }
+  });
 });
 
 describe('status record', () => {

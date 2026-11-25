@@ -11,7 +11,8 @@ Pack layout (C6):
   packs\<packId>\<version>\company-secrets.json  staged pack
   packs\current.json                            atomic active-version pointer
 
-An upgrade never overwrites the active pack. It stages the new version, asks
+An upgrade to a new packVersion never overwrites the active pack. It stages the
+new version, asks
 the host to verify the signature, and only then rewrites current.json. A failed
 verification leaves the previous version active. Pass -RollbackPackId and
 -RollbackVersion to repoint at an already-installed version.

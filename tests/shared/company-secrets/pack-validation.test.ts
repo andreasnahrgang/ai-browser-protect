@@ -1,4 +1,5 @@
 import {
+  meetsMinExtensionVersion,
   normalizeCompanySecretsPackMeta,
   validateCompanySecretsPack,
 } from '../../../src/shared/company-secrets/pack-validation';
@@ -165,5 +166,33 @@ describe('pack metadata normalization', () => {
     expect(normalizeCompanySecretsPackMeta({ ...meta, minExtensionVersion: 7 })).toBeNull();
     expect(normalizeCompanySecretsPackMeta({ ...meta, keyId: 7 })).toBeNull();
     expect(normalizeCompanySecretsPackMeta({ ...meta, signatureState: 'trusted' })).toBeNull();
+  });
+});
+
+describe('minExtensionVersion compatibility', () => {
+  test.each([
+    ['0.6.0', '0.6.0', true],
+    ['0.6.0', '0.6.1', true],
+    ['0.6.0', '0.7.0', true],
+    ['0.6.1', '0.6.0', false],
+    ['0.7.0', '0.6.9', false],
+    ['1.0.0', '0.99.99', false],
+    ['0.6.0-beta', '0.6.0', true],
+    ['0.6.1-beta', '0.6.0', false],
+    ['0.0.0', '0.6.0', true],
+  ])('minimum %s against extension %s is %s', (minimum, current, expected) => {
+    expect(meetsMinExtensionVersion(minimum, current)).toBe(expected);
+  });
+
+  test('treats an unparseable extension version as compatible', () => {
+    // The packaged manifest is trusted; a malformed read must not disable
+    // managed rules.
+    expect(meetsMinExtensionVersion('9.9.9', '')).toBe(true);
+    expect(meetsMinExtensionVersion('9.9.9', 'not-a-version')).toBe(true);
+  });
+
+  test('fails closed on an unparseable minimum', () => {
+    expect(meetsMinExtensionVersion('', '0.6.0')).toBe(false);
+    expect(meetsMinExtensionVersion('one', '0.6.0')).toBe(false);
   });
 });

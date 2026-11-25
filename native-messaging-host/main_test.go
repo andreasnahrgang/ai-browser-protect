@@ -256,10 +256,18 @@ func TestLoadPackFromV2PreservesMetadataAndRuleFields(t *testing.T) {
 }
 
 func TestLoadPackFromRejectsInvalidV2Metadata(t *testing.T) {
+	rule := `{"id":"r","pattern":"x","entityType":"TICKET_ID","priority":1,"enabled":true}`
 	cases := map[string]string{
 		"unsupported schema": `{"schemaVersion":3,"packId":"p","rules":[]}`,
 		"missing metadata":   `{"schemaVersion":2,"rules":[]}`,
 		"empty pack":         v2Pack(testKeyID, ``),
+		"invalid pack id": strings.Replace(
+			v2Pack(testKeyID, rule), `"packId": "tenant-pack"`, `"packId": "../../evil"`, 1,
+		),
+		"invalid pack version": strings.Replace(
+			v2Pack(testKeyID, rule), `"packVersion": "1.2.3"`, `"packVersion": "../../evil"`, 1,
+		),
+		"invalid key id": v2Pack(`../../evil`, rule),
 	}
 	for name, content := range cases {
 		t.Run(name, func(t *testing.T) {

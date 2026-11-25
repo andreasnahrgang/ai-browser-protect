@@ -99,7 +99,7 @@ Pack signing:
 - Sign the exact pack bytes with `node scripts/company-secrets/sign-pack.js <pack.json> --private-key <key.pem>` (or the documented tooling) and commit the matching `.sig` with the pack. Any byte edit requires a new signature.
 - `npm run check:company-packs` validates the schema, fixtures, the 10-rule starter pack, and the starter signature. It runs in both `validate:ci` and `validate:release-strict`.
 - `validate:release-strict` also runs the tracked-pack boundary check: a pack-shaped JSON file outside the starter pack, fixtures, and the documented legacy sample fails the release. Tenant packs belong in the managed deployment, never in public Git.
-- The starter pack is the packaged reference. Its `packVersion` and `minExtensionVersion` must be compatible with the extension version being released; the host rejects unsupported packs.
+- The starter pack is the packaged reference. Its `packVersion` and `minExtensionVersion` must be compatible with the extension version being released; an older extension rejects a pack that requires a newer one.
 
 Host packaging:
 

@@ -47,5 +47,5 @@ disclosure, and they do not guarantee that every secret is found.
 
 ## Compatibility
 
-The pack targets extension `0.6.0` and schema version 2. A host that cannot
-satisfy `minExtensionVersion` rejects the pack instead of partially applying it.
+The pack targets extension `0.6.0` and schema version 2. An extension older
+than `minExtensionVersion` rejects the pack instead of partially applying it.
