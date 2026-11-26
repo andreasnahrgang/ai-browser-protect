@@ -68,6 +68,7 @@ function runCiValidation(options = {}) {
   runNpm('Svelte and TypeScript component checks', ['run', 'check:svelte']);
   runNpm('Version alignment', ['run', 'version:check', '--', version]);
   runNpm('Chrome permission audit', ['run', 'check:permissions']);
+  runNpm('Extension ID check', ['run', 'check:extension-id']);
   runNpm('Privacy boundary check', ['run', 'check:privacy-boundary']);
   runNpm('Rust tests', ['run', 'test:rust']);
   runNpm('Model-free extension build', ['run', 'build:ext']);
@@ -77,6 +78,7 @@ function runReleaseStrictValidation(options = {}) {
   const version = options.version || readPackageVersion();
   runNpm('Version alignment', ['run', 'version:check', '--', version]);
   runNpm('Chrome permission audit', ['run', 'check:permissions']);
+  runNpm('Extension ID check', ['run', 'check:extension-id']);
   runNpm('Privacy boundary check', ['run', 'check:privacy-boundary']);
   runNpm('Unit tests', ['test']);
   runNpm('Svelte and TypeScript component checks', ['run', 'check:svelte']);

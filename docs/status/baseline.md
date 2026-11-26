@@ -70,7 +70,7 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 
 | Issue | Change | PR |
 |---|---|---|
-| #14 | Public/enterprise manifest variants, `alarms`, managed schema, minimum Chrome version; `key` still open | #174 |
+| #14 | Public/enterprise manifest variants, `alarms`, managed schema, minimum Chrome version, and a stable extension key | #174, this PR |
 | #15 | Managed policy merge, locks, UI, and enforcement; Test 6 open | #175 |
 | #16 | Chrome-compatible managed policy schema | #175 |
 | #17 | Company rules re-applied after an offscreen restart | #176 |
@@ -90,7 +90,7 @@ Current `main` after #180:
 | `check:svelte` | 0 errors, 0 warnings |
 | CI | `validate`, `go`, `scans` on every PR; artifact job on `main` |
 
-Open: `key` (#14, ADR 0005) and Test 6 (#15). The dirty tree described above is still uncommitted and is not part of these results.
+Open: Test 6 (#15). The dirty tree described above is still uncommitted and is not part of these results.
 
 ## Reproduction
 
