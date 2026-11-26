@@ -53,6 +53,7 @@ the extension, and the current documentation claim would remain false.
 Stage 1 landed in #23: AES-256-GCM envelope, random data key wrapped with a
 PBKDF2-SHA-256 passphrase key, session-only data-key storage, manual
 lock/unlock, passphrase change, encryption removal, migration, and the
-privacy/DPIA documentation. Idle auto-lock landed separately. OS keystore
-wrapping through the NMH remains stage 2 and is tracked in #185. Until it
-lands, "OS-level encryption" is not a correct description of the vault.
+privacy/DPIA documentation. Idle auto-lock and OS keystore wrapping landed in
+#185: DPAPI on Windows, Keychain on macOS, libsecret on Linux, with the
+passphrase as a fallback. "OS-level encryption" now describes the optional OS
+unlock path accurately; it is not a claim about every stored field.

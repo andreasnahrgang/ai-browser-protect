@@ -100,11 +100,12 @@ whether protection is enabled, sensitivity, `failClosed`, allow/block lists, Loc
 and company detection rules. The extension reads these values locally. Policy contains
 configuration, not user content. When a setting is policy-controlled, it is locked in the UI.
 
-**Native messaging host (NMH).** An optional local helper, installed by an administrator, can
-provide signed and validated company rule bundles and, in a later stage, wrap the vault data key
-with the operating-system keystore (DPAPI, Keychain, or libsecret). The extension and the NMH
-communicate only over Chrome native messaging on the same device. The NMH does not receive
-prompts, responses, or original PII.
+**Native messaging host (NMH).** An optional local helper, installed by an administrator, provides
+signed and validated company rule bundles and can wrap the vault data key with the
+operating-system keystore (DPAPI, Keychain, or libsecret). The extension and the NMH communicate
+only over Chrome native messaging on the same device. The NMH does not receive prompts, responses,
+or original PII; for OS unlock it receives only the 32-byte vault data key and returns it after
+the OS keystore check.
 
 **Audit log and SIEM forwarding.** The public build keeps a **local audit log** of event
 metadata. It records event type, counts, setting names, rule identifiers, fixed reason/error
@@ -243,10 +244,15 @@ page. When enabled:
 - The unwrapped data key is held in `chrome.storage.session` (memory only) while the vault is
   unlocked. It is cleared when you click **Lock now**, when the idle auto-lock fires (default
   15 minutes without vault activity; configurable, 0 disables), or when the browser session ends.
+- If you enable **OS unlock**, the data key is additionally protected by the OS keystore through
+  the native messaging host: DPAPI on Windows, Keychain on macOS, or libsecret on Linux. The
+  passphrase remains a fallback. Disabling OS unlock, removing encryption, or resetting the vault
+  deletes the OS-keystore entry.
 - Content scripts on supported chat sites need the data key to read the vault for a paste. They
   run in an isolated world, and page scripts cannot access `chrome.storage`.
 
-**There is no recovery key.** If you lose the passphrase, the vault cannot be decrypted. Your only
+**There is no recovery key.** If you lose the passphrase and cannot unlock through the OS
+keystore (for example on another machine or profile), the vault cannot be decrypted. Your only
 option is **Reset vault**, which deletes the encrypted records. Export a plaintext JSON backup
 before enabling encryption if the records matter, and treat that export as sensitive.
 

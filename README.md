@@ -15,9 +15,11 @@ Local PII review for AI chat, with optional enterprise policy and company rules.
 - Replaces accepted values with typed placeholders (`[PERSON_1]`) or realistic synthetic values.
 - Restores placeholders in model responses locally through a banner or copy toast.
 - Keeps an optional **identity vault** for consistent replacements across sessions and providers.
-  The vault can be encrypted with AES-256-GCM under a passphrase.
+  The vault can be encrypted with AES-256-GCM under a passphrase, with an optional OS-keystore
+  unlock path through the native messaging host (enterprise build).
 - Accepts **managed policy** from Chrome managed storage for enterprise deployments.
-- Supports an optional **native messaging host** for signed, validated company rule bundles.
+- Supports an optional **native messaging host** for signed, validated company rule bundles and
+  OS-keystore wrapping of the vault data key.
 - Offers a policy-controlled **fail-closed** paste gate for fields the extension cannot verify.
 - Keeps a local, **metadata-only audit log** with a hash chain and an HMAC checkpoint.
 
@@ -31,8 +33,6 @@ extension does not send prompts, responses, detected entities, vault data, or au
   A `failClosed` policy can block unverified paste targets, but oversight remains bypassable through
   typing or drag-and-drop.
 - **No SIEM forwarding and no incident reporter.** The audit log is local and exported manually.
-- **No OS-wrapped vault key yet.** The current vault encryption uses a passphrase-derived key. OS
-  keystore wrapping through the native messaging host is stage 2.
 - **No compliance certification.** Nothing in this repository certifies ISO 27001, ISO 42001,
   EU AI Act conformity, KRITIS/BSI compliance, or any other framework. See the
   [claim matrix](docs/status/claim-matrix.md) for what is implemented and what is not.
@@ -177,9 +177,9 @@ summarizes the current state. The claim matrix is authoritative.
 | Managed policy and locks | Implemented | `src/shared/managed-policy.ts`, test plan |
 | Company rules via NMH | Implemented | `native-messaging-host/`, Go tests |
 | Fail-closed paste gate | Implemented (paste only) | `docs/security/protection-status.md` |
-| Vault encryption | Implemented (passphrase stage 1) | `docs/security/vault-encryption.md` |
+| Vault encryption | Implemented (passphrase + optional OS keystore) | `docs/security/vault-encryption.md` |
 | Local audit log | Implemented (metadata only) | `docs/security/audit-log.md` |
-| OS-wrapped vault key | Not implemented (stage 2, #185) | ADR 0006 |
+| OS-wrapped vault key | Implemented in the enterprise build via the NMH (DPAPI/Keychain/libsecret) | ADR 0006, `native-messaging-host/` |
 | SIEM forwarding / incident reporter | Not implemented | ADR 0007 |
 | Typing / drag-and-drop interception | Not implemented | ADR 0003 |
 | Compliance certification | None | Claim matrix |

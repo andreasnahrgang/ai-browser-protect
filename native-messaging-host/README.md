@@ -1,27 +1,57 @@
-# Company Secrets Native Messaging Host
+# Company Secrets and Vault Key Native Messaging Host
 
 The host serves tenant-specific regex rules to the extension over Chrome's
-native messaging protocol. It reads a local rules file, validates every rule,
-verifies the file signature, and returns the rules to the extension.
+native messaging protocol and can wrap the vault data key with the OS keystore.
+It reads a local rules file, validates every rule, verifies the file signature,
+and returns the rules to the extension.
 
 ## Protocol
 
 Frames are a 4-byte little-endian length followed by that many bytes of UTF-8
 JSON, as required by Chrome. The host accepts protocol v1 requests (no
-`protocolVersion`) and answers with v2.
+`protocolVersion`) and answers with v3.
 
 | Request | Response |
 |---|---|
 | `{"type":"GET_RULES"}` | `rules`, `rulesHash`, `signature`, `signatureValid`, `signatureRequired`, counts |
 | `{"type":"HEALTH"}` | host version, rules loaded, counts, signature status |
 | `{"type":"PING"}` | success and host version |
+| `{"type":"VAULT_KEY_STATUS"}` | `provider`, `osKeystoreAvailable` |
+| `{"type":"WRAP_VAULT_KEY","keyId":"<hex>","dataKey":"<base64 32 bytes>"}` | `provider`, `keyId`, `wrappedKey` (DPAPI only) |
+| `{"type":"UNWRAP_VAULT_KEY","keyId":"<hex>","wrappedKey":"<base64 DPAPI blob>"}` | `dataKey` (base64 32 bytes) |
+| `{"type":"DELETE_VAULT_KEY","keyId":"<hex>"}` | success |
 
 Limits: 1 MiB per frame, 5000 rules, 2048 characters per pattern, 256 per
-replacement template.
+replacement template, 32-byte vault data key, 16–64 lowercase-hex key IDs.
 
 `io.ReadFull` is used for both the length and the body, so short reads on the
 pipe cannot truncate a message. Oversized frames are rejected before memory is
 allocated.
+
+## Vault key wrapping
+
+The vault data key is 32 random bytes. The extension sends it to the host only
+over the local native-messaging pipe; it is never logged and never sent over the
+network.
+
+| Platform | Provider | Storage |
+|---|---|---|
+| Windows | `dpapi` | DPAPI-encrypted blob returned to the extension and stored in the vault envelope; bound to the current Windows user and the key ID |
+| macOS | `keychain` | Raw key stored in the login Keychain under service `com.privacyguardrail.vault`, account = key ID |
+| Linux | `libsecret` | Raw key stored via `secret-tool` under service `com.privacyguardrail.vault`, key = key ID |
+
+If the OS keystore or `secret-tool` is unavailable, `VAULT_KEY_STATUS` reports
+it and the extension keeps the passphrase-only path. A lost OS entry makes
+`UNWRAP_VAULT_KEY` fail; the passphrase still unlocks the vault.
+
+The request logger records only type, success, and duration. Error responses
+are generic (`os keystore wrap failed`, `os keystore unwrap failed`) so key
+material and provider output cannot leak into logs or the extension.
+
+Platform tests: `oswrap_windows_test.go` (DPAPI round-trip and key-ID entropy),
+`oswrap_darwin_test.go` (Keychain round-trip), `oswrap_linux_test.go`
+(libsecret round-trip when available). The protocol and validation tests run on
+every platform.
 
 ## Rules and signatures
 

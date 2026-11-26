@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"encoding/base64"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -126,6 +127,71 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 			ProtocolVersion: protocolVersion,
 			Success:         true,
 			HostVersion:     hostVersion,
+		}
+
+	case "VAULT_KEY_STATUS":
+		return Response{
+			ProtocolVersion:     protocolVersion,
+			Success:             true,
+			Provider:            activeKeyWrapper.Provider(),
+			OsKeystoreAvailable: activeKeyWrapper.Available(),
+		}
+
+	case "WRAP_VAULT_KEY":
+		if err := validateKeyID(request.KeyID); err != nil {
+			return failure(err.Error())
+		}
+		dataKey, err := decodeDataKey(request.DataKey)
+		if err != nil {
+			return failure(err.Error())
+		}
+		wrapped, err := activeKeyWrapper.Wrap(request.KeyID, dataKey)
+		if err != nil {
+			logger.Warn("os_wrap_failed", "error", err)
+			return failure("os keystore wrap failed")
+		}
+		return Response{
+			ProtocolVersion: protocolVersion,
+			Success:         true,
+			Provider:        activeKeyWrapper.Provider(),
+			KeyID:           request.KeyID,
+			WrappedKey:      base64.StdEncoding.EncodeToString(wrapped),
+		}
+
+	case "UNWRAP_VAULT_KEY":
+		if err := validateKeyID(request.KeyID); err != nil {
+			return failure(err.Error())
+		}
+		wrapped, err := decodeWrappedKey(request.WrappedKey)
+		if err != nil {
+			return failure(err.Error())
+		}
+		dataKey, err := activeKeyWrapper.Unwrap(request.KeyID, wrapped)
+		if err != nil {
+			logger.Warn("os_unwrap_failed", "error", err)
+			return failure("os keystore unwrap failed")
+		}
+		return Response{
+			ProtocolVersion: protocolVersion,
+			Success:         true,
+			Provider:        activeKeyWrapper.Provider(),
+			KeyID:           request.KeyID,
+			DataKey:         encodeDataKey(dataKey),
+		}
+
+	case "DELETE_VAULT_KEY":
+		if err := validateKeyID(request.KeyID); err != nil {
+			return failure(err.Error())
+		}
+		if err := activeKeyWrapper.Delete(request.KeyID); err != nil {
+			logger.Warn("os_delete_failed", "error", err)
+			return failure("os keystore delete failed")
+		}
+		return Response{
+			ProtocolVersion: protocolVersion,
+			Success:         true,
+			Provider:        activeKeyWrapper.Provider(),
+			KeyID:           request.KeyID,
 		}
 
 	default:

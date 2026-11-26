@@ -84,7 +84,7 @@ audit, or enterprise distribution.
 
 | ID | STRIDE | Threat | Mitigation | Feature |
 |---|---|---|---|---|
-| T14 | Information disclosure | Another local process or user profile reads `chrome.storage.local` | Optional AES-256-GCM envelope with a PBKDF2-wrapped data key; data key only in `chrome.storage.session`; manual lock and idle auto-lock; OS-wrapped key via NMH is stage 2 | E1, E2 |
+| T14 | Information disclosure | Another local process or user profile reads `chrome.storage.local` | AES-256-GCM envelope; data key only in `chrome.storage.session`; manual lock and idle auto-lock; optional OS-keystore wrap via NMH (DPAPI/Keychain/libsecret) with passphrase fallback | E1, E2 |
 | T15 | Information disclosure | Vault data leaks through backups, crash dumps, or sync | Exclude from sync; document backup behaviour; secure delete | E3, E4 |
 | T16 | Tampering | Vault is edited to redirect a placeholder to attacker-controlled text | Authenticated encryption (GCM tag) and integrity checks | E1 |
 | T17 | Repudiation | User denies revealing or copying a value | Audit event for reveal/copy without content | C1, C8 |
@@ -93,8 +93,10 @@ audit, or enterprise distribution.
 AES-256-GCM envelope with a PBKDF2-SHA-256-wrapped data key. The data key lives in
 `chrome.storage.session` while unlocked; the passphrase is never stored. A locked vault refuses
 to be overwritten with plaintext. Idle auto-lock is implemented. OS keystore
-wrapping through the NMH is stage 2; teams that need an "OS-level encryption"
-claim must wait for that stage. See [`vault-encryption.md`](vault-encryption.md).
+wrapping is implemented through the NMH: DPAPI on Windows, Keychain on macOS,
+libsecret on Linux, with the passphrase as a fallback. A lost OS entry fails
+closed and the passphrase path remains available. See
+[`vault-encryption.md`](vault-encryption.md).
 
 ### 4.5 Native messaging host (TB4, TB5)
 
@@ -104,8 +106,8 @@ claim must wait for that stage. See [`vault-encryption.md`](vault-encryption.md)
 | T19 | Tampering | Local user replaces the rule file | Signature verification with embedded public key; ACLs on the directory | B4, H9 |
 | T20 | Tampering | Manifest or binary is replaced | Authenticode/notarization, ACLs, integrity check at startup | F4, H9 |
 | T21 | Denial of service | Oversized or truncated message crashes the host | `io.ReadFull`, max message size, schema validation, timeouts | P0-05 |
-| T22 | Information disclosure | NMH logs rule contents or file paths to a world-readable location | Structured logging without secrets; protected log location | P0-05 |
-| T23 | Elevation of privilege | NMH runs with unnecessary privileges | Least-privilege service account; read-only rule directory | H9 |
+| T22 | Information disclosure | NMH logs rule contents, file paths, or vault key material to a world-readable location | Structured logging without secrets; the request logger records only type/success/duration; key material is never logged | P0-05 |
+| T23 | Elevation of privilege | NMH runs with unnecessary privileges | Least-privilege service account; read-only rule directory; OS keystore calls use the current user's own keychain | H9 |
 
 ### 4.6 Managed policy and rule bundles (TB6, TB9)
 
