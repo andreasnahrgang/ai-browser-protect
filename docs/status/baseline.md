@@ -79,13 +79,14 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #21 | CI baseline on every PR and on `main` | #178 |
 | #24 | Exact-origin matching for curated sites | #180 |
 | #25 | Visible `protected`/`degraded`/`unprotected` page status and a managed `failClosed` paste gate | #184 |
-| #23 | Optional AES-256-GCM vault envelope, passphrase wrap, lock/unlock, migration, privacy/DPIA docs | this PR |
+| #23 | Optional AES-256-GCM vault envelope, passphrase wrap, lock/unlock, migration, privacy/DPIA docs | #186 |
+| #22 | Local content-free audit log with hash chain, HMAC checkpoint, retention, JSON export, offline verifier | this PR |
 
-Current `main` after #23:
+Current `main` after #22:
 
 | Check | Result |
 |---|---|
-| Jest | 1062 / 1062 tests, 92 suites |
+| Jest | 1078 / 1078 tests, 94 suites |
 | Rust | 88 tests |
 | Go | 18 tests |
 | `tsc --noEmit` | pass |

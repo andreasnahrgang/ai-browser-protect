@@ -75,6 +75,7 @@ import {
   computeAdaptiveThresholds,
 } from '../shared/feedback';
 import { prepareReviewSpans } from './review-spans';
+import { emitAuditEvent } from '../shared/audit/client';
 import { resolveThreshold } from '../shared/sensitivity-resolver';
 import { CONVERSATION_URL_POLL_MS, LOCAL_AI_ACTIVITY_HEARTBEAT_MS, NO_PII_INDICATOR_MS, RESPONSE_DEBOUNCE_MS, CHIP_FADE_MS } from '../shared/constants';
 import type { PiiSpan, FeedbackEntry, Settings, AllowlistEntry, CancelDetectionBehavior, NerStatus, NerStatusResponse, SystemCompatibilityStatus, SystemCompatibilityStatusResponse } from '../shared/message-types';
@@ -631,6 +632,9 @@ function attachBanner(element: HTMLElement, onMatchedTurn: boolean): boolean {
   const banner = attachDeAnonBanner(element, (text) => scope.resolve(text), {
     theme: settings?.theme,
     readFormControls: onMatchedTurn,
+    onReveal: (count) => {
+      void emitAuditEvent({ type: 'reveal', spanCount: count });
+    },
   });
   if (!banner) return false;
   attachedBanners.push({ banner, loose: !onMatchedTurn });
@@ -864,6 +868,13 @@ function showReviewOverlay(
       },
 
       onPasteOriginal: () => {
+        void emitAuditEvent({
+          type: 'override',
+          severity: 'warning',
+          reasonCode: 'review-paste-original',
+          spanCount: spans.length,
+          overrideCount: 1,
+        });
         interceptor.pasteOriginal(originalText);
       },
 
@@ -933,6 +944,12 @@ async function chooseAfterExplicitScanCancel(): Promise<'paste-original' | 'drop
   const behavior: CancelDetectionBehavior = settings?.cancelDetectionBehavior ?? 'ask';
 
   if (behavior === 'paste-original') {
+    void emitAuditEvent({
+      type: 'override',
+      severity: 'warning',
+      reasonCode: 'explicit-cancel-paste-original',
+      overrideCount: 1,
+    });
     showIndicator('⚠ Pasted without checking', NO_PII_INDICATOR_MS);
     return 'paste-original';
   }
@@ -952,6 +969,12 @@ async function chooseAfterExplicitScanCancel(): Promise<'paste-original' | 'drop
   }
 
   if (result.decision === 'paste-original') {
+    void emitAuditEvent({
+      type: 'override',
+      severity: 'warning',
+      reasonCode: 'explicit-cancel-paste-original',
+      overrideCount: 1,
+    });
     showIndicator('⚠ Pasted without checking', NO_PII_INDICATOR_MS);
   } else {
     showIndicator('Detection canceled — nothing pasted', NO_PII_INDICATOR_MS);
@@ -1038,6 +1061,9 @@ const responseObserver = new ResponseObserver(adapter, {
 
 const clipboardInterceptor = new ClipboardInterceptor({
   resolve: async (text: string) => scope.resolve(text),
+  onReveal: (count) => {
+    void emitAuditEvent({ type: 'reveal', spanCount: count });
+  },
 });
 
 // --- Settings listener ---

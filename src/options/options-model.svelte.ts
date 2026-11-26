@@ -13,6 +13,9 @@ import type {
   SettingsUpdatedMessage,
   SystemCompatibilityStatus,
   SystemCompatibilityStatusResponse,
+  AuditQueryResponse,
+  AuditVerifyResponse,
+  AuditExportResponse,
 } from '../shared/message-types';
 import { GROUP_NAMES } from '../shared/category-groups';
 import { findConflictingPattern } from '../shared/list-conflicts';
@@ -37,6 +40,9 @@ import {
 import { parseNerModelChoice, runtimeNerModelKey } from '../shared/constants';
 import { loadSettingsWithManaged, saveSettings } from '../shared/storage';
 import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
+import { emitAuditEvent } from '../shared/audit/client';
+import type { AuditEvent, AuditVerificationResult } from '../shared/audit/types';
+import { clearAuditLog } from '../shared/audit/audit-log';
 import { EMPTY_MANAGED_POLICY_STATE, type ManagedPolicyState } from '../shared/managed-policy';
 import {
   buildSystemCheckResult,
@@ -54,6 +60,9 @@ export type OptionsModel = {
   vaultData: Writable<IdentityVaultData>;
   vaultRecords: Writable<IdentityRecord[]>;
   vaultLockState: Writable<'unencrypted' | 'locked' | 'unlocked'>;
+  auditEvents: Writable<AuditEvent[]>;
+  auditVerification: Writable<AuditVerificationResult | null>;
+  auditBusy: Writable<boolean>;
   allowlistError: Writable<ListError>;
   blocklistError: Writable<ListError>;
   systemCompatibility: Writable<SystemCompatibilityStatus | null>;
@@ -93,6 +102,13 @@ export type OptionsModel = {
   changeVaultPassphrase: (currentPassphrase: string, nextPassphrase: string) => Promise<void>;
   removeVaultEncryption: (passphrase: string) => Promise<void>;
   resetVault: () => Promise<void>;
+  refreshAudit: () => Promise<void>;
+  verifyAudit: () => Promise<void>;
+  exportAudit: () => Promise<void>;
+  clearAudit: () => Promise<void>;
+  setAuditEnabled: (enabled: boolean) => Promise<void>;
+  setAuditRetentionDays: (days: number) => Promise<void>;
+  setAuditMaxEntries: (entries: number) => Promise<void>;
 
   setCancelDetectionBehavior: (value: CancelDetectionBehavior) => Promise<void>;
   setSkipCodeBlocks: (value: boolean) => Promise<void>;
@@ -127,6 +143,9 @@ export function createOptionsModel(): OptionsModel {
   const vaultData = writable<IdentityVaultData>(emptyVaultData());
   const vaultRecords = writable<IdentityRecord[]>([]);
   const vaultLockState = writable<'unencrypted' | 'locked' | 'unlocked'>('unencrypted');
+  const auditEvents = writable<AuditEvent[]>([]);
+  const auditVerification = writable<AuditVerificationResult | null>(null);
+  const auditBusy = writable(false);
   const allowlistError = writable<ListError>(null);
   const blocklistError = writable<ListError>(null);
   const systemCompatibility = writable<SystemCompatibilityStatus | null>(null);
@@ -161,8 +180,57 @@ export function createOptionsModel(): OptionsModel {
 
   async function saveAndBroadcast(partial: Partial<Settings>): Promise<void> {
     await saveSettings(partial);
+    void emitAuditEvent({
+      type: 'policy.changed',
+      policyKeys: Object.keys(partial).sort(),
+    });
     const updated = await refreshSettings();
     await broadcastSettings(updated);
+  }
+
+  async function refreshAudit(): Promise<void> {
+    if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
+    try {
+      const response = await chrome.runtime.sendMessage({
+        type: 'AUDIT_QUERY',
+        payload: { limit: 200 },
+      }) as AuditQueryResponse;
+      if (response?.type === 'AUDIT_QUERY_RESULT') {
+        auditEvents.set([...response.payload.events].reverse());
+      }
+    } catch {
+      // The background may be asleep or unavailable; the card keeps its state.
+    }
+  }
+
+  async function verifyAudit(): Promise<void> {
+    if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
+    auditBusy.set(true);
+    try {
+      const response = await chrome.runtime.sendMessage({ type: 'AUDIT_VERIFY' }) as AuditVerifyResponse;
+      if (response?.type === 'AUDIT_VERIFY_RESULT') auditVerification.set(response.payload);
+    } finally {
+      auditBusy.set(false);
+    }
+  }
+
+  async function exportAudit(): Promise<void> {
+    if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
+    auditBusy.set(true);
+    try {
+      const response = await chrome.runtime.sendMessage({ type: 'AUDIT_EXPORT' }) as AuditExportResponse;
+      if (response?.type !== 'AUDIT_EXPORT_RESULT') return;
+      const blob = new Blob([JSON.stringify(response.payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `privacy-guardrail-audit-${new Date().toISOString().slice(0, 10)}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      void emitAuditEvent({ type: 'audit.exported', recordCount: response.payload.events.length });
+    } finally {
+      auditBusy.set(false);
+    }
   }
 
   async function persistVault(): Promise<void> {
@@ -272,6 +340,7 @@ export function createOptionsModel(): OptionsModel {
     managed.set(policy);
     applyVaultState(vaultState);
     await loadSystemCompatibility();
+    await refreshAudit();
   }
 
   if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
@@ -302,6 +371,9 @@ export function createOptionsModel(): OptionsModel {
     vaultData,
     vaultRecords,
     vaultLockState,
+    auditEvents,
+    auditVerification,
+    auditBusy,
     allowlistError,
     blocklistError,
     systemCompatibility,
@@ -381,26 +453,43 @@ export function createOptionsModel(): OptionsModel {
     setDefaultReplacementMode: (mode) => saveAndBroadcast({ defaultReplacementMode: mode }),
     setVaultPassphrase: async (passphrase) => {
       applyVaultState(await setupIdentityVaultEncryption(passphrase));
+      void emitAuditEvent({ type: 'vault.encrypted' });
     },
     unlockVault: async (passphrase) => {
       applyVaultState(await unlockIdentityVault(passphrase));
+      void emitAuditEvent({ type: 'vault.unlocked' });
     },
     lockVault: async () => {
       await lockIdentityVault();
       vaultLockState.set('locked');
       applyVault(emptyVaultData());
+      void emitAuditEvent({ type: 'vault.locked' });
     },
     changeVaultPassphrase: async (currentPassphrase, nextPassphrase) => {
       applyVaultState(await changeIdentityVaultPassphrase(currentPassphrase, nextPassphrase));
+      void emitAuditEvent({ type: 'vault.encrypted', reasonCode: 'passphrase-changed' });
     },
     removeVaultEncryption: async (passphrase) => {
       applyVaultState(await removeIdentityVaultEncryption(passphrase));
+      void emitAuditEvent({ type: 'vault.encryption-removed', severity: 'warning' });
     },
     resetVault: async () => {
       await clearIdentityVault();
       vaultLockState.set('unencrypted');
       applyVault(emptyVaultData());
+      void emitAuditEvent({ type: 'vault.reset', severity: 'warning' });
     },
+    refreshAudit,
+    verifyAudit,
+    exportAudit,
+    clearAudit: async () => {
+      await clearAuditLog();
+      auditVerification.set(null);
+      await refreshAudit();
+    },
+    setAuditEnabled: (enabled) => saveAndBroadcast({ auditEnabled: enabled }),
+    setAuditRetentionDays: (days) => saveAndBroadcast({ auditRetentionDays: days }),
+    setAuditMaxEntries: (entries) => saveAndBroadcast({ auditMaxEntries: entries }),
     updateVaultRecord: async (id, patch) => {
       updateRecord(currentVault, id, patch);
       await persistVault();
@@ -410,6 +499,7 @@ export function createOptionsModel(): OptionsModel {
       await persistVault();
     },
     exportVault: () => {
+      void emitAuditEvent({ type: 'vault.exported', recordCount: currentVault.records.length });
       const blob = new Blob([JSON.stringify(currentVault, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');

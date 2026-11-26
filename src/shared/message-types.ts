@@ -1,4 +1,10 @@
 import type { CompanySecretsConfig } from './company-secrets';
+import type {
+  AuditEvent,
+  AuditEventInput,
+  AuditExport,
+  AuditVerificationResult,
+} from './audit/types';
 
 export type GroupName =
   | 'Identity'
@@ -382,6 +388,12 @@ export interface Settings {
   skipCodeBlocks: boolean;
   /** Block pastes when the message box cannot be verified. Intended for managed policy. */
   failClosed: boolean;
+  /** Keep a local, content-free audit log. */
+  auditEnabled: boolean;
+  /** Delete audit events older than this many days. Zero disables age pruning. */
+  auditRetentionDays: number;
+  /** Keep at most this many audit events. */
+  auditMaxEntries: number;
   /** What to do after the user explicitly cancels a running paste scan. */
   cancelDetectionBehavior: CancelDetectionBehavior;
   /** How long the Local AI runtime may remain loaded after relevant activity. Null keeps it for the browser session. */
@@ -426,6 +438,46 @@ export interface UpdateCompanyRulesRequest {
   };
 }
 
+/** An extension context asks the background to append one audit event. */
+export interface AuditAppendRequest {
+  type: 'AUDIT_APPEND';
+  payload: AuditEventInput;
+}
+
+export interface AuditAppendResponse {
+  type: 'AUDIT_APPEND_RESULT';
+  payload: { accepted: boolean; sequence?: number };
+}
+
+/** Metadata-only read for the options page. */
+export interface AuditQueryRequest {
+  type: 'AUDIT_QUERY';
+  payload?: { limit?: number };
+}
+
+export interface AuditQueryResponse {
+  type: 'AUDIT_QUERY_RESULT';
+  payload: { events: AuditEvent[] };
+}
+
+export interface AuditVerifyRequest {
+  type: 'AUDIT_VERIFY';
+}
+
+export interface AuditVerifyResponse {
+  type: 'AUDIT_VERIFY_RESULT';
+  payload: AuditVerificationResult;
+}
+
+export interface AuditExportRequest {
+  type: 'AUDIT_EXPORT';
+}
+
+export interface AuditExportResponse {
+  type: 'AUDIT_EXPORT_RESULT';
+  payload: AuditExport;
+}
+
 export type Message =
   | DetectPiiRequest
   | CancelDetectionRequest
@@ -451,4 +503,12 @@ export type Message =
   | ApplyCriticalRecommendationRequest
   | GetPageProtectionStateRequest
   | PageProtectionStateResponse
-  | UpdateCompanyRulesRequest;
+  | UpdateCompanyRulesRequest
+  | AuditAppendRequest
+  | AuditAppendResponse
+  | AuditQueryRequest
+  | AuditQueryResponse
+  | AuditVerifyRequest
+  | AuditVerifyResponse
+  | AuditExportRequest
+  | AuditExportResponse;

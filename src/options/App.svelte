@@ -4,6 +4,7 @@
 	import PGLogo from '../popup/components/PGLogo.svelte';
 	import { createOptionsModel } from './options-model.svelte';
 	import AllowlistCard from './components/AllowlistCard.svelte';
+import AuditCard from './components/AuditCard.svelte';
 	import BlocklistCard from './components/BlocklistCard.svelte';
 	import CancelDetectionCard from './components/CancelDetectionCard.svelte';
 	import CodeBlocksCard from './components/CodeBlocksCard.svelte';
@@ -121,6 +122,21 @@
 			changeVaultPassphrase={model.changeVaultPassphrase}
 			removeVaultEncryption={model.removeVaultEncryption}
 			resetVault={model.resetVault}
+			locked={$managed.locked}
+		/>
+
+		<AuditCard
+			settings={model.settings}
+			events={model.auditEvents}
+			verification={model.auditVerification}
+			busy={model.auditBusy}
+			setEnabled={model.setAuditEnabled}
+			setRetentionDays={model.setAuditRetentionDays}
+			setMaxEntries={model.setAuditMaxEntries}
+			refresh={model.refreshAudit}
+			verify={model.verifyAudit}
+			exportLog={model.exportAudit}
+			clearLog={model.clearAudit}
 			locked={$managed.locked}
 		/>
 

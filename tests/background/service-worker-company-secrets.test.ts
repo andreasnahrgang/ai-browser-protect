@@ -120,7 +120,7 @@ describe('background company secrets recovery', () => {
 
   async function flushAsyncWork(): Promise<void> {
     for (let i = 0; i < 40; i += 1) await Promise.resolve();
-    await new Promise((resolve) => setTimeout(resolve, 0));
+    await new Promise((resolve) => setTimeout(resolve, 50));
     for (let i = 0; i < 40; i += 1) await Promise.resolve();
   }
 

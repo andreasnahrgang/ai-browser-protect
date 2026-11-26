@@ -276,6 +276,7 @@ await chrome.storage.managed.get(null)
 | `clipboardInterceptEnabled` | „Intercept copy“ |
 | `skipCodeBlocks` | Code-Blocks-Toggle |
 | `failClosed` | Kein lokales Control; Policy blockiert Pastes, wenn die Nachrichtenbox nicht verifiziert ist |
+| `auditEnabled` / `auditRetentionDays` / `auditMaxEntries` | Audit-Card; Policy kann Log, Aufbewahrung und Obergrenze sperren |
 | `cancelDetectionBehavior` | Auswahl |
 | `debug` | Debug-Toggle |
 | `allowlist` / `blocklist` | Eingabe, Add, Entfernen |
@@ -409,6 +410,24 @@ await chrome.storage.local.set({ pg_settings: { ...current, enabled: true } });
 **Warum:** Der Test belegt, dass die Policy den letzten ungeprüften Pfad
 schließt, ohne die normale Prüfung für erkannte Composer zu behindern.
 
+### Test 13 — Audit-Retention aus der Policy
+
+**Vorgehen**
+
+1. Policy `"auditEnabled": true`, `"auditRetentionDays": 30`, `"auditMaxEntries": 1000` setzen.
+2. `chrome://policy` neu laden, ein paar Pastes auslösen.
+3. Options → Audit-Card öffnen; „Verify chain“ und „Export JSON“ ausführen.
+4. Export offline prüfen: `npm run audit:verify -- <datei>`.
+
+**Erwartung**
+
+- Die Audit-Card zeigt die gelockten Werte und die Ereignisse.
+- „Verify chain“ meldet eine intakte Kette.
+- Der Export lässt sich offline verifizieren.
+- Es gibt keine Netzwerkverbindung und keinen SIEM-Versand.
+
+**Warum:** Belegt, dass die Retention-Policy ankommt und die lokale Kette auch außerhalb der Extension prüfbar ist.
+
 ## Ergebnistabelle
 
 | Test | Bestanden wenn | Blockiert Merge |
@@ -426,6 +445,7 @@ schließt, ohne die normale Prüfung für erkannte Composer zu behindern.
 | 10 | Integer-Enum kommt an; `null` bewusst nicht ausdrückbar — **verifiziert (Chromium 156)** | **ja** |
 | 11 | Regeln ankommen | nein (P1) |
 | 12 | Fail-closed blockiert nur unverifizierte editierbare Ziele | nein (P1) |
+| 13 | Audit-Retention kommt an, Kette und Export sind prüfbar | nein (P1) |
 
 ## Aufräumen
 

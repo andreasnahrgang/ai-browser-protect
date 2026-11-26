@@ -181,6 +181,25 @@
       "title": "Fail Closed",
       "description": "Block pastes when the message box cannot be verified."
     },
+    "auditEnabled": {
+      "type": "boolean",
+      "title": "Local Audit Log",
+      "description": "Keep a local, content-free, hash-chained audit log."
+    },
+    "auditRetentionDays": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 3650,
+      "title": "Audit Retention Days",
+      "description": "Delete audit events older than this many days. Zero disables age pruning."
+    },
+    "auditMaxEntries": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 100000,
+      "title": "Audit Maximum Entries",
+      "description": "Keep at most this many audit events."
+    },
     "cancelDetectionBehavior": {
       "type": "string",
       "enum": ["ask", "paste-original", "drop"],

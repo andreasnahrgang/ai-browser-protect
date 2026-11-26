@@ -33,6 +33,12 @@ When the vault is locked, the extension cannot view or add vault records. Pastes
 
 When correction or feedback features are enabled, the extension may keep local records used to adjust detection behavior. These records are local and are not used for training by this project unless you separately create and contribute a sanitized sample outside the extension.
 
+## Audit Log
+
+The extension keeps a local audit log of event metadata when auditing is enabled. Events contain event type, counts, setting names, rule identifiers, fixed reason/error codes, timestamps, and pseudonymous HMAC identifiers. They never contain prompt text, response text, original values, or rule patterns. The log is hash-chained and checked against an HMAC checkpoint; the options page can verify it and export it as JSON. There is no SIEM forwarding and no network egress.
+
+By default the log keeps 90 days and at most 10,000 entries. Both can be changed in the options page or locked by managed policy. Clearing the log removes it together with its HMAC key and identity seeds. Exported JSON files are outside the extension's control and contain pseudonymous activity metadata.
+
 ## Clearing Local Data
 
 Use the extension options page for available controls such as clearing feedback, clearing stored mappings, or managing vault records. Removing the extension from Chrome also removes extension-owned local storage for that browser profile.
