@@ -15,7 +15,55 @@ Die Unit-Tests prüfen Validierung, Merge und Locks isoliert. Sie können drei D
 2. **Die Policy erreicht den richtigen Namespace.** Managed Storage läuft über `3rdparty.extensions.<extension-id>`, nicht über `ExtensionSettings`.
 3. **Die Sperre hält im echten Renderer.** Content Script, Service Worker und UI sind getrennte Kontexte; nur ein Test im Browser zeigt, dass alle denselben Stand sehen.
 
-Der kritischste Punkt ist **Test 1**: `localAiUnloadTimeoutMs` nutzt im Schema `"type": ["integer", "null"]`. Wenn Chrome Typ-Arrays nicht unterstützt, lädt es das gesamte Schema nicht. Dann funktioniert keine einzige Policy — und es sieht aus wie „Policy wird ignoriert“.
+Der kritischste Punkt ist **Test 1**. Er ist inzwischen entschieden und verifiziert:
+
+- Chromes Schema-Parser (`components/policy/core/common/schema.cc`) akzeptiert für `type` nur einen String. Typ-Arrays wie `["integer", "null"]` sind ungültig, `null` ist kein Typ, und `enum` darf nur Werte des deklarierten Typs enthalten.
+- Zusätzlich erlaubt Chrome nur eine enge Attribut-Teilmenge: kein `default`, kein `minLength`/`maxLength`, `minimum`/`maximum` nur bei `integer`, `additionalProperties` nur als Schema-Objekt.
+- Das Schema wurde entsprechend korrigiert. `localAiUnloadTimeoutMs` ist jetzt ein Integer-Enum ohne `null`.
+- Verifiziert am 2026-11-26 mit Chromium 156 (Linux-Container): Die Extension lädt, `chrome.storage.managed.get(null)` liefert `{ enabled: false, minConfidence: 0.9, localAiUnloadTimeoutMs: 600000 }`. Mit dem alten Schema lädt die Extension gar nicht.
+
+## Verifizierter Nachweis (Linux-Container)
+
+Der Nachweis läuft ohne root und ohne Systemänderung:
+
+```bash
+# 1. Enterprise-Build
+npm run build:ext:enterprise
+
+# 2. Extension-ID für den Container-Pfad /ext/dist berechnen
+node -e 'const c=require("crypto");const h=c.createHash("sha256").update("/ext/dist").digest();let s="";for(let i=0;i<16;i++){s+=String.fromCharCode(97+(h[i]>>4))+String.fromCharCode(97+(h[i]&15))}console.log(s)'
+
+# 3. Policy schreiben (ID einsetzen)
+mkdir -p /tmp/pg-policy
+cat > /tmp/pg-policy/pg.json <<'JSON'
+{"3rdparty":{"extensions":{"<ID>":{"enabled":false,"minConfidence":0.9,"localAiUnloadTimeoutMs":600000}}}}
+JSON
+
+# 4. Chromium-Container mit socat für CDP
+#    (Chromium bindet DevTools nur an 127.0.0.1 im Container)
+#    Dockerfile: debian:bookworm-slim + chromium + socat
+#    Entrypoint: chromium ... --remote-debugging-port=9222 & socat TCP-LISTEN:9223,fork TCP:127.0.0.1:9222 &
+
+docker run -d --name pg-chrome --rm \
+  -v "$PWD/dist:/ext/dist:ro" \
+  -v /tmp/pg-policy:/etc/chromium/policies/managed:ro \
+  -p 9338:9223 pg-chromium-test
+
+# 5. Über CDP im Service Worker lesen
+curl -s http://127.0.0.1:9338/json/list
+# Runtime.evaluate im Target background/service-worker.js:
+#   await chrome.storage.managed.get(null)
+```
+
+Ergebnis:
+
+```json
+{ "enabled": false, "minConfidence": 0.9, "localAiUnloadTimeoutMs": 600000 }
+```
+
+Gegenprobe mit dem alten Schema (`"type": ["integer","null"]`) im selben Container: Die Extension erscheint überhaupt nicht in der Target-Liste. Ein ungültiges Schema verhindert also nicht nur die Werte, sondern das Laden der Extension.
+
+Damit sind **Test 1 und Test 10** für Chromium belegt. Die manuellen Tests auf macOS/Windows bleiben für den Pilot nötig, weil dort Policy-Pfad und Verteilung hinzukommen.
 
 ## Voraussetzungen
 
@@ -56,7 +104,7 @@ Für Chromium: `/etc/chromium/policies/managed/privacy-guardrail-test.json`
         "identityVaultEnabled": true,
         "defaultReplacementMode": "placeholder",
         "theme": "dark",
-        "localAiUnloadTimeoutMs": null,
+        "localAiUnloadTimeoutMs": 600000,
         "companySecrets": {
           "enabled": true,
           "syncIntervalMinutes": 60,
@@ -83,7 +131,7 @@ Für Chromium: `/etc/chromium/policies/managed/privacy-guardrail-test.json`
 
 ### macOS
 
-Datei: `/Library/Managed Preferences/com.google.Chrome.plist`
+Datei: `/Library/Managed Preferences/<login>/com.google.Chrome.plist` (root bzw. MDM erforderlich)
 
 ```xml
 <key>3rdparty.extensions.<EXTENSION_ID>.enabled</key>
@@ -91,7 +139,7 @@ Datei: `/Library/Managed Preferences/com.google.Chrome.plist`
 <key>3rdparty.extensions.<EXTENSION_ID>.minConfidence</key>
 <real>0.9</real>
 <key>3rdparty.extensions.<EXTENSION_ID>.localAiUnloadTimeoutMs</key>
-<integer>0</integer>
+<integer>600000</integer>
 ```
 
 Für `null` und verschachtelte Objekte ist die plist-Darstellung tückisch. Wenn `chrome://policy` die Werte nicht zeigt, nimm Linux oder Windows.
@@ -107,7 +155,7 @@ New-Item -Path $base -Force | Out-Null
 
 New-ItemProperty -Path $base -Name "enabled" -Value "false" -PropertyType String -Force
 New-ItemProperty -Path $base -Name "minConfidence" -Value "0.9" -PropertyType String -Force
-New-ItemProperty -Path $base -Name "localAiUnloadTimeoutMs" -Value "null" -PropertyType String -Force
+New-ItemProperty -Path $base -Name "localAiUnloadTimeoutMs" -Value "600000" -PropertyType String -Force
 New-ItemProperty -Path $base -Name "companySecrets" `
   -Value '{"enabled":true,"syncIntervalMinutes":60,"fallbackToCache":true,"maxCacheAgeHours":24}' `
   -PropertyType String -Force
@@ -144,7 +192,7 @@ await chrome.storage.managed.get(null)
 
 **Vorgehen**
 
-1. Policy aus dem Beispiel setzen, inklusive `"localAiUnloadTimeoutMs": null`.
+1. Policy aus dem Beispiel setzen, inklusive `"localAiUnloadTimeoutMs": 600000`.
 2. `chrome://policy` → Reload policies.
 3. Auf der Seite nach dem Namespace `3rdparty.extensions.<ID>` suchen.
 4. Die Service-Worker-Konsole erneut öffnen und `await chrome.storage.managed.get(null)` ausführen.
@@ -154,7 +202,7 @@ await chrome.storage.managed.get(null)
 - `chrome://policy` listet die Werte unter dem Namespace.
 - Keine Meldung über ein ungültiges Schema.
 - `chrome.storage.managed.get(null)` liefert mindestens `enabled`, `minConfidence`, `companySecrets`.
-- `localAiUnloadTimeoutMs` ist als `null` enthalten oder fehlt, je nach Chrome-Verhalten.
+- `localAiUnloadTimeoutMs` ist als `600000` enthalten.
 
 **Wenn es fehlschlägt**
 
@@ -162,9 +210,9 @@ await chrome.storage.managed.get(null)
 |---|---|
 | Namespace fehlt komplett | Policy-Pfad falsch (ExtensionSettings statt 3rdparty) oder ID falsch |
 | Namespace da, aber leer | Schema wurde abgelehnt — Chrome liefert keine Werte |
-| Fehlermeldung zum Schema | `"type": ["integer","null"]` wird nicht unterstützt |
+| Fehlermeldung zu einem Attribut | Ein Schlüssel ist für Chromes Teilmenge nicht erlaubt (siehe Warum-Abschnitt) |
 
-**Fix bei Schema-Ablehnung:** In `schemas/managed-policy.json` für `localAiUnloadTimeoutMs` auf `"type": "integer"` mit `"enum": [60000, 300000, 600000, 1800000]` wechseln und „nicht gesetzt“ als Session-Default dokumentieren. Der Code behandelt `null` weiterhin, aber die Policy kann ihn dann nicht setzen.
+**Bereits behoben:** Das Schema verwendet nur noch Chromes erlaubte Attribute. Typ-Arrays, `default`, `minLength`/`maxLength`, `minimum`/`maximum` auf `number` und `additionalProperties: false` sind entfernt. Die Gegenprobe mit dem alten Schema hat gezeigt, dass die Extension damit gar nicht mehr lädt.
 
 **Warum das der wichtigste Test ist:** Er entscheidet, ob die Funktion auf echten Geräten überhaupt Werte erhält.
 
@@ -286,21 +334,24 @@ await chrome.storage.local.set({ pg_settings: { ...current, enabled: true } });
 
 **Hinweis:** Chromes Schema-Validierung greift vor unserer Validierung. Der manuelle Test prüft daher vor allem, dass ein kaputtes Rollout nicht still das ganze Policy-Set ersetzt.
 
-### Test 10 — `localAiUnloadTimeoutMs: null` (Punkt 3)
+### Test 10 — Local-AI-Timeout als Integer-Enum (Punkt 3)
 
 **Vorgehen**
 
-1. Policy mit `"localAiUnloadTimeoutMs": null` setzen.
+1. Policy mit `"localAiUnloadTimeoutMs": 600000` setzen.
 2. `chrome://policy` neu laden.
 3. Options-Seite: „Unload after inactivity“ prüfen.
 4. Service Worker: `(await chrome.storage.managed.get(null)).localAiUnloadTimeoutMs`.
 
 **Erwartung**
 
-- Der Wert ist `null` oder der Schlüssel fehlt; beides ist akzeptabel, solange das Schema geladen wurde.
-- Die Auswahl steht auf „Session“ und ist deaktiviert.
+- Der Wert ist `600000`.
+- Die Auswahl steht auf „10 minutes“ und ist deaktiviert.
+- Ein Policy-Wert `null` ist nicht möglich: Chrome kennt keinen `null`-Typ, und `enum` darf nur Werte des deklarierten Typs enthalten.
 
-**Wenn Chrome das Schema ablehnt:** Siehe Fix in Test 1. Das ist die einzige Stelle im Schema, die einen Typ-Array verwendet.
+**Bedeutung für den Betrieb:** Soll der Runtime für die Browser-Session geladen bleiben, wird die Policy **nicht gesetzt**. Dann gilt der lokale Wert bzw. der Default (`null` intern). Der Code akzeptiert `null` weiterhin aus dem lokalen Speicher; über Managed Policy ist es nicht ausdrückbar.
+
+**Verifiziert:** Chromium 156 im Container liefert `localAiUnloadTimeoutMs: 600000`. Das alte Typ-Array-Schema verhinderte das Laden der Extension.
 
 ### Test 11 — Company Secrets und NMH
 
@@ -322,7 +373,7 @@ await chrome.storage.local.set({ pg_settings: { ...current, enabled: true } });
 | Test | Bestanden wenn | Blockiert Merge |
 |---|---|---|
 | 0 | `{}` ohne Policy | nein |
-| 1 | Schema geladen, Werte sichtbar | **ja** |
+| 1 | Schema geladen, Werte sichtbar — **verifiziert (Chromium 156)** | **ja** |
 | 2 | Werte + Banner | ja |
 | 3 | Policy gewinnt | ja |
 | 4 | Controls deaktiviert | ja |
@@ -331,7 +382,7 @@ await chrome.storage.local.set({ pg_settings: { ...current, enabled: true } });
 | 7 | Live-Update ohne Reload | nein |
 | 8 | Rückfall auf lokal/Defaults | ja |
 | 9 | Kein stiller Komplettverlust | nein |
-| 10 | `null` akzeptiert oder dokumentiert abweichend | **ja** |
+| 10 | Integer-Enum kommt an; `null` bewusst nicht ausdrückbar — **verifiziert (Chromium 156)** | **ja** |
 | 11 | Regeln ankommen | nein (P1) |
 
 ## Aufräumen
@@ -344,5 +395,7 @@ await chrome.storage.local.set({ pg_settings: { ...current, enabled: true } });
 ## Bekannte Grenzen
 
 - Die Extension-ID ist ohne `key` nicht über Rechner stabil. Der Policy-Pfad muss die ID des jeweiligen Testprofils verwenden.
-- Chrome validiert das Schema vor der Extension. Ein Schemafehler sieht wie „keine Policy“ aus; deshalb ist Test 1 nicht optional.
-- macOS-plist und Windows-Registry sind empfindlicher als die Linux-JSON-Datei. Für den Nachweis reicht eine Plattform; für den Pilot müssen alle Zielplattformen einmal durchlaufen werden.
+- Chrome validiert das Schema vor der Extension. Ein Schemafehler verhindert in der Gegenprobe sogar das Laden der Extension; deshalb ist Test 1 nicht optional.
+- macOS liest Managed Preferences aus `/Library/Managed Preferences/<login>/` (`NSLocalDomainMask`). Das braucht root oder ein MDM-Profil. Für den automatisierten Nachweis ist der Linux-Container der einfachere Weg.
+- Windows-Registry und macOS-plist sind empfindlicher als die Linux-JSON-Datei. Für den Nachweis reicht eine Plattform; für den Pilot müssen alle Zielplattformen einmal durchlaufen werden.
+- Der Containertest nutzt Chromium, nicht Google Chrome. Der Schema-Parser ist derselbe Chromium-Code; die Freigabe auf dem Zielbrowser bleibt ein manueller Schritt.
