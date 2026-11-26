@@ -1,116 +1,134 @@
 package main
 
 import (
-	"encoding/binary"
+	"bufio"
 	"encoding/json"
-	"log"
+	"errors"
+	"fmt"
+	"io"
+	"log/slog"
 	"os"
-	"path/filepath"
-	"regexp"
+	"runtime/debug"
+	"time"
 )
 
-type Request struct {
-	Type string `json:"type"`
-}
-
-type Response struct {
-	Success bool                 `json:"success"`
-	Rules   []CompanySecretRule  `json:"rules,omitempty"`
-	Error   string               `json:"error,omitempty"`
-}
-
-type CompanySecretRule struct {
-	ID                 string `json:"id"`
-	Pattern            string `json:"pattern"`
-	EntityType         string `json:"entityType"`
-	ReplacementTemplate string `json:"replacementTemplate"`
-	Priority           int    `json:"priority"`
-	Enabled            bool   `json:"enabled"`
-	Source             string `json:"source"`
-	LastSynced         int64  `json:"lastSynced"`
-	Version            int    `json:"version"`
-}
+// hostVersion is embedded at build time:
+//
+//	go build -ldflags "-X main.hostVersion=1.2.3"
+var hostVersion = "dev"
 
 func main() {
-	log.SetOutput(os.Stderr)
-	log.SetFlags(log.LstdFlags | log.Lshortfile)
-	
+	logger := slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
+
+	origin := ""
+	if len(os.Args) > 1 {
+		origin = os.Args[1]
+	}
+	logger.Info("host_started",
+		"hostVersion", hostVersion,
+		"protocolVersion", protocolVersion,
+		"origin", origin,
+	)
+
+	reader := bufio.NewReader(os.Stdin)
+	writer := bufio.NewWriter(os.Stdout)
+
 	for {
-		// Read 4-byte length prefix (little-endian)
-		var length uint32
-		if err := binary.Read(os.Stdin, binary.LittleEndian, &length); err != nil {
-			return // EOF
-		}
-		
-		if length > 1024*1024 { // 1MB max
-			log.Printf("Message too large: %d bytes", length)
-			return
-		}
-		
-		// Read message body
-		body := make([]byte, length)
-		if _, err := os.Stdin.Read(body); err != nil {
-			return
-		}
-		
-		var req Request
-		if err := json.Unmarshal(body, &req); err != nil {
-			sendResponse(Response{Success: false, Error: "Invalid JSON"})
-			continue
-		}
-		
-		switch req.Type {
-		case "GET_RULES":
-			rules, err := loadRules()
-			if err != nil {
-				sendResponse(Response{Success: false, Error: err.Error()})
-				continue
+		body, err := readMessage(reader)
+		if err != nil {
+			if errors.Is(err, io.EOF) {
+				logger.Info("host_stopped")
+				return
 			}
-			sendResponse(Response{Success: true, Rules: rules})
-			
-		case "PING":
-			sendResponse(Response{Success: true})
-			
-		default:
-			sendResponse(Response{Success: false, Error: "Unknown type"})
+			logger.Error("read_failed", "error", err)
+			return
+		}
+
+		var request Request
+		started := time.Now()
+		var response Response
+		if err := json.Unmarshal(body, &request); err != nil {
+			response = failure("invalid JSON")
+		} else {
+			response = handleRequest(request, logger)
+		}
+
+		logger.Info("request",
+			"type", request.Type,
+			"success", response.Success,
+			"durationMs", time.Since(started).Milliseconds(),
+		)
+
+		if err := writeMessage(writer, response); err != nil {
+			logger.Error("write_failed", "error", err)
+			return
 		}
 	}
 }
 
-func loadRules() ([]CompanySecretRule, error) {
-	// Path written by Win32 App install.ps1
-	path := filepath.Join(os.Getenv("ProgramData"), "PrivacyGuardrail", "company-secrets.json")
-	
-	data, err := os.ReadFile(path)
-	if err != nil {
-		return nil, err
-	}
-	
-	var payload struct {
-		Rules []CompanySecretRule `json:"rules"`
-	}
-	if err := json.Unmarshal(data, &payload); err != nil {
-		return nil, err
-	}
-	
-	// Filter enabled + valid regex
-	var valid []CompanySecretRule
-	for _, r := range payload.Rules {
-		if !r.Enabled {
-			continue
+// handleRequest validates the envelope and dispatches one request. A panic is
+// converted into an error response so the host keeps serving the channel.
+func handleRequest(request Request, logger *slog.Logger) (response Response) {
+	defer func() {
+		if recovered := recover(); recovered != nil {
+			logger.Error("request_panic",
+				"panic", fmt.Sprint(recovered),
+				"stack", string(debug.Stack()),
+			)
+			response = failure("internal error")
 		}
-		if _, err := regexp.Compile(r.Pattern); err != nil {
-			log.Printf("Invalid regex in rule %s: %v", r.ID, err)
-			continue
-		}
-		valid = append(valid, r)
-	}
-	return valid, nil
-}
+	}()
 
-func sendResponse(resp Response) {
-	data, _ := json.Marshal(resp)
-	length := uint32(len(data))
-	binary.Write(os.Stdout, binary.LittleEndian, length)
-	os.Stdout.Write(data)
+	if request.ProtocolVersion > protocolVersion {
+		return failure("unsupported protocol version")
+	}
+
+	switch request.Type {
+	case "GET_RULES":
+		path := resolveRulesPath()
+		loaded, err := loadRules(path)
+		if err != nil {
+			logger.Warn("rules_rejected", "error", err)
+			return failure(err.Error())
+		}
+		return Response{
+			ProtocolVersion:   protocolVersion,
+			Success:           true,
+			Rules:             loaded.Rules,
+			RulesHash:         loaded.RulesHash,
+			Signature:         loaded.Signature,
+			SignatureValid:    loaded.SignatureValid,
+			SignatureRequired: loaded.SignatureRequired,
+			RulesLoaded:       true,
+			RulesCount:        len(loaded.Rules),
+			RulesSkipped:      loaded.Skipped,
+		}
+
+	case "HEALTH":
+		loaded, err := loadRules(resolveRulesPath())
+		response = Response{
+			ProtocolVersion:   protocolVersion,
+			Success:           err == nil,
+			HostVersion:       hostVersion,
+			RulesLoaded:       err == nil,
+			RulesCount:        len(loaded.Rules),
+			RulesSkipped:      loaded.Skipped,
+			SignatureRequired: loaded.SignatureRequired,
+			SignatureValid:    loaded.SignatureValid,
+		}
+		if err != nil {
+			response.Error = err.Error()
+		}
+		return response
+
+	case "PING":
+		return Response{
+			ProtocolVersion: protocolVersion,
+			Success:         true,
+			HostVersion:     hostVersion,
+		}
+
+	default:
+		return failure("unknown request type")
+	}
 }

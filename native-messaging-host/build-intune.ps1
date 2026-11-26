@@ -1,52 +1,103 @@
 <#
 .SYNOPSIS
-Builds CompanySecretsSyncTool.intunewin for Intune deployment
-#>
+Builds the Company Secrets host and the Intune Win32 package.
 
+Signing is optional for local builds. For a production package set
+PG_RULES_SIGNING_KEY (base64 Ed25519 seed) and PG_RULES_PUBLIC_KEY
+(base64 public key); the host then embeds the public key and rejects
+unsigned or tampered rules.
+#>
+[CmdletBinding()]
 param(
-    [string]$Version = "1.0.0",
-    [string]$RulesPath = ".\company-secrets.json",
-    [string]$OutputDir = ".\dist\intune"
+    [string]$Version = "1.1.0",
+    [string]$RulesPath = (Join-Path $PSScriptRoot "company-secrets.json"),
+    [string]$OutputDir = (Join-Path $PSScriptRoot "dist\intune"),
+    [switch]$SkipIntunePackage
 )
 
 $ErrorActionPreference = "Stop"
-
-# 1. Build Native Messaging Host (Go)
-Write-Host "Building Native Messaging Host..."
 Set-Location $PSScriptRoot
-GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o CompanySecretsHost.exe
 
-if (-not (Test-Path "CompanySecretsHost.exe")) {
-    Write-Error "Failed to build CompanySecretsHost.exe"
-    exit 1
+if (-not (Test-Path $RulesPath)) {
+    throw "Rules file not found: $RulesPath"
 }
 
-# 2. Prepare package directory
-$packageDir = "$OutputDir\CompanySecretsSyncTool_$Version"
-if (Test-Path $packageDir) { Remove-Item $packageDir -Recurse -Force }
-New-Item -ItemType Directory -Path $packageDir | Out-Null
+Write-Host "Running Go tests..."
+go test ./...
+if ($LASTEXITCODE -ne 0) {
+    throw "go test failed"
+}
 
-# 3. Copy files
+Write-Host "Building CompanySecretsHost.exe..."
+$previousGoOS = $env:GOOS
+$previousGoArch = $env:GOARCH
+$previousCgo = $env:CGO_ENABLED
+try {
+    $env:GOOS = "windows"
+    $env:GOARCH = "amd64"
+    $env:CGO_ENABLED = "0"
+
+    $ldflags = "-s -w -X main.hostVersion=$Version"
+    if ($env:PG_RULES_PUBLIC_KEY) {
+        $ldflags = "$ldflags -X main.rulesPublicKeyBase64=$env:PG_RULES_PUBLIC_KEY"
+    }
+
+    go build -ldflags $ldflags -o CompanySecretsHost.exe .
+    if ($LASTEXITCODE -ne 0 -or -not (Test-Path "CompanySecretsHost.exe")) {
+        throw "go build failed"
+    }
+}
+finally {
+    $env:GOOS = $previousGoOS
+    $env:GOARCH = $previousGoArch
+    $env:CGO_ENABLED = $previousCgo
+}
+
+$signaturePath = "$RulesPath.sig"
+if ($env:PG_RULES_SIGNING_KEY) {
+    Write-Host "Signing rules..."
+    go run ./cmd/sign-rules -in $RulesPath -out $signaturePath
+    if ($LASTEXITCODE -ne 0) {
+        throw "rules signing failed"
+    }
+}
+elseif (Test-Path $signaturePath) {
+    Write-Host "Using existing signature: $signaturePath"
+}
+else {
+    Write-Warning "No signing key configured. A production host with an embedded public key will reject these rules."
+}
+
+if ($SkipIntunePackage) {
+    Write-Host "Skipping Intune package (verification build)."
+    exit 0
+}
+
+$packageDir = Join-Path $OutputDir "CompanySecretsSyncTool_$Version"
+if (Test-Path $packageDir) { Remove-Item -Path $packageDir -Recurse -Force }
+New-Item -ItemType Directory -Path $packageDir -Force | Out-Null
+
 Copy-Item "CompanySecretsHost.exe" $packageDir
-Copy-Item "com.privacyguardrail.secrets.json" $packageDir
-Copy-Item $RulesPath "$packageDir\company-secrets.json"
+Copy-Item $RulesPath (Join-Path $packageDir "company-secrets.json")
+if (Test-Path $signaturePath) {
+    Copy-Item $signaturePath (Join-Path $packageDir "company-secrets.json.sig")
+}
 Copy-Item "install.ps1" $packageDir
 Copy-Item "uninstall.ps1" $packageDir
 Copy-Item "detection.ps1" $packageDir
 
-# 4. Download IntuneWinAppUtil if not present
-$utilPath = "$env:USERPROFILE\.intune\IntuneWinAppUtil.exe"
+$utilPath = Join-Path $env:USERPROFILE ".intune\IntuneWinAppUtil.exe"
 if (-not (Test-Path $utilPath)) {
     Write-Host "Downloading IntuneWinAppUtil..."
-    $url = "https://github.com/Microsoft/Microsoft-Win32-Content-Prep-Tool/releases/latest/download/IntuneWinAppUtil.exe"
+    $url = "https://raw.githubusercontent.com/Microsoft/Microsoft-Win32-Content-Prep-Tool/master/IntuneWinAppUtil.exe"
     New-Item -ItemType Directory -Path (Split-Path $utilPath) -Force | Out-Null
     Invoke-WebRequest -Uri $url -OutFile $utilPath
 }
 
-# 5. Create .intunewin
 Write-Host "Creating .intunewin package..."
 & $utilPath -c $packageDir -s install.ps1 -o $OutputDir -q
 
-$outputFile = "$OutputDir\CompanySecretsSyncTool_$Version.intunewin"
+$outputFile = Join-Path $OutputDir "CompanySecretsSyncTool_$Version.intunewin"
 Write-Host "Package created: $outputFile"
+Write-Host "Install command: powershell.exe -ExecutionPolicy Bypass -File install.ps1 -ExtensionId <id>"
 Write-Host "Upload to Intune: Apps > Windows > Add > Windows app (Win32)"
