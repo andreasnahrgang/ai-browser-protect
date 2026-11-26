@@ -15,6 +15,7 @@ describe('managed policy validation', () => {
       minConfidence: 0.8,
       nerProvider: 'off',
       sensitivityMode: 'individual',
+      failClosed: true,
     });
 
     expect(errors).toEqual([]);
@@ -23,6 +24,7 @@ describe('managed policy validation', () => {
       minConfidence: 0.8,
       nerProvider: 'off',
       sensitivityMode: 'individual',
+      failClosed: true,
     });
   });
 

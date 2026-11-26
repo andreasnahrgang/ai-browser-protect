@@ -108,6 +108,45 @@ describe('PageStatusChip', () => {
     expect(getRoot(chip)?.textContent).toMatch(/resource-intensive/i);
   });
 
+  test('renders the protected level and hides the expanded detail', () => {
+    const chip = new PageStatusChip('dark');
+    chip.update('protected', {
+      title: 'Protection active',
+      detail: 'Text pasted here is reviewed locally before it reaches the chat.',
+      level: 'protected',
+    });
+
+    const root = getRoot(chip);
+    expect(root?.getAttribute('data-level')).toBe('protected');
+    expect(root?.getAttribute('data-reason')).toBe('protected');
+    expect(root?.textContent).toMatch(/Protection active/i);
+  });
+
+  test('renders the unprotected level for a blocked paste', () => {
+    const chip = new PageStatusChip('dark');
+    chip.update('paste-blocked', {
+      title: 'Paste blocked',
+      detail: 'This paste was blocked.',
+      level: 'unprotected',
+    });
+
+    const root = getRoot(chip);
+    expect(root?.getAttribute('data-level')).toBe('unprotected');
+    expect(root?.textContent).toMatch(/Paste blocked/i);
+  });
+
+  test('re-renders when only the level changes', () => {
+    const chip = new PageStatusChip('dark');
+    const message = { title: 'Same title', detail: 'Same detail' };
+    chip.update('protected', { ...message, level: 'protected' });
+    const firstHost = document.getElementById('pg-page-status-chip-host');
+
+    chip.update('protected', { ...message, level: 'degraded' });
+
+    expect(document.getElementById('pg-page-status-chip-host')).toBe(firstHost);
+    expect(getRoot(chip)?.getAttribute('data-level')).toBe('degraded');
+  });
+
   test('construction performs no network or model probe — DOM stays clean until update', () => {
     new PageStatusChip('dark');
     expect(document.getElementById('pg-page-status-chip-host')).toBeNull();

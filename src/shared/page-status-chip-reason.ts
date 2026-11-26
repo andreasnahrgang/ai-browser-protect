@@ -70,9 +70,13 @@ export function deriveChipReason({
   return null;
 }
 
+export type ChipLevel = 'protected' | 'degraded' | 'unprotected';
+
 export interface ChipMessage {
   title: string;
   detail: string;
+  /** Visual severity. Defaults to degraded when omitted. */
+  level?: ChipLevel;
 }
 
 export function chipReasonMessageForStatus(

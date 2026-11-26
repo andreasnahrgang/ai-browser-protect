@@ -30,7 +30,7 @@ import { ScanningIndicator } from '../ui/scanning-indicator/scanning-indicator';
 import { CancelDecisionDialog } from '../ui/cancel-decision-dialog/cancel-decision-dialog';
 import { CriticalLocalAiModal } from '../ui/critical-local-ai-modal/critical-local-ai-modal';
 import { PageStatusChip } from '../ui/page-status-chip/page-status-chip';
-import { chipReasonMessageForStatus, deriveChipReason } from '../shared/page-status-chip-reason';
+import { derivePageProtectionStatus, shouldSuppressPageChip } from '../shared/page-protection-status';
 import { SYSTEM_CHECK_STORAGE_KEY } from '../shared/system-check-storage';
 import { attachDeAnonBanner, type AttachedBanner } from '../ui/banner/de-anon-banner';
 import { anonymize, anonymizeWithVault } from '../shared/anonymizer';
@@ -156,6 +156,7 @@ let lastNerStatus: NerStatus | null = null;
  * out — and only at the moment it matters. See `reportComposerLookup`.
  */
 let composerMatch: ComposerMatch | null = null;
+let pasteBlocked = false;
 let activityListenersStarted = false;
 let lastActivityHeartbeatAt = 0;
 let releasePasteInterceptor: (() => void) | null = null;
@@ -241,12 +242,19 @@ async function maybeShowCriticalLocalAiModal(): Promise<void> {
  */
 function refreshPageStatusChip(): void {
   if (!pageStatusChip) return;
-  const reason = deriveChipReason({
+  if (shouldSuppressPageChip(lastSystemStatus)) {
+    // The critical Local AI modal is on screen and owns this surface.
+    pageStatusChip.update(null);
+    return;
+  }
+  const protection = derivePageProtectionStatus({
+    enabled: settings?.enabled !== false,
+    composerMatch,
     status: lastSystemStatus,
     nerStatus: lastNerStatus,
-    composerMissing: composerMatch === 'none',
+    pasteBlocked,
   });
-  pageStatusChip.update(reason, reason ? chipReasonMessageForStatus(reason, lastSystemStatus) : undefined);
+  pageStatusChip.update(protection.reason, protection.message);
 }
 
 /**
@@ -283,8 +291,27 @@ function reportComposerLookup(match: ComposerMatch): void {
     }
   }
 
+  if (match !== 'none' && pasteBlocked) {
+    pasteBlocked = false;
+    refreshPageStatusChip();
+  }
+
   if (composerMatch === match) return;
   composerMatch = match;
+  refreshPageStatusChip();
+}
+
+/**
+ * Probe the adapter once without waiting for a paste. A supported page that
+ * loads its composer late stays "unverified" until the first paste; this makes
+ * the common case show "protected" immediately after the DOM is ready.
+ */
+function probeComposer(): void {
+  if (composerMatch) return;
+  if (adapter.getInputElement()) {
+    reportComposerLookup('adapter');
+    return;
+  }
   refreshPageStatusChip();
 }
 
@@ -958,6 +985,11 @@ const interceptor = new PasteInterceptor(adapter, {
   onExplicitCancelDecision: async () => chooseAfterExplicitScanCancel(),
 
   onComposerLookup: reportComposerLookup,
+
+  onFailClosedBlocked: () => {
+    pasteBlocked = true;
+    refreshPageStatusChip();
+  },
 }, {
   waitForReady: () => pasteInterceptorReady,
 });
@@ -1005,12 +1037,14 @@ function applySettings(next: Settings): void {
   const vaultToggled = settings?.identityVaultEnabled !== next.identityVaultEnabled;
   settings = next;
   interceptor.setEnabled(settings.enabled);
+  interceptor.setFailClosed(settings.failClosed);
   if (vaultToggled) void reloadVaultAndScope();
   clipboardInterceptor.setTheme(settings.theme);
   clipboardInterceptor.setEnabled(
     settings.enabled && settings.clipboardInterceptEnabled,
   );
   pageStatusChip?.setTheme(settings.theme);
+  refreshPageStatusChip();
   if (!settings.enabled || settings.nerProvider === 'off') {
     reportSupportedPageActivity(false, true);
   } else {
@@ -1045,21 +1079,26 @@ async function init(): Promise<void> {
   // Load settings and adaptive thresholds
   settings = await loadSettings();
   interceptor.setEnabled(settings.enabled);
+  interceptor.setFailClosed(settings.failClosed);
+
+  await waitForDocumentBody();
+  // The status chip is always mounted, including when the extension is
+  // disabled: a user pasting into an unprotected page must see that.
+  pageStatusChip = new PageStatusChip(settings.theme);
 
   if (!settings.enabled) {
     releasePasteInterceptor?.();
     releasePasteInterceptor = null;
+    refreshPageStatusChip();
     if (settings.debug) {
       console.log('[PG:content] Extension disabled, not activating');
     }
     return;
   }
 
-  await waitForDocumentBody();
   await maybeShowCriticalLocalAiModal();
-
-  pageStatusChip = new PageStatusChip(settings.theme);
   await refreshSystemStatusFromBackground();
+  probeComposer();
 
   adaptiveThresholds = await computeAdaptiveThresholds(settings.minConfidence);
 

@@ -17,13 +17,14 @@ The rows below describe `d44f932` plus the dirty tree. Resolved or changed since
 | 5 | Hash-chained audit log | **MISSING** | #22, ADR 0007 |
 | 6 | Signed CRX and SBOM artifacts | **MISSING** | release pipeline still absent |
 | 7 | OS-level encryption of stored data | **MISSING** | #23, ADR 0006 |
-| 8, 14 | "Non-bypassable" oversight | **CONTRADICTED** | #25, ADR 0003 |
+| 8, 14 | "Non-bypassable" oversight | **CONTRADICTED** | #25 implements the visible `protected`/`degraded`/`unprotected` status and a managed `failClosed` paste gate; typing and drag-and-drop are still not intercepted, so "non-bypassable" remains wrong (#25, ADR 0003, `docs/security/protection-status.md`) |
 | 16 | Intune OMA-URI path | **CONTRADICTED** | Correct namespace is `3rdparty.extensions.<id>`; the extension ID is now fixed (`gpjhocajjbfabmaamiabdnnmckfapbkl`), the deployment-doc correction remains in #19 |
 | 17 | CI workflows | **PARTIAL** | `ci.yml` runs on every PR and `main`; `release.yml` still missing |
 | 20 | Company-secrets tests and coverage | **PARTIAL** | Tests exist for company secrets, policy, and NMH; CI produces coverage, no global gate yet |
 | 23 | Threat model v2 | **OK** | `docs/security/threat-model-v2.md` |
+| 25 | Visible protection status and fail-closed paste gate | **OK** | `docs/security/protection-status.md`, `src/shared/page-protection-status.ts`, `tests/shared/page-protection-status.test.ts` |
 
-Rows 1–4 (README positioning, dead links, package manager, test counts) are still open and are the core of #19. The measured test count is now 1020, but README still needs the correction.
+Rows 1–4 (README positioning, dead links, package manager, test counts) are still open and are the core of #19. The measured test count is now 1041, but README still needs the correction.
 
 ## README.md
 

@@ -20,6 +20,7 @@ describe('PasteInterceptor', () => {
     onError: jest.fn(),
     onCanceled: jest.fn(),
     onComposerLookup: jest.fn(),
+    onFailClosedBlocked: jest.fn(),
   });
 
   /** A paste event carrying `text` as its clipboard payload. Composed, as a
@@ -111,6 +112,111 @@ describe('PasteInterceptor', () => {
 
     interceptor.stop();
     document.removeEventListener('paste', pageCaptureListener, true);
+  });
+
+  it('blocks a paste into an unverified editable target when fail-closed is on', () => {
+    const input = document.createElement('input');
+    input.type = 'text';
+    document.body.append(input);
+
+    const callbacks = makeCallbacks();
+    const interceptor = new PasteInterceptor(adapter, callbacks);
+    interceptor.setFailClosed(true);
+    interceptor.start();
+
+    const paste = pasteEvent('Synthetic private text that cannot be reviewed here.');
+    input.dispatchEvent(paste);
+
+    expect(paste.defaultPrevented).toBe(true);
+    expect(callbacks.onComposerLookup).toHaveBeenCalledWith('none');
+    expect(callbacks.onFailClosedBlocked).toHaveBeenCalledTimes(1);
+    expect(callbacks.onAnalyzing).not.toHaveBeenCalled();
+
+    interceptor.stop();
+  });
+
+  it('does not downgrade a page with a known composer when fail-closed blocks another field', () => {
+    const composer = document.createElement('textarea');
+    document.body.append(composer);
+    const search = document.createElement('input');
+    search.type = 'text';
+    document.body.append(search);
+
+    const callbacks = makeCallbacks();
+    const interceptor = new PasteInterceptor(
+      { ...adapter, getInputElement: () => composer },
+      callbacks,
+    );
+    interceptor.setFailClosed(true);
+    interceptor.start();
+
+    const paste = pasteEvent('Synthetic private text that cannot be reviewed here.');
+    search.dispatchEvent(paste);
+
+    expect(paste.defaultPrevented).toBe(true);
+    expect(callbacks.onFailClosedBlocked).toHaveBeenCalledTimes(1);
+    expect(callbacks.onComposerLookup).toHaveBeenCalledWith('adapter');
+    expect(callbacks.onComposerLookup).not.toHaveBeenCalledWith('none');
+
+    interceptor.stop();
+  });
+
+  it('lets the same unverified editable paste through when fail-closed is off', () => {
+    const input = document.createElement('input');
+    input.type = 'text';
+    document.body.append(input);
+
+    const callbacks = makeCallbacks();
+    const interceptor = new PasteInterceptor(adapter, callbacks);
+    interceptor.start();
+
+    const paste = pasteEvent('Synthetic private text that cannot be reviewed here.');
+    input.dispatchEvent(paste);
+
+    expect(paste.defaultPrevented).toBe(false);
+    expect(callbacks.onFailClosedBlocked).not.toHaveBeenCalled();
+    expect(callbacks.onAnalyzing).not.toHaveBeenCalled();
+
+    interceptor.stop();
+  });
+
+  it('does not block a paste into a non-editable control even with fail-closed on', () => {
+    const button = document.createElement('button');
+    document.body.append(button);
+
+    const callbacks = makeCallbacks();
+    const interceptor = new PasteInterceptor(adapter, callbacks);
+    interceptor.setFailClosed(true);
+    interceptor.start();
+
+    const paste = pasteEvent('Synthetic private text that cannot land in a button.');
+    button.dispatchEvent(paste);
+
+    expect(paste.defaultPrevented).toBe(false);
+    expect(callbacks.onFailClosedBlocked).not.toHaveBeenCalled();
+
+    interceptor.stop();
+  });
+
+  it('still reviews a plausible composer when fail-closed is on', async () => {
+    const textarea = document.createElement('textarea');
+    document.body.append(textarea);
+
+    const callbacks = makeCallbacks();
+    const interceptor = new PasteInterceptor(adapter, callbacks);
+    interceptor.setFailClosed(true);
+    interceptor.start();
+
+    const paste = pasteEvent('Synthetic private text that is reviewed before it lands.');
+    textarea.dispatchEvent(paste);
+
+    expect(paste.defaultPrevented).toBe(true);
+    expect(callbacks.onFailClosedBlocked).not.toHaveBeenCalled();
+    await Promise.resolve();
+    expect(callbacks.onComposerLookup).toHaveBeenCalledWith('generic');
+    expect(callbacks.onAnalyzing).toHaveBeenCalledTimes(1);
+
+    interceptor.stop();
   });
 
   it('restores an initial paste when content initialization fails', async () => {

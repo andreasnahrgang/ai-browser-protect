@@ -158,6 +158,9 @@ function normalizeSettings(raw: unknown): Settings {
   if (typeof settings.skipCodeBlocks !== 'boolean') {
     settings.skipCodeBlocks = false;
   }
+  if (typeof settings.failClosed !== 'boolean') {
+    settings.failClosed = DEFAULT_SETTINGS.failClosed;
+  }
   if (!isCancelDetectionBehavior(settings.cancelDetectionBehavior)) {
     settings.cancelDetectionBehavior = DEFAULT_SETTINGS.cancelDetectionBehavior;
   }

@@ -59,6 +59,8 @@ export interface PasteInterceptorCallbacks {
    * something that could have accepted it.
    */
   onComposerLookup?: (match: ComposerMatch) => void;
+  /** Fail-closed blocked a paste because the message box could not be verified. */
+  onFailClosedBlocked?: () => void;
 }
 
 export interface PasteInterceptorOptions {
@@ -88,6 +90,7 @@ export class PasteInterceptor {
   private adapter: SiteAdapter;
   private callbacks: PasteInterceptorCallbacks;
   private enabled = true;
+  private failClosed = false;
   private requestCounter = 0;
   private activeRequestId: string | null = null;
   private canceledRequestIds = new Set<string>();
@@ -120,6 +123,11 @@ export class PasteInterceptor {
   /** Enable or disable interception. */
   setEnabled(enabled: boolean): void {
     this.enabled = enabled;
+  }
+
+  /** Block editable pastes that cannot be tied to a verified message box. */
+  setFailClosed(failClosed: boolean): void {
+    this.failClosed = failClosed;
   }
 
   cancelActiveDetection(): void {
@@ -168,6 +176,19 @@ export class PasteInterceptor {
       inputElement = editableHostOf(target) ?? (target as HTMLElement);
       degraded = true;
     } else {
+      if (this.failClosed && isEditablePasteTarget(target)) {
+        // The page is a supported chat, the target accepts text, but neither
+        // the adapter nor the plausible-composer heuristic can vouch for it.
+        // Policy fail-closed means this paste must not proceed unreviewed.
+        event.preventDefault();
+        event.stopPropagation();
+        // Only downgrade the page state when the adapter had nothing either.
+        // A page with a known composer where the user pasted into some other
+        // field is blocked, but its message box is still recognized.
+        if (!adapterInput) this.callbacks.onComposerLookup?.('none');
+        this.callbacks.onFailClosedBlocked?.();
+        return;
+      }
       // A stray Ctrl+V, or a paste into a search or settings field. Neither
       // says anything about this page's message box.
       return;
@@ -428,4 +449,34 @@ function isPlausibleComposerTarget(target: EventTarget | null): boolean {
   return element.closest(
     '[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]',
   ) !== null;
+}
+
+/**
+ * Whether a paste target accepts typed text. Used only by fail-closed: a paste
+ * into a search field or settings input on a chat page is still a paste that
+ * cannot be reviewed, while a paste into a button or checkbox is not.
+ */
+function isEditablePasteTarget(target: EventTarget | null): boolean {
+  const element = target as HTMLElement | null;
+  if (!element) return false;
+
+  if (element instanceof HTMLInputElement) {
+    return ![
+      'button',
+      'checkbox',
+      'color',
+      'file',
+      'hidden',
+      'image',
+      'radio',
+      'range',
+      'reset',
+      'submit',
+    ].includes(element.type);
+  }
+
+  if (element instanceof HTMLTextAreaElement) return true;
+  if (element.isContentEditable) return true;
+  return typeof element.closest === 'function'
+    && element.closest('[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]') !== null;
 }
