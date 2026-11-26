@@ -28,6 +28,7 @@ authoritative record of what it may say.
 | Company rules through the NMH | **OK** | `native-messaging-host/`, Go tests, `native-messaging-host/README.md` |
 | Fail-closed paste gate | **OK (paste only)** | `src/shared/page-protection-status.ts`, `src/content/paste-interceptor.ts`, `docs/security/protection-status.md` |
 | Local audit log (metadata only) | **OK** | `src/shared/audit/`, `scripts/audit-verify.js`, `docs/security/audit-log.md` |
+| Release artifact signing and SBOM | **OK** | Keyless Sigstore bundles for the ZIP and SBOM, CycloneDX SBOM, SHA-256; `docs/release/verifying-artifacts.md` |
 | No network egress for detection, telemetry, or audit | **OK** | `scripts/check-privacy-boundary.js`; no network primitive in the audit path |
 | SIEM forwarding / incident reporter | **MISSING** | ADR 0007; not implemented |
 | OS-wrapped vault key / idle auto-lock | **OK** | DPAPI/Keychain/libsecret via NMH; idle alarm in the background; #185 |
@@ -59,7 +60,7 @@ happened to each claim.
 |---|---|---|---|
 | 1 | SIEM forwarding, batching, retry, spool, kill-switch | **MISSING** | ADR 0007 stage 2 |
 | 2 | Typing, IME, and drag-and-drop interception | **MISSING** | ADR 0003 |
-| 3 | Signed CRX and SBOM release artifacts | **MISSING** | Release pipeline (#72, #91, #121) |
+| 3 | Signed CRX and SBOM release artifacts | **OK** | ZIP + SBOM signed with keyless Sigstore, SHA-256, CycloneDX SBOM; CRX signing remains with the Chrome Web Store or the self-hosted key |
 | 4 | `CHANGELOG.md` stops at public 0.5.0 and does not mention B2B changes | **PARTIAL** | Enterprise release train and changelog discipline |
 | 5 | Real-account ChatGPT smoke test | **PARTIAL** | Automated Test 6 covers the policy regression; real-site smoke remains in the pilot checklist |
 | 6 | DPO/legal sign-off for vault encryption and privacy docs | **PARTIAL** | #23 review gate |
