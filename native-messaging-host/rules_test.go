@@ -10,6 +10,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	rules "privacyguardrail/native-messaging-host/rules"
 )
 
 const validRulesJSON = `{
@@ -269,5 +271,169 @@ func TestHandleRequestPing(t *testing.T) {
 	response := handleRequest(Request{Type: "PING"}, testLogger())
 	if !response.Success || response.HostVersion == "" {
 		t.Fatalf("unexpected response: %+v", response)
+	}
+}
+
+func withPublicKeys(t *testing.T, publicKeys ...ed25519.PublicKey) {
+	t.Helper()
+	previousSingle := rulesPublicKeyBase64
+	previousRing := rulesPublicKeysBase64
+	encoded := make([]string, 0, len(publicKeys))
+	for _, publicKey := range publicKeys {
+		encoded = append(encoded, base64.StdEncoding.EncodeToString(publicKey))
+	}
+	rulesPublicKeyBase64 = ""
+	rulesPublicKeysBase64 = strings.Join(encoded, ",")
+	t.Cleanup(func() {
+		rulesPublicKeyBase64 = previousSingle
+		rulesPublicKeysBase64 = previousRing
+	})
+}
+
+func signRulesKeyAware(t *testing.T, path string, privateKey ed25519.PrivateKey) {
+	t.Helper()
+	data, err := os.ReadFile(path)
+	if err != nil {
+		t.Fatalf("read rules: %v", err)
+	}
+	publicKey := privateKey.Public().(ed25519.PublicKey)
+	signature := ed25519.Sign(privateKey, data)
+	encoded := rules.FormatSignature(rules.KeyID(publicKey), signature)
+	if err := os.WriteFile(path+".sig", []byte(encoded), 0o600); err != nil {
+		t.Fatalf("write signature: %v", err)
+	}
+}
+
+func TestLoadRulesVerifiesKeyAwareSignature(t *testing.T) {
+	publicKey, privateKey, _ := ed25519.GenerateKey(rand.Reader)
+	withPublicKeys(t, publicKey)
+	path := withRulesFile(t, validRulesJSON)
+	signRulesKeyAware(t, path, privateKey)
+
+	loaded, err := loadRules(path)
+	if err != nil {
+		t.Fatalf("loadRules: %v", err)
+	}
+	if loaded.SignatureKeyID != rules.KeyID(publicKey) {
+		t.Fatalf("keyID=%s, want %s", loaded.SignatureKeyID, rules.KeyID(publicKey))
+	}
+}
+
+func TestLoadRulesAcceptsRotationOverlap(t *testing.T) {
+	oldKey, oldPrivate, _ := ed25519.GenerateKey(rand.Reader)
+	newKey, newPrivate, _ := ed25519.GenerateKey(rand.Reader)
+	withPublicKeys(t, oldKey, newKey)
+	path := withRulesFile(t, validRulesJSON)
+
+	signRulesKeyAware(t, path, oldPrivate)
+	loaded, err := loadRules(path)
+	if err != nil {
+		t.Fatalf("old key: %v", err)
+	}
+	if loaded.SignatureKeyID != rules.KeyID(oldKey) {
+		t.Fatalf("old keyID=%s, want %s", loaded.SignatureKeyID, rules.KeyID(oldKey))
+	}
+
+	signRulesKeyAware(t, path, newPrivate)
+	loaded, err = loadRules(path)
+	if err != nil {
+		t.Fatalf("new key: %v", err)
+	}
+	if loaded.SignatureKeyID != rules.KeyID(newKey) {
+		t.Fatalf("new keyID=%s, want %s", loaded.SignatureKeyID, rules.KeyID(newKey))
+	}
+}
+
+func TestLoadRulesRejectsRetiredKey(t *testing.T) {
+	oldKey, oldPrivate, _ := ed25519.GenerateKey(rand.Reader)
+	newKey, _, _ := ed25519.GenerateKey(rand.Reader)
+	withPublicKeys(t, newKey)
+	path := withRulesFile(t, validRulesJSON)
+	signRulesKeyAware(t, path, oldPrivate)
+
+	_, err := loadRules(path)
+	if err == nil || !strings.Contains(err.Error(), "unknown key id "+rules.KeyID(oldKey)) {
+		t.Fatalf("err=%v, want retired key rejection", err)
+	}
+}
+
+func TestLoadRulesRejectsSignatureWithUnknownKeyID(t *testing.T) {
+	trustedKey, _, _ := ed25519.GenerateKey(rand.Reader)
+	_, otherPrivate, _ := ed25519.GenerateKey(rand.Reader)
+	withPublicKeys(t, trustedKey)
+	path := withRulesFile(t, validRulesJSON)
+
+	data, _ := os.ReadFile(path)
+	signature := ed25519.Sign(otherPrivate, data)
+	otherPublic := otherPrivate.Public().(ed25519.PublicKey)
+	encoded := rules.FormatSignature(rules.KeyID(otherPublic), signature)
+	if err := os.WriteFile(path+".sig", []byte(encoded), 0o600); err != nil {
+		t.Fatalf("write signature: %v", err)
+	}
+
+	_, err := loadRules(path)
+	if err == nil || !strings.Contains(err.Error(), "unknown key id") {
+		t.Fatalf("err=%v, want unknown key rejection", err)
+	}
+}
+
+func TestLoadRulesVerifiesLegacySignatureAgainstKeyRing(t *testing.T) {
+	oldKey, _, _ := ed25519.GenerateKey(rand.Reader)
+	newKey, newPrivate, _ := ed25519.GenerateKey(rand.Reader)
+	withPublicKeys(t, oldKey, newKey)
+	path := withRulesFile(t, validRulesJSON)
+	signRules(t, path, newPrivate)
+
+	loaded, err := loadRules(path)
+	if err != nil {
+		t.Fatalf("loadRules: %v", err)
+	}
+	if loaded.SignatureKeyID != rules.KeyID(newKey) {
+		t.Fatalf("keyID=%s, want %s", loaded.SignatureKeyID, rules.KeyID(newKey))
+	}
+}
+
+func TestLoadRulesRejectsTamperedKeyAwareSignature(t *testing.T) {
+	publicKey, privateKey, _ := ed25519.GenerateKey(rand.Reader)
+	withPublicKeys(t, publicKey)
+	path := withRulesFile(t, validRulesJSON)
+	signRulesKeyAware(t, path, privateKey)
+
+	if err := os.WriteFile(path, []byte(validRulesJSON+" "), 0o600); err != nil {
+		t.Fatalf("tamper: %v", err)
+	}
+	_, err := loadRules(path)
+	if err == nil || !strings.Contains(err.Error(), "signature is invalid") {
+		t.Fatalf("err=%v, want invalid signature", err)
+	}
+}
+
+func TestConfiguredPublicKeysRejectsMalformedRing(t *testing.T) {
+	previousSingle := rulesPublicKeyBase64
+	previousRing := rulesPublicKeysBase64
+	rulesPublicKeyBase64 = ""
+	rulesPublicKeysBase64 = "not-base64"
+	t.Cleanup(func() {
+		rulesPublicKeyBase64 = previousSingle
+		rulesPublicKeysBase64 = previousRing
+	})
+
+	if _, required, err := configuredPublicKeys(); err == nil || !required {
+		t.Fatalf("err=%v required=%v, want a required key error", err, required)
+	}
+}
+
+func TestHandleRequestGetRulesReportsSigningKeyID(t *testing.T) {
+	publicKey, privateKey, _ := ed25519.GenerateKey(rand.Reader)
+	withPublicKeys(t, publicKey)
+	path := withRulesFile(t, validRulesJSON)
+	signRulesKeyAware(t, path, privateKey)
+
+	response := handleRequest(Request{Type: "GET_RULES"}, testLogger())
+	if !response.Success {
+		t.Fatalf("unexpected failure: %+v", response)
+	}
+	if response.RulesKeyID != rules.KeyID(publicKey) {
+		t.Fatalf("rulesKeyId=%s, want %s", response.RulesKeyID, rules.KeyID(publicKey))
 	}
 }

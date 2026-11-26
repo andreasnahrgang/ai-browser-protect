@@ -98,6 +98,7 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 			Rules:             loaded.Rules,
 			RulesHash:         loaded.RulesHash,
 			Signature:         loaded.Signature,
+			RulesKeyID:        loaded.SignatureKeyID,
 			SignatureValid:    loaded.SignatureValid,
 			SignatureRequired: loaded.SignatureRequired,
 			RulesLoaded:       true,
@@ -118,6 +119,7 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 			SchemaVersion:     loaded.SchemaVersion,
 			SignatureRequired: loaded.SignatureRequired,
 			SignatureValid:    loaded.SignatureValid,
+			RulesKeyID:        loaded.SignatureKeyID,
 		}
 		if err != nil {
 			response.Error = err.Error()

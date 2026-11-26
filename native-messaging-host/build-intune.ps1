@@ -4,7 +4,8 @@ Builds the Company Secrets host and the Intune Win32 package.
 
 Signing is optional for local builds. For a production package set
 PG_RULES_SIGNING_KEY (base64 Ed25519 seed) and PG_RULES_PUBLIC_KEY
-(base64 public key); the host then embeds the public key and rejects
+(base64 public key), or PG_RULES_PUBLIC_KEYS for a comma-separated
+rotation key ring. The host then embeds the trusted keys and rejects
 unsigned or tampered rules.
 #>
 [CmdletBinding()]
@@ -40,6 +41,9 @@ try {
     $ldflags = "-s -w -X main.hostVersion=$Version"
     if ($env:PG_RULES_PUBLIC_KEY) {
         $ldflags = "$ldflags -X main.rulesPublicKeyBase64=$env:PG_RULES_PUBLIC_KEY"
+    }
+    if ($env:PG_RULES_PUBLIC_KEYS) {
+        $ldflags = "$ldflags -X main.rulesPublicKeysBase64=$env:PG_RULES_PUBLIC_KEYS"
     }
 
     go build -ldflags $ldflags -o CompanySecretsHost.exe .

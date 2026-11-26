@@ -57,19 +57,31 @@ every platform.
 
 `company-secrets.json` contains `{ "schemaVersion": 2, "rules": [...] }`. v1 files without `schemaVersion` are accepted and migrated in memory; newer versions are rejected. A detached Ed25519
 signature over the exact file bytes lives next to it as
-`company-secrets.json.sig` (base64).
+`company-secrets.json.sig`.
 
-- The public key is embedded in the host at build time:
-  `-ldflags "-X main.rulesPublicKeyBase64=<base64 public key>"`.
-- With a key embedded, a missing or invalid signature rejects the whole file.
+The current signature format is key-aware:
+
+```
+PG-SIG-1 <keyId> <base64 signature>
+```
+
+`keyId` is the first 16 bytes of SHA-256(public key), hex encoded. A legacy bare
+base64 signature is still accepted and verified against every trusted key.
+
+- Public keys are embedded at build time:
+  `-ldflags "-X main.rulesPublicKeyBase64=<key>"` for one key, or
+  `-X main.rulesPublicKeysBase64=<old>,<new>` for a rotation key ring.
+- With a key embedded, a missing, unknown-key, or invalid signature rejects the
+  whole file.
 - Without a key (development build), unsigned rules are accepted with
   `signatureRequired: false`.
-- The response includes the SHA-256 of the file and the signature so an
-  administrator can audit what the extension received.
+- The response includes the SHA-256 of the file, the signature, and
+  `rulesKeyId` so an administrator can audit what the extension received.
 
 The private seed is never committed. Provide it through
-`PG_RULES_SIGNING_KEY` (base64, 32 bytes) and the public key through
-`PG_RULES_PUBLIC_KEY`.
+`PG_RULES_SIGNING_KEY` (base64, 32 bytes) and the public keys through
+`PG_RULES_PUBLIC_KEY` or `PG_RULES_PUBLIC_KEYS`. Rotation steps are in
+`docs/security/rule-signing.md`.
 
 ### Validate before publishing
 
@@ -92,12 +104,13 @@ cd native-messaging-host
 go test ./...
 go vet ./...
 
-# optional: sign the sample rules
+# optional: sign the sample rules (key-aware format)
 $env:PG_RULES_SIGNING_KEY = "<base64 seed>"
 go run ./cmd/sign-rules -in company-secrets.json -out company-secrets.json.sig
 
-# print the public key for the build
+# print the public key and fingerprint for the build
 go run ./cmd/sign-rules -print-public-key
+go run ./cmd/sign-rules -print-key-id
 ```
 
 The Intune package is built with:

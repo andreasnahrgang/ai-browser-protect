@@ -36,6 +36,7 @@ or a released document, and the linked PR is merged.
 | #36 | B1 Rule schema v2 | `src/shared/company-rule-schema.ts` migrates v1 to v2; managed policy and Go host accept v2; metadata validation; tests |
 | #92 | H9 ACL/least privilege | Installer ACL for `%ProgramData%`, optional rules service account with file-scoped write, Windows integration test; `docs/security/least-privilege.md` |
 | #37 | B2 Rule validation CLI/dry-run/conflicts | Strict bundle validation, RE2 dry run, overlap classification, synthetic corpus, CI smoke; `docs/security/rule-validation.md` |
+| #39 | B4 Rule signing and key rotation | Ed25519 signatures, `PG-SIG-1` key-aware format, trusted key ring, rotation runbook, unknown/retired key rejection; `docs/security/rule-signing.md` |
 
 ## Partial — keep open, do not mark Done
 

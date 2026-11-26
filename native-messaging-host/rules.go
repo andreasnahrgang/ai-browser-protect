@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	rules "privacyguardrail/native-messaging-host/rules"
@@ -27,6 +28,13 @@ const (
 // When empty the host runs in development mode and accepts unsigned rules.
 var rulesPublicKeyBase64 = ""
 
+// rulesPublicKeysBase64 is the comma-separated key ring used for rotation:
+//
+//	go build -ldflags "-X main.rulesPublicKeysBase64=<old>,<new>"
+//
+// Key IDs are derived from the public keys, so the build only carries keys.
+var rulesPublicKeysBase64 = ""
+
 // rulesFileOverride lets tests and the CLI point at a temporary file.
 var rulesFileOverride = ""
 
@@ -41,6 +49,7 @@ type LoadedRules struct {
 	Rules             []CompanySecretRule
 	RulesHash         string
 	Signature         string
+	SignatureKeyID    string
 	SignatureValid    bool
 	SignatureRequired bool
 	Skipped           int
@@ -60,34 +69,33 @@ func signaturePath(rulesPath string) string {
 	return rulesPath + ".sig"
 }
 
-func configuredPublicKey() (ed25519.PublicKey, bool, error) {
-	raw := strings.TrimSpace(rulesPublicKeyBase64)
-	if raw == "" {
+func configuredPublicKeys() (map[string]ed25519.PublicKey, bool, error) {
+	rawKeys := make([]string, 0, 2)
+	if strings.TrimSpace(rulesPublicKeyBase64) != "" {
+		rawKeys = append(rawKeys, strings.TrimSpace(rulesPublicKeyBase64))
+	}
+	for _, raw := range strings.Split(rulesPublicKeysBase64, ",") {
+		if trimmed := strings.TrimSpace(raw); trimmed != "" {
+			rawKeys = append(rawKeys, trimmed)
+		}
+	}
+	if len(rawKeys) == 0 {
 		return nil, false, nil
 	}
-	decoded, err := base64.StdEncoding.DecodeString(raw)
-	if err != nil {
-		return nil, true, fmt.Errorf("rules public key is not valid base64: %w", err)
-	}
-	if len(decoded) != ed25519.PublicKeySize {
-		return nil, true, fmt.Errorf("rules public key has %d bytes, expected %d", len(decoded), ed25519.PublicKeySize)
-	}
-	return ed25519.PublicKey(decoded), true, nil
-}
 
-func decodeSignature(raw []byte) ([]byte, error) {
-	trimmed := strings.TrimSpace(string(raw))
-	if trimmed == "" {
-		return nil, errors.New("signature file is empty")
+	keys := make(map[string]ed25519.PublicKey, len(rawKeys))
+	for _, raw := range rawKeys {
+		decoded, err := base64.StdEncoding.DecodeString(raw)
+		if err != nil {
+			return nil, true, fmt.Errorf("rules public key is not valid base64: %w", err)
+		}
+		if len(decoded) != ed25519.PublicKeySize {
+			return nil, true, fmt.Errorf("rules public key has %d bytes, expected %d", len(decoded), ed25519.PublicKeySize)
+		}
+		key := ed25519.PublicKey(decoded)
+		keys[rules.KeyID(key)] = key
 	}
-	decoded, err := base64.StdEncoding.DecodeString(trimmed)
-	if err != nil {
-		return nil, fmt.Errorf("signature is not valid base64: %w", err)
-	}
-	if len(decoded) != ed25519.SignatureSize {
-		return nil, fmt.Errorf("signature has %d bytes, expected %d", len(decoded), ed25519.SignatureSize)
-	}
-	return decoded, nil
+	return keys, true, nil
 }
 
 func validateRule(rule CompanySecretRule) error {
@@ -123,7 +131,7 @@ func loadRules(path string) (LoadedRules, error) {
 		return loaded, fmt.Errorf("unsupported company rule schemaVersion %d", payload.SchemaVersion)
 	}
 
-	publicKey, required, err := configuredPublicKey()
+	publicKeys, required, err := configuredPublicKeys()
 	if err != nil {
 		return loaded, err
 	}
@@ -134,13 +142,39 @@ func loadRules(path string) (LoadedRules, error) {
 		if err != nil {
 			return loaded, fmt.Errorf("signature required but missing: %w", err)
 		}
-		signature, err := decodeSignature(rawSignature)
+		keyID, signature, err := rules.ParseSignature(rawSignature)
 		if err != nil {
 			return loaded, err
 		}
-		if !ed25519.Verify(publicKey, data, signature) {
-			return loaded, errors.New("rules signature is invalid")
+
+		if keyID != "" {
+			publicKey, ok := publicKeys[keyID]
+			if !ok {
+				return loaded, fmt.Errorf("rules signature uses unknown key id %s", keyID)
+			}
+			if !ed25519.Verify(publicKey, data, signature) {
+				return loaded, errors.New("rules signature is invalid")
+			}
+			loaded.SignatureKeyID = keyID
+		} else {
+			// Legacy signatures carry no key ID. Any trusted key may verify
+			// them; iterate in a stable order for a deterministic response.
+			keyIDs := make([]string, 0, len(publicKeys))
+			for id := range publicKeys {
+				keyIDs = append(keyIDs, id)
+			}
+			sort.Strings(keyIDs)
+			for _, id := range keyIDs {
+				if ed25519.Verify(publicKeys[id], data, signature) {
+					loaded.SignatureKeyID = id
+					break
+				}
+			}
+			if loaded.SignatureKeyID == "" {
+				return loaded, errors.New("rules signature is invalid")
+			}
 		}
+
 		loaded.SignatureValid = true
 		loaded.Signature = base64.StdEncoding.EncodeToString(signature)
 	}
