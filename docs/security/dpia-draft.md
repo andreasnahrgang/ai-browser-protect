@@ -6,7 +6,7 @@
 | Date | 2026-11-26 |
 | Controller | DFKI GmbH (see `PRIVACY.md`) |
 | Scope | Public beta extension and enterprise deployment components |
-| Related | `PRIVACY.md`, `docs/security/threat-model-v2.md`, ADR 0006, ADR 0007 |
+| Related | `PRIVACY.md`, `docs/security/dpo-review-package.md`, `docs/security/threat-model-v2.md`, ADR 0006, ADR 0007 |
 
 > This is a working draft, not a completed Data Protection Impact Assessment and
 > not legal advice. It records the processing, the assessed risks, and the
@@ -52,11 +52,11 @@ where a DPIA is not strictly mandatory.
 
 | Risk | Likelihood | Impact | Controls | Residual |
 |---|---|---|---|---|
-| Local process or other profile reads the vault | Medium | High | Optional AES-256-GCM envelope; session-only data key; manual lock; OS keystore wrap and idle auto-lock are stage 2 | Medium until stage 2 |
+| Local process or other profile reads the vault | Medium | High | Optional AES-256-GCM envelope; session-only data key; manual lock; OS keystore wrap; idle auto-lock | Low–Medium; same-user trust boundary |
 | Lost passphrase destroys the vault | Medium | Medium | Explicit warning before encryption; plaintext export available; reset path documented | Accepted, user-visible |
 | Page script reads originals from the DOM | Low | High | Closed shadow-root UI; originals kept out of the page DOM; placeholders only | Low |
 | Malicious page forges paste/composer events | Medium | Medium | Events treated as hints; composer re-read; generic and fail-closed paths | Low–Medium |
-| Extension update or NMH binary is replaced | Low | Critical | Signed release artifacts, stable extension ID, NMH signature checks, ACLs | Low |
+| Extension update or NMH binary is replaced | Low | Critical | Signed release artifacts, stable extension ID, NMH signature checks, ProgramData ACLs, least-privilege installer | Low |
 | Company rules leak | Low | High | Rules stay local; signed bundles; audit stores rule IDs only | Low |
 | Local audit metadata is abused or leaks | Low | Medium | Metadata-only schema, HMAC identifiers, hash chain, retention, local only; export is manual | Low |
 | SIEM forwarding leaks content | Low (not implemented) | High | Metadata-only design, opt-in, mTLS, redaction tests required before release | Not assessable until SIEM stage |
@@ -80,8 +80,8 @@ The privacy policy describes these paths in §9.
 
 - **Managed policy** contains configuration, not user content. It is read
   locally from Chrome managed storage.
-- **NMH** provides signed rule bundles and, in stage 2, OS key wrapping. It does
-  not receive prompts, responses, or original PII.
+- **NMH** provides signed rule bundles and OS key wrapping (DPAPI, Keychain,
+  libsecret). It does not receive prompts, responses, or original PII.
 - **Audit** stage 1 is implemented locally: metadata-only events, a hash chain,
   an HMAC checkpoint, retention, and a manual JSON export. It has no network
   egress. **SIEM forwarding is not implemented**; any future forwarding must be
@@ -89,19 +89,25 @@ The privacy policy describes these paths in §9.
 
 ## 7. Open items before sign-off
 
-1. DPO review of this draft and of `PRIVACY.md`.
-2. Stage 2 of ADR 0006 (OS keystore wrap via NMH) or an explicit decision to
-   ship stage 1 only.
-3. Idle auto-lock (#185).
-4. Audit stage 1 review (#22, ADR 0007); SIEM forwarding remains a separate
-   review before it is implemented.
-5. Retention configuration for enterprise deployments and the resulting DPIA
+1. DPO review of this draft, `PRIVACY.md`, and
+   `docs/security/dpo-review-package.md`.
+2. Confirm the controller role given that all content processing is local and
+   DFKI receives no user content.
+3. Retention configuration for enterprise deployments and the resulting DPIA
    addendum.
-6. Confirm the legal wording for "assistive, not compliant" in all customer
+4. Confirm the legal wording for "assistive, not compliant" in all customer
    material.
+5. Separate review before SIEM forwarding or an incident reporter is
+   implemented (ADR 0007).
+6. Engineering follow-ups, not blockers for this review: signing-key rotation
+   and multi-version rule rollback.
+
+Already implemented since the draft: OS-keystore wrap (#185, ADR 0006) and idle
+auto-lock (#185); audit stage 1 (#22, ADR 0007).
 
 ## 8. Review log
 
 | Date | Reviewer | Result |
 |---|---|---|
 | 2026-11-26 | Engineering | Draft created; not reviewed by DPO or legal |
+| 2026-11-26 | Engineering | Updated for implemented OS wrap and auto-lock; review package prepared; DPO/legal decision pending |
