@@ -90,15 +90,16 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #38 | Regex safety, ReDoS caps, and corpus | #197 |
 | #88 | SAST (Semgrep) and DAST extension harness | #198 |
 | #116 | Global and per-module coverage gates | #199 |
-| #40 | Atomic company-rule apply, LKG, and rollback | this PR |
+| #40 | Atomic company-rule apply, LKG, and rollback | #200 |
+| #36 | Company rule schema v2 and v1 migration | this PR |
 
-Current `main` after atomic rule apply:
+Current `main` after rule schema v2:
 
 | Check | Result |
 |---|---|
-| Jest | 1156 / 1156 tests, 106 suites |
-| Rust | 88 tests |
-| Go | 18 tests |
+| Jest | 1164 / 1164 tests, 107 suites |
+| Rust | 92 tests |
+| Go | 32 tests |
 | `tsc --noEmit` | pass |
 | `check:svelte` | 0 errors, 0 warnings |
 | `check:docs` | pass (links, claims, generated report) |

@@ -47,6 +47,7 @@ type Response struct {
 	RulesLoaded         bool                `json:"rulesLoaded"`
 	RulesCount          int                 `json:"rulesCount"`
 	RulesSkipped        int                 `json:"rulesSkipped"`
+	SchemaVersion       int                 `json:"schemaVersion,omitempty"`
 	HostVersion         string              `json:"hostVersion,omitempty"`
 	Provider            string              `json:"provider,omitempty"`
 	KeyID               string              `json:"keyId,omitempty"`

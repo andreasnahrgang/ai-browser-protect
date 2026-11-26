@@ -103,6 +103,7 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 			RulesLoaded:       true,
 			RulesCount:        len(loaded.Rules),
 			RulesSkipped:      loaded.Skipped,
+			SchemaVersion:     loaded.SchemaVersion,
 		}
 
 	case "HEALTH":
@@ -114,6 +115,7 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 			RulesLoaded:       err == nil,
 			RulesCount:        len(loaded.Rules),
 			RulesSkipped:      loaded.Skipped,
+			SchemaVersion:     loaded.SchemaVersion,
 			SignatureRequired: loaded.SignatureRequired,
 			SignatureValid:    loaded.SignatureValid,
 		}

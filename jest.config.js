@@ -100,6 +100,12 @@ module.exports = {
       functions: 95,
       lines: 70,
     },
+    './src/shared/company-rule-schema.ts': {
+      statements: 80,
+      branches: 20,
+      functions: 95,
+      lines: 80,
+    },
     './src/background/company-secrets-sync.ts': {
       statements: 85,
       branches: 35,

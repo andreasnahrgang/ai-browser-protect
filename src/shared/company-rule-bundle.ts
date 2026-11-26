@@ -17,6 +17,16 @@ import {
 const MAX_REPLACEMENT_LENGTH = 256;
 const ENTITY_TYPES = new Set(['PROJECT_CODE', 'TICKET_ID', 'INTERNAL_REF', 'CUSTOM_SECRET']);
 
+export class CompanyRuleBundleError extends Error {
+  constructor(
+    readonly errors: string[],
+    readonly rejectedRuleIds: string[],
+  ) {
+    super(`Company rule bundle rejected: ${errors[0] ?? 'unknown error'}`);
+    this.name = 'CompanyRuleBundleError';
+  }
+}
+
 export interface CompanyRuleBundleValidation {
   valid: boolean;
   wasmRules: WasmCompanyRule[];
@@ -112,6 +122,26 @@ export function validateCompanyRuleBundle(rules: CompanySecretRule[]): CompanyRu
     }
     if (typeof rule.version !== 'number' || rule.version < 1) {
       result.errors.push(`rules[${index}].version must be at least 1.`);
+      result.rejectedRuleIds.push(id);
+      continue;
+    }
+    if (
+      rule.description !== undefined
+      && (typeof rule.description !== 'string' || rule.description.length > 500)
+    ) {
+      result.errors.push(`rules[${index}].description is invalid.`);
+      result.rejectedRuleIds.push(id);
+      continue;
+    }
+    if (
+      rule.tags !== undefined
+      && (
+        !Array.isArray(rule.tags)
+        || rule.tags.length > 20
+        || rule.tags.some((tag) => typeof tag !== 'string' || tag.length > 64)
+      )
+    ) {
+      result.errors.push(`rules[${index}].tags is invalid.`);
       result.rejectedRuleIds.push(id);
       continue;
     }

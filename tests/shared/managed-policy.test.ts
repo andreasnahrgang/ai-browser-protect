@@ -145,6 +145,58 @@ describe('managed policy validation', () => {
       ])
     );
   });
+  test('accepts v2 rule metadata and rejects unknown schema versions', () => {
+    const base = {
+      enabled: true,
+      syncIntervalMinutes: 30,
+      fallbackToCache: true,
+      maxCacheAgeHours: 24,
+      schemaVersion: 2,
+    };
+    const valid = validateManagedPolicy({
+      companySecrets: {
+        ...base,
+        rules: [{
+          id: '550e8400-e29b-41d4-a716-446655440000',
+          pattern: 'PRJ-[A-Z]{3}',
+          entityType: 'PROJECT_CODE',
+          replacementTemplate: 'ANON_$1',
+          priority: 150,
+          enabled: true,
+          source: 'intune',
+          version: 1,
+          description: 'Project codes',
+          tags: ['finance'],
+        }],
+      },
+    });
+    expect(valid.errors).toEqual([]);
+
+    const invalidVersion = validateManagedPolicy({
+      companySecrets: { ...base, schemaVersion: 3, rules: [] },
+    });
+    expect(invalidVersion.errors).toEqual(
+      expect.arrayContaining(['companySecrets.schemaVersion must be 1 or 2.'])
+    );
+
+    const invalidTags = validateManagedPolicy({
+      companySecrets: { ...base, rules: [{
+        id: '550e8400-e29b-41d4-a716-446655440000',
+        pattern: 'PRJ-[A-Z]{3}',
+        entityType: 'PROJECT_CODE',
+        replacementTemplate: 'ANON_$1',
+        priority: 150,
+        enabled: true,
+        source: 'intune',
+        version: 1,
+        tags: ['ok', 2],
+      }] },
+    });
+    expect(invalidTags.errors).toEqual(
+      expect.arrayContaining([expect.stringMatching(/tags must be an array of strings/)])
+    );
+  });
+
   test('rejects unsafe or oversized company rule patterns', () => {
     const base = {
       enabled: true,

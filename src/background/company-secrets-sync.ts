@@ -6,7 +6,8 @@ import {
   type WasmCompanyRule,
 } from '../shared/company-secrets';
 import { appendConfiguredAuditEvent } from '../shared/audit/background';
-import { validateCompanyRuleBundle } from '../shared/company-rule-bundle';
+import { CompanyRuleBundleError, validateCompanyRuleBundle } from '../shared/company-rule-bundle';
+import { COMPANY_RULE_SCHEMA_VERSION, normalizeCompanyRuleBundle } from '../shared/company-rule-schema';
 
 const NATIVE_MESSAGING_HOST = 'com.privacyguardrail.secrets';
 
@@ -30,8 +31,9 @@ export async function loadCompanySecretsConfig(): Promise<CompanySecretsConfig> 
     : {};
   const managedConfig = managed[COMPANY_SECRET_STORAGE_KEYS.MANAGED];
   if (managedConfig && typeof managedConfig === 'object') {
-    const { rules: _rules, ...config } = managedConfig as Partial<CompanySecretsConfig> & {
+    const { rules: _rules, schemaVersion: _schemaVersion, ...config } = managedConfig as Partial<CompanySecretsConfig> & {
       rules?: CompanySecretRule[];
+      schemaVersion?: number;
     };
     return { ...DEFAULT_CONFIG, ...config };
   }
@@ -52,15 +54,6 @@ export async function loadCompanySecretsConfig(): Promise<CompanySecretsConfig> 
  * Send rules to the offscreen WASM. An empty array clears the rules, which is
  * how a disabled policy takes effect without waiting for the document to close.
  */
-export class CompanyRuleBundleError extends Error {
-  constructor(
-    readonly errors: string[],
-    readonly rejectedRuleIds: string[],
-  ) {
-    super(`Company rule bundle rejected: ${errors[0] ?? 'unknown error'}`);
-    this.name = 'CompanyRuleBundleError';
-  }
-}
 
 /**
  * Apply a bundle atomically. The whole bundle is validated before the offscreen
@@ -108,7 +101,11 @@ export async function rollbackCompanyRules(): Promise<{ applied: number; skipped
   const stored = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.CACHE);
   const cache = stored[COMPANY_SECRET_STORAGE_KEYS.CACHE];
   if (!cache?.rules?.length) throw new Error('No cached rules available for rollback');
-  const result = await applyCompanyRules(cache.rules);
+  const cachedRules = normalizeCompanyRuleBundle({
+    schemaVersion: cache.schemaVersion,
+    rules: cache.rules,
+  }).rules;
+  const result = await applyCompanyRules(cachedRules);
   return { applied: result.applied, skipped: result.skipped };
 }
 
@@ -129,6 +126,10 @@ export async function reapplyCachedCompanyRules(): Promise<number> {
     const cache = stored[COMPANY_SECRET_STORAGE_KEYS.CACHE];
     if (!cache?.rules?.length) return 0;
 
+    const cachedRules = normalizeCompanyRuleBundle({
+      schemaVersion: cache.schemaVersion,
+      rules: cache.rules,
+    }).rules;
     const ageHours = (Date.now() - cache.lastSuccessfulSync) / 3_600_000;
     if (ageHours > config.maxCacheAgeHours) {
       console.log('[CompanySecrets] Cached rules expired, not reapplying');
@@ -136,7 +137,7 @@ export async function reapplyCachedCompanyRules(): Promise<number> {
       return 0;
     }
 
-    const { applied, skipped } = await applyCompanyRules(cache.rules);
+    const { applied, skipped } = await applyCompanyRules(cachedRules);
     if (applied > 0) {
       console.log(`[CompanySecrets] Reapplied ${applied} cached rules after offscreen restart`);
     }
@@ -270,9 +271,13 @@ export class CompanySecretsSync {
     const managed = managedArea?.get
       ? await managedArea.get(COMPANY_SECRET_STORAGE_KEYS.MANAGED)
       : {};
-    const managedRules = managed[COMPANY_SECRET_STORAGE_KEYS.MANAGED]?.rules;
+    const managedCompany = managed[COMPANY_SECRET_STORAGE_KEYS.MANAGED];
+    const managedRules = managedCompany?.rules;
     if (Array.isArray(managedRules) && managedRules.length > 0) {
-      return managedRules;
+      return normalizeCompanyRuleBundle({
+        schemaVersion: managedCompany?.schemaVersion,
+        rules: managedRules,
+      }).rules;
     }
 
     try {
@@ -280,7 +285,10 @@ export class CompanySecretsSync {
         type: 'GET_RULES',
       });
       if (response?.success && Array.isArray(response.rules)) {
-        return response.rules;
+        return normalizeCompanyRuleBundle({
+          schemaVersion: response.schemaVersion,
+          rules: response.rules,
+        }).rules;
       }
       if (response && response.success === false) {
         throw new Error(response.error ?? 'Native messaging host returned an error.');
@@ -292,7 +300,10 @@ export class CompanySecretsSync {
     const local = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.CACHE);
     const cache = local[COMPANY_SECRET_STORAGE_KEYS.CACHE];
     if (cache?.rules?.length) {
-      return cache.rules;
+      return normalizeCompanyRuleBundle({
+        schemaVersion: cache.schemaVersion,
+        rules: cache.rules,
+      }).rules;
     }
 
     return [];
@@ -305,6 +316,10 @@ export class CompanySecretsSync {
       throw new Error('No cached rules available');
     }
 
+    const cachedRules = normalizeCompanyRuleBundle({
+      schemaVersion: cache.schemaVersion,
+      rules: cache.rules,
+    }).rules;
     const ageHours = (Date.now() - cache.lastSuccessfulSync) / 3_600_000;
     if (ageHours > this.config.maxCacheAgeHours) {
       console.log('[CompanySecrets] Cache expired, purging');
@@ -312,11 +327,12 @@ export class CompanySecretsSync {
       throw new Error('Cache expired');
     }
 
-    return applyCompanyRules(cache.rules);
+    return applyCompanyRules(cachedRules);
   }
 
   private async cacheRules(rules: CompanySecretRule[]): Promise<void> {
     const cache = {
+      schemaVersion: COMPANY_RULE_SCHEMA_VERSION,
       rules,
       lastSuccessfulSync: Date.now(),
       configVersion: this.hashConfig(this.config),
