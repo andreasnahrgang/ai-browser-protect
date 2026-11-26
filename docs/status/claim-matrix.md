@@ -18,7 +18,7 @@ The rows below describe `d44f932` plus the dirty tree. Resolved or changed since
 | 6 | Signed CRX and SBOM artifacts | **MISSING** | release pipeline still absent |
 | 7 | OS-level encryption of stored data | **MISSING** | #23, ADR 0006 |
 | 8, 14 | "Non-bypassable" oversight | **CONTRADICTED** | #25, ADR 0003 |
-| 16 | Intune OMA-URI path | **CONTRADICTED** | Correct namespace is `3rdparty.extensions.<id>`; deployment-doc fix is part of #19 |
+| 16 | Intune OMA-URI path | **CONTRADICTED** | Correct namespace is `3rdparty.extensions.<id>`; the extension ID is now fixed (`gpjhocajjbfabmaamiabdnnmckfapbkl`), the deployment-doc correction remains in #19 |
 | 17 | CI workflows | **PARTIAL** | `ci.yml` runs on every PR and `main`; `release.yml` still missing |
 | 20 | Company-secrets tests and coverage | **PARTIAL** | Tests exist for company secrets, policy, and NMH; CI produces coverage, no global gate yet |
 | 23 | Threat model v2 | **OK** | `docs/security/threat-model-v2.md` |

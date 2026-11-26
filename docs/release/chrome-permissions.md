@@ -55,3 +55,7 @@ The extension exposes only packaged runtime assets required by supported-site co
 - packaged ONNX Runtime Web assets under `vendor/onnxruntime-web/*`
 
 These resources are scoped to the supported beta hosts, not all websites.
+
+## Extension ID
+
+The manifest `key` fixes the extension ID to `gpjhocajjbfabmaamiabdnnmckfapbkl`, so policy paths and store listings stay stable across installs. The private key is kept outside the repository; see [extension-id.md](extension-id.md).
