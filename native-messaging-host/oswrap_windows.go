@@ -57,8 +57,8 @@ func dpapiProtect(keyID string, data []byte) ([]byte, error) {
 	result, _, callErr := procCryptProtectData.Call(
 		uintptr(unsafe.Pointer(&in)),
 		uintptr(unsafe.Pointer(description)),
-		0,
 		uintptr(unsafe.Pointer(&entropy)),
+		0,
 		0,
 		uintptr(cryptProtectUIForbidden),
 		uintptr(unsafe.Pointer(&out)),
