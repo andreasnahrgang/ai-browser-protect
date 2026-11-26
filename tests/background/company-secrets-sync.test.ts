@@ -138,6 +138,30 @@ describe('company secrets sync', () => {
     );
   });
 
+  test('rejects lookaround, backreferences, and oversized patterns', async () => {
+    managed[MANAGED_KEY] = {
+      enabled: true,
+      rules: [
+        rule(),
+        rule({ id: 'lookahead', pattern: '(?=a)' }),
+        rule({ id: 'backref', pattern: '(a)\\1' }),
+        rule({ id: 'too-long', pattern: 'a'.repeat(2049) }),
+      ],
+    };
+
+    await new CompanySecretsSync().initialize();
+
+    const ruleCalls = sendMessage.mock.calls.filter(
+      (call) => (call[0] as { type?: string } | undefined)?.type === 'UPDATE_COMPANY_RULES',
+    );
+    expect(ruleCalls).toHaveLength(1);
+    const applied = (ruleCalls[0][0] as { payload: { rules: unknown[] } }).payload.rules;
+    expect(applied).toHaveLength(1);
+    expect((store[LOG_KEY] as Array<{ rulesApplied: number; rulesSkipped: number }>)[0]).toEqual(
+      expect.objectContaining({ rulesApplied: 1, rulesSkipped: 3 }),
+    );
+  });
+
   test('logs an empty sync instead of returning silently', async () => {
     managed[MANAGED_KEY] = { enabled: true, rules: [] };
 

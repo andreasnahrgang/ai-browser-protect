@@ -473,6 +473,22 @@ schließt, ohne die normale Prüfung für erkannte Composer zu behindern.
 
 **Warum:** Belegt, dass der Key nicht über die konfigurierte Idle-Zeit hinaus im Session-Speicher bleibt.
 
+### Test 15 — Unsichere Company-Rule-Patterns
+
+**Vorgehen**
+
+1. Policy mit einer gültigen Regel und einer Regel mit Lookahead, z. B. `(?=a)`, setzen.
+2. `chrome://policy` neu laden und einen Paste auslösen.
+3. Options → Managed-Policy-Hinweis und Audit-Log prüfen.
+
+**Erwartung**
+
+- Die Lookahead-Regel wird abgelehnt und als „rejected“ gezählt.
+- Die gültige Regel wird angewendet.
+- Kein Muster mit Lookaround, Backreference, atomarer Gruppe oder possessivem Quantor erreicht die WASM-Engine.
+
+**Warum:** JavaScript akzeptiert Syntax, die RE2 nicht ausführt; ohne diese Prüfung würde die Regel still verschwinden.
+
 ## Ergebnistabelle
 
 | Test | Bestanden wenn | Blockiert Merge |
@@ -492,6 +508,7 @@ schließt, ohne die normale Prüfung für erkannte Composer zu behindern.
 | 12 | Fail-closed blockiert nur unverifizierte editierbare Ziele | nein (P1) |
 | 13 | Audit-Retention kommt an, Kette und Export sind prüfbar | nein (P1) |
 | 14 | Auto-Lock löscht den Session-Key und die UI wird locked | nein (P1) |
+| 15 | Unsichere Rule-Patterns werden abgelehnt und gezählt | nein (P1) |
 
 ## Aufräumen
 

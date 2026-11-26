@@ -321,6 +321,35 @@ describe('PasteInterceptor', () => {
     errorSpy.mockRestore();
   });
 
+  it('drops the paste and reports a detection error instead of pasting unreviewed', async () => {
+    const input = document.createElement('div');
+    input.contentEditable = 'true';
+    document.body.append(input);
+    const callbacks = makeCallbacks();
+    const interceptor = new PasteInterceptor(
+      { ...adapter, getInputElement: () => input },
+      callbacks,
+    );
+    interceptor.start();
+    (chrome.runtime.sendMessage as jest.Mock).mockResolvedValueOnce({
+      type: 'PII_RESULT',
+      error: 'text-too-long',
+      payload: { requestId: 'test', spans: [], timings: { totalMs: 0 } },
+    });
+
+    const paste = pasteEvent('Synthetic text that is too long for the detection limit.');
+    input.dispatchEvent(paste);
+    for (let i = 0; i < 10; i += 1) await Promise.resolve();
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    expect(callbacks.onError).toHaveBeenCalledWith(expect.stringMatching(/too long/i));
+    expect(callbacks.onNoPii).not.toHaveBeenCalled();
+    expect(adapter.insertText).not.toHaveBeenCalled();
+    expect(paste.defaultPrevented).toBe(true);
+
+    interceptor.stop();
+  });
+
   it('sends a cancellation request and does not paste when the user cancels detection without a paste decision handler', async () => {
     const callbacks = makeCallbacks();
     const interceptor = new PasteInterceptor(adapter, callbacks) as any;

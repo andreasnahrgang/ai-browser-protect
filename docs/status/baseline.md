@@ -86,13 +86,14 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #185a | Idle auto-lock clears the vault session key and records a metadata-only event | #191 |
 | #185b | OS-keystore vault key wrap via NMH (DPAPI/Keychain/libsecret) with passphrase fallback | #192 |
 | #72/#91/#121 | Signed build artifacts, CycloneDX SBOM, Sigstore bundles and verification docs | #195 |
-| #86 | Sender-bound runtime message validation | this PR |
+| #86 | Sender-bound runtime message validation | #196 |
+| #38 | Regex safety, ReDoS caps, and corpus | this PR |
 
-Current `main` after message validation:
+Current `main` after regex safety:
 
 | Check | Result |
 |---|---|
-| Jest | 1126 / 1126 tests, 102 suites |
+| Jest | 1144 / 1144 tests, 103 suites |
 | Rust | 88 tests |
 | Go | 18 tests |
 | `tsc --noEmit` | pass |

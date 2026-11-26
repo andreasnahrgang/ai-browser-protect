@@ -1,6 +1,33 @@
 use regex::Regex;
 use std::sync::{LazyLock, Mutex};
 
+/// Company-rule limits. The same numbers are enforced in the extension and
+/// the native host so a rule that reaches the matcher is bounded.
+const MAX_COMPANY_RULES: usize = 5_000;
+const MAX_COMPANY_PATTERN_LEN: usize = 2_048;
+const MAX_MATCHES_PER_RULE: usize = 1_000;
+const MAX_COMPANY_SPANS: usize = 10_000;
+const MAX_COMPANY_SCAN_BYTES: usize = 1_000_000;
+const COMPANY_RULE_TIME_BUDGET_MS: f64 = 50.0;
+
+#[cfg(target_arch = "wasm32")]
+fn now_ms() -> f64 {
+    js_sys::Date::now()
+}
+
+#[cfg(not(target_arch = "wasm32"))]
+fn now_ms() -> f64 {
+    use std::time::{SystemTime, UNIX_EPOCH};
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|duration| duration.as_secs_f64() * 1000.0)
+        .unwrap_or(0.0)
+}
+
+fn is_acceptable_company_pattern(pattern: &str) -> bool {
+    !pattern.is_empty() && pattern.len() <= MAX_COMPANY_PATTERN_LEN
+}
+
 use crate::types::{DetectionSource, EntityType, PiiSpan};
 
 /// A compiled regex recognizer for a specific PII type.
@@ -34,7 +61,10 @@ static COMPANY_RULES: Mutex<Vec<CompiledCompanyRule>> = Mutex::new(Vec::new());
 /// Replaces all existing rules.
 pub fn update_company_rules(rules: Vec<WasmCompanyRule>) {
     let mut compiled = Vec::new();
-    for rule in rules {
+    for rule in rules.into_iter().take(MAX_COMPANY_RULES) {
+        if !is_acceptable_company_pattern(&rule.pattern) {
+            continue;
+        }
         if let Ok(entity_type) = parse_company_entity_type(&rule.entity_type) {
             if let Ok(regex) = Regex::new(&rule.pattern) {
                 compiled.push(CompiledCompanyRule {
@@ -57,10 +87,30 @@ pub fn update_company_rules(rules: Vec<WasmCompanyRule>) {
 
 /// Run company secret recognizers against the input text.
 pub fn detect_company_secrets(text: &str) -> Vec<PiiSpan> {
+    if text.len() > MAX_COMPANY_SCAN_BYTES {
+        // Company rules are intentionally skipped on very large input. Built-in
+        // regexes still run in the pipeline; the cap keeps thousands of rules
+        // from multiplying the scan cost.
+        return Vec::new();
+    }
+
     let rules = COMPANY_RULES.lock().unwrap();
+    let started = now_ms();
     let mut spans = Vec::new();
-    for rule in rules.iter() {
+
+    'rules: for rule in rules.iter() {
+        if spans.len() >= MAX_COMPANY_SPANS {
+            break;
+        }
+        let mut matches = 0usize;
         for mat in rule.regex.find_iter(text) {
+            matches += 1;
+            if matches > MAX_MATCHES_PER_RULE || spans.len() >= MAX_COMPANY_SPANS {
+                break;
+            }
+            if matches % 64 == 0 && now_ms() - started > COMPANY_RULE_TIME_BUDGET_MS {
+                break 'rules;
+            }
             spans.push(PiiSpan::new(
                 mat.start(),
                 mat.end(),
@@ -70,7 +120,11 @@ pub fn detect_company_secrets(text: &str) -> Vec<PiiSpan> {
                 DetectionSource::Regex,
             ));
         }
+        if now_ms() - started > COMPANY_RULE_TIME_BUDGET_MS {
+            break;
+        }
     }
+
     spans
 }
 
@@ -207,6 +261,7 @@ pub fn detect_regex(text: &str) -> Vec<PiiSpan> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::time::Instant;
 
     #[test]
     fn test_email_detection() {
@@ -394,5 +449,33 @@ mod tests {
             .filter(|s| s.entity_type == EntityType::Email)
             .collect();
         assert_eq!(emails.len(), 0);
+    }
+    #[test]
+    fn redos_corpus_is_linear() {
+        // Classic catastrophic-backtracking shapes. The Rust regex crate uses a
+        // finite automaton, so these must complete in bounded time.
+        let text = format!("{}!", "a".repeat(50_000));
+        for pattern in ["(a+)+$", "(a|aa)+$", "(.*a){20}", "^(a+)+$"] {
+            let regex = Regex::new(pattern).expect("pattern compiles");
+            let started = Instant::now();
+            let _ = regex.is_match(&text);
+            assert!(
+                started.elapsed().as_millis() < 500,
+                "pattern {pattern} took too long"
+            );
+        }
+    }
+
+    #[test]
+    fn company_pattern_limits_reject_oversized_rules() {
+        assert!(is_acceptable_company_pattern("PRJ-[A-Z]{3}"));
+        assert!(!is_acceptable_company_pattern(""));
+        assert!(!is_acceptable_company_pattern(&"a".repeat(MAX_COMPANY_PATTERN_LEN + 1)));
+    }
+
+    #[test]
+    fn company_rule_input_cap_skips_large_text() {
+        let text = "a".repeat(MAX_COMPANY_SCAN_BYTES + 1);
+        assert!(detect_company_secrets(&text).is_empty());
     }
 }
