@@ -9,12 +9,14 @@
 		addEntry,
 		removeEntry,
 		clearError,
+		locked = [],
 	}: {
 		settings: Writable<Settings | null>;
 		error: Writable<string | null>;
 		addEntry: (pattern: string) => Promise<boolean>;
 		removeEntry: (index: number) => Promise<void>;
 		clearError: () => void;
+		locked?: readonly string[];
 	} = $props();
 
 	let inputValue = $state('');
@@ -52,11 +54,12 @@
 				placeholder="Pattern (e.g. Smith, acme-*)"
 				aria-label="Allowlist pattern"
 				aria-invalid={$error !== null}
+				disabled={locked.includes('allowlist')}
 				bind:value={inputValue}
 				bind:this={inputEl}
 				oninput={handleInput}
 			/>
-			<button type="submit" class="add-btn">Add</button>
+			<button type="submit" class="add-btn" disabled={locked.includes('allowlist')}>Add</button>
 		</form>
 
 		{#if $error}
@@ -86,6 +89,7 @@
 									type="button"
 									class="delete-btn"
 									aria-label={`Remove ${entry.pattern}`}
+									disabled={locked.includes('allowlist')}
 									onclick={() => removeEntry(i)}
 								>×</button>
 							</td>

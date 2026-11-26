@@ -6,9 +6,11 @@
 	let {
 		settings,
 		setValue,
+		locked = [],
 	}: {
 		settings: Writable<Settings | null>;
 		setValue: (value: CancelDetectionBehavior) => Promise<void>;
+		locked?: readonly string[];
 	} = $props();
 
 	let value = $derived<CancelDetectionBehavior>($settings?.cancelDetectionBehavior ?? 'ask');
@@ -27,6 +29,7 @@
 		<select
 			aria-label="When canceling a scan"
 			value={value}
+			disabled={locked.includes('cancelDetectionBehavior')}
 			onchange={(event) => setValue(event.currentTarget.value as CancelDetectionBehavior)}
 		>
 			<option value="ask">Ask every time</option>

@@ -29,6 +29,7 @@
 		openImpressum,
 		clearFeedback,
 		clearMappings,
+		locked = [],
 	}: {
 		minConfidence: Writable<number>;
 		debug: Writable<boolean>;
@@ -52,17 +53,24 @@
 		openImpressum: () => void;
 		clearFeedback: () => Promise<void>;
 		clearMappings: () => Promise<void>;
+		locked?: readonly string[];
 	} = $props();
 	let sliderValue = $derived(Math.round($minConfidence * 100));
 </script>
 
 <div class="settings-stack">
+	{#if locked.length > 0}
+		<div class="managed-note" role="status">
+			<strong>Managed by your organization.</strong>
+			Settings controlled by policy are disabled here.
+		</div>
+	{/if}
 	<article class="card">
 		<div class="head"><span>Detection</span></div>
 		{#if $sensitivityMode === 'global'}
 			<div class="row-col">
 				<div class="row-head"><span class="row-label">Sensitivity</span><span class="mono">{$minConfidence.toFixed(2)}</span></div>
-				<input type="range" min="0" max="100" value={sliderValue} oninput={(event) => setMinConfidence(Number(event.currentTarget.value) / 100)} aria-label="Detection sensitivity" />
+				<input type="range" min="0" max="100" value={sliderValue} disabled={locked.includes('minConfidence')} oninput={(event) => setMinConfidence(Number(event.currentTarget.value) / 100)} aria-label="Detection sensitivity" />
 				<div class="ticks"><span>Fewer detections</span><span>More detections</span></div>
 			</div>
 		{:else}
@@ -74,7 +82,7 @@
 		<div class="divider"></div>
 		<div class="row">
 			<div><div class="row-label">NER model</div><div class="row-meta">Local transformer used for detection</div></div>
-			<select value={$nerModelChoice} onchange={(event) => setNerModelChoice(event.currentTarget.value)}>
+			<select value={$nerModelChoice} disabled={locked.includes('nerModel')} onchange={(event) => setNerModelChoice(event.currentTarget.value)}>
 				{#each nerModelChoices as choice (choice.value)}
 					<option value={choice.value}>{choice.label}</option>
 				{/each}
@@ -84,9 +92,9 @@
 
 	<article class="card">
 		<div class="head"><span>Behavior</span></div>
-		<div class="row"><div><div class="row-label">Intercept copy</div><div class="row-meta">Offer to restore originals when you copy replaced text. Paste review follows the master protection toggle.</div></div><Toggle size="sm" checked={$clipboardInterceptEnabled} onchange={(checked) => setClipboardInterceptEnabled(checked)} label="Intercept copy" /></div>
+		<div class="row"><div><div class="row-label">Intercept copy</div><div class="row-meta">Offer to restore originals when you copy replaced text. Paste review follows the master protection toggle.</div></div><Toggle size="sm" checked={$clipboardInterceptEnabled} disabled={locked.includes('clipboardInterceptEnabled')} onchange={(checked) => setClipboardInterceptEnabled(checked)} label="Intercept copy" /></div>
 		<div class="divider"></div>
-		<div class="row"><div><div class="row-label">Debug mode</div><div class="row-meta">Verbose logging in console</div></div><Toggle size="sm" checked={$debug} onchange={(checked) => setDebug(checked)} label="Debug mode" /></div>
+		<div class="row"><div><div class="row-label">Debug mode</div><div class="row-meta">Verbose logging in console</div></div><Toggle size="sm" checked={$debug} disabled={locked.includes('debug')} onchange={(checked) => setDebug(checked)} label="Debug mode" /></div>
 	</article>
 
 	<article class="card">
@@ -127,4 +135,13 @@
 	.divider { height: 1px; background: var(--color-border); }
 	.right { display: flex; align-items: center; gap: 8px; }
 	.version-note { padding: 4px 0 8px; color: var(--color-subtle); font-family: var(--font-mono); font-size: 10px; text-align: center; }
+	.managed-note {
+		padding: 8px 10px;
+		border: 1px solid #2563eb;
+		border-radius: var(--radius-md);
+		background: color-mix(in srgb, #2563eb 10%, white);
+		color: var(--color-ink);
+		font-size: 11px;
+		line-height: 1.5;
+	}
 </style>

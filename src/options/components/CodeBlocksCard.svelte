@@ -7,9 +7,11 @@
 	let {
 		settings,
 		setValue,
+		locked = [],
 	}: {
 		settings: Writable<Settings | null>;
 		setValue: (value: boolean) => Promise<void>;
+		locked?: readonly string[];
 	} = $props();
 
 	let value = $derived($settings?.skipCodeBlocks ?? false);
@@ -27,7 +29,13 @@
 				Inline backticks are always scanned.
 			</p>
 		</div>
-		<Toggle size="sm" checked={value} label="Skip code blocks" onchange={(checked) => setValue(checked)} />
+		<Toggle
+			size="sm"
+			checked={value}
+			label="Skip code blocks"
+			disabled={locked.includes('skipCodeBlocks')}
+			onchange={(checked) => setValue(checked)}
+		/>
 	</div>
 </article>
 

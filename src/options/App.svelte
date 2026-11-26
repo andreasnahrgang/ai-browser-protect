@@ -8,12 +8,14 @@
 	import CancelDetectionCard from './components/CancelDetectionCard.svelte';
 	import CodeBlocksCard from './components/CodeBlocksCard.svelte';
 	import DebugSystemCheckCard from './components/DebugSystemCheckCard.svelte';
+	import ManagedPolicyNotice from './components/ManagedPolicyNotice.svelte';
 	import PublicSupportCard from './components/PublicSupportCard.svelte';
 	import SensitivityCard from './components/SensitivityCard.svelte';
 	import SystemCompatibilityCard from './components/SystemCompatibilityCard.svelte';
 	import VaultCard from './components/VaultCard.svelte';
 
 	const model = createOptionsModel();
+	const managed = model.managed;
 	let allowlistCard: AllowlistCard | undefined = $state();
 
 	onMount(() => {
@@ -57,6 +59,8 @@
 	</header>
 
 	<main class="content">
+		<ManagedPolicyNotice policy={managed} />
+
 		<SystemCompatibilityCard
 			settings={model.settings}
 			status={model.systemCompatibility}
@@ -68,6 +72,7 @@
 			setLocalAiUnloadTimeoutMs={model.setLocalAiUnloadTimeoutMs}
 			setKeepLocalAiLoadedWhileActive={model.setKeepLocalAiLoadedWhileActive}
 			setAutoWarmLocalAiOnActiveSupportedPage={model.setAutoWarmLocalAiOnActiveSupportedPage}
+			locked={$managed.locked}
 		/>
 
 		<SensitivityCard
@@ -76,6 +81,7 @@
 			setSensitivityMode={model.setSensitivityMode}
 			setGlobalThreshold={model.setGlobalThreshold}
 			setGroupThreshold={model.setGroupThreshold}
+			locked={$managed.locked}
 		/>
 
 		<AllowlistCard
@@ -85,6 +91,7 @@
 			addEntry={model.addAllowlistEntry}
 			removeEntry={model.removeAllowlistEntry}
 			clearError={model.clearAllowlistError}
+			locked={$managed.locked}
 		/>
 
 		<BlocklistCard
@@ -94,6 +101,7 @@
 			removeEntry={model.removeBlocklistEntry}
 			updateCategory={model.updateBlocklistCategory}
 			clearError={model.clearBlocklistError}
+			locked={$managed.locked}
 		/>
 
 		<VaultCard
@@ -106,11 +114,16 @@
 			exportVault={model.exportVault}
 			importVault={model.importVault}
 			clearUnpinned={model.clearUnpinned}
+			locked={$managed.locked}
 		/>
 
-		<CancelDetectionCard settings={model.settings} setValue={model.setCancelDetectionBehavior} />
+		<CancelDetectionCard
+			settings={model.settings}
+			setValue={model.setCancelDetectionBehavior}
+			locked={$managed.locked}
+		/>
 
-		<CodeBlocksCard settings={model.settings} setValue={model.setSkipCodeBlocks} />
+		<CodeBlocksCard settings={model.settings} setValue={model.setSkipCodeBlocks} locked={$managed.locked} />
 
 		<PublicSupportCard />
 
@@ -120,6 +133,7 @@
 			setDebug={model.setDebug}
 			applyScenario={model.applyDebugSystemCheckScenario}
 			clearOverride={model.clearDebugSystemCheck}
+			locked={$managed.locked}
 		/>
 	</main>
 </div>

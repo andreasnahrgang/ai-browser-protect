@@ -37,7 +37,8 @@ import { deriveResourceSummary, type ResourceSummary } from '../shared/popup-res
 import { packagedTermsUrl, PUBLIC_PROJECT_LINKS } from '../shared/project-links';
 import { minResolvedThreshold, resolveThreshold } from '../shared/sensitivity-resolver';
 import { SYSTEM_CHECK_STORAGE_KEY } from '../shared/system-check-storage';
-import { clearEntityMaps, clearFeedback as clearFeedbackLog, getFeedbackLog, loadSettings, saveSettings } from '../shared/storage';
+import { clearEntityMaps, clearFeedback as clearFeedbackLog, getFeedbackLog, loadSettings, loadSettingsWithManaged, saveSettings } from '../shared/storage';
+import { EMPTY_MANAGED_POLICY_STATE, type ManagedPolicyState } from '../shared/managed-policy';
 
 export type TabId = 'protect' | 'detect' | 'test' | 'settings';
 export type TabDefinition = { id: TabId; label: string };
@@ -116,6 +117,7 @@ export type SettingsModel = {
 };
 export type AppModels = {
   navigation: NavigationModel;
+  managed: Writable<ManagedPolicyState>;
   protection: ProtectionModel;
   categories: CategoriesModel;
   vault: VaultModel;
@@ -189,6 +191,7 @@ export function createAppModels(): AppModels {
   const composerMatch = writable<ComposerMatchState | null>(null);
   const nerStatusRaw = writable<NerStatus | null>(null);
   const settingsStore = writable<Settings | null>(null);
+  const managed = writable<ManagedPolicyState>(EMPTY_MANAGED_POLICY_STATE);
   const resourceSummary: Readable<ResourceSummary | null> = derived(
     [settingsStore, systemCompatibility, nerStatusRaw],
     ([$settings, $status, $ner]) => deriveResourceSummary($settings, $status, $ner),
@@ -239,10 +242,16 @@ export function createAppModels(): AppModels {
 
   async function saveAndBroadcast(partial: Partial<Settings>): Promise<void> {
     await saveSettings(partial);
-    const updated = await loadSettings();
-    applySettings(updated);
+    const updated = await refreshSettings();
     await broadcastSettings(updated);
     await refreshStats();
+  }
+
+  async function refreshSettings(): Promise<Settings> {
+    const { settings: updated, managed: policy } = await loadSettingsWithManaged();
+    applySettings(updated);
+    managed.set(policy);
+    return updated;
   }
 
   async function probeWasm(): Promise<void> {
@@ -343,8 +352,9 @@ export function createAppModels(): AppModels {
   }
 
   async function init(): Promise<void> {
-    const settings = await loadSettings();
+    const { settings, managed: policy } = await loadSettingsWithManaged();
     applySettings(settings);
+    managed.set(policy);
     await refreshStats();
     void probeWasm();
 
@@ -422,6 +432,7 @@ export function createAppModels(): AppModels {
 
   const app: AppModels = {
     navigation: { activeTab, setActiveTab: activeTab.set },
+    managed,
     protection: {
       enabled,
       wasmStatus,
@@ -504,6 +515,10 @@ export function createAppModels(): AppModels {
 
   if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
     chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName === 'managed') {
+        void refreshSettings();
+        return;
+      }
       if (areaName !== 'local') return;
       if (changes['pg_settings']?.newValue) {
         applySettings(changes['pg_settings'].newValue as Settings);

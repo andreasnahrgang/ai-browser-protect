@@ -3,10 +3,18 @@
 		checked = $bindable(false),
 		label,
 		onchange,
-		size = 'md'
-	}: { checked?: boolean; label: string; onchange?: (checked: boolean) => void; size?: 'md' | 'sm' } = $props();
+		size = 'md',
+		disabled = false
+	}: {
+		checked?: boolean;
+		label: string;
+		onchange?: (checked: boolean) => void;
+		size?: 'md' | 'sm';
+		disabled?: boolean;
+	} = $props();
 
 	function toggle() {
+		if (disabled) return;
 		checked = !checked;
 		onchange?.(checked);
 	}
@@ -18,6 +26,7 @@
 	role="switch"
 	aria-checked={checked}
 	aria-label={label}
+	disabled={disabled}
 	onclick={toggle}
 >
 	<span></span>
@@ -59,5 +68,10 @@
 
 	.toggle.checked span {
 		transform: translateX(calc(var(--toggle-width) - var(--toggle-knob) - 4px));
+	}
+
+	.toggle:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
 	}
 </style>

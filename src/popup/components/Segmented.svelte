@@ -5,11 +5,13 @@
 		value,
 		onchange,
 		ariaLabel,
+		disabled = false,
 	}: {
 		options: Option[];
 		value: T;
 		onchange: (next: T) => void;
 		ariaLabel?: string;
+		disabled?: boolean;
 	} = $props();
 </script>
 
@@ -20,6 +22,7 @@
 			role="radio"
 			aria-checked={value === option.value}
 			class:active={value === option.value}
+			disabled={disabled}
 			onclick={() => onchange(option.value)}
 		>
 			{option.label}
@@ -48,5 +51,9 @@
 		background: white;
 		color: var(--color-ink);
 		box-shadow: 0 1px 2px rgb(0 0 0 / 8%);
+	}
+	.segmented button:disabled {
+		opacity: 0.45;
+		cursor: not-allowed;
 	}
 </style>

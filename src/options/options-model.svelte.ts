@@ -27,7 +27,8 @@ import {
   updateRecord,
 } from '../shared/identity-vault';
 import { parseNerModelChoice, runtimeNerModelKey } from '../shared/constants';
-import { loadSettings, saveSettings } from '../shared/storage';
+import { loadSettingsWithManaged, saveSettings } from '../shared/storage';
+import { EMPTY_MANAGED_POLICY_STATE, type ManagedPolicyState } from '../shared/managed-policy';
 import {
   buildSystemCheckResult,
   loadSystemCheckResult,
@@ -40,6 +41,7 @@ export type ListError = string | null;
 
 export type OptionsModel = {
   settings: Writable<Settings | null>;
+  managed: Writable<ManagedPolicyState>;
   vaultData: Writable<IdentityVaultData>;
   vaultRecords: Writable<IdentityRecord[]>;
   allowlistError: Writable<ListError>;
@@ -105,6 +107,7 @@ async function broadcastSettings(settings: Settings): Promise<void> {
 
 export function createOptionsModel(): OptionsModel {
   const settings = writable<Settings | null>(null);
+  const managed = writable<ManagedPolicyState>(EMPTY_MANAGED_POLICY_STATE);
   const vaultData = writable<IdentityVaultData>(emptyVaultData());
   const vaultRecords = writable<IdentityRecord[]>([]);
   const allowlistError = writable<ListError>(null);
@@ -127,10 +130,16 @@ export function createOptionsModel(): OptionsModel {
     vaultRecords.set(recordsByRecency(next));
   }
 
+  async function refreshSettings(): Promise<Settings> {
+    const { settings: updated, managed: policy } = await loadSettingsWithManaged();
+    applySettings(updated);
+    managed.set(policy);
+    return updated;
+  }
+
   async function saveAndBroadcast(partial: Partial<Settings>): Promise<void> {
     await saveSettings(partial);
-    const updated = await loadSettings();
-    applySettings(updated);
+    const updated = await refreshSettings();
     await broadcastSettings(updated);
   }
 
@@ -164,8 +173,7 @@ export function createOptionsModel(): OptionsModel {
     // Background may have flipped nerProvider to 'off' and recorded a load
     // failure; reflect that here so the retry path becomes visible.
     await loadSystemCompatibility();
-    const updated = await loadSettings();
-    applySettings(updated);
+    await refreshSettings();
   }
 
   async function setLocalAiDetection(enabled: boolean): Promise<void> {
@@ -185,8 +193,7 @@ export function createOptionsModel(): OptionsModel {
         currentSystemCompatibility = response.payload;
         systemCompatibility.set(response.payload);
       }
-      const updated = await loadSettings();
-      applySettings(updated);
+      const updated = await refreshSettings();
       await broadcastSettings(updated);
     } else {
       await saveAndBroadcast({ nerProvider: enabled ? 'transformers' : 'off' });
@@ -220,22 +227,29 @@ export function createOptionsModel(): OptionsModel {
         systemCompatibility.set(applied.payload);
       }
       if (confirmed) {
-        const updated = await loadSettings();
-        applySettings(updated);
+        const updated = await refreshSettings();
         await broadcastSettings(updated);
       }
     }
   }
 
   async function init(): Promise<void> {
-    const [loaded, vault] = await Promise.all([loadSettings(), loadIdentityVault()]);
+    const [{ settings: loaded, managed: policy }, vault] = await Promise.all([
+      loadSettingsWithManaged(),
+      loadIdentityVault(),
+    ]);
     applySettings(loaded);
+    managed.set(policy);
     applyVault(vault);
     await loadSystemCompatibility();
   }
 
   if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
     chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName === 'managed') {
+        void refreshSettings();
+        return;
+      }
       if (areaName !== 'local') return;
       if (changes['pg_settings']?.newValue) {
         applySettings(changes['pg_settings'].newValue as Settings);
@@ -251,6 +265,7 @@ export function createOptionsModel(): OptionsModel {
 
   return {
     settings,
+    managed,
     vaultData,
     vaultRecords,
     allowlistError,
@@ -398,8 +413,7 @@ export function createOptionsModel(): OptionsModel {
       const partial = debugScenarioSettingsPatch(scenario);
       if (partial) {
         await saveSettings(partial);
-        const updated = await loadSettings();
-        applySettings(updated);
+        const updated = await refreshSettings();
         await broadcastSettings(updated);
       }
     },

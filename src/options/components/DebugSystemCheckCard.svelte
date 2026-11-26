@@ -10,12 +10,14 @@
 		setDebug,
 		applyScenario,
 		clearOverride,
+		locked = [],
 	}: {
 		settings: Writable<Settings | null>;
 		status: Writable<SystemCompatibilityStatus | null>;
 		setDebug: (value: boolean) => Promise<void>;
 		applyScenario: (scenario: DebugSystemCheckScenario) => Promise<void>;
 		clearOverride: () => Promise<void>;
+		locked?: readonly string[];
 	} = $props();
 
 	const scenarios: { id: DebugSystemCheckScenario; label: string; hint: string }[] = [
@@ -45,6 +47,7 @@
 				id="debug-mode-toggle"
 				type="checkbox"
 				checked={debugEnabled}
+				disabled={locked.includes('debug')}
 				onchange={(event) => setDebug(event.currentTarget.checked)}
 			/>
 		</label>

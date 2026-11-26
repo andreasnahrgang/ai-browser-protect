@@ -8,7 +8,7 @@
   import TestTab from "./components/TestTab.svelte";
   import Toggle from "./components/Toggle.svelte";
 
-  const { navigation, protection, categories, vault, test, settings } = createAppModels();
+  const { navigation, protection, categories, vault, test, settings, managed } = createAppModels();
   const { activeTab, setActiveTab } = navigation;
   const { enabled: protectionEnabled, version, modelLabel } = protection;
 </script>
@@ -25,6 +25,7 @@
         <Toggle
           checked={$protectionEnabled}
           label="Master protection"
+          disabled={$managed.locked.includes('enabled')}
           onchange={(checked) => protection.setEnabled(checked)}
         />
         <a
@@ -99,6 +100,7 @@
           openImpressum={settings.openImpressum}
           clearFeedback={test.clearFeedback}
           clearMappings={vault.clearMappings}
+          locked={$managed.locked}
         />
       {/if}
     </section>

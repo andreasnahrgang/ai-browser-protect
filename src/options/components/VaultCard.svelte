@@ -17,6 +17,7 @@
 		exportVault,
 		importVault,
 		clearUnpinned,
+		locked = [],
 	}: {
 		settings: Writable<Settings | null>;
 		records: Writable<IdentityRecord[]>;
@@ -30,6 +31,7 @@
 		exportVault: () => void;
 		importVault: (file: File) => Promise<{ imported: number } | { error: string }>;
 		clearUnpinned: () => Promise<number>;
+		locked?: readonly string[];
 	} = $props();
 
 	let vaultEnabled = $derived($settings?.identityVaultEnabled ?? true);
@@ -102,7 +104,13 @@
 		<div class="controls">
 			<div class="row">
 				<span class="row-label">Enable cross-session vault</span>
-				<Toggle size="sm" checked={vaultEnabled} label="Enable cross-session vault" onchange={(checked) => setVaultEnabled(checked)} />
+				<Toggle
+					size="sm"
+					checked={vaultEnabled}
+					label="Enable cross-session vault"
+					disabled={locked.includes('identityVaultEnabled')}
+					onchange={(checked) => setVaultEnabled(checked)}
+				/>
 			</div>
 			<div class="row">
 				<span class="row-label">Default mode</span>
@@ -111,6 +119,7 @@
 					value={defaultMode}
 					options={[{ value: 'placeholder', label: 'Placeholder' }, { value: 'synthetic', label: 'Synthetic' }]}
 					onchange={(mode) => setDefaultReplacementMode(mode)}
+					disabled={locked.includes('defaultReplacementMode')}
 				/>
 			</div>
 		</div>
