@@ -11,6 +11,7 @@ import type {
 } from './message-types';
 import type { CompanySecretsConfig } from './company-secrets';
 import { GROUP_NAMES } from './category-groups';
+import { MAX_COMPANY_RULE_PATTERN_LENGTH, MAX_COMPANY_RULES, checkCompanyRulePattern } from './regex-safety';
 import { LOCAL_AI_UNLOAD_TIMEOUT_CHOICES, NER_WEBGPU_DTYPE_CHOICES } from './constants';
 
 /**
@@ -87,6 +88,9 @@ function validateGroupThresholds(value: unknown): boolean {
 
 function validateCompanySecretRules(value: unknown): string[] {
   if (!Array.isArray(value)) return ['companySecrets.rules must be an array.'];
+  if (value.length > MAX_COMPANY_RULES) {
+    return [`companySecrets.rules exceeds the ${MAX_COMPANY_RULES}-rule limit.`];
+  }
   const errors: string[] = [];
   value.forEach((rule, index) => {
     if (!isPlainObject(rule)) {
@@ -98,6 +102,15 @@ function validateCompanySecretRules(value: unknown): string[] {
     }
     if (typeof rule.pattern !== 'string' || rule.pattern.length === 0) {
       errors.push(`companySecrets.rules[${index}].pattern must be a non-empty string.`);
+    } else if (rule.pattern.length > MAX_COMPANY_RULE_PATTERN_LENGTH) {
+      errors.push(
+        `companySecrets.rules[${index}].pattern exceeds ${MAX_COMPANY_RULE_PATTERN_LENGTH} characters.`,
+      );
+    } else {
+      const safety = checkCompanyRulePattern(rule.pattern);
+      if (!safety.ok) {
+        errors.push(`companySecrets.rules[${index}].pattern is unsafe: ${safety.reason}.`);
+      }
     }
     if (typeof rule.entityType !== 'string' || !GROUP_ENTITY_TYPES.includes(rule.entityType)) {
       errors.push(`companySecrets.rules[${index}].entityType is invalid.`);

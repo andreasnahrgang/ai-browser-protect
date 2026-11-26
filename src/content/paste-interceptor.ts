@@ -286,6 +286,16 @@ export class PasteInterceptor {
         return;
       }
 
+      if (response.error) {
+        this.savedSelection = null;
+        this.callbacks.onError(
+          response.error === 'text-too-long'
+            ? 'Text is too long to scan. Reduce the paste and try again.'
+            : 'Detection failed. The paste was not inserted.',
+        );
+        return;
+      }
+
       const { spans, timings } = response.payload;
 
       if (spans.length === 0) {

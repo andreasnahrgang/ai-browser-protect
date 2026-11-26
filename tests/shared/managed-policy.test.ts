@@ -145,6 +145,37 @@ describe('managed policy validation', () => {
       ])
     );
   });
+  test('rejects unsafe or oversized company rule patterns', () => {
+    const base = {
+      enabled: true,
+      syncIntervalMinutes: 30,
+      fallbackToCache: true,
+      maxCacheAgeHours: 24,
+    };
+    const rule = {
+      id: '550e8400-e29b-41d4-a716-446655440000',
+      entityType: 'PROJECT_CODE',
+      replacementTemplate: 'ANON_$1',
+      priority: 150,
+      enabled: true,
+      source: 'intune',
+      version: 1,
+    };
+    const lookahead = validateManagedPolicy({
+      companySecrets: { ...base, rules: [{ ...rule, pattern: '(?=a)' }] },
+    });
+    expect(lookahead.errors).toEqual(
+      expect.arrayContaining([expect.stringMatching(/unsafe: lookahead/)])
+    );
+
+    const oversized = validateManagedPolicy({
+      companySecrets: { ...base, rules: [{ ...rule, pattern: 'a'.repeat(2049) }] },
+    });
+    expect(oversized.errors).toEqual(
+      expect.arrayContaining([expect.stringMatching(/exceeds 2048 characters/)])
+    );
+  });
+
   test('rejects managed confidence below the schema floor', () => {
     expect(validateManagedPolicy({ minConfidence: 0.01 }).errors).toEqual([
       'Invalid value for policy key "minConfidence".',

@@ -31,7 +31,7 @@ import {
 import { detectionOptionsFromSettings, fallbackNerStatus } from "../shared/detection-config";
 import { isUrlOnCuratedSite } from "../shared/url-matching";
 import { senderContext, validateBackgroundMessage } from "./message-validation";
-import { DEFAULT_SETTINGS, LOCAL_AI_ACTIVITY_WINDOW_MS } from "../shared/constants";
+import { DEFAULT_SETTINGS, LOCAL_AI_ACTIVITY_WINDOW_MS, MAX_DETECTION_TEXT_LENGTH } from "../shared/constants";
 import { shouldAutoWarmLocalAi } from "../shared/local-ai-warmup-gate";
 import {
   buildSystemCheckResult,
@@ -509,6 +509,26 @@ async function handleMessage(
 ): Promise<void> {
   switch (message.type) {
     case "DETECT_PII": {
+      if (message.payload.text.length > MAX_DETECTION_TEXT_LENGTH) {
+        await recordAudit({
+          type: "detection.failed",
+          severity: "warning",
+          source: "background",
+          spanCount: 0,
+          durationMs: 0,
+          errorCode: "text-too-long",
+        });
+        sendResponse({
+          type: "PII_RESULT",
+          payload: {
+            requestId: message.payload.requestId,
+            spans: [],
+            timings: { totalMs: 0 },
+          },
+          error: "text-too-long",
+        } satisfies PiiResultResponse);
+        break;
+      }
       const settings = await loadSettings();
       const config = detectionOptionsFromSettings(settings, message.payload.config);
       const request: DetectPiiRequest = {

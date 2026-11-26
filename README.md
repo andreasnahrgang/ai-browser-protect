@@ -158,6 +158,7 @@ The managed policy schema is the source of truth for available keys. Frequently 
 | [Protection status](docs/security/protection-status.md) | Page states and the fail-closed paste gate |
 | [Vault encryption](docs/security/vault-encryption.md) | Envelope, key custody, lock/unlock, limits |
 | [Audit log](docs/security/audit-log.md) | Event schema, hash chain, export, offline verifier |
+| [Regex safety](docs/security/regex-safety.md) | RE2 subset, ReDoS limits, corpus |
 | [DPIA draft](docs/security/dpia-draft.md) | Data-protection impact assessment draft |
 | [Privacy policy](PRIVACY.md) | Data processing, storage keys, retention, deletion |
 | [Security policy](SECURITY.md) | Reporting and security expectations |
@@ -183,6 +184,7 @@ summarizes the current state. The claim matrix is authoritative.
 | Vault encryption | Implemented (passphrase + optional OS keystore) | `docs/security/vault-encryption.md` |
 | Local audit log | Implemented (metadata only) | `docs/security/audit-log.md` |
 | Sender-bound message validation | Implemented (extension ID, URL context, payload schema) | `src/background/message-validation.ts`, `tests/background/message-validation.test.ts` |
+| Regex safety and ReDoS limits | Implemented (RE2 engines, caps, corpus) | `docs/security/regex-safety.md` |
 | Release artifacts and SBOM | Implemented (Sigstore keyless + CycloneDX) | `docs/release/verifying-artifacts.md` |
 | OS-wrapped vault key | Implemented in the enterprise build via the NMH (DPAPI/Keychain/libsecret) | ADR 0006, `native-messaging-host/` |
 | SIEM forwarding / incident reporter | Not implemented | ADR 0007 |

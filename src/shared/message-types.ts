@@ -169,6 +169,7 @@ export interface DetectionCanceledResponse {
 
 export interface PiiResultResponse {
   type: 'PII_RESULT';
+  error?: string;
   payload: {
     requestId: string;
     spans: PiiSpan[];

@@ -1,4 +1,4 @@
-import { DEFAULT_SETTINGS } from '../../src/shared/constants';
+import { DEFAULT_SETTINGS, MAX_DETECTION_TEXT_LENGTH } from '../../src/shared/constants';
 import { SYSTEM_CHECK_STORAGE_KEY, buildSystemCheckResult } from '../../src/shared/system-check-storage';
 
 const SETTINGS_KEY = 'pg_settings';
@@ -94,6 +94,30 @@ describe('background system compatibility orchestration', () => {
   async function flushAsyncWork(): Promise<void> {
     for (let i = 0; i < 20; i += 1) await Promise.resolve();
   }
+
+  test('rejects oversized detection text before forwarding to the offscreen document', async () => {
+    await importWorker();
+
+    const response = await new Promise<any>((resolve) => {
+      messageListener?.(
+        {
+          type: 'DETECT_PII',
+          payload: { text: 'a'.repeat(MAX_DETECTION_TEXT_LENGTH + 1), requestId: 'too-long' },
+        },
+        CONTENT_SENDER,
+        resolve,
+      );
+    });
+
+    expect(response).toMatchObject({
+      type: 'PII_RESULT',
+      error: 'text-too-long',
+      payload: { spans: [] },
+    });
+    expect(sendMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'DETECT_PII' }),
+    );
+  });
 
   test('auto-disables transformer Local AI once on a first critical compatibility result', async () => {
     await importWorker();

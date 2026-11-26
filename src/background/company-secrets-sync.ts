@@ -6,6 +6,7 @@ import {
   type WasmCompanyRule,
 } from '../shared/company-secrets';
 import { appendConfiguredAuditEvent } from '../shared/audit/background';
+import { MAX_COMPANY_RULES, checkCompanyRulePattern } from '../shared/regex-safety';
 
 const NATIVE_MESSAGING_HOST = 'com.privacyguardrail.secrets';
 
@@ -48,12 +49,7 @@ export async function loadCompanySecretsConfig(): Promise<CompanySecretsConfig> 
 }
 
 function isValidRegex(pattern: string): boolean {
-  try {
-    new RegExp(pattern);
-    return true;
-  } catch {
-    return false;
-  }
+  return checkCompanyRulePattern(pattern).ok;
 }
 
 function toWasmRules(rules: CompanySecretRule[]): {
@@ -66,7 +62,11 @@ function toWasmRules(rules: CompanySecretRule[]): {
   const appliedRuleIds: string[] = [];
   const rejectedRuleIds: string[] = [];
   for (const rule of rules) {
-    if (!rule.enabled || !isValidRegex(rule.pattern)) {
+    if (
+      !rule.enabled
+      || !isValidRegex(rule.pattern)
+      || wasmRules.length >= MAX_COMPANY_RULES
+    ) {
       rejectedRuleIds.push(rule.id);
       continue;
     }
