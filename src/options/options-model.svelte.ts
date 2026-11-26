@@ -251,8 +251,8 @@ export function createOptionsModel(): OptionsModel {
         return;
       }
       if (areaName !== 'local') return;
-      if (changes['pg_settings']?.newValue) {
-        applySettings(changes['pg_settings'].newValue as Settings);
+      if (changes['pg_settings']) {
+        void refreshSettings();
       }
       if (changes['pg_identity_vault']?.newValue) {
         const next = changes['pg_identity_vault'].newValue as IdentityVaultData;

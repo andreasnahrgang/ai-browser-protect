@@ -1,4 +1,5 @@
 import { DEFAULT_SETTINGS } from '../../src/shared/constants';
+import type { Settings } from '../../src/shared/message-types';
 import {
   applyManagedPolicy,
   loadManagedPolicyState,
@@ -113,8 +114,7 @@ describe('managed policy validation', () => {
     });
   });
 
-  test('rejects malformed company rules but reports them', () => {
-    const { errors } = validateManagedPolicy({
+  test('rejects malformed company rules but reports them', () => {    const { errors } = validateManagedPolicy({
       companySecrets: {
         enabled: true,
         syncIntervalMinutes: 30,
@@ -133,6 +133,11 @@ describe('managed policy validation', () => {
       ])
     );
   });
+  test('rejects managed confidence below the schema floor', () => {
+    expect(validateManagedPolicy({ minConfidence: 0.01 }).errors).toEqual([
+      'Invalid value for policy key "minConfidence".',
+    ]);
+  });
 });
 
 describe('precedence and locks', () => {
@@ -149,6 +154,24 @@ describe('precedence and locks', () => {
     expect(merged.enabled).toBe(false);
     expect(merged.minConfidence).toBe(0.9);
     expect(merged.nerProvider).toBe(DEFAULT_SETTINGS.nerProvider);
+  });
+
+  test('merges a partial companySecrets block over the local config', () => {
+    const merged = applyManagedPolicy(
+      { ...DEFAULT_SETTINGS, companySecrets: { ...DEFAULT_SETTINGS.companySecrets, syncIntervalMinutes: 30 } },
+      {
+        active: true,
+        policy: { companySecrets: { enabled: false } as Settings['companySecrets'] },
+        locked: ['companySecrets'],
+        errors: [],
+      }
+    );
+
+    expect(merged.companySecrets).toEqual({
+      ...DEFAULT_SETTINGS.companySecrets,
+      syncIntervalMinutes: 30,
+      enabled: false,
+    });
   });
 
   test('local writes to locked fields are dropped', () => {
@@ -198,6 +221,17 @@ describe('loadManagedPolicyState', () => {
     expect(state.locked).toEqual(['enabled']);
     expect(state.errors).toEqual(['Invalid value for policy key "minConfidence".']);
     expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
+  test('logs a repeated rejected policy only once', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    managedGet.mockResolvedValue({ contextBoost: 9 });
+
+    await loadManagedPolicyState();
+    await loadManagedPolicyState();
+
+    expect(consoleError).toHaveBeenCalledTimes(1);
     consoleError.mockRestore();
   });
 

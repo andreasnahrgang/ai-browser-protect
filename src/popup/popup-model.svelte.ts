@@ -520,9 +520,8 @@ export function createAppModels(): AppModels {
         return;
       }
       if (areaName !== 'local') return;
-      if (changes['pg_settings']?.newValue) {
-        applySettings(changes['pg_settings'].newValue as Settings);
-        void refreshStats();
+      if (changes['pg_settings']) {
+        void refreshSettings().then(() => refreshStats());
       }
       if (changes['pg_identity_vault']) void refreshStats();
       if (changes[SYSTEM_CHECK_STORAGE_KEY]) {

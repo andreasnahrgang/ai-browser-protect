@@ -34,6 +34,9 @@ export const EMPTY_MANAGED_POLICY_STATE: ManagedPolicyState = {
   errors: [],
 };
 
+// Avoid re-logging the same rejected policy on every settings read.
+let lastPolicyErrorSignature = '';
+
 type Validator = (value: unknown) => boolean;
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -161,7 +164,7 @@ function normalizeCompanySecrets(value: unknown): { config?: CompanySecretsConfi
 const FIELD_VALIDATORS: Record<keyof Settings, Validator> = {
   enabled: isBoolean,
   debug: isBoolean,
-  minConfidence: (value) => isFiniteNumber(value) && value > 0 && value <= 1,
+  minConfidence: (value) => isFiniteNumber(value) && value >= 0.05 && value <= 1,
   sensitivityMode: (value) => value === 'global' || value === 'individual',
   groupThresholds: validateGroupThresholds,
   contextBoost: (value) => isFiniteNumber(value) && value >= 0 && value <= 1,
@@ -257,7 +260,13 @@ export async function loadManagedPolicyState(): Promise<ManagedPolicyState> {
   const locked = Object.keys(policy) as (keyof Settings)[];
 
   if (errors.length > 0) {
-    console.error('[PG:policy] Managed policy rejected fields:', errors);
+    const signature = errors.join('|');
+    if (signature !== lastPolicyErrorSignature) {
+      lastPolicyErrorSignature = signature;
+      console.error('[PG:policy] Managed policy rejected fields:', errors);
+    }
+  } else {
+    lastPolicyErrorSignature = '';
   }
 
   return { active: locked.length > 0, policy, locked, errors };
@@ -266,7 +275,14 @@ export async function loadManagedPolicyState(): Promise<ManagedPolicyState> {
 /** Apply managed values on top of locally normalized settings. */
 export function applyManagedPolicy(local: Settings, state: ManagedPolicyState): Settings {
   if (!state.active) return local;
-  return { ...local, ...state.policy };
+  const merged = { ...local, ...state.policy };
+  // Nested settings are merged individually. A partial managed
+  // `companySecrets` block must not erase the intervals the local config
+  // already has.
+  if (state.policy.companySecrets) {
+    merged.companySecrets = { ...local.companySecrets, ...state.policy.companySecrets };
+  }
+  return merged;
 }
 
 /** Remove locked keys from a settings patch before it reaches local storage. */
