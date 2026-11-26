@@ -111,6 +111,7 @@ import AuditCard from './components/AuditCard.svelte';
 			lockState={model.vaultLockState}
 			setVaultEnabled={model.setVaultEnabled}
 			setDefaultReplacementMode={model.setDefaultReplacementMode}
+			setAutoLockMinutes={model.setVaultAutoLockMinutes}
 			updateRecord={model.updateVaultRecord}
 			deleteRecord={model.deleteVaultRecord}
 			exportVault={model.exportVault}

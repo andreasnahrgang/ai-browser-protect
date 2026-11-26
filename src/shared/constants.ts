@@ -283,6 +283,7 @@ export const DEFAULT_SETTINGS: Settings = {
   auditEnabled: true,
   auditRetentionDays: 90,
   auditMaxEntries: 10_000,
+  vaultAutoLockMinutes: 15,
   // Privacy-safe default: an explicit cancel asks what to do with the pending paste.
   cancelDetectionBehavior: 'ask',
   localAiUnloadTimeoutMs: OFFSCREEN_IDLE_MS,

@@ -200,6 +200,13 @@
       "title": "Audit Maximum Entries",
       "description": "Keep at most this many audit events."
     },
+    "vaultAutoLockMinutes": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 1440,
+      "title": "Vault Auto-Lock Minutes",
+      "description": "Clear the vault session key after this many idle minutes. Zero disables auto-lock."
+    },
     "cancelDetectionBehavior": {
       "type": "string",
       "enum": ["ask", "paste-original", "drop"],

@@ -29,6 +29,7 @@
 		auditEnabled: 'Local audit log',
 		auditRetentionDays: 'Audit retention (days)',
 		auditMaxEntries: 'Audit maximum entries',
+		vaultAutoLockMinutes: 'Vault auto-lock (minutes)',
 		cancelDetectionBehavior: 'Paste scan cancellation',
 		localAiUnloadTimeoutMs: 'Local AI idle timeout',
 		keepLocalAiLoadedWhileActive: 'Keep Local AI loaded',

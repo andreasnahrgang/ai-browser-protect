@@ -180,6 +180,14 @@ function normalizeSettings(raw: unknown): Settings {
   ) {
     settings.auditMaxEntries = DEFAULT_SETTINGS.auditMaxEntries;
   }
+  if (
+    typeof settings.vaultAutoLockMinutes !== 'number'
+    || !Number.isInteger(settings.vaultAutoLockMinutes)
+    || settings.vaultAutoLockMinutes < 0
+    || settings.vaultAutoLockMinutes > 1440
+  ) {
+    settings.vaultAutoLockMinutes = DEFAULT_SETTINGS.vaultAutoLockMinutes;
+  }
   if (!isCancelDetectionBehavior(settings.cancelDetectionBehavior)) {
     settings.cancelDetectionBehavior = DEFAULT_SETTINGS.cancelDetectionBehavior;
   }

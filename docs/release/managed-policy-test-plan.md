@@ -277,6 +277,7 @@ await chrome.storage.managed.get(null)
 | `skipCodeBlocks` | Code-Blocks-Toggle |
 | `failClosed` | Kein lokales Control; Policy blockiert Pastes, wenn die Nachrichtenbox nicht verifiziert ist |
 | `auditEnabled` / `auditRetentionDays` / `auditMaxEntries` | Audit-Card; Policy kann Log, Aufbewahrung und Obergrenze sperren |
+| `vaultAutoLockMinutes` | Vault-Card; Policy kann den Idle-Auto-Lock sperren |
 | `cancelDetectionBehavior` | Auswahl |
 | `debug` | Debug-Toggle |
 | `allowlist` / `blocklist` | Eingabe, Add, Entfernen |
@@ -454,6 +455,24 @@ schließt, ohne die normale Prüfung für erkannte Composer zu behindern.
 
 **Warum:** Belegt, dass die Retention-Policy ankommt und die lokale Kette auch außerhalb der Extension prüfbar ist.
 
+### Test 14 — Idle-Auto-Lock
+
+**Vorgehen**
+
+1. Vault mit Passphrase verschlüsseln und entsperren.
+2. `vaultAutoLockMinutes` auf `1` setzen (lokal oder Policy), Vault entsperren.
+3. Eine Minute ohne Vault-Aktivität warten.
+4. Options-Card und `chrome.storage.session.get('pg_vault_dek')` prüfen.
+
+**Erwartung**
+
+- Der Session-Key ist verschwunden.
+- Die Vault-Card zeigt „locked“ ohne Reload.
+- Ein Audit-Event `vault.locked` mit `reasonCode: idle-timeout` wurde geschrieben.
+- Ein Save/Export/Reveal setzt den Timer zurück.
+
+**Warum:** Belegt, dass der Key nicht über die konfigurierte Idle-Zeit hinaus im Session-Speicher bleibt.
+
 ## Ergebnistabelle
 
 | Test | Bestanden wenn | Blockiert Merge |
@@ -472,6 +491,7 @@ schließt, ohne die normale Prüfung für erkannte Composer zu behindern.
 | 11 | Regeln ankommen | nein (P1) |
 | 12 | Fail-closed blockiert nur unverifizierte editierbare Ziele | nein (P1) |
 | 13 | Audit-Retention kommt an, Kette und Export sind prüfbar | nein (P1) |
+| 14 | Auto-Lock löscht den Session-Key und die UI wird locked | nein (P1) |
 
 ## Aufräumen
 

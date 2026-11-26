@@ -41,6 +41,7 @@ import { parseNerModelChoice, runtimeNerModelKey } from '../shared/constants';
 import { loadSettingsWithManaged, saveSettings } from '../shared/storage';
 import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
 import { emitAuditEvent } from '../shared/audit/client';
+import { touchVaultActivity } from '../shared/crypto/vault-activity';
 import type { AuditEvent, AuditVerificationResult } from '../shared/audit/types';
 import { clearAuditLog } from '../shared/audit/audit-log';
 import { EMPTY_MANAGED_POLICY_STATE, type ManagedPolicyState } from '../shared/managed-policy';
@@ -109,6 +110,7 @@ export type OptionsModel = {
   setAuditEnabled: (enabled: boolean) => Promise<void>;
   setAuditRetentionDays: (days: number) => Promise<void>;
   setAuditMaxEntries: (entries: number) => Promise<void>;
+  setVaultAutoLockMinutes: (minutes: number) => Promise<void>;
 
   setCancelDetectionBehavior: (value: CancelDetectionBehavior) => Promise<void>;
   setSkipCodeBlocks: (value: boolean) => Promise<void>;
@@ -457,6 +459,7 @@ export function createOptionsModel(): OptionsModel {
     },
     unlockVault: async (passphrase) => {
       applyVaultState(await unlockIdentityVault(passphrase));
+      void touchVaultActivity();
       void emitAuditEvent({ type: 'vault.unlocked' });
     },
     lockVault: async () => {
@@ -490,6 +493,7 @@ export function createOptionsModel(): OptionsModel {
     setAuditEnabled: (enabled) => saveAndBroadcast({ auditEnabled: enabled }),
     setAuditRetentionDays: (days) => saveAndBroadcast({ auditRetentionDays: days }),
     setAuditMaxEntries: (entries) => saveAndBroadcast({ auditMaxEntries: entries }),
+    setVaultAutoLockMinutes: (minutes) => saveAndBroadcast({ vaultAutoLockMinutes: minutes }),
     updateVaultRecord: async (id, patch) => {
       updateRecord(currentVault, id, patch);
       await persistVault();
@@ -499,6 +503,7 @@ export function createOptionsModel(): OptionsModel {
       await persistVault();
     },
     exportVault: () => {
+      void touchVaultActivity();
       void emitAuditEvent({ type: 'vault.exported', recordCount: currentVault.records.length });
       const blob = new Blob([JSON.stringify(currentVault, null, 2)], { type: 'application/json' });
       const url = URL.createObjectURL(blob);
