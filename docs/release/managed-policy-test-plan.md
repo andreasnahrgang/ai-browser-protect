@@ -65,6 +65,19 @@ Gegenprobe mit dem alten Schema (`"type": ["integer","null"]`) im selben Contain
 
 Damit sind **Test 1 und Test 10** für Chromium belegt. Die manuellen Tests auf macOS/Windows bleiben für den Pilot nötig, weil dort Policy-Pfad und Verteilung hinzukommen.
 
+### Automatisierte UI-Prüfung (Chromium 156)
+
+Im selben Container, mit Policy `enabled: false`, `minConfidence: 0.9` und lokal `enabled: true`, `minConfidence: 0.3`:
+
+| Test | Beobachtung | Ergebnis |
+|---|---|---|
+| 3 — Vorrang | Slider zeigt 90 (`0.90`), lokal steht `minConfidence: 0.3` | bestanden |
+| 4 — Locks | Slider disabled; Banner nennt „Master protection“ und „Minimum confidence“ | bestanden |
+| 5 — Roh-Write | `pg_settings` lokal auf 0.3/`enabled: true` gesetzt; effektiv bleibt 0.90/disabled | bestanden |
+| 8 — Entfernen | Policy gelöscht, gleiches Profil: Slider 30, nicht disabled, kein Banner | bestanden |
+
+**Nicht abgedeckt:** Test 6 (Content Script nach einem Roh-Write) braucht eine echte unterstützte Chat-Seite. Der Listener verwendet dieselbe `loadSettings()`-Korrektur wie Options und Popup; der Nachweis auf einem Chat-Host bleibt manuell.
+
 ## Voraussetzungen
 
 | Punkt | Wert |
@@ -375,12 +388,12 @@ await chrome.storage.local.set({ pg_settings: { ...current, enabled: true } });
 | 0 | `{}` ohne Policy | nein |
 | 1 | Schema geladen, Werte sichtbar — **verifiziert (Chromium 156)** | **ja** |
 | 2 | Werte + Banner | ja |
-| 3 | Policy gewinnt | ja |
-| 4 | Controls deaktiviert | ja |
-| 5 | Lokaler Write verworfen | ja |
-| 6 | Content Script bleibt bei Policy | **ja** |
+| 3 | Policy gewinnt — **verifiziert (Chromium 156)** | ja |
+| 4 | Controls deaktiviert — **verifiziert (Chromium 156)** | ja |
+| 5 | Lokaler Write verworfen — **verifiziert (Chromium 156)** | ja |
+| 6 | Content Script bleibt bei Policy — **manuell auf Chat-Seite** | **ja** |
 | 7 | Live-Update ohne Reload | nein |
-| 8 | Rückfall auf lokal/Defaults | ja |
+| 8 | Rückfall auf lokal/Defaults — **verifiziert (Chromium 156)** | ja |
 | 9 | Kein stiller Komplettverlust | nein |
 | 10 | Integer-Enum kommt an; `null` bewusst nicht ausdrückbar — **verifiziert (Chromium 156)** | **ja** |
 | 11 | Regeln ankommen | nein (P1) |
