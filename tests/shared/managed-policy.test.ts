@@ -1,0 +1,217 @@
+import { DEFAULT_SETTINGS } from '../../src/shared/constants';
+import {
+  applyManagedPolicy,
+  loadManagedPolicyState,
+  stripLockedSettings,
+  validateManagedPolicy,
+  type ManagedPolicyState,
+} from '../../src/shared/managed-policy';
+
+describe('managed policy validation', () => {
+  test('accepts valid values and keeps only those fields', () => {
+    const { policy, errors } = validateManagedPolicy({
+      enabled: false,
+      minConfidence: 0.8,
+      nerProvider: 'off',
+      sensitivityMode: 'individual',
+    });
+
+    expect(errors).toEqual([]);
+    expect(policy).toEqual({
+      enabled: false,
+      minConfidence: 0.8,
+      nerProvider: 'off',
+      sensitivityMode: 'individual',
+    });
+  });
+
+  test('rejects out-of-range values instead of applying them', () => {
+    const { policy, errors } = validateManagedPolicy({
+      minConfidence: 2,
+      contextBoost: -0.1,
+      contextWindow: 40,
+      enabled: 'yes',
+    });
+
+    expect(policy).toEqual({});
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        'Invalid value for policy key "minConfidence".',
+        'Invalid value for policy key "contextBoost".',
+        'Invalid value for policy key "contextWindow".',
+        'Invalid value for policy key "enabled".',
+      ])
+    );
+  });
+
+  test('rejects unknown keys', () => {
+    const { policy, errors } = validateManagedPolicy({ banana: true });
+
+    expect(policy).toEqual({});
+    expect(errors).toEqual(['Unknown policy key "banana".']);
+  });
+
+  test('accepts null for the Local AI idle timeout', () => {
+    const { policy, errors } = validateManagedPolicy({ localAiUnloadTimeoutMs: null });
+
+    expect(errors).toEqual([]);
+    expect(policy.localAiUnloadTimeoutMs).toBeNull();
+  });
+
+  test('accepts complete group settings', () => {
+    const groupsEnabled = {
+      Identity: true,
+      Contact: true,
+      Financial: true,
+      Network: false,
+      Location: true,
+      Password: true,
+      Organization: true,
+      'Low-signal': false,
+    };
+    const { policy, errors } = validateManagedPolicy({ groupsEnabled });
+
+    expect(errors).toEqual([]);
+    expect(policy.groupsEnabled).toEqual(groupsEnabled);
+  });
+
+  test('rejects a partial group map so a policy cannot silently drop groups', () => {
+    const { policy, errors } = validateManagedPolicy({ groupsEnabled: { Identity: true } });
+
+    expect(policy).toEqual({});
+    expect(errors).toEqual(['Invalid value for policy key "groupsEnabled".']);
+  });
+
+  test('accepts company secrets configuration and rules', () => {
+    const { policy, errors } = validateManagedPolicy({
+      companySecrets: {
+        enabled: true,
+        syncIntervalMinutes: 30,
+        fallbackToCache: true,
+        maxCacheAgeHours: 24,
+        rules: [
+          {
+            id: '550e8400-e29b-41d4-a716-446655440000',
+            pattern: 'PRJ-[A-Z]{3}',
+            entityType: 'PROJECT_CODE',
+            replacementTemplate: 'ANON_PROJECT_$1',
+            priority: 150,
+            enabled: true,
+            source: 'intune',
+            version: 1,
+          },
+        ],
+      },
+    });
+
+    expect(errors).toEqual([]);
+    expect(policy.companySecrets).toEqual({
+      enabled: true,
+      syncIntervalMinutes: 30,
+      fallbackToCache: true,
+      maxCacheAgeHours: 24,
+    });
+  });
+
+  test('rejects malformed company rules but reports them', () => {
+    const { errors } = validateManagedPolicy({
+      companySecrets: {
+        enabled: true,
+        syncIntervalMinutes: 30,
+        fallbackToCache: true,
+        maxCacheAgeHours: 24,
+        rules: [{ id: '', pattern: '', entityType: 'NOPE', priority: 5 }],
+      },
+    });
+
+    expect(errors).toEqual(
+      expect.arrayContaining([
+        'companySecrets.rules[0].id must be a non-empty string.',
+        'companySecrets.rules[0].pattern must be a non-empty string.',
+        'companySecrets.rules[0].entityType is invalid.',
+        'companySecrets.rules[0].priority must be between 100 and 200.',
+      ])
+    );
+  });
+});
+
+describe('precedence and locks', () => {
+  const state: ManagedPolicyState = {
+    active: true,
+    policy: { enabled: false, minConfidence: 0.9 },
+    locked: ['enabled', 'minConfidence'],
+    errors: [],
+  };
+
+  test('managed values win over local values per field', () => {
+    const merged = applyManagedPolicy({ ...DEFAULT_SETTINGS, enabled: true, minConfidence: 0.4 }, state);
+
+    expect(merged.enabled).toBe(false);
+    expect(merged.minConfidence).toBe(0.9);
+    expect(merged.nerProvider).toBe(DEFAULT_SETTINGS.nerProvider);
+  });
+
+  test('local writes to locked fields are dropped', () => {
+    expect(stripLockedSettings({ enabled: true, debug: false }, state.locked)).toEqual({ debug: false });
+  });
+
+  test('unlocked fields pass through untouched', () => {
+    expect(stripLockedSettings({ theme: 'light' }, [])).toEqual({ theme: 'light' });
+  });
+});
+
+describe('loadManagedPolicyState', () => {
+  const managedGet = chrome.storage.managed.get as jest.Mock;
+
+  beforeEach(() => {
+    managedGet.mockReset();
+    managedGet.mockResolvedValue({});
+  });
+
+  test('is inactive without policy values', async () => {
+    await expect(loadManagedPolicyState()).resolves.toEqual({
+      active: false,
+      policy: {},
+      locked: [],
+      errors: [],
+    });
+  });
+
+  test('returns validated values and the locked field list', async () => {
+    managedGet.mockResolvedValueOnce({ enabled: false, theme: 'light' });
+
+    const state = await loadManagedPolicyState();
+
+    expect(state.active).toBe(true);
+    expect(state.policy).toEqual({ enabled: false, theme: 'light' });
+    expect(state.locked).toEqual(['enabled', 'theme']);
+    expect(state.errors).toEqual([]);
+  });
+
+  test('keeps valid fields while reporting rejected ones', async () => {
+    const consoleError = jest.spyOn(console, 'error').mockImplementation(() => undefined);
+    managedGet.mockResolvedValueOnce({ enabled: false, minConfidence: 9 });
+
+    const state = await loadManagedPolicyState();
+
+    expect(state.policy).toEqual({ enabled: false });
+    expect(state.locked).toEqual(['enabled']);
+    expect(state.errors).toEqual(['Invalid value for policy key "minConfidence".']);
+    expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+
+  test('treats an unavailable managed area as no policy', async () => {
+    const original = (chrome.storage as unknown as { managed?: unknown }).managed;
+    delete (chrome.storage as unknown as { managed?: unknown }).managed;
+
+    await expect(loadManagedPolicyState()).resolves.toEqual({
+      active: false,
+      policy: {},
+      locked: [],
+      errors: [],
+    });
+
+    (chrome.storage as unknown as { managed?: unknown }).managed = original;
+  });
+});

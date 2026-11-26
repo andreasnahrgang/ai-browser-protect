@@ -16,6 +16,15 @@
       remove: jest.fn().mockResolvedValue(undefined),
       setAccessLevel: jest.fn().mockResolvedValue(undefined),
     },
+    // Enterprise policy. Empty by default; tests that exercise managed policy
+    // override the resolved value.
+    managed: {
+      get: jest.fn().mockResolvedValue({}),
+    },
+    onChanged: {
+      addListener: jest.fn(),
+      removeListener: jest.fn(),
+    },
   },
   runtime: {
     getURL: jest.fn((path: string) => `chrome-extension://test/${path}`),

@@ -7,6 +7,7 @@ import type {
   NerStatusResponse,
   OpenOptionsPageRequest,
   PiiResultResponse,
+  SettingsUpdatedMessage,
   SystemCompatibilityStatusResponse,
   SystemSignalsResponse,
 } from "../shared/message-types";
@@ -750,7 +751,42 @@ chrome.tabs.onUpdated.addListener(async (_tabId, _changeInfo, tab) => {
   await updateIcon(tab);
 });
 
+async function broadcastSettingsToTabs(settings: Awaited<ReturnType<typeof loadSettings>>): Promise<void> {
+  const message: SettingsUpdatedMessage = { type: "SETTINGS_UPDATED", payload: settings };
+  const tabs = await chrome.tabs.query({});
+  await Promise.all(
+    tabs.map((tab) =>
+      typeof tab.id === "number"
+        ? chrome.tabs.sendMessage(tab.id, message).catch(() => undefined)
+        : undefined
+    )
+  );
+}
+
+/**
+ * Enterprise policy changed underneath us. Reload the merged settings,
+ * propagate them to open pages, and re-evaluate the runtime the same way a
+ * local settings write would.
+ */
+async function handleManagedPolicyChange(): Promise<void> {
+  const settings = await loadSettings();
+  await broadcastSettingsToTabs(settings);
+  await updateActiveTabIcon();
+
+  if (settings.nerProvider === "off" || settings.enabled === false) {
+    void closeOffscreenBestEffort();
+  } else {
+    void scheduleOffscreenIdleUnload();
+  }
+
+  void initializeCompanySecrets();
+}
+
 chrome.storage.onChanged.addListener((changes, areaName) => {
+  if (areaName === "managed") {
+    void handleManagedPolicyChange();
+    return;
+  }
   if (areaName === "local" && changes[SETTINGS_KEY]) {
     const previousSettings = changes[SETTINGS_KEY].oldValue;
     const nextSettings = changes[SETTINGS_KEY].newValue;

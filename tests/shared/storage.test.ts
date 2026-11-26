@@ -248,4 +248,35 @@ describe('settings storage', () => {
       }),
     });
   });
+
+  test('applies managed policy on top of local settings', async () => {
+    (chrome.storage.local.get as jest.Mock).mockResolvedValueOnce({
+      pg_settings: { ...DEFAULT_SETTINGS, enabled: true },
+    });
+    (chrome.storage.managed.get as jest.Mock).mockResolvedValueOnce({ enabled: false });
+
+    await expect(loadSettings()).resolves.toEqual(expect.objectContaining({ enabled: false }));
+  });
+
+  test('does not write local changes to policy-locked fields', async () => {
+    (chrome.storage.local.get as jest.Mock).mockResolvedValueOnce({
+      pg_settings: { ...DEFAULT_SETTINGS, enabled: true },
+    });
+    (chrome.storage.managed.get as jest.Mock).mockResolvedValueOnce({ enabled: false });
+
+    await saveSettings({ enabled: false, debug: false });
+
+    expect(chrome.storage.local.set).toHaveBeenCalledWith({
+      pg_settings: expect.objectContaining({ enabled: true, debug: false }),
+    });
+  });
+
+  test('falls back to defaults when the policy is removed', async () => {
+    (chrome.storage.local.get as jest.Mock).mockResolvedValueOnce({});
+    (chrome.storage.managed.get as jest.Mock).mockResolvedValueOnce({});
+
+    await expect(loadSettings()).resolves.toEqual(
+      expect.objectContaining({ enabled: DEFAULT_SETTINGS.enabled })
+    );
+  });
 });
