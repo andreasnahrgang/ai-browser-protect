@@ -64,7 +64,7 @@ function parseArgs(argv) {
 function runCiValidation(options = {}) {
   const version = options.version || readPackageVersion();
   runNpm('WASM build', ['run', 'build:wasm']);
-  runNpm('Unit tests', ['test']);
+  runNpm('Unit tests with coverage', ['test', '--', '--coverage']);
   runNpm('Svelte and TypeScript component checks', ['run', 'check:svelte']);
   runNpm('Version alignment', ['run', 'version:check', '--', version]);
   runNpm('Chrome permission audit', ['run', 'check:permissions']);
