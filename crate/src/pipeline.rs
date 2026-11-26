@@ -370,7 +370,7 @@ mod tests {
     fn test_mixed_pii_types() {
         let text = "Email david@corp.com, call 212-555-1234, SSN 123-45-6789";
         let result = detect(text, &default_config());
-        let types: Vec<_> = result.iter().map(|s| s.entity_type).collect();
+        let types: Vec<_> = result.iter().map(|s| s.entity_type.clone()).collect();
         assert!(types.contains(&EntityType::Email));
         assert!(types.contains(&EntityType::Ssn));
     }
