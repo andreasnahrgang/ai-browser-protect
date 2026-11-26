@@ -1,7 +1,10 @@
 # Licensing: keep the public core open, sell the enterprise layer under a commercial licence
 
-- **Status:** Accepted — 2026-11-26
-- **Accepted with:** MIT core plus commercial enterprise layer; boundary document and legal review before the first paid pilot.
+> **Superseded by [ADR 0009](0009-license-apache-2.md).** The repository remains under
+> Apache-2.0. This record is kept for history; its MIT statements are not the current licence.
+
+- **Status:** Superseded by [ADR 0009](0009-license-apache-2.md) — 2026-11-26
+- **Accepted with:** MIT core plus commercial enterprise layer; superseded because the repository ships Apache-2.0.
 - **Date:** 2026-11-26
 - **Feature:** I6, M1, M2
 - **Supersedes:** none

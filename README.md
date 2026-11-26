@@ -186,12 +186,15 @@ summarizes the current state. The claim matrix is authoritative.
 
 ## License
 
-The repository's `LICENSE` file is **Apache License 2.0**. ADR 0008 records a decision to use an
-MIT-licensed public core plus a commercial enterprise layer; the repository has not been relicensed
-to match that decision. Reconcile the license before a paid pilot. See
-[ADR 0008](docs/adr/0008-licensing.md) and [LICENSE](LICENSE).
+The repository is licensed under the **Apache License, Version 2.0**. See [LICENSE](LICENSE) and
+[NOTICE](NOTICE).
 
-Third-party dependencies retain their own licenses.
+The public core is open source under Apache-2.0. Separately delivered enterprise-only modules and
+services may be offered under commercial terms behind a clear build boundary. The decision is
+recorded in [ADR 0009](docs/adr/0009-license-apache-2.md), which supersedes ADR 0008.
+
+Third-party dependencies retain their own licenses. Keep `LICENSE`, `NOTICE`,
+`THIRD_PARTY_NOTICES.md`, and generated third-party license sidecars in release artifacts.
 
 ## Support
 
