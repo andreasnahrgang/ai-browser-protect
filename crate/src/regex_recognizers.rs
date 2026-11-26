@@ -79,7 +79,7 @@ fn parse_company_entity_type(s: &str) -> Result<EntityType, ()> {
         "PROJECT_CODE" => Ok(EntityType::ProjectCode),
         "TICKET_ID" => Ok(EntityType::TicketId),
         "INTERNAL_REF" => Ok(EntityType::InternalRef),
-        "CUSTOM_SECRET" => Ok(EntityType::CustomSecret("UNKNOWN".to_string())),
+        "CUSTOM_SECRET" => Ok(EntityType::CustomSecret),
         _ => Err(()),
     }
 }
@@ -381,7 +381,7 @@ mod tests {
     fn test_mixed_pii() {
         let text = "Hi, my name is David and my email is david@corp.com. Call me at 212-555-1234.";
         let spans = detect_regex(text);
-        let types: Vec<_> = spans.iter().map(|s| s.entity_type).collect();
+        let types: Vec<_> = spans.iter().map(|s| s.entity_type.clone()).collect();
         assert!(types.contains(&EntityType::Email));
         assert!(types.contains(&EntityType::Phone));
     }

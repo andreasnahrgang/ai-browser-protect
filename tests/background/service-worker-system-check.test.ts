@@ -34,6 +34,15 @@ describe('background system compatibility orchestration', () => {
           set: jest.fn(async (value: Record<string, unknown>) => { store = { ...store, ...value }; }),
           remove: jest.fn(async (key: string) => { delete store[key]; }),
         },
+        // Company secrets are out of scope for these tests. Disabling them via
+        // managed policy keeps initializeCompanySecrets from opening a second
+        // offscreen document, which the createDocument counts assume.
+        managed: {
+          get: jest.fn(async () => ({ companySecrets: { enabled: false } })),
+        },
+        sync: {
+          get: jest.fn(async () => ({})),
+        },
         onChanged: { addListener: jest.fn((listener) => { storageChangedListener = listener; }) },
       },
       runtime: {
@@ -61,6 +70,7 @@ describe('background system compatibility orchestration', () => {
       },
       alarms: {
         create: jest.fn(),
+        clear: jest.fn().mockResolvedValue(true),
         onAlarm: {
           addListener: jest.fn(),
         },

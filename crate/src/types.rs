@@ -23,7 +23,7 @@ pub enum EntityType {
     ProjectCode,
     TicketId,
     InternalRef,
-    CustomSecret(String),
+    CustomSecret,
 }
 
 impl EntityType {
@@ -48,7 +48,7 @@ impl EntityType {
             EntityType::ProjectCode => "PROJECT_CODE",
             EntityType::TicketId => "TICKET_ID",
             EntityType::InternalRef => "INTERNAL_REF",
-            EntityType::CustomSecret(_) => "CUSTOM_SECRET",
+            EntityType::CustomSecret => "CUSTOM_SECRET",
         }
     }
 }
@@ -188,7 +188,7 @@ mod tests {
         EntityType::ProjectCode,
         EntityType::TicketId,
         EntityType::InternalRef,
-        EntityType::CustomSecret(String::new()),
+        EntityType::CustomSecret,
     ];
 
     #[test]
@@ -210,7 +210,7 @@ mod tests {
             ("\"PROJECT_CODE\"", EntityType::ProjectCode),
             ("\"TICKET_ID\"", EntityType::TicketId),
             ("\"INTERNAL_REF\"", EntityType::InternalRef),
-            ("\"CUSTOM_SECRET\"", EntityType::CustomSecret(String::new())),
+            ("\"CUSTOM_SECRET\"", EntityType::CustomSecret),
         ];
 
         for (json, expected) in cases {

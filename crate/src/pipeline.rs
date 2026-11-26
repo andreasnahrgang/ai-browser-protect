@@ -129,7 +129,7 @@ fn ner_min_confidence(entity_type: &crate::types::EntityType) -> f64 {
         crate::types::EntityType::ProjectCode
         | crate::types::EntityType::TicketId
         | crate::types::EntityType::InternalRef
-        | crate::types::EntityType::CustomSecret(_) => 0.99,
+        | crate::types::EntityType::CustomSecret => 0.99,
         // Keep Rust's authoritative cap permissive enough for model-specific
         // TS threshold profiles. AI4Privacy still filters MISC at 0.90 before
         // this boundary; BardsAI maps explicit sensitive labels to MISC at 0.70.
@@ -173,7 +173,7 @@ mod tests {
             assert_detects(
                 case.language,
                 case.text,
-                case.entity_type,
+                case.entity_type.clone(),
                 case.matched_text,
             );
         }
@@ -370,7 +370,7 @@ mod tests {
     fn test_mixed_pii_types() {
         let text = "Email david@corp.com, call 212-555-1234, SSN 123-45-6789";
         let result = detect(text, &default_config());
-        let types: Vec<_> = result.iter().map(|s| s.entity_type).collect();
+        let types: Vec<_> = result.iter().map(|s| s.entity_type.clone()).collect();
         assert!(types.contains(&EntityType::Email));
         assert!(types.contains(&EntityType::Ssn));
     }

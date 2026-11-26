@@ -27,7 +27,12 @@ describe('background managed policy handling', () => {
           }),
         },
         managed: {
-          get: jest.fn(async () => managed),
+          // Company secrets are irrelevant here; disabling them prevents the
+          // offscreen handshake and its async logs from outliving the test.
+          get: jest.fn(async () => ({ companySecrets: { enabled: false }, ...managed })),
+        },
+        sync: {
+          get: jest.fn(async () => ({})),
         },
         onChanged: {
           addListener: jest.fn((listener) => {
@@ -37,6 +42,7 @@ describe('background managed policy handling', () => {
       },
       runtime: {
         sendMessage: jest.fn().mockResolvedValue({}),
+        sendNativeMessage: jest.fn().mockResolvedValue({ success: true, rules: [] }),
         onMessage: { addListener: jest.fn() },
         onInstalled: { addListener: jest.fn() },
         onStartup: { addListener: jest.fn() },
@@ -61,6 +67,7 @@ describe('background managed policy handling', () => {
       },
       alarms: {
         create: jest.fn(),
+        clear: jest.fn().mockResolvedValue(true),
         onAlarm: { addListener: jest.fn() },
       },
     };

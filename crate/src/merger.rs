@@ -80,7 +80,7 @@ fn is_company_secret_type(entity_type: &EntityType) -> bool {
         EntityType::ProjectCode
             | EntityType::TicketId
             | EntityType::InternalRef
-            | EntityType::CustomSecret(_)
+            | EntityType::CustomSecret
     )
 }
 
