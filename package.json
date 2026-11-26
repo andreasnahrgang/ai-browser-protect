@@ -38,6 +38,7 @@
     "check:privacy-boundary": "node scripts/check-privacy-boundary.js",
     "check:docs": "node scripts/check-docs.js",
     "test:report": "node scripts/generate-test-report.js",
+    "test:test6": "bash tools/test6/run.sh",
     "benchmark:openpii": "node scripts/run-openpii-benchmark.js",
     "benchmark:openpii:download": "node scripts/download-openpii-dataset.js",
     "benchmark:openpii:build": "node scripts/build-openpii-corpus.js",
