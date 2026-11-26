@@ -65,8 +65,8 @@ audit, or enterprise distribution.
 
 | ID | STRIDE | Threat | Mitigation | Feature |
 |---|---|---|---|---|
-| T5 | Spoofing | Any extension context sends `DETECT_PII` or admin messages | Validate `sender.id`, `sender.url`, message schema, and allowed message types | H3 |
-| T6 | Tampering | A compromised content script requests detection for an unrelated tab | Bind requests to the sender tab and origin | H3 |
+| T5 | Spoofing | Any extension context sends `DETECT_PII` or admin messages | Validate `sender.id`, URL-derived context (content/options/popup/offscreen), allowed message types per context, and payload shape before dispatch | H3 |
+| T6 | Tampering | A compromised content script requests detection for an unrelated tab | Bind requests to the sender tab and exact-origin supported URL; options-only actions reject content senders | H3 |
 | T7 | Information disclosure | Error responses include prompt text or spans beyond the requesting tab | Return only the minimum result; redact errors | C2, H3 |
 | T8 | Elevation of privilege | Content script triggers settings writes or policy changes | Separate message channels; settings writes only from extension pages | H3 |
 

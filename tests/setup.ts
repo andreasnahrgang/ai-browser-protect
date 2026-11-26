@@ -31,6 +31,7 @@
     },
   },
   runtime: {
+    id: 'test-extension-id',
     getURL: jest.fn((path: string) => `chrome-extension://test/${path}`),
     sendMessage: jest.fn().mockResolvedValue({}),
     sendNativeMessage: jest.fn(),
