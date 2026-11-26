@@ -10,6 +10,17 @@ Optional Edge extension ID when it differs from the Chrome ID.
 
 .PARAMETER RulesPath
 Path to company-secrets.json. Defaults to the file next to this script.
+
+.PARAMETER RulesServiceAccount
+Optional dedicated service/automation account that may update the installed
+rules file. It gets read/execute on the install directory and modify rights on
+company-secrets.json and its signature only. It never gets write access to the
+host executable or the manifest. Broad principals (Everyone, Users,
+Authenticated Users, Interactive, Administrators, SYSTEM) are rejected.
+
+.PARAMETER InstallDir
+Install directory. Defaults to %ProgramData%\PrivacyGuardrail. Override only
+for tests or side-by-side validation.
 #>
 [CmdletBinding()]
 param(
@@ -19,7 +30,11 @@ param(
 
     [string]$EdgeExtensionId = "",
 
-    [string]$RulesPath = (Join-Path $PSScriptRoot "company-secrets.json")
+    [string]$RulesPath = (Join-Path $PSScriptRoot "company-secrets.json"),
+
+    [string]$RulesServiceAccount = "",
+
+    [string]$InstallDir = (Join-Path $env:ProgramData "PrivacyGuardrail")
 )
 
 $ErrorActionPreference = "Stop"
@@ -27,7 +42,7 @@ $ErrorActionPreference = "Stop"
 $hostName = "com.privacyguardrail.secrets"
 $companyName = "PrivacyGuardrail"
 $hostVersion = "1.1.0"
-$installDir = Join-Path $env:ProgramData $companyName
+$installDir = $InstallDir
 $backupDir = "$installDir.bak"
 $manifestPath = Join-Path $installDir "$hostName.json"
 $hostExePath = Join-Path $installDir "CompanySecretsHost.exe"
@@ -47,7 +62,12 @@ function Stop-RunningHost {
 }
 
 function Set-InstallDirectoryAcl {
-    param([string]$Path)
+    param(
+        [string]$Path,
+        [string]$RulesPath,
+        [string]$SignaturePath,
+        [string]$ServiceAccountSid
+    )
 
     # Language-independent SIDs: Administrators, SYSTEM, Users.
     $aclArgs = @($Path, "/inheritance:r", "/grant:r") + @(
@@ -60,6 +80,57 @@ function Set-InstallDirectoryAcl {
     if ($LASTEXITCODE -ne 0) {
         throw "icacls failed with exit code $LASTEXITCODE"
     }
+
+    if ($ServiceAccountSid) {
+        # Least privilege: the publisher may read and traverse the install
+        # directory, and may modify only the rules and signature files.
+        & icacls.exe $Path "/grant:r" "*${ServiceAccountSid}:(OI)(CI)RX" | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "icacls failed to grant service-account read access (exit $LASTEXITCODE)"
+        }
+
+        $writableFiles = @($RulesPath)
+        if (Test-Path $SignaturePath) { $writableFiles += $SignaturePath }
+        foreach ($file in $writableFiles) {
+            & icacls.exe $file "/grant:r" "*${ServiceAccountSid}:M" | Out-Null
+            if ($LASTEXITCODE -ne 0) {
+                throw "icacls failed to grant service-account write access (exit $LASTEXITCODE)"
+            }
+        }
+    }
+}
+
+function Resolve-RulesServiceAccountSid {
+    param([string]$Account)
+
+    if (-not $Account) { return "" }
+
+    try {
+        $sid = (New-Object System.Security.Principal.NTAccount($Account)).Translate(
+            [System.Security.Principal.SecurityIdentifier]
+        ).Value
+    } catch {
+        throw "Cannot resolve RulesServiceAccount '$Account' to a SID."
+    }
+
+    # Reject principals that would widen write access beyond one dedicated
+    # identity. Read-only Users access is already part of the base ACL.
+    # LOCAL SERVICE (S-1-5-19) and NETWORK SERVICE (S-1-5-20) stay allowed.
+    $rejected = @(
+        "S-1-1-0",      # Everyone
+        "S-1-5-4",      # Interactive
+        "S-1-5-11",     # Authenticated Users
+        "S-1-5-18",     # SYSTEM
+        "S-1-5-32-544", # Administrators
+        "S-1-5-32-545", # Users
+        "S-1-5-32-546"  # Guests
+    )
+
+    if ($rejected -contains $sid) {
+        throw "RulesServiceAccount '$Account' ($sid) is too broad for rule publishing."
+    }
+
+    return $sid
 }
 
 $registryKeys = @(
@@ -82,6 +153,8 @@ if (-not (Test-Path $RulesPath)) {
 if ($EdgeExtensionId -and $EdgeExtensionId -notmatch '^[a-p]{32}$') {
     throw "EdgeExtensionId must be 32 characters a-p."
 }
+
+$rulesServiceAccountSid = Resolve-RulesServiceAccountSid -Account $RulesServiceAccount
 
 $createdKeys = @()
 $installDirExisted = Test-Path $installDir
@@ -128,7 +201,8 @@ try {
     $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
     [System.IO.File]::WriteAllText($manifestPath, $manifestJson, $utf8NoBom)
 
-    Set-InstallDirectoryAcl -Path $installDir
+    Set-InstallDirectoryAcl -Path $installDir -RulesPath $installedRulesPath `
+        -SignaturePath "$installedRulesPath.sig" -ServiceAccountSid $rulesServiceAccountSid
 
     foreach ($key in $registryKeys) {
         $existed = Test-Path $key
@@ -146,6 +220,7 @@ try {
     Set-ItemProperty -Path $detectPath -Name "CompanySecretsPath" -Value $installedRulesPath -Type String -Force
     Set-ItemProperty -Path $detectPath -Name "NativeMessagingHostPath" -Value $hostExePath -Type String -Force
     Set-ItemProperty -Path $detectPath -Name "ExtensionId" -Value $ExtensionId -Type String -Force
+    Set-ItemProperty -Path $detectPath -Name "RulesServiceAccount" -Value $RulesServiceAccount -Type String -Force
 
     if (Test-Path $backupDir) { Remove-Item -Path $backupDir -Recurse -Force }
 

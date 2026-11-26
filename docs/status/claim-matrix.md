@@ -26,6 +26,7 @@ authoritative record of what it may say.
 | Vault encryption (passphrase + OS keystore) | **OK** | `src/shared/crypto/`, `native-messaging-host/oswrap_*`, `docs/security/vault-encryption.md` |
 | Managed policy and locks | **OK** | `src/shared/managed-policy.ts`, `schemas/managed-policy.json`, `docs/release/managed-policy-test-plan.md` |
 | Company rules through the NMH | **OK** | `native-messaging-host/`, Go tests, `native-messaging-host/README.md` |
+| Native-host least privilege | **OK** | ProgramData ACL, optional rules service account, Windows install test; `docs/security/least-privilege.md` |
 | Fail-closed paste gate | **OK (paste only)** | `src/shared/page-protection-status.ts`, `src/content/paste-interceptor.ts`, `docs/security/protection-status.md` |
 | Local audit log (metadata only) | **OK** | `src/shared/audit/`, `scripts/audit-verify.js`, `docs/security/audit-log.md` |
 | Sender-bound message validation | **OK** | `src/background/message-validation.ts` checks `sender.id`, URL context, and payload shape; `tests/background/message-validation.test.ts` |
