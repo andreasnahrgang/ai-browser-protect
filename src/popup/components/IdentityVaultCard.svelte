@@ -4,14 +4,14 @@
 	import Segmented from './Segmented.svelte';
 	import Toggle from './Toggle.svelte';
 
-	let { memoryEnabled, consistentReplacementMode, mappingCount, setMemoryEnabled, setReplacementMode, openVaultOptions }: Pick<VaultModel, 'memoryEnabled' | 'consistentReplacementMode' | 'mappingCount' | 'setMemoryEnabled' | 'setReplacementMode' | 'openVaultOptions'> = $props();
+	let { memoryEnabled, consistentReplacementMode, mappingCount, setMemoryEnabled, setReplacementMode, openVaultOptions, locked = [] }: Pick<VaultModel, 'memoryEnabled' | 'consistentReplacementMode' | 'mappingCount' | 'setMemoryEnabled' | 'setReplacementMode' | 'openVaultOptions'> & { locked?: readonly string[] } = $props();
 </script>
 
 <article class="card">
 	<CardHeading title="Identity vault" />
 	<div class="row">
 		<div class="row-label">Cross-session memory</div>
-		<Toggle size="sm" checked={$memoryEnabled} label="Cross-session memory" onchange={(checked) => setMemoryEnabled(checked)} />
+		<Toggle size="sm" checked={$memoryEnabled} disabled={locked.includes('identityVaultEnabled')} label="Cross-session memory" onchange={(checked) => setMemoryEnabled(checked)} />
 	</div>
 	<div class="divider"></div>
 	<div class="row">
@@ -21,6 +21,7 @@
 			value={$consistentReplacementMode ? 'placeholder' : 'synthetic'}
 			options={[{ value: 'placeholder', label: 'Placeholder' }, { value: 'synthetic', label: 'Synthetic' }]}
 			onchange={(mode) => setReplacementMode(mode)}
+			disabled={locked.includes('defaultReplacementMode')}
 		/>
 	</div>
 	<div class="divider"></div>

@@ -63,9 +63,10 @@
           openPrivacyPolicy={settings.openPrivacyPolicy}
           openTermsOfUse={settings.openTermsOfUse}
           openImpressum={settings.openImpressum}
+          locked={$managed.locked}
         />
       {:else if $activeTab === "detect"}
-        <DetectTab {categories} />
+        <DetectTab {categories} locked={$managed.locked} />
       {:else if $activeTab === "test"}
         <TestTab
           testInput={test.testInput}

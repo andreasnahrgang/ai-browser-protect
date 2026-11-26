@@ -1,9 +1,9 @@
 <script lang="ts">
-	let { restoreDefaults, clearMappings }: { restoreDefaults: () => void; clearMappings: () => void } = $props();
+	let { restoreDefaults, clearMappings, restoreDefaultsDisabled = false }: { restoreDefaults: () => void; clearMappings: () => void; restoreDefaultsDisabled?: boolean } = $props();
 </script>
 
 <div class="maint-row">
-	<button type="button" onclick={restoreDefaults}>Restore defaults</button>
+	<button type="button" onclick={restoreDefaults} disabled={restoreDefaultsDisabled}>Restore defaults</button>
 	<button type="button" onclick={clearMappings}>Clear mappings</button>
 </div>
 

@@ -12,7 +12,8 @@
 		vault,
 		openPrivacyPolicy,
 		openTermsOfUse,
-		openImpressum
+		openImpressum,
+		locked = []
 	}: {
 		protection: ProtectionModel;
 		categories: CategoriesModel;
@@ -20,6 +21,7 @@
 		openPrivacyPolicy: () => void;
 		openTermsOfUse: () => void;
 		openImpressum: () => void;
+		locked?: readonly string[];
 	} = $props();
 </script>
 
@@ -36,6 +38,7 @@
 		categories={categories.categories}
 		enabledCount={categories.enabledCount}
 		toggleCategory={categories.toggleCategory}
+		{locked}
 	/>
 	<IdentityVaultCard
 		memoryEnabled={vault.memoryEnabled}
@@ -44,8 +47,13 @@
 		setMemoryEnabled={vault.setMemoryEnabled}
 		setReplacementMode={vault.setReplacementMode}
 		openVaultOptions={vault.openVaultOptions}
+		{locked}
 	/>
-	<MaintenanceCard restoreDefaults={categories.restoreDefaults} clearMappings={vault.clearMappings} />
+	<MaintenanceCard
+		restoreDefaults={categories.restoreDefaults}
+		clearMappings={vault.clearMappings}
+		restoreDefaultsDisabled={locked.includes('groupsEnabled')}
+	/>
 	<LegalCard {openPrivacyPolicy} {openTermsOfUse} {openImpressum} />
 </div>
 

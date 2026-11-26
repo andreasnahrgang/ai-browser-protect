@@ -3,7 +3,7 @@
 	import DetectionRulesCard from './DetectionRulesCard.svelte';
 	import SharedConfigCard from './SharedConfigCard.svelte';
 
-	let { categories }: { categories: CategoriesModel } = $props();
+	let { categories, locked = [] }: { categories: CategoriesModel; locked?: readonly string[] } = $props();
 </script>
 
 <div class="detect-stack">
@@ -11,6 +11,7 @@
 		categories={categories.categories}
 		enabledCount={categories.enabledCount}
 		setCategoryEnabled={categories.setCategoryEnabled}
+		{locked}
 	/>
 	<SharedConfigCard />
 </div>
