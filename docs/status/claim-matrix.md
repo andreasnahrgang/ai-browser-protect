@@ -51,19 +51,18 @@ happened to each claim.
 | "OS-level encryption (DPAPI / Keychain)" | **OK** | AES-256-GCM with a passphrase-wrapped key and an optional DPAPI/Keychain/libsecret wrap via NMH; #185 |
 | Intune OMA-URI `.../Extensions/{EXTENSION_ID}/companySecrets` | **REMOVED** | README documents the `3rdparty.extensions.<id>` namespace and says Intune must write registry values via platform script/custom OMA-URI |
 | SIEM forwarder, incident reporter, signed CRX/SBOM as deployment facts | **REMOVED** | README and ADR 0007 mark them as not implemented |
-| MIT license | **CONTRADICTED** | `LICENSE` is Apache-2.0; ADR 0008 records an MIT decision. README states the actual file and asks for reconciliation before a paid pilot |
+| MIT license | **RESOLVED** | ADR 0009 keeps the repository under Apache-2.0; README, `package.json`, `LICENSE`, and `NOTICE` agree |
 
 ## Open contradictions and gaps
 
 | # | Claim / gap | Status | Resolution |
 |---|---|---|---|
-| 1 | ADR 0008 says MIT core; `LICENSE` is Apache-2.0 | **CONTRADICTED** | #188: decide and reconcile `LICENSE`, `package.json`, README, ADR 0008, and the claim matrix before a paid pilot |
-| 2 | SIEM forwarding, batching, retry, spool, kill-switch | **MISSING** | ADR 0007 stage 2 |
-| 3 | Typing, IME, and drag-and-drop interception | **MISSING** | ADR 0003 |
-| 4 | Signed CRX and SBOM release artifacts | **MISSING** | Release pipeline |
-| 5 | `CHANGELOG.md` stops at public 0.5.0 and does not mention B2B changes | **PARTIAL** | Enterprise release train and changelog discipline |
-| 6 | Real-account ChatGPT smoke test | **PARTIAL** | Automated Test 6 covers the policy regression; real-site smoke remains in the pilot checklist |
-| 7 | DPO/legal sign-off for vault encryption and privacy docs | **PARTIAL** | #23 review gate |
+| 1 | SIEM forwarding, batching, retry, spool, kill-switch | **MISSING** | ADR 0007 stage 2 |
+| 2 | Typing, IME, and drag-and-drop interception | **MISSING** | ADR 0003 |
+| 3 | Signed CRX and SBOM release artifacts | **MISSING** | Release pipeline (#72, #91, #121) |
+| 4 | `CHANGELOG.md` stops at public 0.5.0 and does not mention B2B changes | **PARTIAL** | Enterprise release train and changelog discipline |
+| 5 | Real-account ChatGPT smoke test | **PARTIAL** | Automated Test 6 covers the policy regression; real-site smoke remains in the pilot checklist |
+| 6 | DPO/legal sign-off for vault encryption and privacy docs | **PARTIAL** | #23 review gate |
 
 ## Rules for new documentation
 
