@@ -2,7 +2,7 @@
 
 ## Layers
 
-Current measured baseline: **1,152 Jest tests in 105 suites**, **91 Rust tests**, **30 Go tests**, and **18 Playwright harness tests**. `TEST_REPORT.md` is the generated record.
+Current measured baseline: **1,156 Jest tests in 106 suites**, **92 Rust tests**, **30 Go tests**, and **18 Playwright harness tests**. `TEST_REPORT.md` is the generated record.
 
 | Layer | What it covers | Command | CI job | Blocking |
 |---|---|---|---|---|
@@ -44,6 +44,8 @@ Jest measures `src/**/*.ts` (tests themselves excluded) whenever it runs with `-
 | `shared/regex-safety.ts` | 95 | 95 | 95 | 95 |
 | `shared/url-matching.ts` | 85 | 45 | 95 | 90 |
 | `shared/audit/audit-log.ts` | 80 | 20 | 95 | 80 |
+| `shared/company-rule-bundle.ts` | 70 | 20 | 95 | 70 |
+| `background/company-secrets-sync.ts` | 85 | 35 | 95 | 85 |
 
 The per-file branch gates are intentionally close to today's numbers. They stop regression without
 pretending that error paths and corrupted-storage branches are fully covered. Raising them is

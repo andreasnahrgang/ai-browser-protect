@@ -32,6 +32,7 @@ authoritative record of what it may say.
 | Regex safety and ReDoS limits | **OK** | RE2 engines, pattern/rule/match/input caps, 50 ms company-rule budget, ReDoS corpus; `docs/security/regex-safety.md` |
 | SAST and DAST | **OK** | Semgrep `p/default` ERROR gate, warning SARIF, Playwright extension harness; `docs/security/sast-dast.md` |
 | Test strategy and coverage gates | **OK** | Global and per-module gates in `jest.config.js`, CI coverage, `docs/status/test-strategy.md` |
+| Atomic company-rule apply / LKG / rollback | **OK** | Whole-bundle validation, LKG cache, explicit rollback, WASM atomic replace; `docs/security/company-rule-bundles.md` |
 | Release artifact signing and SBOM | **OK** | Keyless Sigstore bundles for the ZIP and SBOM, CycloneDX SBOM, SHA-256; `docs/release/verifying-artifacts.md` |
 | No network egress for detection, telemetry, or audit | **OK** | `scripts/check-privacy-boundary.js`; no network primitive in the audit path |
 | SIEM forwarding / incident reporter | **MISSING** | ADR 0007; not implemented |

@@ -4,6 +4,7 @@ import {
   COMPANY_SECRETS_SYNC_ALARM,
   loadCompanySecretsConfig,
   reapplyCachedCompanyRules,
+  rollbackCompanyRules,
 } from '../../src/background/company-secrets-sync';
 import {
   COMPANY_SECRET_STORAGE_KEYS,
@@ -115,9 +116,16 @@ describe('company secrets sync', () => {
     );
   });
 
-  test('counts disabled and invalid rules as skipped', async () => {
+  test('rejects an invalid bundle and re-applies the cached last known good rules', async () => {
+    store[CACHE_KEY] = {
+      rules: [cachedRule()],
+      lastSuccessfulSync: Date.now(),
+      configVersion: 0,
+    };
     managed[MANAGED_KEY] = {
       enabled: true,
+      fallbackToCache: true,
+      maxCacheAgeHours: 168,
       rules: [
         rule(),
         rule({ id: 'disabled', enabled: false }),
@@ -133,14 +141,17 @@ describe('company secrets sync', () => {
     expect(ruleCalls).toHaveLength(1);
     const applied = (ruleCalls[0][0] as { payload: { rules: unknown[] } }).payload.rules;
     expect(applied).toHaveLength(1);
-    expect((store[LOG_KEY] as Array<{ rulesApplied: number; rulesSkipped: number }>)[0]).toEqual(
-      expect.objectContaining({ rulesApplied: 1, rulesSkipped: 2 })
+    expect(applied[0]).toMatchObject({ pattern: 'PRJ-[A-Z]{3}' });
+    expect((store[CACHE_KEY] as { rules: CompanySecretRule[] }).rules).toHaveLength(1);
+    expect((store[LOG_KEY] as Array<{ rulesApplied: number; rulesSkipped: number; success: boolean; source: string }>)[0]).toEqual(
+      expect.objectContaining({ rulesApplied: 1, rulesSkipped: 3, success: false, source: 'cache' })
     );
   });
 
-  test('rejects lookaround, backreferences, and oversized patterns', async () => {
+  test('does not apply or cache an invalid bundle when no LKG exists', async () => {
     managed[MANAGED_KEY] = {
       enabled: true,
+      fallbackToCache: true,
       rules: [
         rule(),
         rule({ id: 'lookahead', pattern: '(?=a)' }),
@@ -151,14 +162,28 @@ describe('company secrets sync', () => {
 
     await new CompanySecretsSync().initialize();
 
-    const ruleCalls = sendMessage.mock.calls.filter(
-      (call) => (call[0] as { type?: string } | undefined)?.type === 'UPDATE_COMPANY_RULES',
+    expect(sendMessage).not.toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'UPDATE_COMPANY_RULES' }),
     );
-    expect(ruleCalls).toHaveLength(1);
-    const applied = (ruleCalls[0][0] as { payload: { rules: unknown[] } }).payload.rules;
-    expect(applied).toHaveLength(1);
-    expect((store[LOG_KEY] as Array<{ rulesApplied: number; rulesSkipped: number }>)[0]).toEqual(
-      expect.objectContaining({ rulesApplied: 1, rulesSkipped: 3 }),
+    expect(store[CACHE_KEY]).toBeUndefined();
+    expect((store[LOG_KEY] as Array<{ rulesApplied: number; success: boolean }>)[0]).toEqual(
+      expect.objectContaining({ rulesApplied: 0, success: false })
+    );
+  });
+
+  test('rolls back to the cached rules even when the cache is older than the normal window', async () => {
+    store[CACHE_KEY] = {
+      rules: [cachedRule()],
+      lastSuccessfulSync: Date.now() - 500 * 3_600_000,
+      configVersion: 0,
+    };
+
+    await expect(rollbackCompanyRules()).resolves.toEqual({ applied: 1, skipped: 0 });
+    expect(sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'UPDATE_COMPANY_RULES',
+        payload: expect.objectContaining({ rules: expect.any(Array) }),
+      }),
     );
   });
 

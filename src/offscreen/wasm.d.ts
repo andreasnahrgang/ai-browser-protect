@@ -10,7 +10,7 @@ interface WasmModuleExports {
   detect_pii_with_external_spans: (text: string, config_json: string, external_spans_json: string) => string;
   is_ner_ready: () => boolean;
   default_config: () => string;
-  update_company_rules: (rules_json: string) => void;
+  update_company_rules: (rules_json: string) => string;
 }
 
 // Declare module for any path ending with privacy_guardrail_wasm.js
