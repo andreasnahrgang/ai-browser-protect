@@ -64,12 +64,14 @@ function parseArgs(argv) {
 function runCiValidation(options = {}) {
   const version = options.version || readPackageVersion();
   runNpm('WASM build', ['run', 'build:wasm']);
-  runNpm('Unit tests with coverage', ['test', '--', '--coverage']);
+  fs.mkdirSync(path.join(process.cwd(), 'test-results'), { recursive: true });
+  runNpm('Unit tests with coverage', ['test', '--', '--coverage', '--json', '--outputFile=test-results/jest.json']);
   runNpm('Svelte and TypeScript component checks', ['run', 'check:svelte']);
   runNpm('Version alignment', ['run', 'version:check', '--', version]);
   runNpm('Chrome permission audit', ['run', 'check:permissions']);
   runNpm('Extension ID check', ['run', 'check:extension-id']);
   runNpm('Privacy boundary check', ['run', 'check:privacy-boundary']);
+  runNpm('Documentation checks', ['run', 'check:docs']);
   runNpm('Rust tests', ['run', 'test:rust']);
   runNpm('Model-free extension build', ['run', 'build:ext']);
 }
@@ -80,6 +82,7 @@ function runReleaseStrictValidation(options = {}) {
   runNpm('Chrome permission audit', ['run', 'check:permissions']);
   runNpm('Extension ID check', ['run', 'check:extension-id']);
   runNpm('Privacy boundary check', ['run', 'check:privacy-boundary']);
+  runNpm('Documentation checks', ['run', 'check:docs']);
   runNpm('Unit tests', ['test']);
   runNpm('Svelte and TypeScript component checks', ['run', 'check:svelte']);
   runNpm('Rust tests', ['run', 'test:rust']);

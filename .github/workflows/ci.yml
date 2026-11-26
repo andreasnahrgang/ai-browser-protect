@@ -55,6 +55,24 @@ jobs:
           permissions, privacy boundary, rust tests, extension build)
         run: npm run validate:ci
 
+      - name: Generate test report
+        if: always()
+        run: |
+          if [ -f test-results/jest.json ]; then
+            npm run test:report -- --jest-json test-results/jest.json --skip-rust --skip-go
+          else
+            echo "No Jest JSON from the test step; skipping report generation."
+          fi
+
+      - name: Upload test report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-report
+          path: TEST_REPORT.md
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: Upload coverage
         if: always()
         uses: actions/upload-artifact@v4
