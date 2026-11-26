@@ -173,7 +173,7 @@ mod tests {
             assert_detects(
                 case.language,
                 case.text,
-                case.entity_type,
+                case.entity_type.clone(),
                 case.matched_text,
             );
         }
