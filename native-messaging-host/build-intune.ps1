@@ -11,7 +11,8 @@ unsigned or tampered rules.
 param(
     [string]$Version = "1.1.0",
     [string]$RulesPath = (Join-Path $PSScriptRoot "company-secrets.json"),
-    [string]$OutputDir = (Join-Path $PSScriptRoot "dist\intune")
+    [string]$OutputDir = (Join-Path $PSScriptRoot "dist\intune"),
+    [switch]$SkipIntunePackage
 )
 
 $ErrorActionPreference = "Stop"
@@ -67,6 +68,11 @@ else {
     Write-Warning "No signing key configured. A production host with an embedded public key will reject these rules."
 }
 
+if ($SkipIntunePackage) {
+    Write-Host "Skipping Intune package (verification build)."
+    exit 0
+}
+
 $packageDir = Join-Path $OutputDir "CompanySecretsSyncTool_$Version"
 if (Test-Path $packageDir) { Remove-Item -Path $packageDir -Recurse -Force }
 New-Item -ItemType Directory -Path $packageDir -Force | Out-Null
@@ -83,7 +89,7 @@ Copy-Item "detection.ps1" $packageDir
 $utilPath = Join-Path $env:USERPROFILE ".intune\IntuneWinAppUtil.exe"
 if (-not (Test-Path $utilPath)) {
     Write-Host "Downloading IntuneWinAppUtil..."
-    $url = "https://github.com/Microsoft/Microsoft-Win32-Content-Prep-Tool/releases/latest/download/IntuneWinAppUtil.exe"
+    $url = "https://raw.githubusercontent.com/Microsoft/Microsoft-Win32-Content-Prep-Tool/master/IntuneWinAppUtil.exe"
     New-Item -ItemType Directory -Path (Split-Path $utilPath) -Force | Out-Null
     Invoke-WebRequest -Uri $url -OutFile $utilPath
 }

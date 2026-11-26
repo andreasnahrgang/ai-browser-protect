@@ -22,6 +22,7 @@ function Assert-Condition {
 
 try {
     & (Join-Path $PSScriptRoot "install.ps1") -ExtensionId $ExtensionId
+    if ($LASTEXITCODE -ne 0) { throw "install.ps1 exited with $LASTEXITCODE" }
     Assert-Condition (Test-Path (Join-Path $installDir "CompanySecretsHost.exe")) "host executable missing"
     Assert-Condition (Test-Path $manifestPath) "manifest missing"
 
@@ -40,6 +41,7 @@ try {
     Assert-Condition ($acl -notmatch "Users.*\(W\)") "Users can write to the install directory"
 
     & (Join-Path $PSScriptRoot "uninstall.ps1")
+    if ($LASTEXITCODE -ne 0) { throw "uninstall.ps1 exited with $LASTEXITCODE" }
     Assert-Condition (-not (Test-Path $installDir)) "install directory still present after uninstall"
     Assert-Condition ($null -eq [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($chromeKey)) "registry key still present"
 
