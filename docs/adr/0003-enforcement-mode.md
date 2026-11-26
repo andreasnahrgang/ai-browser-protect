@@ -1,6 +1,7 @@
 # Enforcement is a policy-controlled mode, not a fixed product behaviour
 
-- **Status:** Proposed — requires product, legal, and UX sign-off
+- **Status:** Accepted — 2026-11-26
+- **Accepted with:** Three modes as proposed; public default is assistive, block is policy-controlled with an audited override.
 - **Date:** 2026-11-26
 - **Feature:** A7, D1, D2, D9, J6
 - **Supersedes:** none

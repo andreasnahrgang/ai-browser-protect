@@ -1,6 +1,7 @@
 # Policy distribution: managed storage for settings, signed bundles for rules, HTTPS optional
 
-- **Status:** Proposed — requires product and security sign-off
+- **Status:** Accepted — 2026-11-26
+- **Accepted with:** Managed storage for settings plus signed NMH bundles for company rules; HTTPS delivery stays off by default and needs an explicit tenant flag and DPIA. Deployment uses the 3rdparty.extensions.<id> namespace.
 - **Date:** 2026-11-26
 - **Feature:** A1, A5, B4, B7
 - **Supersedes:** none

@@ -1,6 +1,7 @@
 # Audit is local and content-free by default; SIEM forwarding is opt-in
 
-- **Status:** Proposed — requires privacy, legal, and security sign-off
+- **Status:** Accepted — 2026-11-26
+- **Accepted with:** Two-stage rollout: local hash-chained log with signed export first; SIEM forwarding opt-in second.
 - **Date:** 2026-11-26
 - **Feature:** C1, C2, C5, C8, E5
 - **Supersedes:** none

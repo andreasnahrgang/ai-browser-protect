@@ -1,6 +1,7 @@
 # Platform scope: Windows and macOS first, Linux best-effort, Chrome and Edge first
 
-- **Status:** Proposed — requires commercial and engineering sign-off
+- **Status:** Accepted — 2026-11-26
+- **Accepted with:** Chrome and Edge, Windows and macOS are GA; Linux is best-effort; Firefox is later.
 - **Date:** 2026-11-26
 - **Feature:** D6, D7, F1, F2
 - **Supersedes:** none

@@ -1,6 +1,7 @@
 # Licensing: keep the public core open, sell the enterprise layer under a commercial licence
 
-- **Status:** Proposed — requires legal and commercial sign-off
+- **Status:** Accepted — 2026-11-26
+- **Accepted with:** MIT core plus commercial enterprise layer; boundary document and legal review before the first paid pilot.
 - **Date:** 2026-11-26
 - **Feature:** I6, M1, M2
 - **Supersedes:** none
