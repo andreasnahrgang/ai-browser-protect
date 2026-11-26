@@ -1,0 +1,234 @@
+import {
+  applyCompanyRules,
+  CompanySecretsSync,
+  COMPANY_SECRETS_SYNC_ALARM,
+  loadCompanySecretsConfig,
+  reapplyCachedCompanyRules,
+} from '../../src/background/company-secrets-sync';
+import {
+  COMPANY_SECRET_STORAGE_KEYS,
+  type CompanySecretRule,
+} from '../../src/shared/company-secrets';
+
+const MANAGED_KEY = COMPANY_SECRET_STORAGE_KEYS.MANAGED;
+const CACHE_KEY = COMPANY_SECRET_STORAGE_KEYS.CACHE;
+const LOG_KEY = 'companySecretsSyncLog';
+
+function rule(overrides: Partial<CompanySecretRule> = {}): CompanySecretRule {
+  return {
+    id: '550e8400-e29b-41d4-a716-446655440000',
+    pattern: 'PRJ-[A-Z]{3}',
+    entityType: 'PROJECT_CODE',
+    replacementTemplate: 'ANON_PROJECT_$1',
+    priority: 150,
+    enabled: true,
+    source: 'intune',
+    lastSynced: 1,
+    version: 1,
+    ...overrides,
+  };
+}
+
+function cachedRule(overrides: Partial<CompanySecretRule> = {}): CompanySecretRule {
+  return rule(overrides);
+}
+
+describe('company secrets sync', () => {
+  let store: Record<string, unknown>;
+  let managed: Record<string, unknown>;
+  let synced: Record<string, unknown>;
+  let sendMessage: jest.Mock;
+  let sendNativeMessage: jest.Mock;
+  let alarmsCreate: jest.Mock;
+  let alarmsClear: jest.Mock;
+
+  beforeEach(() => {
+    jest.clearAllMocks();
+    store = {};
+    managed = {};
+    synced = {};
+    sendMessage = jest.fn().mockResolvedValue({ success: true });
+    sendNativeMessage = jest.fn().mockRejectedValue(new Error('no native host'));
+    alarmsCreate = jest.fn();
+    alarmsClear = jest.fn().mockResolvedValue(true);
+
+    (globalThis as any).chrome = {
+      storage: {
+        local: {
+          get: jest.fn(async (key: string) => ({ [key]: store[key] })),
+          set: jest.fn(async (value: Record<string, unknown>) => {
+            store = { ...store, ...value };
+          }),
+          remove: jest.fn(async (key: string) => {
+            delete store[key];
+          }),
+        },
+        managed: {
+          get: jest.fn(async (key: string) => ({ [key]: managed[key] })),
+        },
+        sync: {
+          get: jest.fn(async (key: string) => ({ [key]: synced[key] })),
+        },
+      },
+      runtime: {
+        sendMessage,
+        sendNativeMessage,
+      },
+      alarms: {
+        create: alarmsCreate,
+        clear: alarmsClear,
+      },
+    };
+  });
+
+  test('applies managed rules, caches them, and schedules the alarm', async () => {
+    managed[MANAGED_KEY] = {
+      enabled: true,
+      syncIntervalMinutes: 30,
+      fallbackToCache: true,
+      maxCacheAgeHours: 168,
+      rules: [rule()],
+    };
+
+    await new CompanySecretsSync().initialize();
+
+    expect(sendMessage).toHaveBeenCalledWith({
+      type: 'UPDATE_COMPANY_RULES',
+      payload: {
+        rules: [
+          {
+            pattern: 'PRJ-[A-Z]{3}',
+            entity_type: 'PROJECT_CODE',
+            replacement: 'ANON_PROJECT_$1',
+            priority: 150,
+            source: 'company-secret',
+          },
+        ],
+      },
+    });
+    expect((store[CACHE_KEY] as { rules: CompanySecretRule[] }).rules).toHaveLength(1);
+    expect(alarmsCreate).toHaveBeenCalledWith(COMPANY_SECRETS_SYNC_ALARM, {
+      periodInMinutes: 30,
+    });
+    expect((store[LOG_KEY] as Array<{ rulesApplied: number; rulesSkipped: number }>)[0]).toEqual(
+      expect.objectContaining({ rulesApplied: 1, rulesSkipped: 0, success: true })
+    );
+  });
+
+  test('counts disabled and invalid rules as skipped', async () => {
+    managed[MANAGED_KEY] = {
+      enabled: true,
+      rules: [
+        rule(),
+        rule({ id: 'disabled', enabled: false }),
+        rule({ id: 'invalid', pattern: '(' }),
+      ],
+    };
+
+    await new CompanySecretsSync().initialize();
+
+    expect(sendMessage).toHaveBeenCalledTimes(1);
+    const applied = (sendMessage.mock.calls[0][0] as { payload: { rules: unknown[] } }).payload.rules;
+    expect(applied).toHaveLength(1);
+    expect((store[LOG_KEY] as Array<{ rulesApplied: number; rulesSkipped: number }>)[0]).toEqual(
+      expect.objectContaining({ rulesApplied: 1, rulesSkipped: 2 })
+    );
+  });
+
+  test('logs an empty sync instead of returning silently', async () => {
+    managed[MANAGED_KEY] = { enabled: true, rules: [] };
+
+    await new CompanySecretsSync().initialize();
+
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect((store[LOG_KEY] as Array<{ rulesApplied: number; success: boolean }>)[0]).toEqual(
+      expect.objectContaining({ rulesApplied: 0, success: true })
+    );
+  });
+
+  test('reapplies cached rules after an offscreen restart', async () => {
+    store[CACHE_KEY] = {
+      rules: [rule()],
+      lastSuccessfulSync: Date.now(),
+      configVersion: 0,
+    };
+    managed[MANAGED_KEY] = { enabled: true, fallbackToCache: true, maxCacheAgeHours: 168 };
+
+    await expect(reapplyCachedCompanyRules()).resolves.toBe(1);
+
+    expect(sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'UPDATE_COMPANY_RULES',
+        payload: expect.objectContaining({ rules: expect.arrayContaining([expect.objectContaining({ pattern: 'PRJ-[A-Z]{3}' })]) }),
+      })
+    );
+  });
+
+  test('does not reapply an expired cache', async () => {
+    store[CACHE_KEY] = {
+      rules: [rule()],
+      lastSuccessfulSync: Date.now() - 200 * 3_600_000,
+      configVersion: 0,
+    };
+    managed[MANAGED_KEY] = { enabled: true, fallbackToCache: true, maxCacheAgeHours: 168 };
+
+    await expect(reapplyCachedCompanyRules()).resolves.toBe(0);
+
+    expect(sendMessage).not.toHaveBeenCalled();
+    expect(store[CACHE_KEY]).toBeUndefined();
+  });
+
+  test('clears rules with an empty payload', async () => {
+    await new CompanySecretsSync().clearRules();
+
+    expect(sendMessage).toHaveBeenCalledWith({
+      type: 'UPDATE_COMPANY_RULES',
+      payload: { rules: [] },
+    });
+  });
+
+  test('falls back to the cache when the source fails', async () => {
+    store[CACHE_KEY] = {
+      rules: [cachedRule()],
+      lastSuccessfulSync: Date.now(),
+      configVersion: 0,
+    };
+    managed[MANAGED_KEY] = { enabled: true, fallbackToCache: true, maxCacheAgeHours: 168 };
+    sendMessage.mockRejectedValueOnce(new Error('offscreen unavailable'));
+
+    await new CompanySecretsSync().initialize();
+
+    expect(sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'UPDATE_COMPANY_RULES',
+        payload: expect.objectContaining({ rules: expect.any(Array) }),
+      })
+    );
+    expect((store[LOG_KEY] as Array<{ source: string }>)[0]).toEqual(
+      expect.objectContaining({ source: 'cache' })
+    );
+  });
+
+  test('exposes managed config without leaking inline rules', async () => {
+    managed[MANAGED_KEY] = {
+      enabled: false,
+      syncIntervalMinutes: 15,
+      fallbackToCache: false,
+      maxCacheAgeHours: 24,
+      rules: [rule()],
+    };
+
+    await expect(loadCompanySecretsConfig()).resolves.toEqual({
+      enabled: false,
+      syncIntervalMinutes: 15,
+      fallbackToCache: false,
+      maxCacheAgeHours: 24,
+    });
+  });
+
+  test('applyCompanyRules throws when the offscreen document rejects the rules', async () => {
+    sendMessage.mockResolvedValueOnce({ success: false, error: 'bad rules' });
+
+    await expect(applyCompanyRules([rule()])).rejects.toThrow('bad rules');
+  });
+});

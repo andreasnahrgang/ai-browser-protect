@@ -29,7 +29,12 @@ import {
   saveSystemCheckResult,
   type SystemCheckResult,
 } from "../shared/system-check-storage";
-import { CompanySecretsSync } from "./company-secrets-sync";
+import {
+  applyCompanyRules,
+  CompanySecretsSync,
+  COMPANY_SECRETS_SYNC_ALARM,
+  reapplyCachedCompanyRules,
+} from "./company-secrets-sync";
 
 let companySecretsSync: CompanySecretsSync | null = null;
 
@@ -382,11 +387,13 @@ async function waitForOffscreenReady(attempts = 20, delayMs = 50): Promise<void>
  */
 async function ensureOffscreen(): Promise<void> {
   const existing = await (chrome.offscreen as any).hasDocument();
+  let created = false;
   if (!existing) {
     invalidateOffscreenReady();
     if (offscreenCreating) {
       await offscreenCreating;
     } else {
+      created = true;
       offscreenCreating = (chrome.offscreen as any).createDocument({
         url: OFFSCREEN_URL,
         reasons: ["WORKERS"],
@@ -404,6 +411,13 @@ async function ensureOffscreen(): Promise<void> {
     offscreenReady = waitForOffscreenReady();
   }
   await offscreenReady;
+
+  if (created) {
+    // The WASM module keeps company rules in process memory, so a recreated
+    // offscreen document starts without them. Re-apply the last known good
+    // cache before any detection runs against the new document.
+    await reapplyCachedCompanyRules();
+  }
 }
 
 /** Handle messages from content scripts and popup. */
@@ -708,21 +722,50 @@ chrome.runtime.onStartup.addListener(async () => {
 async function initializeCompanySecrets(): Promise<void> {
   try {
     const settings = await loadSettings();
-    if (settings.companySecrets?.enabled) {
-      // Ensure offscreen document is ready
-      await ensureOffscreen();
-      companySecretsSync = new CompanySecretsSync();
-      await companySecretsSync.initialize();
+    if (!settings.companySecrets?.enabled) {
+      await chrome.alarms.clear(COMPANY_SECRETS_SYNC_ALARM);
+      if (await (chrome.offscreen as any).hasDocument()) {
+        await applyCompanyRules([]);
+      }
+      return;
     }
+
+    // Ensure the offscreen document exists before the first sync. A recreated
+    // document re-applies cached rules inside ensureOffscreen().
+    await ensureOffscreen();
+    companySecretsSync = new CompanySecretsSync();
+    await companySecretsSync.initialize();
   } catch (e) {
     console.warn('[PG:background] Company secrets initialization failed:', e);
   }
 }
 
+/**
+ * Run one sync from the alarm. After a service-worker restart the instance is
+ * null, so initialize lazily instead of silently doing nothing.
+ */
+async function runCompanySecretsSync(): Promise<void> {
+  try {
+    const settings = await loadSettings();
+    if (!settings.companySecrets?.enabled) return;
+
+    await ensureOffscreen();
+    if (!companySecretsSync) {
+      companySecretsSync = new CompanySecretsSync();
+      await companySecretsSync.initialize();
+      return;
+    }
+
+    await companySecretsSync.sync();
+  } catch (e) {
+    console.warn('[PG:background] Company secrets sync failed:', e);
+  }
+}
+
 // Alarm listener for periodic company secrets sync
 chrome.alarms.onAlarm.addListener((alarm: chrome.alarms.Alarm) => {
-  if (alarm.name === 'company-secrets-sync') {
-    companySecretsSync?.sync();
+  if (alarm.name === COMPANY_SECRETS_SYNC_ALARM) {
+    void runCompanySecretsSync();
   }
 });
 
