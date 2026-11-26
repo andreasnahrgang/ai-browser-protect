@@ -21,6 +21,10 @@
     managed: {
       get: jest.fn().mockResolvedValue({}),
     },
+    sync: {
+      get: jest.fn().mockResolvedValue({}),
+      set: jest.fn().mockResolvedValue(undefined),
+    },
     onChanged: {
       addListener: jest.fn(),
       removeListener: jest.fn(),
