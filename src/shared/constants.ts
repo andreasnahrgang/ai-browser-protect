@@ -277,6 +277,9 @@ export const DEFAULT_SETTINGS: Settings = {
   // users can opt out from the popup if the copy toast feels intrusive.
   clipboardInterceptEnabled: true,
   skipCodeBlocks: false,
+  // Public default is permissive. Managed policy can lock this to block
+  // pastes when the message box cannot be verified.
+  failClosed: false,
   // Privacy-safe default: an explicit cancel asks what to do with the pending paste.
   cancelDetectionBehavior: 'ask',
   localAiUnloadTimeoutMs: OFFSCREEN_IDLE_MS,

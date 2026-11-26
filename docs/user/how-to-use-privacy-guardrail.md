@@ -9,6 +9,24 @@ Supported beta sites:
 - `claude.ai`
 - `gemini.google.com`
 
+## Page Status Chip
+
+On every supported page a small status chip shows whether the page is protected:
+
+| Status | Meaning |
+|---|---|
+| Protection active | The message box was found and detection is healthy |
+| Reduced protection | Detection works, but Local AI is off or failed, memory is low, the chip is running on CPU, or the page's message box was only guessed |
+| Not protected | The extension is disabled or the message box was not found; text pasted here is not reviewed |
+
+Click the chip to expand or minimize the explanation. If the chip says the
+message box was not found, reload the page. If that does not help, the site has
+changed and the extension needs an update.
+
+In a managed deployment, policy can set `failClosed` to block pastes into text
+fields that cannot be verified. In that case the chip shows that the paste was
+blocked.
+
 ## Paste Review
 
 1. Copy text you want to paste.

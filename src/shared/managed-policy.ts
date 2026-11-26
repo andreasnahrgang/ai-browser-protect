@@ -181,6 +181,7 @@ const FIELD_VALIDATORS: Record<keyof Settings, Validator> = {
   theme: (value) => THEMES.includes(value as ThemeSetting),
   clipboardInterceptEnabled: isBoolean,
   skipCodeBlocks: isBoolean,
+  failClosed: isBoolean,
   cancelDetectionBehavior: (value) => CANCEL_BEHAVIORS.includes(value as CancelDetectionBehavior),
   localAiUnloadTimeoutMs: (value) =>
     value === null || LOCAL_AI_UNLOAD_TIMEOUT_CHOICES.includes(value as LocalAiUnloadTimeoutMs),

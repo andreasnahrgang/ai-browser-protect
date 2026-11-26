@@ -380,6 +380,8 @@ export interface Settings {
   clipboardInterceptEnabled: boolean;
   /** When true, skip PII detection inside fenced code blocks / preformatted regions. */
   skipCodeBlocks: boolean;
+  /** Block pastes when the message box cannot be verified. Intended for managed policy. */
+  failClosed: boolean;
   /** What to do after the user explicitly cancels a running paste scan. */
   cancelDetectionBehavior: CancelDetectionBehavior;
   /** How long the Local AI runtime may remain loaded after relevant activity. Null keeps it for the browser session. */

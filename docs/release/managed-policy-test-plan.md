@@ -88,14 +88,16 @@ Im selben Container, mit Policy `enabled: false`, `minConfidence: 0.9` und lokal
 | Profil | frisches Testprofil, keine anderen Extension-Policies |
 | Rechte | Admin/root für Policy-Datei bzw. Registry |
 
-### Extension-ID notieren
+### Extension-ID
 
-1. `chrome://extensions` öffnen.
-2. Developer mode aktivieren.
-3. `dist/` laden.
-4. Die ID der Karte kopieren, z. B. `abcdefghijklmnopabcdefghijklmnop`.
+Die ID ist seit #14 über den Manifest-`key` fest auf
+`gpjhocajjbfabmaamiabdnnmckfapbkl` gesetzt. Sie ist damit unabhängig vom
+Ladepfad und über Rechner hinweg stabil; `npm run check:extension-id` prüft die
+Ableitung. Für den Test muss keine ID mehr aus `chrome://extensions`
+abgelesen werden.
 
-> Die ID einer unpacked Extension leitet sich aus dem Pfad ab. Sie ist auf diesem Rechner stabil, aber nicht über Rechner hinweg. Für einen Pilot muss deshalb der `key` aus #14 entschieden werden. Für diesen Test reicht die angezeigte ID.
+> Die ID einer unpacked Extension ohne `key` leitet sich aus dem Pfad ab. Genau
+> das verhindert der Manifest-`key`.
 
 ## Policy-Format
 
@@ -273,6 +275,7 @@ await chrome.storage.managed.get(null)
 | `identityVaultEnabled` / `defaultReplacementMode` | Vault-Toggle und Modus |
 | `clipboardInterceptEnabled` | „Intercept copy“ |
 | `skipCodeBlocks` | Code-Blocks-Toggle |
+| `failClosed` | Kein lokales Control; Policy blockiert Pastes, wenn die Nachrichtenbox nicht verifiziert ist |
 | `cancelDetectionBehavior` | Auswahl |
 | `debug` | Debug-Toggle |
 | `allowlist` / `blocklist` | Eingabe, Add, Entfernen |
@@ -381,6 +384,31 @@ await chrome.storage.local.set({ pg_settings: { ...current, enabled: true } });
 - Bei ungültiger Regel wird das `companySecrets`-Objekt abgelehnt und im Banner gemeldet.
 - Der NMH-Pfad überschreibt die gecachten Regeln nur, wenn er gültige Daten liefert.
 
+### Test 12 — Fail-closed blockiert ungeprüfte Pastes
+
+**Vorgehen**
+
+1. Policy `"failClosed": true` setzen, `chrome://policy` neu laden.
+2. ChatGPT-Tab ohne erkannten Composer öffnen (z. B. durch Blockieren des
+   Adapter-Selectors im DevTools oder eine Seite, deren Markup der Adapter nicht
+   kennt).
+3. In ein editierbares Feld pasten, das weder Adapter noch Plausibilitäts-Heuristik
+   zuordnen können (z. B. ein einzelnes `<input type="text">`).
+4. Danach `"failClosed": false` setzen und denselben Paste wiederholen.
+
+**Erwartung**
+
+- Mit `failClosed: true`: Der Paste wird blockiert (`defaultPrevented`), der
+  Status-Chip zeigt „Paste blocked“ mit Level `unprotected`, und
+  `onFailClosedBlocked` löst aus.
+- Mit `failClosed: false`: Der Paste geht ungeprüft durch; der Chip bleibt bei
+  „Message box not recognized“.
+- Ein Paste in ein echtes Textfeld/`contenteditable` (plausibler Composer) wird
+  auch mit `failClosed: true` weiterhin geprüft und nicht blockiert.
+
+**Warum:** Der Test belegt, dass die Policy den letzten ungeprüften Pfad
+schließt, ohne die normale Prüfung für erkannte Composer zu behindern.
+
 ## Ergebnistabelle
 
 | Test | Bestanden wenn | Blockiert Merge |
@@ -397,6 +425,7 @@ await chrome.storage.local.set({ pg_settings: { ...current, enabled: true } });
 | 9 | Kein stiller Komplettverlust | nein |
 | 10 | Integer-Enum kommt an; `null` bewusst nicht ausdrückbar — **verifiziert (Chromium 156)** | **ja** |
 | 11 | Regeln ankommen | nein (P1) |
+| 12 | Fail-closed blockiert nur unverifizierte editierbare Ziele | nein (P1) |
 
 ## Aufräumen
 
@@ -407,7 +436,8 @@ await chrome.storage.local.set({ pg_settings: { ...current, enabled: true } });
 
 ## Bekannte Grenzen
 
-- Die Extension-ID ist ohne `key` nicht über Rechner stabil. Der Policy-Pfad muss die ID des jeweiligen Testprofils verwenden.
+- Die Extension-ID ist seit #14 über den Manifest-`key` stabil; der Policy-Pfad ist damit auf allen Rechnern derselbe. Nur ein bewusster Key-Wechsel ändert die ID.
+- Fail-closed schließt nur Pastes in editierbare Ziele, die weder Adapter noch Plausibilitäts-Heuristik zuordnen können. Tippen und Drag-and-drop werden weiterhin nicht abgefangen; die „nicht umgehbar“-Aussage bleibt deshalb bewusst offen (ADR 0003).
 - Chrome validiert das Schema vor der Extension. Ein Schemafehler verhindert in der Gegenprobe sogar das Laden der Extension; deshalb ist Test 1 nicht optional.
 - macOS liest Managed Preferences aus `/Library/Managed Preferences/<login>/` (`NSLocalDomainMask`). Das braucht root oder ein MDM-Profil. Für den automatisierten Nachweis ist der Linux-Container der einfachere Weg.
 - Windows-Registry und macOS-plist sind empfindlicher als die Linux-JSON-Datei. Für den Nachweis reicht eine Plattform; für den Pilot müssen alle Zielplattformen einmal durchlaufen werden.

@@ -70,7 +70,7 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 
 | Issue | Change | PR |
 |---|---|---|
-| #14 | Public/enterprise manifest variants, `alarms`, managed schema, minimum Chrome version, and a stable extension key | #174, this PR |
+| #14 | Public/enterprise manifest variants, `alarms`, managed schema, minimum Chrome version; stable extension key in #183 | #174, #183 |
 | #15 | Managed policy merge, locks, UI, and enforcement; Test 6 open | #175 |
 | #16 | Chrome-compatible managed policy schema | #175 |
 | #17 | Company rules re-applied after an offscreen restart | #176 |
@@ -78,16 +78,18 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #20 | Company-secrets, policy, and NMH tests | #178 |
 | #21 | CI baseline on every PR and on `main` | #178 |
 | #24 | Exact-origin matching for curated sites | #180 |
+| #25 | Visible `protected`/`degraded`/`unprotected` page status and a managed `failClosed` paste gate | this PR |
 
-Current `main` after #180:
+Current `main` after #25:
 
 | Check | Result |
 |---|---|
-| Jest | 1020 / 1020 tests, 88 suites |
+| Jest | 1041 / 1041 tests, 90 suites |
 | Rust | 88 tests |
 | Go | 18 tests |
 | `tsc --noEmit` | pass |
 | `check:svelte` | 0 errors, 0 warnings |
+| `check:extension-id` | pass, ID `gpjhocajjbfabmaamiabdnnmckfapbkl` |
 | CI | `validate`, `go`, `scans` on every PR; artifact job on `main` |
 
 Open: Test 6 (#15). The dirty tree described above is still uncommitted and is not part of these results.

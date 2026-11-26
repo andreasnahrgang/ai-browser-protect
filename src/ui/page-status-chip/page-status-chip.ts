@@ -85,6 +85,24 @@ const CHIP_STYLES = `
   .pg-chip[data-minimized="true"] .pg-chip-detail {
     display: none;
   }
+
+  .pg-chip[data-level="protected"] {
+    padding: 6px 10px;
+    border-color: rgba(34, 197, 94, 0.5);
+  }
+
+  .pg-chip[data-level="protected"] .pg-chip-detail,
+  .pg-chip[data-level="protected"] .pg-chip-toggle {
+    display: none;
+  }
+
+  .pg-chip[data-level="unprotected"] {
+    border-color: rgba(239, 68, 68, 0.65);
+  }
+
+  .pg-chip[data-level="degraded"] {
+    border-color: rgba(245, 158, 11, 0.55);
+  }
 `;
 
 const SESSION_STORAGE_KEY = 'pg_page_status_chip_minimized';
@@ -97,7 +115,7 @@ export class PageStatusChip {
   private host: HTMLDivElement;
   private shadow: ShadowRoot;
   private mounted = false;
-  private currentReason: ChipReason | null = null;
+  private currentReason: string | null = null;
   private currentMessage: ChipMessage | null = null;
   private minimized: boolean;
   private theme: ThemeSetting;
@@ -118,7 +136,7 @@ export class PageStatusChip {
   }
 
   /** Update the displayed reason; pass null to remove the chip. */
-  update(reason: ChipReason | null, message?: ChipMessage): void {
+  update(reason: string | null, message?: ChipMessage): void {
     if (
       reason === this.currentReason
       && (reason === null) === !this.mounted
@@ -155,7 +173,7 @@ export class PageStatusChip {
     return this.mounted;
   }
 
-  getReason(): ChipReason | null {
+  getReason(): string | null {
     return this.currentReason;
   }
 
@@ -167,13 +185,14 @@ export class PageStatusChip {
 
   private render(): void {
     if (!this.currentReason) return;
-    const { title, detail } = this.currentMessage ?? chipReasonMessage(this.currentReason);
+    const { title, detail } = this.currentMessage ?? chipReasonMessage(this.currentReason as ChipReason);
+    const level = this.currentMessage?.level ?? 'degraded';
     const minimizedAttr = this.minimized ? 'true' : 'false';
     const toggleLabel = this.minimized ? 'Expand status' : 'Minimize status';
     const toggleGlyph = this.minimized ? '+' : '−';
     this.shadow.innerHTML = `
       <style>${CHIP_STYLES}</style>
-      <div class="pg-chip" data-theme="${this.theme}" data-minimized="${minimizedAttr}" data-reason="${this.currentReason}" role="status" aria-live="polite">
+      <div class="pg-chip" data-theme="${this.theme}" data-level="${level}" data-minimized="${minimizedAttr}" data-reason="${this.currentReason}" role="status" aria-live="polite">
         <div class="pg-chip-header">
           <span class="pg-chip-title">${escapeHtml(title)}</span>
           <button class="pg-chip-toggle" type="button" aria-label="${toggleLabel}" data-action="toggle">${toggleGlyph}</button>
@@ -196,7 +215,7 @@ export class PageStatusChip {
 function sameMessage(a: ChipMessage | null, b: ChipMessage | null): boolean {
   if (a === b) return true;
   if (!a || !b) return false;
-  return a.title === b.title && a.detail === b.detail;
+  return a.title === b.title && a.detail === b.detail && a.level === b.level;
 }
 
 function readSessionMinimized(): boolean {

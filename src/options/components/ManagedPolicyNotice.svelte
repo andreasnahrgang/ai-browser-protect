@@ -25,6 +25,7 @@
 		theme: 'Theme',
 		clipboardInterceptEnabled: 'Clipboard interception',
 		skipCodeBlocks: 'Skip code blocks',
+		failClosed: 'Fail-closed paste blocking',
 		cancelDetectionBehavior: 'Paste scan cancellation',
 		localAiUnloadTimeoutMs: 'Local AI idle timeout',
 		keepLocalAiLoadedWhileActive: 'Keep Local AI loaded',

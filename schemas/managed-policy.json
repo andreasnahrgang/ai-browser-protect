@@ -176,6 +176,11 @@
       "title": "Skip Code Blocks",
       "description": "Do not scan fenced code blocks for PII."
     },
+    "failClosed": {
+      "type": "boolean",
+      "title": "Fail Closed",
+      "description": "Block pastes when the message box cannot be verified."
+    },
     "cancelDetectionBehavior": {
       "type": "string",
       "enum": ["ask", "paste-original", "drop"],
