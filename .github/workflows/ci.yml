@@ -149,23 +149,64 @@ jobs:
           extra_args: --only-verified
 
   package:
-    name: Build artifact
+    name: Build and sign artifact
     if: github.event_name != 'pull_request'
     needs: [validate, go, scans]
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
     steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
       - name: Download extension build
         uses: actions/download-artifact@v4
         with:
           name: dist
           path: dist
 
-      - name: Create artifact and checksum
+      - name: Install Syft
+        uses: anchore/sbom-action/download-syft@v0
+
+      - name: Generate repository-wide SBOM
+        run: syft . -o cyclonedx-json=sbom.cyclonedx.json
+
+      - name: Create artifact and checksums
         run: |
           ARTIFACT="privacy-guardrail-build-${GITHUB_SHA}.zip"
           zip -r "$ARTIFACT" dist
           sha256sum "$ARTIFACT" > "$ARTIFACT.sha256"
+          sha256sum sbom.cyclonedx.json > sbom.cyclonedx.json.sha256
+
+      - name: Install cosign
+        uses: sigstore/cosign-installer@v3
+
+      - name: Sign artifact and SBOM (keyless Sigstore)
+        run: |
+          ARTIFACT="privacy-guardrail-build-${GITHUB_SHA}.zip"
+          cosign sign-blob --yes --bundle "$ARTIFACT.sigstore.json" "$ARTIFACT"
+          cosign sign-blob --yes --bundle "sbom.cyclonedx.json.sigstore.json" sbom.cyclonedx.json
+
+      - name: Verify signatures
+        run: |
+          ARTIFACT="privacy-guardrail-build-${GITHUB_SHA}.zip"
+          IDENTITY="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/ci.yml@refs/heads/${GITHUB_REF_NAME}"
+          cosign verify-blob --bundle "$ARTIFACT.sigstore.json" \
+            --certificate-identity "$IDENTITY" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            "$ARTIFACT"
+          cosign verify-blob --bundle sbom.cyclonedx.json.sigstore.json \
+            --certificate-identity "$IDENTITY" \
+            --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+            sbom.cyclonedx.json
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4
@@ -173,5 +214,16 @@ jobs:
           name: privacy-guardrail-build
           path: |
             privacy-guardrail-build-*.zip
-            privacy-guardrail-build-*.sha256
+            privacy-guardrail-build-*.zip.sha256
+            privacy-guardrail-build-*.zip.sigstore.json
+          retention-days: 30
+
+      - name: Upload SBOM
+        uses: actions/upload-artifact@v4
+        with:
+          name: privacy-guardrail-sbom
+          path: |
+            sbom.cyclonedx.json
+            sbom.cyclonedx.json.sha256
+            sbom.cyclonedx.json.sigstore.json
           retention-days: 30

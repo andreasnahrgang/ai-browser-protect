@@ -116,7 +116,11 @@ After release-strict validation and manual smoke testing are green, create the o
 npm run package:release
 ```
 
-The command:
+The CI `package` job also generates a repository-wide CycloneDX SBOM and signs both the ZIP and the
+SBOM with keyless Sigstore. Download the `.sha256` and `.sigstore.json` files with the artifact and
+verify them as described in [verifying-artifacts.md](../release/verifying-artifacts.md).
+
+The manual package command:
 
 - requires a clean Git worktree before building
 - verifies release metadata with `version:check`

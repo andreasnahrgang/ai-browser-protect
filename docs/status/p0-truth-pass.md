@@ -25,6 +25,9 @@ or a released document, and the linked PR is merged.
 | #113 | K6 Docs-as-code/claim matrix | `scripts/check-docs.js`, generated `TEST_REPORT.md`, `docs/status/claim-matrix.md`; PR #189 |
 | #117 | L2 Company/policy/NMH tests | Company-secrets and managed-policy tests; Go NMH tests; PR #178, #187, #192 |
 | #137 | DLP-3 Status and fail-closed | Page status plus managed `failClosed`; PR #184; `docs/security/protection-status.md` |
+| #72 | F4 Code signing/checksums | CI now produces SHA-256 and keyless Sigstore bundles for the ZIP and SBOM; `docs/release/verifying-artifacts.md` |
+| #91 | H8 SBOM/provenance | CycloneDX SBOM from Syft plus Sigstore bundles in the package job; `docs/release/verifying-artifacts.md` |
+| #121 | L6 CI/CD/signing/provenance | Validate/go/scans pipelines plus signed build artifacts; `docs/release/verifying-artifacts.md` |
 
 ## Partial — keep open, do not mark Done
 
@@ -33,12 +36,10 @@ or a released document, and the linked PR is merged.
 | #36 | B1 Rule-schema v2 | Rules are still v1; no v1→v2 migration or schema versioning in the rule bundle |
 | #38 | B3 ReDoS protection | Rust regex subset and input caps exist; no dedicated ReDoS corpus or CI gate |
 | #40 | B5 Atomic apply/LKG/rollback | LKG cache and reapply exist; no full rollback of a partially applied bundle |
-| #72 | F4 Code signing/checksums | CI writes a ZIP and SHA-256; no signature (see #91, #121) |
 | #86 | H3 Sender/origin validation | Message-type allowlist exists; no `sender.id`/URL validation and reject tests |
 | #88 | H5 SAST/DAST/scans | Dependency, license, and secret scans exist; no SAST/DAST |
 | #92 | H9 ACL/least privilege | NMH installer ACL is done; no separate service account |
 | #116 | L1 Coverage gates | Coverage is produced; no global coverage gate |
-| #121 | L6 CI/CD/signing/provenance | CI pipelines are done; signed artifacts and provenance are not |
 | ISO27-1…12 | ISO 27001 P0 work packages | Governance, risk register, SoA, audit, management review, certification are not started |
 
 ## Epics — keep open
@@ -55,7 +56,7 @@ or a released document, and the linked PR is merged.
 2. Keep the Partial rows in **Ready** with a comment naming the missing criterion.
 3. Keep the ISO 27001 P0 work packages in **Ready**; they are non-code governance work.
 4. Keep the epics open until their children close.
-5. Re-run this pass after the signed-release work (#72, #91, #121) and before the next pilot gate.
+5. Re-run this pass before the next pilot gate; the signed-release work is now Done.
 
 ## Rule for future passes
 

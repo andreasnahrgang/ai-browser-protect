@@ -13,6 +13,8 @@ tmp/
 privacy-guardrail-*.zip
 release/*.zip
 release/*.sha256
+sbom.cyclonedx.json
+sbom.cyclonedx.json.sha256
 
 # Rust and WebAssembly artifacts
 crate/target/

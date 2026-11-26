@@ -36,6 +36,7 @@
     "check:permissions": "node scripts/check-extension-permissions.js",
     "check:extension-id": "node scripts/extension-id.js",
     "audit:verify": "node scripts/audit-verify.js",
+    "sbom": "node scripts/generate-sbom.js",
     "check:privacy-boundary": "node scripts/check-privacy-boundary.js",
     "check:docs": "node scripts/check-docs.js",
     "test:report": "node scripts/generate-test-report.js",

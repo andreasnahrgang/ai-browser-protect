@@ -84,13 +84,14 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #19 | README/claim matrix cleanup, `check:docs` gate, generated `TEST_REPORT.md` | #189 |
 | #15 | Automated Test 6 exact-origin fixture | #190 |
 | #185a | Idle auto-lock clears the vault session key and records a metadata-only event | #191 |
-| #185b | OS-keystore vault key wrap via NMH (DPAPI/Keychain/libsecret) with passphrase fallback | this PR |
+| #185b | OS-keystore vault key wrap via NMH (DPAPI/Keychain/libsecret) with passphrase fallback | #192 |
+| #72/#91/#121 | Signed build artifacts, CycloneDX SBOM, Sigstore bundles and verification docs | this PR |
 
-Current `main` after #185:
+Current `main` after the signed-release pipeline:
 
 | Check | Result |
 |---|---|
-| Jest | 1108 / 1108 tests, 99 suites |
+| Jest | 1115 / 1115 tests, 101 suites |
 | Rust | 88 tests |
 | Go | 18 tests |
 | `tsc --noEmit` | pass |
