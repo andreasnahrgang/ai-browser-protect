@@ -45,3 +45,17 @@ their own policy.
 - HMAC keys and tenant salts must be managed and rotated.
 - Tamper verification must be available offline (`pg-audit verify`).
 - Support bundles must be redacted and must never include vault contents.
+
+## Implementation note (2026-11-26)
+
+Stage 1 landed in #22: a local, append-only SHA-256 hash chain with an
+HMAC-SHA-256 checkpoint, a single background writer, metadata-only events,
+retention by age and entry count, JSON export, and an offline verifier
+(`scripts/audit-verify.js`). The export is HMAC-signed, not public-key signed.
+There is no SIEM forwarding, no network egress, and no incident reporter.
+
+SIEM forwarding remains stage 2. Its mTLS endpoint, batching, retry, spool, and
+kill-switch are not implemented and must not be described as available. A full
+local rewrite of the log and checkpoint by someone with the HMAC key is not
+detectable without external anchoring; this limitation is documented in
+`docs/security/audit-log.md`.

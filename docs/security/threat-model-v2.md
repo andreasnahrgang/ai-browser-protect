@@ -122,10 +122,16 @@ stage 2; teams that need an "OS-level encryption" claim must wait for that stage
 
 | ID | STRIDE | Threat | Mitigation | Feature |
 |---|---|---|---|---|
-| T30 | Tampering | Local audit log is edited or truncated | Hash chain, append-only storage, verification CLI | C1, C4 |
-| T31 | Information disclosure | Audit events contain PII | Metadata only, HMAC identifiers, redaction tests | C2 |
-| T32 | Spoofing | Attacker redirects SIEM traffic to a rogue endpoint | mTLS with pinned CA, certificate validation | C5 |
-| T33 | Denial of service | SIEM outage fills local storage | Bounded spool, backoff, drop-oldest with an audit marker | C5 |
+| T30 | Tampering | Local audit log is edited or truncated | SHA-256 hash chain, HMAC checkpoint, single-writer append, offline verification CLI; full local rewrite with the HMAC key is not detectable | C1, C4 |
+| T31 | Information disclosure | Audit events contain PII | Schema has no free-text field; metadata only, HMAC identifiers, content-smuggling tests | C2 |
+| T32 | Spoofing | Attacker redirects SIEM traffic to a rogue endpoint | Not implemented; future mTLS with pinned CA and certificate validation | C5 |
+| T33 | Denial of service | SIEM outage fills local storage | Not implemented; future bounded spool, backoff, drop-oldest with an audit marker | C5 |
+
+**Implementation status (stage 1).** Local audit is implemented: metadata-only
+events, a SHA-256 hash chain, an HMAC-SHA-256 checkpoint, a single background
+writer, retention, JSON export, and an offline verifier. There is no SIEM
+forwarding, no network egress, and no incident reporter. The export is
+HMAC-signed, not public-key signed. See [`audit-log.md`](audit-log.md).
 | T34 | Repudiation | Events are lost on crash | Durable queue and flush on shutdown | C5, L4 |
 
 ### 4.8 Installer, update channel, supply chain (TB8, A7)

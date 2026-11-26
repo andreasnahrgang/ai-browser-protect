@@ -106,15 +106,21 @@ with the operating-system keystore (DPAPI, Keychain, or libsecret). The extensio
 communicate only over Chrome native messaging on the same device. The NMH does not receive
 prompts, responses, or original PII.
 
-**Audit log and SIEM forwarding.** The current public build has **no audit log and no SIEM
-forwarding**. A planned opt-in enterprise audit feature will record metadata only — event type,
-counts, timestamps, and hashed or pseudonymous identifiers — never prompt text, responses, or
-original PII. SIEM forwarding is opt-in, uses a customer-controlled endpoint with mutual TLS, and
-is not enabled until it is implemented, documented, and assessed. See ADR 0007 and issue #22.
+**Audit log and SIEM forwarding.** The public build keeps a **local audit log** of event
+metadata. It records event type, counts, setting names, rule identifiers, fixed reason/error
+codes, timestamps, and HMAC-based pseudonymous actor/device identifiers. It never records prompt
+text, responses, original PII values, synthetic values, or rule patterns. The log is hash-chained
+and checked against an HMAC checkpoint. It stays on your device.
 
-**What this means for the privacy policy.** Enterprise policy, the NMH, audit, and SIEM do not
-create a data flow to DFKI. They are either local configuration, local IPC, or a
-customer-controlled export that an administrator enables deliberately.
+**There is no SIEM forwarding and no incident reporter in the current build.** Nothing from the
+audit log leaves your browser automatically. A future opt-in SIEM feature would use a
+customer-controlled endpoint with mutual TLS and is not enabled until it is implemented,
+documented, and assessed. See ADR 0007 and `docs/security/audit-log.md`.
+
+**What this means for the privacy policy.** Enterprise policy, the NMH, the audit log, and any
+future SIEM forwarding do not create a data flow to DFKI. They are either local configuration,
+local metadata, local IPC, or a customer-controlled export that an administrator enables
+deliberately.
 
 ## 6. Clipboard Access
 
@@ -211,6 +217,9 @@ you use:
 | `pg_vault_dek` | The random vault data key, stored only in `chrome.storage.session` (memory, cleared when the browser session ends), never in `chrome.storage.local` | To decrypt the vault while it is unlocked and the browser session is active |
 | `pg_feedback` | Local correction/feedback records: the corrected item's text, a short excerpt of the text around it, the detected and corrected category, and a timestamp (capped at the last 1000 entries) | To improve your local experience; never uploaded |
 | `pg_system_check` | Result of the local system/compatibility check | To show whether Local AI can run on your device |
+| `pg_audit_log` | Local, content-free audit events and their hash-chain checkpoint | To provide tamper-evident activity metadata for the user or administrator |
+| `pg_audit_key` | Random HMAC key used to pseudonymize identifiers and protect the audit checkpoint | To detect audit-log tampering and keep identifiers pseudonymous |
+| `pg_audit_identity` | Random local actor/device seeds that are HMAC'd into audit events | To give audit events stable pseudonymous identifiers without storing raw IDs |
 
 **Where it is stored:** locally in your browser profile, on your device. It is **not** collected
 by DFKI.
@@ -251,15 +260,25 @@ the session data key. Chrome storage does not guarantee a physical overwrite of 
 files; deletion removes the extension's reference. Exported files are outside the extension's
 control.
 
+**Audit retention.** The local audit log is metadata only. By default it keeps events for 90 days
+and at most 10,000 entries; both values can be changed in the options page or locked by managed
+policy. When an event is pruned or the log is cleared, the extension removes it from
+`chrome.storage.local`; Chrome storage does not guarantee a physical overwrite. The audit HMAC key
+and identity seeds are removed when the audit log is cleared. Audit exports are plain JSON files
+created only when you click **Export JSON**; treat them as sensitive because they contain
+pseudonymous activity metadata.
+
 **Local-storage necessity (§ 25 TDDDG):** the extension uses `chrome.storage.local` only to
 provide functions you explicitly request, including applying your settings, keeping
 records of which placeholders a conversation used, maintaining stable local replacement
 identities and the original values they stand for,
-storing local correction records, and showing the local system-compatibility result. This local
+storing local correction records, showing the local system-compatibility result, and keeping a
+content-free audit log. This local
 storage is necessary for those requested extension functions. It is not used for tracking,
 analytics, telemetry, advertising, or remote profiling.
 
-**Retention:** data remains until **you** delete it. There is no automatic upload and no
+**Retention:** data remains until **you** delete it, subject to the audit retention limits above.
+There is no automatic upload and no
 server-side copy. The feedback log is additionally capped at the most recent 1000 entries.
 
 **How to delete it:**
@@ -267,6 +286,7 @@ server-side copy. The feedback log is additionally capped at the most recent 100
 - Clear placeholder mappings per conversation or for all conversations from the extension UI.
 - Clear identity vault entries from the Vault card in the options page, or use **Reset vault** if
   the vault is locked and the passphrase is lost.
+- Clear the local audit log from the Audit card in the options page.
 - Clear the local feedback log from the options page.
 - Reset settings from the options page.
 

@@ -58,7 +58,8 @@ where a DPIA is not strictly mandatory.
 | Malicious page forges paste/composer events | Medium | Medium | Events treated as hints; composer re-read; generic and fail-closed paths | Low–Medium |
 | Extension update or NMH binary is replaced | Low | Critical | Signed release artifacts, stable extension ID, NMH signature checks, ACLs | Low |
 | Company rules leak | Low | High | Rules stay local; signed bundles; audit stores rule IDs only | Low |
-| Audit or SIEM leaks content | Low (not implemented) | High | Metadata-only design, opt-in, mTLS, redaction tests required before release | Not assessable until #22 |
+| Local audit metadata is abused or leaks | Low | Medium | Metadata-only schema, HMAC identifiers, hash chain, retention, local only; export is manual | Low |
+| SIEM forwarding leaks content | Low (not implemented) | High | Metadata-only design, opt-in, mTLS, redaction tests required before release | Not assessable until SIEM stage |
 | User pastes special-category data and sends it to an AI provider | Medium | High | Review UI, warnings, assistive positioning; the provider remains a separate controller | Shared with the user/provider |
 | Browser compromise while the vault is unlocked | Low | Critical | Session memory only; lock control; OS-level protection is the user's/administrator's responsibility | Accepted |
 
@@ -81,8 +82,10 @@ The privacy policy describes these paths in §9.
   locally from Chrome managed storage.
 - **NMH** provides signed rule bundles and, in stage 2, OS key wrapping. It does
   not receive prompts, responses, or original PII.
-- **Audit/SIEM** is not implemented in the public build. Any future audit log
-  must be metadata-only, opt-in, and assessed before release.
+- **Audit** stage 1 is implemented locally: metadata-only events, a hash chain,
+  an HMAC checkpoint, retention, and a manual JSON export. It has no network
+  egress. **SIEM forwarding is not implemented**; any future forwarding must be
+  metadata-only, opt-in, and assessed before release.
 
 ## 7. Open items before sign-off
 
@@ -90,7 +93,8 @@ The privacy policy describes these paths in §9.
 2. Stage 2 of ADR 0006 (OS keystore wrap via NMH) or an explicit decision to
    ship stage 1 only.
 3. Idle auto-lock (#185).
-4. Audit and SIEM design review (#22, ADR 0007).
+4. Audit stage 1 review (#22, ADR 0007); SIEM forwarding remains a separate
+   review before it is implemented.
 5. Retention configuration for enterprise deployments and the resulting DPIA
    addendum.
 6. Confirm the legal wording for "assistive, not compliant" in all customer

@@ -5,6 +5,7 @@ import {
   type CompanySecretsSyncResult,
   type WasmCompanyRule,
 } from '../shared/company-secrets';
+import { appendConfiguredAuditEvent } from '../shared/audit/background';
 
 const NATIVE_MESSAGING_HOST = 'com.privacyguardrail.secrets';
 
@@ -55,10 +56,20 @@ function isValidRegex(pattern: string): boolean {
   }
 }
 
-function toWasmRules(rules: CompanySecretRule[]): { rules: WasmCompanyRule[]; skipped: number } {
+function toWasmRules(rules: CompanySecretRule[]): {
+  rules: WasmCompanyRule[];
+  skipped: number;
+  appliedRuleIds: string[];
+  rejectedRuleIds: string[];
+} {
   const wasmRules: WasmCompanyRule[] = [];
+  const appliedRuleIds: string[] = [];
+  const rejectedRuleIds: string[] = [];
   for (const rule of rules) {
-    if (!rule.enabled || !isValidRegex(rule.pattern)) continue;
+    if (!rule.enabled || !isValidRegex(rule.pattern)) {
+      rejectedRuleIds.push(rule.id);
+      continue;
+    }
     wasmRules.push({
       pattern: rule.pattern,
       entity_type: rule.entityType,
@@ -66,8 +77,14 @@ function toWasmRules(rules: CompanySecretRule[]): { rules: WasmCompanyRule[]; sk
       priority: rule.priority,
       source: 'company-secret',
     });
+    appliedRuleIds.push(rule.id);
   }
-  return { rules: wasmRules, skipped: rules.length - wasmRules.length };
+  return {
+    rules: wasmRules,
+    skipped: rules.length - wasmRules.length,
+    appliedRuleIds,
+    rejectedRuleIds,
+  };
 }
 
 /**
@@ -76,8 +93,13 @@ function toWasmRules(rules: CompanySecretRule[]): { rules: WasmCompanyRule[]; sk
  */
 export async function applyCompanyRules(
   rules: CompanySecretRule[],
-): Promise<{ applied: number; skipped: number }> {
-  const { rules: wasmRules, skipped } = toWasmRules(rules);
+): Promise<{
+  applied: number;
+  skipped: number;
+  appliedRuleIds: string[];
+  rejectedRuleIds: string[];
+}> {
+  const { rules: wasmRules, skipped, appliedRuleIds, rejectedRuleIds } = toWasmRules(rules);
   const response = await chrome.runtime.sendMessage({
     type: 'UPDATE_COMPANY_RULES',
     payload: { rules: wasmRules },
@@ -87,7 +109,7 @@ export async function applyCompanyRules(
       (response as { error?: string }).error ?? 'Offscreen document rejected the company rules.',
     );
   }
-  return { applied: wasmRules.length, skipped };
+  return { applied: wasmRules.length, skipped, appliedRuleIds, rejectedRuleIds };
 }
 
 /**
@@ -151,6 +173,8 @@ export class CompanySecretsSync {
     const startTime = Date.now();
     let rulesApplied = 0;
     let rulesSkipped = 0;
+    let appliedRuleIds: string[] = [];
+    let rejectedRuleIds: string[] = [];
     let source: CompanySecretsSyncResult['source'] = 'intune';
     const errors: string[] = [];
 
@@ -162,6 +186,8 @@ export class CompanySecretsSync {
         const result = await applyCompanyRules(rules);
         rulesApplied = result.applied;
         rulesSkipped = result.skipped;
+        appliedRuleIds = result.appliedRuleIds;
+        rejectedRuleIds = result.rejectedRuleIds;
         await this.cacheRules(rules);
         console.log(`[CompanySecrets] Sync applied ${rulesApplied} rules, skipped ${rulesSkipped}`);
       }
@@ -191,6 +217,39 @@ export class CompanySecretsSync {
       durationMs: Date.now() - startTime,
       source,
     });
+
+    try {
+      if (appliedRuleIds.length > 0) {
+        await appendConfiguredAuditEvent({
+          type: 'rule.applied',
+          source: 'nmh',
+          ruleIds: appliedRuleIds,
+          recordCount: appliedRuleIds.length,
+          durationMs: Date.now() - startTime,
+        });
+      }
+      if (rejectedRuleIds.length > 0) {
+        await appendConfiguredAuditEvent({
+          type: 'rule.rejected',
+          severity: 'warning',
+          source: 'nmh',
+          ruleIds: rejectedRuleIds,
+          recordCount: rejectedRuleIds.length,
+          errorCode: 'company-rule-invalid',
+        });
+      }
+      if (errors.length > 0) {
+        await appendConfiguredAuditEvent({
+          type: 'error',
+          severity: 'warning',
+          source: 'nmh',
+          errorCode: 'company-rules-sync-failed',
+          durationMs: Date.now() - startTime,
+        });
+      }
+    } catch {
+      // Audit failures must not break rule sync.
+    }
   }
 
   /** Clear rules in the running offscreen document. */

@@ -300,7 +300,7 @@ pnpm run test:e2e
 | **Risk Management** | `docs/ai-act/risk-management.md` |
 | **Data Governance** | Local-only processing, no telemetry |
 | **Technical Documentation** | Annex IV compliant |
-| **Record Keeping** | Immutable audit log (hash-chained) |
+| **Record Keeping** | Local hash-chained audit log with HMAC checkpoint (tamper-evident; no external anchoring) |
 | **Transparency** | Model card in popup/options |
 | **Human Oversight** | Mandatory review overlay (non-bypassable) |
 | **Accuracy Monitoring** | Drift detection + confidence thresholds |
@@ -312,16 +312,16 @@ pnpm run test:e2e
 |---------|----------------|
 | **Art. 21** Risk Management | Threat model in `docs/security/threat-model.md` |
 | **Art. 21(2)(d)** Supply Chain | Signed WASM, SBOM, reproducible builds |
-| **Art. 23** Incident Reporting | Auto-report PII bypass to SIEM |
-| **Art. 24** Supervision | Audit log export for regulators |
+| **Art. 23** Incident Reporting | Not implemented: no automatic incident reporting or SIEM forwarding |
+| **Art. 24** Supervision | Local audit JSON export with offline `audit:verify` |
 
 ### KRITIS / BSI-KritisV
 
 | Section | Implementation |
 |---------|----------------|
 | **§4** Angriffserkennung | NER + regex = anomaly detection |
-| **§5** Meldung an BSI | SIEM forwarder (mTLS, batching) |
-| **§7** Verschlüsselung | TLS 1.3, AES-256 local storage |
+| **§5** Meldung an BSI | Not implemented: no SIEM forwarder |
+| **§7** Verschlüsselung | Optional AES-256-GCM vault encryption; no network egress |
 
 ### Data Sovereignty
 

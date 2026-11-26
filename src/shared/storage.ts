@@ -161,6 +161,25 @@ function normalizeSettings(raw: unknown): Settings {
   if (typeof settings.failClosed !== 'boolean') {
     settings.failClosed = DEFAULT_SETTINGS.failClosed;
   }
+  if (typeof settings.auditEnabled !== 'boolean') {
+    settings.auditEnabled = DEFAULT_SETTINGS.auditEnabled;
+  }
+  if (
+    typeof settings.auditRetentionDays !== 'number'
+    || !Number.isInteger(settings.auditRetentionDays)
+    || settings.auditRetentionDays < 0
+    || settings.auditRetentionDays > 3650
+  ) {
+    settings.auditRetentionDays = DEFAULT_SETTINGS.auditRetentionDays;
+  }
+  if (
+    typeof settings.auditMaxEntries !== 'number'
+    || !Number.isInteger(settings.auditMaxEntries)
+    || settings.auditMaxEntries < 100
+    || settings.auditMaxEntries > 100_000
+  ) {
+    settings.auditMaxEntries = DEFAULT_SETTINGS.auditMaxEntries;
+  }
   if (!isCancelDetectionBehavior(settings.cancelDetectionBehavior)) {
     settings.cancelDetectionBehavior = DEFAULT_SETTINGS.cancelDetectionBehavior;
   }

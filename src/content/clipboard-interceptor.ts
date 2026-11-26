@@ -49,6 +49,9 @@ export interface ClipboardInterceptorOptions {
   /** Whether the feature is currently enabled. Updated via
    *  {@link setEnabled}. */
   enabled?: boolean;
+  /** Called when the user asks to restore originals. Receives the number of
+   *  restored tokens, never the values. */
+  onReveal?: (count: number) => void;
 }
 
 /** Function that performs the actual clipboard replacement when the
@@ -60,6 +63,7 @@ export class ClipboardInterceptor {
   private resolve: ResolveCallback;
   private theme: 'dark' | 'light';
   private enabled: boolean;
+  private onReveal: ((count: number) => void) | undefined;
   private toast: ClipboardToast | null = null;
   /** Most recent "what we just saw copied" — used to suppress duplicate
    *  triggers when both the writeText patch and the `copy` DOM event
@@ -74,6 +78,7 @@ export class ClipboardInterceptor {
     this.resolve = opts.resolve;
     this.theme = opts.theme ?? 'dark';
     this.enabled = opts.enabled ?? true;
+    this.onReveal = opts.onReveal;
   }
 
   start(): void {
@@ -140,7 +145,10 @@ export class ClipboardInterceptor {
 
     this.disposeToast();
     this.toast = new ClipboardToast(this.theme, {
-      onReplace: () => replace(result.deAnonText),
+      onReplace: () => {
+        this.onReveal?.(result.matches.length);
+        replace(result.deAnonText);
+      },
       onDispose: () => {
         this.toast = null;
       },

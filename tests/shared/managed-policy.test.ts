@@ -16,6 +16,9 @@ describe('managed policy validation', () => {
       nerProvider: 'off',
       sensitivityMode: 'individual',
       failClosed: true,
+      auditEnabled: false,
+      auditRetentionDays: 30,
+      auditMaxEntries: 5_000,
     });
 
     expect(errors).toEqual([]);
@@ -25,6 +28,9 @@ describe('managed policy validation', () => {
       nerProvider: 'off',
       sensitivityMode: 'individual',
       failClosed: true,
+      auditEnabled: false,
+      auditRetentionDays: 30,
+      auditMaxEntries: 5_000,
     });
   });
 
@@ -34,6 +40,8 @@ describe('managed policy validation', () => {
       contextBoost: -0.1,
       contextWindow: 40,
       enabled: 'yes',
+      auditRetentionDays: -1,
+      auditMaxEntries: 5,
     });
 
     expect(policy).toEqual({});
@@ -43,6 +51,8 @@ describe('managed policy validation', () => {
         'Invalid value for policy key "contextBoost".',
         'Invalid value for policy key "contextWindow".',
         'Invalid value for policy key "enabled".',
+        'Invalid value for policy key "auditRetentionDays".',
+        'Invalid value for policy key "auditMaxEntries".',
       ])
     );
   });

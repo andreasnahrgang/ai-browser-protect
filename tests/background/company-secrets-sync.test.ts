@@ -127,8 +127,11 @@ describe('company secrets sync', () => {
 
     await new CompanySecretsSync().initialize();
 
-    expect(sendMessage).toHaveBeenCalledTimes(1);
-    const applied = (sendMessage.mock.calls[0][0] as { payload: { rules: unknown[] } }).payload.rules;
+    const ruleCalls = sendMessage.mock.calls.filter(
+      (call) => (call[0] as { type?: string } | undefined)?.type === 'UPDATE_COMPANY_RULES',
+    );
+    expect(ruleCalls).toHaveLength(1);
+    const applied = (ruleCalls[0][0] as { payload: { rules: unknown[] } }).payload.rules;
     expect(applied).toHaveLength(1);
     expect((store[LOG_KEY] as Array<{ rulesApplied: number; rulesSkipped: number }>)[0]).toEqual(
       expect.objectContaining({ rulesApplied: 1, rulesSkipped: 2 })

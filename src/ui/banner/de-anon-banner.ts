@@ -36,6 +36,8 @@ export interface DeAnonBannerOptions {
    * would be writing originals into something the user may send.
    */
   readFormControls?: boolean;
+  /** Called when the user reveals or copies originals. Count only, never the values. */
+  onReveal?: (count: number) => void;
 }
 
 /** Handle on an attached banner, so its count can follow the scope. */
@@ -173,6 +175,7 @@ export function attachDeAnonBanner(
 
       revealBtn.textContent = 'Hide originals';
       revealed = true;
+      options.onReveal?.(resolve(currentText()).matches.length);
     } else {
       hideRevealed();
       renderCount();
@@ -182,7 +185,9 @@ export function attachDeAnonBanner(
   copyBtn.addEventListener('click', () => {
     // Re-collect at click time so any user edits to artifact text fields
     // are reflected in what gets copied.
-    const deAnon = resolve(currentText()).deAnonText;
+    const resolved = resolve(currentText());
+    const deAnon = resolved.deAnonText;
+    options.onReveal?.(resolved.matches.length);
     navigator.clipboard.writeText(deAnon).then(() => {
       copyBtn.textContent = 'Copied!';
       setTimeout(() => { copyBtn.textContent = 'Copy'; }, 1500);

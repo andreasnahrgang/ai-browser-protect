@@ -14,18 +14,19 @@ The rows below describe `d44f932` plus the dirty tree. Resolved or changed since
 
 | Row | Claim | Now | Evidence |
 |---|---|---|---|
-| 5 | Hash-chained audit log | **MISSING** | #22, ADR 0007 |
+| 5 | Hash-chained audit log | **PARTIAL** | #22 implements a local SHA-256 chain, HMAC checkpoint, retention, JSON export, and offline verifier; SIEM forwarding is not implemented (`docs/security/audit-log.md`) |
 | 6 | Signed CRX and SBOM artifacts | **MISSING** | release pipeline still absent |
 | 7 | OS-level encryption of stored data | **PARTIAL** | #23 implements optional AES-256-GCM with a PBKDF2-wrapped data key; OS keystore wrap via NMH is stage 2 (#185), ADR 0006 |
 | 8, 14 | "Non-bypassable" oversight | **CONTRADICTED** | #25 implements the visible `protected`/`degraded`/`unprotected` status and a managed `failClosed` paste gate; typing and drag-and-drop are still not intercepted, so "non-bypassable" remains wrong (#25, ADR 0003, `docs/security/protection-status.md`) |
 | 16 | Intune OMA-URI path | **CONTRADICTED** | Correct namespace is `3rdparty.extensions.<id>`; the extension ID is now fixed (`gpjhocajjbfabmaamiabdnnmckfapbkl`), the deployment-doc correction remains in #19 |
 | 17 | CI workflows | **PARTIAL** | `ci.yml` runs on every PR and `main`; `release.yml` still missing |
 | 20 | Company-secrets tests and coverage | **PARTIAL** | Tests exist for company secrets, policy, and NMH; CI produces coverage, no global gate yet |
+| C1 | Local audit log | **PARTIAL** | `src/shared/audit/audit-log.ts` (hash chain, HMAC checkpoint, retention, export), `scripts/audit-verify.js`, `docs/security/audit-log.md`; SIEM forwarding remains missing |
 | E1 | Vault encryption at rest | **PARTIAL** | AES-256-GCM envelope with a PBKDF2-wrapped data key; manual lock/unlock; OS keystore wrap and idle auto-lock are #185 (`docs/security/vault-encryption.md`) |
 | 23 | Threat model v2 | **OK** | `docs/security/threat-model-v2.md` |
 | 25 | Visible protection status and fail-closed paste gate | **OK** | `docs/security/protection-status.md`, `src/shared/page-protection-status.ts`, `tests/shared/page-protection-status.test.ts` |
 
-Rows 1–4 (README positioning, dead links, package manager, test counts) are still open and are the core of #19. The measured test count is now 1062, but README still needs the correction.
+Rows 1–4 (README positioning, dead links, package manager, test counts) are still open and are the core of #19. The measured test count is now 1078, but README still needs the correction.
 
 ## README.md
 
@@ -35,7 +36,7 @@ Rows 1–4 (README positioning, dead links, package manager, test counts) are st
 | 2 | Links to `docs/ENGINE_API.md`, `docs/TRAINING_GUIDE.md`, `docs/DEPLOYMENT.md`, `docs/SBOM.md`, `docs/TROUBLESHOOTING.md` | **MISSING** | None of these files exist. | K6 |
 | 3 | Uses `pnpm`, Git LFS, `pnpm run sbom`, `delivery:edge` | **CONTRADICTED** | Repository uses npm with `package-lock.json`; no `.gitattributes` / LFS config; no `sbom` or `delivery:edge` script in `package.json`. | K6, H8, F3 |
 | 4 | "983 tests, 100 % green" | **CONTRADICTED** | Actual baseline: 81 suites, 936 tests, all passing. `TEST_REPORT.md` claims different numbers again. | K6, L1 |
-| 5 | Hash-chained immutable audit log | **MISSING** | No audit module, no hash chain, no verification tool. | C1, C2 |
+| 5 | Hash-chained immutable audit log | **PARTIAL** | `src/shared/audit/audit-log.ts` has a hash chain, HMAC checkpoint, and verifier. "Immutable" is overstated: a full local rewrite with the HMAC key is not detectable without external anchoring. | C1, C2 |
 | 6 | Signed CRX and SBOM artifacts | **MISSING** | No signing pipeline, no SBOM generator, no `update_url`. | F4, H8 |
 | 7 | OS-level encryption of stored data (DPAPI / Keychain) | **PARTIAL** | `src/shared/crypto/vault-crypto.ts` encrypts the vault with AES-256-GCM when the user enables a passphrase; the OS keystore wrap via NMH is not implemented yet. | E1 |
 | 8 | "Non-bypassable human oversight" | **CONTRADICTED** | `cancelDetectionBehavior` allows `ask`, `paste-original`, and `drop`; typing and drag-and-drop are not intercepted on all paths. | D1, D2 |
@@ -44,7 +45,7 @@ Rows 1–4 (README positioning, dead links, package manager, test counts) are st
 
 | # | Claim | Status | Evidence | Feature |
 |---|---|---|---|---|
-| 9 | `src/shared/audit-logger.ts` and `src/shared/incident-reporter.ts` | **MISSING** | Files do not exist. | C1, C5 |
+| 9 | `src/shared/audit-logger.ts` and `src/shared/incident-reporter.ts` | **PARTIAL** | Audit lives in `src/shared/audit/`; the incident reporter does not exist. | C1, C5 |
 | 10 | `docs/ai-act/risk-management.md` | **MISSING** | File does not exist. | I1 |
 | 11 | JWT token refresh via `token-refresh` alarm | **MISSING** | No JWT, no token store, no such alarm in the code. | A5 |
 | 12 | Drift detection and model monitoring | **MISSING** | No drift job, no model telemetry, no report. | G5 |
