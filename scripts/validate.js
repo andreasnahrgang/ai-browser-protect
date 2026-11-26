@@ -12,6 +12,7 @@ function npmCommand() {
 
 function runStep(label, command, args, options = {}) {
   console.log(`\n> ${label}`);
+  // nosemgrep: javascript.lang.security.detect-child-process.detect-child-process -- local build tool; command and args are fixed literals or operator-controlled build settings, never request/user input.
   const result = childProcess.spawnSync(command, args, {
     cwd: options.cwd || process.cwd(),
     env: { ...process.env, ...(options.env || {}) },

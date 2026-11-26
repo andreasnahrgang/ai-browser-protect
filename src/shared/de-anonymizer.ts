@@ -161,6 +161,7 @@ export function deAnonymizeWithVault(
   for (const record of syntheticRecords) {
     const needle = record.syntheticValue;
     const escaped = escapeRegExp(needle);
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- the needle is escaped with escapeRegExp before RegExp is built
     const re = new RegExp(escaped, 'g');
     let result = '';
     let cursor = 0;

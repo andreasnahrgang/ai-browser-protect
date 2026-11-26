@@ -45,6 +45,7 @@ function parseArgs(argv) {
 }
 
 function run(command, args, cwd = ROOT) {
+  // nosemgrep: javascript.lang.security.detect-child-process.detect-child-process -- local build tool; command and args are fixed literals or operator-controlled build settings, never request/user input.
   const result = spawnSync(command, args, { cwd, encoding: 'utf8' });
   return {
     status: result.status,

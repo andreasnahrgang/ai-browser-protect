@@ -1,0 +1,15 @@
+node_modules/
+dist/
+coverage/
+crate/target/
+crate/pkg/
+generated/
+release/
+test-results/
+playwright-report/
+e2e/live/
+benchmarks/cache/
+benchmarks/corpora/
+
+semgrep.sarif
+*.sarif

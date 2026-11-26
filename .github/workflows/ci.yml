@@ -148,10 +148,64 @@ jobs:
         with:
           extra_args: --only-verified
 
+  sast:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    container:
+      image: semgrep/semgrep
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Blocking SAST scan (ERROR)
+        run: semgrep scan --config p/default --severity ERROR --error --sarif --output semgrep.sarif
+
+      - name: Warning SAST report
+        continue-on-error: true
+        run: semgrep scan --config p/default --severity WARNING --sarif --output semgrep-warning.sarif
+
+      - name: Upload SAST reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-sarif
+          path: |
+            semgrep.sarif
+            semgrep-warning.sarif
+          if-no-files-found: ignore
+          retention-days: 14
+
+  dast:
+    name: DAST smoke (extension harness)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+
+      - name: Build extension
+        run: npm run build:ext
+
+      - name: Run extension harness
+        run: npm run test:e2e:harness
+
   package:
     name: Build and sign artifact
     if: github.event_name != 'pull_request'
-    needs: [validate, go, scans]
+    needs: [validate, go, scans, sast, dast]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:

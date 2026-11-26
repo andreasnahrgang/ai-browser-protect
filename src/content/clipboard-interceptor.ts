@@ -86,6 +86,7 @@ export class ClipboardInterceptor {
     this.started = true;
 
     this.messageListener = (event: MessageEvent) => this.onWindowMessage(event);
+    // nosemgrep: javascript.browser.security.insufficient-postmessage-origin-validation.insufficient-postmessage-origin-validation -- the handler checks event.origin and event.source before reading data
     window.addEventListener('message', this.messageListener);
 
     this.copyListener = (event: ClipboardEvent) => this.onCopy(event);
@@ -166,11 +167,12 @@ export class ClipboardInterceptor {
         text: deAnonText,
         requestId,
       };
-      window.postMessage(msg, '*');
+      window.postMessage(msg, window.location.origin);
     });
   }
 
   private onWindowMessage(event: MessageEvent): void {
+    if (event.origin !== window.location.origin) return;
     if (event.source !== window) return;
     const data = event.data as WriteInterceptedMessage | undefined;
     if (!data || data.source !== SOURCE) return;

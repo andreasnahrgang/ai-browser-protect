@@ -110,6 +110,7 @@ function validateOptions(options) {
 }
 
 function run(command, args, options = {}) {
+  // nosemgrep: javascript.lang.security.detect-child-process.detect-child-process -- local build tool; command and args are fixed literals or operator-controlled build settings, never request/user input.
   const result = childProcess.spawnSync(command, args, {
     cwd: options.cwd || process.cwd(),
     stdio: 'inherit',
