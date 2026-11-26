@@ -31,6 +31,7 @@ or a released document, and the linked PR is merged.
 | #86 | H3 Sender/origin validation | `src/background/message-validation.ts` checks `sender.id`, URL context, per-type permissions, and payload shape; `tests/background/message-validation.test.ts` |
 | #38 | B3 Regex/ReDoS protection | RE2-only engines, 2,048-character patterns, 5,000 rules, match/span/input/time caps, ReDoS corpus in Rust/Go/Jest; `docs/security/regex-safety.md` |
 | #88 | H5 SAST/DAST/scans | Semgrep `p/default` ERROR gate + warning SARIF, Playwright extension harness, existing dependency/license/secret scans; `docs/security/sast-dast.md` |
+| #116 | L1 Test strategy/coverage gates | Global 80/65/80/82 plus per-file gates for policy, validation, vault, audit, regex, origin; `docs/status/test-strategy.md` |
 
 ## Partial — keep open, do not mark Done
 
@@ -39,7 +40,6 @@ or a released document, and the linked PR is merged.
 | #36 | B1 Rule-schema v2 | Rules are still v1; no v1→v2 migration or schema versioning in the rule bundle |
 | #40 | B5 Atomic apply/LKG/rollback | LKG cache and reapply exist; no full rollback of a partially applied bundle |
 | #92 | H9 ACL/least privilege | NMH installer ACL is done; no separate service account |
-| #116 | L1 Coverage gates | Coverage is produced; no global coverage gate |
 | ISO27-1…12 | ISO 27001 P0 work packages | Governance, risk register, SoA, audit, management review, certification are not started |
 
 ## Epics — keep open

@@ -20,4 +20,79 @@ module.exports = {
   },
   // Chrome API mocks are set up in test setup file
   setupFiles: ['<rootDir>/tests/setup.ts'],
+  // Measure source files, not the tests themselves. The gates below are
+  // enforced whenever Jest runs with --coverage (CI does).
+  collectCoverageFrom: [
+    'src/**/*.ts',
+    '!src/**/*.d.ts',
+  ],
+  coverageReporters: ['text-summary', 'json', 'lcov'],
+  coverageThreshold: {
+    global: {
+      statements: 80,
+      branches: 65,
+      functions: 80,
+      lines: 82,
+    },
+    './src/shared/managed-policy.ts': {
+      statements: 80,
+      branches: 35,
+      functions: 65,
+      lines: 80,
+    },
+    './src/background/message-validation.ts': {
+      statements: 85,
+      branches: 35,
+      functions: 80,
+      lines: 85,
+    },
+    './src/background/vault-autolock.ts': {
+      statements: 95,
+      branches: 95,
+      functions: 95,
+      lines: 95,
+    },
+    './src/shared/identity-vault.ts': {
+      statements: 85,
+      branches: 35,
+      functions: 95,
+      lines: 85,
+    },
+    './src/shared/crypto/vault-crypto.ts': {
+      statements: 90,
+      branches: 30,
+      functions: 95,
+      lines: 90,
+    },
+    './src/shared/crypto/os-vault-key.ts': {
+      statements: 90,
+      branches: 10,
+      functions: 95,
+      lines: 90,
+    },
+    './src/shared/page-protection-status.ts': {
+      statements: 95,
+      branches: 80,
+      functions: 95,
+      lines: 95,
+    },
+    './src/shared/regex-safety.ts': {
+      statements: 95,
+      branches: 95,
+      functions: 95,
+      lines: 95,
+    },
+    './src/shared/url-matching.ts': {
+      statements: 85,
+      branches: 45,
+      functions: 95,
+      lines: 90,
+    },
+    './src/shared/audit/audit-log.ts': {
+      statements: 80,
+      branches: 20,
+      functions: 95,
+      lines: 80,
+    },
+  },
 };

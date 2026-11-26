@@ -88,13 +88,14 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #72/#91/#121 | Signed build artifacts, CycloneDX SBOM, Sigstore bundles and verification docs | #195 |
 | #86 | Sender-bound runtime message validation | #196 |
 | #38 | Regex safety, ReDoS caps, and corpus | #197 |
-| #88 | SAST (Semgrep) and DAST extension harness | this PR |
+| #88 | SAST (Semgrep) and DAST extension harness | #198 |
+| #116 | Global and per-module coverage gates | this PR |
 
-Current `main` after SAST/DAST:
+Current `main` after coverage gates:
 
 | Check | Result |
 |---|---|
-| Jest | 1148 / 1148 tests, 104 suites |
+| Jest | 1152 / 1152 tests, 105 suites |
 | Rust | 88 tests |
 | Go | 18 tests |
 | `tsc --noEmit` | pass |
