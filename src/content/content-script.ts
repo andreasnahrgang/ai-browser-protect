@@ -996,6 +996,28 @@ const clipboardInterceptor = new ClipboardInterceptor({
 
 // --- Settings listener ---
 
+/**
+ * Apply a fully resolved settings object. Callers must pass the managed
+ * policy already merged; raw `chrome.storage.local` values would bypass
+ * enterprise precedence.
+ */
+function applySettings(next: Settings): void {
+  const vaultToggled = settings?.identityVaultEnabled !== next.identityVaultEnabled;
+  settings = next;
+  interceptor.setEnabled(settings.enabled);
+  if (vaultToggled) void reloadVaultAndScope();
+  clipboardInterceptor.setTheme(settings.theme);
+  clipboardInterceptor.setEnabled(
+    settings.enabled && settings.clipboardInterceptEnabled,
+  );
+  pageStatusChip?.setTheme(settings.theme);
+  if (!settings.enabled || settings.nerProvider === 'off') {
+    reportSupportedPageActivity(false, true);
+  } else {
+    reportVisibility();
+  }
+}
+
 chrome.runtime.onMessage.addListener((message, _sender, sendResponse): undefined => {
   if (message.type === 'GET_PAGE_PROTECTION_STATE') {
     // Answered synchronously: the popup asks the active tab when it opens,
@@ -1009,20 +1031,7 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse): undefined
   }
 
   if (message.type === 'SETTINGS_UPDATED') {
-    const vaultToggled = settings?.identityVaultEnabled !== message.payload.identityVaultEnabled;
-    settings = message.payload;
-    interceptor.setEnabled(settings.enabled);
-    if (vaultToggled) void reloadVaultAndScope();
-    clipboardInterceptor.setTheme(settings.theme);
-    clipboardInterceptor.setEnabled(
-      settings.enabled && settings.clipboardInterceptEnabled,
-    );
-    if (!settings.enabled || settings.nerProvider === 'off') {
-      reportSupportedPageActivity(false, true);
-    } else {
-      reportVisibility();
-    }
-
+    applySettings(message.payload);
     if (settings.debug) {
       console.log('[PG:content] Settings updated:', settings);
     }
@@ -1083,26 +1092,15 @@ async function init(): Promise<void> {
         }
       }
       if (changes['pg_settings']) {
-        const next = changes['pg_settings'].newValue as Settings | undefined;
-        if (next) {
-          const vaultToggled = settings?.identityVaultEnabled !== next.identityVaultEnabled;
-          settings = next;
-          interceptor.setEnabled(settings.enabled);
-          if (vaultToggled) void reloadVaultAndScope();
-          clipboardInterceptor.setTheme(settings.theme);
-          clipboardInterceptor.setEnabled(
-            settings.enabled && settings.clipboardInterceptEnabled,
-          );
-          pageStatusChip?.setTheme(settings.theme);
-          if (!settings.enabled || settings.nerProvider === 'off') {
-            reportSupportedPageActivity(false, true);
-          } else {
-            reportVisibility();
-          }
+        // Re-read through loadSettings so managed policy stays on top of any
+        // local write. Applying newValue here would use raw local settings and
+        // let a background write override an enterprise policy in this tab.
+        void loadSettings().then((next) => {
+          applySettings(next);
           if (settings.debug) {
             console.log('[PG:content] Settings reloaded from storage event');
           }
-        }
+        });
       }
       if (changes[SYSTEM_CHECK_STORAGE_KEY]) {
         // System-check storage updates carry the freshest tier, localAiState,

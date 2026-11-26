@@ -1,0 +1,302 @@
+import type {
+  CancelDetectionBehavior,
+  GroupName,
+  LocalAiUnloadTimeoutMs,
+  NerModelKey,
+  NerProviderMode,
+  NerWebGpuDtype,
+  ReplacementModeSetting,
+  Settings,
+  ThemeSetting,
+} from './message-types';
+import type { CompanySecretsConfig } from './company-secrets';
+import { GROUP_NAMES } from './category-groups';
+import { LOCAL_AI_UNLOAD_TIMEOUT_CHOICES, NER_WEBGPU_DTYPE_CHOICES } from './constants';
+
+/**
+ * Result of reading `chrome.storage.managed`.
+ *
+ * `policy` holds only validated values, `locked` names the settings those
+ * values control, and `errors` keeps every rejected key so a broken rollout is
+ * visible instead of silently falling back.
+ */
+export interface ManagedPolicyState {
+  active: boolean;
+  policy: Partial<Settings>;
+  locked: (keyof Settings)[];
+  errors: string[];
+}
+
+export const EMPTY_MANAGED_POLICY_STATE: ManagedPolicyState = {
+  active: false,
+  policy: {},
+  locked: [],
+  errors: [],
+};
+
+// Avoid re-logging the same rejected policy on every settings read.
+let lastPolicyErrorSignature = '';
+
+type Validator = (value: unknown) => boolean;
+
+function isPlainObject(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isBoolean(value: unknown): boolean {
+  return typeof value === 'boolean';
+}
+
+function isFiniteNumber(value: unknown): value is number {
+  return typeof value === 'number' && Number.isFinite(value);
+}
+
+function isStringArray(value: unknown): boolean {
+  return Array.isArray(value) && value.every((entry) => typeof entry === 'string');
+}
+
+function isEntityList(value: unknown): boolean {
+  return Array.isArray(value) && value.every((entry) => isPlainObject(entry) && typeof entry.pattern === 'string');
+}
+
+const NER_PROVIDERS: readonly NerProviderMode[] = ['off', 'fixture', 'transformers'];
+const NER_MODELS: readonly NerModelKey[] = ['ai4privacy', 'bardsai', 'hikmaai'];
+const REPLACEMENT_MODES: readonly ReplacementModeSetting[] = ['placeholder', 'synthetic'];
+const THEMES: readonly ThemeSetting[] = ['dark', 'light'];
+const CANCEL_BEHAVIORS: readonly CancelDetectionBehavior[] = ['ask', 'paste-original', 'drop'];
+
+const GROUP_ENTITY_TYPES = ['PROJECT_CODE', 'TICKET_ID', 'INTERNAL_REF', 'CUSTOM_SECRET'];
+
+function isGroupName(value: string): value is GroupName {
+  return (GROUP_NAMES as readonly string[]).includes(value);
+}
+
+function validateGroupsEnabled(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  const keys = Object.keys(value);
+  if (keys.length !== GROUP_NAMES.length) return false;
+  return GROUP_NAMES.every((group) => typeof value[group] === 'boolean');
+}
+
+function validateGroupThresholds(value: unknown): boolean {
+  if (!isPlainObject(value)) return false;
+  return Object.entries(value).every(
+    ([group, threshold]) => isGroupName(group) && isFiniteNumber(threshold) && threshold >= 0 && threshold <= 1,
+  );
+}
+
+function validateCompanySecretRules(value: unknown): string[] {
+  if (!Array.isArray(value)) return ['companySecrets.rules must be an array.'];
+  const errors: string[] = [];
+  value.forEach((rule, index) => {
+    if (!isPlainObject(rule)) {
+      errors.push(`companySecrets.rules[${index}] must be an object.`);
+      return;
+    }
+    if (typeof rule.id !== 'string' || rule.id.length === 0) {
+      errors.push(`companySecrets.rules[${index}].id must be a non-empty string.`);
+    }
+    if (typeof rule.pattern !== 'string' || rule.pattern.length === 0) {
+      errors.push(`companySecrets.rules[${index}].pattern must be a non-empty string.`);
+    }
+    if (typeof rule.entityType !== 'string' || !GROUP_ENTITY_TYPES.includes(rule.entityType)) {
+      errors.push(`companySecrets.rules[${index}].entityType is invalid.`);
+    }
+    if (typeof rule.replacementTemplate !== 'string' || rule.replacementTemplate.length === 0) {
+      errors.push(`companySecrets.rules[${index}].replacementTemplate must be a non-empty string.`);
+    }
+    if (!isFiniteNumber(rule.priority) || rule.priority < 100 || rule.priority > 200) {
+      errors.push(`companySecrets.rules[${index}].priority must be between 100 and 200.`);
+    }
+    if (typeof rule.enabled !== 'boolean') {
+      errors.push(`companySecrets.rules[${index}].enabled must be a boolean.`);
+    }
+    if (rule.source !== 'intune') {
+      errors.push(`companySecrets.rules[${index}].source must be "intune".`);
+    }
+    if (!isFiniteNumber(rule.version) || rule.version < 1) {
+      errors.push(`companySecrets.rules[${index}].version must be a positive integer.`);
+    }
+  });
+  return errors;
+}
+
+function normalizeCompanySecrets(value: unknown): { config?: CompanySecretsConfig; errors: string[] } {
+  if (!isPlainObject(value)) return { errors: ['companySecrets must be an object.'] };
+
+  const errors: string[] = [];
+  const config: Partial<CompanySecretsConfig> = {};
+
+  if (value.enabled !== undefined) {
+    if (typeof value.enabled === 'boolean') config.enabled = value.enabled;
+    else errors.push('companySecrets.enabled must be a boolean.');
+  }
+  if (value.syncIntervalMinutes !== undefined) {
+    if (isFiniteNumber(value.syncIntervalMinutes) && value.syncIntervalMinutes >= 5 && value.syncIntervalMinutes <= 1440) {
+      config.syncIntervalMinutes = value.syncIntervalMinutes;
+    } else {
+      errors.push('companySecrets.syncIntervalMinutes must be between 5 and 1440.');
+    }
+  }
+  if (value.fallbackToCache !== undefined) {
+    if (typeof value.fallbackToCache === 'boolean') config.fallbackToCache = value.fallbackToCache;
+    else errors.push('companySecrets.fallbackToCache must be a boolean.');
+  }
+  if (value.maxCacheAgeHours !== undefined) {
+    if (isFiniteNumber(value.maxCacheAgeHours) && value.maxCacheAgeHours >= 1 && value.maxCacheAgeHours <= 8760) {
+      config.maxCacheAgeHours = value.maxCacheAgeHours;
+    } else {
+      errors.push('companySecrets.maxCacheAgeHours must be between 1 and 8760.');
+    }
+  }
+  if (value.rules !== undefined) {
+    errors.push(...validateCompanySecretRules(value.rules));
+  }
+
+  return { config: config as CompanySecretsConfig, errors };
+}
+
+/**
+ * Per-key validators. `false` rejects the managed value and records an error;
+ * the field is then neither applied nor locked, so local settings stay in
+ * charge for it.
+ */
+const FIELD_VALIDATORS: Record<keyof Settings, Validator> = {
+  enabled: isBoolean,
+  debug: isBoolean,
+  minConfidence: (value) => isFiniteNumber(value) && value >= 0.05 && value <= 1,
+  sensitivityMode: (value) => value === 'global' || value === 'individual',
+  groupThresholds: validateGroupThresholds,
+  contextBoost: (value) => isFiniteNumber(value) && value >= 0 && value <= 1,
+  contextWindow: (value) => isFiniteNumber(value) && Number.isInteger(value) && value >= 0 && value <= 20,
+  curatedUrls: isStringArray,
+  allowlist: isEntityList,
+  blocklist: isEntityList,
+  nerProvider: (value) => NER_PROVIDERS.includes(value as NerProviderMode),
+  nerModel: (value) => NER_MODELS.includes(value as NerModelKey),
+  nerWebGpuDtype: (value) => NER_WEBGPU_DTYPE_CHOICES.includes(value as NerWebGpuDtype),
+  groupsEnabled: validateGroupsEnabled,
+  defaultReplacementMode: (value) => REPLACEMENT_MODES.includes(value as ReplacementModeSetting),
+  identityVaultEnabled: isBoolean,
+  theme: (value) => THEMES.includes(value as ThemeSetting),
+  clipboardInterceptEnabled: isBoolean,
+  skipCodeBlocks: isBoolean,
+  cancelDetectionBehavior: (value) => CANCEL_BEHAVIORS.includes(value as CancelDetectionBehavior),
+  localAiUnloadTimeoutMs: (value) =>
+    value === null || LOCAL_AI_UNLOAD_TIMEOUT_CHOICES.includes(value as LocalAiUnloadTimeoutMs),
+  keepLocalAiLoadedWhileActive: isBoolean,
+  autoWarmLocalAiOnActiveSupportedPage: isBoolean,
+  companySecrets: isPlainObject,
+};
+
+const SETTINGS_KEYS = Object.keys(FIELD_VALIDATORS) as (keyof Settings)[];
+
+/** Validate a raw managed-policy object field by field. */
+export function validateManagedPolicy(raw: unknown): { policy: Partial<Settings>; errors: string[] } {
+  const policy: Partial<Settings> = {};
+  const errors: string[] = [];
+
+  if (!isPlainObject(raw)) {
+    return { policy, errors: ['Managed policy must be an object.'] };
+  }
+
+  for (const [key, value] of Object.entries(raw)) {
+    if (!SETTINGS_KEYS.includes(key as keyof Settings)) {
+      errors.push(`Unknown policy key "${key}".`);
+      continue;
+    }
+    const typedKey = key as keyof Settings;
+    if (!FIELD_VALIDATORS[typedKey](value)) {
+      errors.push(`Invalid value for policy key "${key}".`);
+      continue;
+    }
+
+    if (typedKey === 'companySecrets') {
+      const { config, errors: nestedErrors } = normalizeCompanySecrets(value);
+      if (nestedErrors.length > 0) {
+        errors.push(...nestedErrors);
+        continue;
+      }
+      policy.companySecrets = config;
+      continue;
+    }
+
+    (policy as Record<string, unknown>)[typedKey] = value;
+  }
+
+  return { policy, errors };
+}
+
+function managedStorage(): chrome.storage.StorageArea | null {
+  if (typeof chrome === 'undefined') return null;
+  return chrome.storage?.managed ?? null;
+}
+
+/**
+ * Read the managed policy. A browser without managed storage (or a context
+ * that cannot reach it) is treated as "no policy", never as an error.
+ */
+export async function loadManagedPolicyState(): Promise<ManagedPolicyState> {
+  const area = managedStorage();
+  if (!area?.get) return { ...EMPTY_MANAGED_POLICY_STATE };
+
+  let raw: Record<string, unknown>;
+  try {
+    raw = (await area.get()) ?? {};
+  } catch (error) {
+    return {
+      active: false,
+      policy: {},
+      locked: [],
+      errors: [`Managed storage unavailable: ${error instanceof Error ? error.message : String(error)}`],
+    };
+  }
+
+  if (!isPlainObject(raw) || Object.keys(raw).length === 0) {
+    return { ...EMPTY_MANAGED_POLICY_STATE };
+  }
+
+  const { policy, errors } = validateManagedPolicy(raw);
+  const locked = Object.keys(policy) as (keyof Settings)[];
+
+  if (errors.length > 0) {
+    const signature = errors.join('|');
+    if (signature !== lastPolicyErrorSignature) {
+      lastPolicyErrorSignature = signature;
+      console.error('[PG:policy] Managed policy rejected fields:', errors);
+    }
+  } else {
+    lastPolicyErrorSignature = '';
+  }
+
+  return { active: locked.length > 0, policy, locked, errors };
+}
+
+/** Apply managed values on top of locally normalized settings. */
+export function applyManagedPolicy(local: Settings, state: ManagedPolicyState): Settings {
+  if (!state.active) return local;
+  const merged = { ...local, ...state.policy };
+  // Nested settings are merged individually. A partial managed
+  // `companySecrets` block must not erase the intervals the local config
+  // already has.
+  if (state.policy.companySecrets) {
+    merged.companySecrets = { ...local.companySecrets, ...state.policy.companySecrets };
+  }
+  return merged;
+}
+
+/** Remove locked keys from a settings patch before it reaches local storage. */
+export function stripLockedSettings(
+  patch: Partial<Settings>,
+  locked: readonly (keyof Settings)[],
+): Partial<Settings> {
+  if (locked.length === 0) return patch;
+  const allowed: Partial<Settings> = { ...patch };
+  for (const key of locked) delete allowed[key];
+  return allowed;
+}
+
+/** Whether a setting is controlled by the managed policy. */
+export function isSettingLocked(state: ManagedPolicyState, key: keyof Settings): boolean {
+  return state.locked.includes(key);
+}

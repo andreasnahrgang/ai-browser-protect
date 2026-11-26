@@ -2,20 +2,52 @@ import type { Settings, FeedbackEntry, NerModelKey, NerProviderMode, NerWebGpuDt
 import { ENTITY_TYPES } from './message-types';
 import { DEFAULT_CURATED_URLS, DEFAULT_SETTINGS, LOCAL_AI_UNLOAD_TIMEOUT_CHOICES, NER_WEBGPU_DTYPE_CHOICES, runtimeNerModelKey } from './constants';
 import { GROUP_NAMES, GROUP_DEFAULT_ON } from './category-groups';
+import {
+  applyManagedPolicy,
+  loadManagedPolicyState,
+  stripLockedSettings,
+  type ManagedPolicyState,
+} from './managed-policy';
 
 const SETTINGS_KEY = 'pg_settings';
 const FEEDBACK_KEY = 'pg_feedback';
 
-/** Load extension settings from chrome.storage.local. */
+/** Load extension settings, with managed policy applied on top of local values. */
 export async function loadSettings(): Promise<Settings> {
-  const result = await chrome.storage.local.get(SETTINGS_KEY);
-  return normalizeSettings(result[SETTINGS_KEY]);
+  return (await loadSettingsWithManaged()).settings;
 }
 
-/** Save extension settings to chrome.storage.local. */
+/**
+ * Load settings and the managed-policy state in one read.
+ *
+ * Precedence is managed > local > defaults, per field. The returned `managed`
+ * state tells callers which fields are locked and which policy values were
+ * rejected, so the UI can disable exactly those controls.
+ */
+export async function loadSettingsWithManaged(): Promise<{ settings: Settings; managed: ManagedPolicyState }> {
+  const [result, managed] = await Promise.all([
+    chrome.storage.local.get(SETTINGS_KEY),
+    loadManagedPolicyState(),
+  ]);
+  const local = normalizeSettings(result[SETTINGS_KEY]);
+  return { settings: applyManagedPolicy(local, managed), managed };
+}
+
+/**
+ * Save extension settings to chrome.storage.local.
+ *
+ * Fields controlled by the managed policy are removed from the patch before
+ * it is written. Local values for those fields stay untouched, so removing the
+ * policy later restores what the user had rather than a half-managed mix.
+ */
 export async function saveSettings(settings: Partial<Settings>): Promise<void> {
-  const current = await loadSettings();
-  const merged = normalizeSettings({ ...current, ...settings });
+  const [result, managed] = await Promise.all([
+    chrome.storage.local.get(SETTINGS_KEY),
+    loadManagedPolicyState(),
+  ]);
+  const local = normalizeSettings(result[SETTINGS_KEY]);
+  const patch = stripLockedSettings(settings, managed.locked);
+  const merged = normalizeSettings({ ...local, ...patch });
   await chrome.storage.local.set({ [SETTINGS_KEY]: merged });
 }
 

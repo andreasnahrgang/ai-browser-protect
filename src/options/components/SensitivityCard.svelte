@@ -10,12 +10,14 @@
 		setSensitivityMode,
 		setGlobalThreshold,
 		setGroupThreshold,
+		locked = [],
 	}: {
 		settings: Writable<Settings | null>;
 		groupNames: readonly GroupName[];
 		setSensitivityMode: (mode: Settings['sensitivityMode']) => Promise<void>;
 		setGlobalThreshold: (value: number) => Promise<void>;
 		setGroupThreshold: (group: GroupName, value: number) => Promise<void>;
+		locked?: readonly string[];
 	} = $props();
 
 	let mode = $derived($settings?.sensitivityMode ?? 'global');
@@ -33,6 +35,7 @@
 				value={mode}
 				options={[{ value: 'global', label: 'Global' }, { value: 'individual', label: 'Individual' }]}
 				onchange={(next) => setSensitivityMode(next)}
+				disabled={locked.includes('sensitivityMode')}
 			/>
 		</div>
 
@@ -53,6 +56,7 @@
 					value={Math.round(globalValue * 100)}
 					oninput={(event) => setGlobalThreshold(Number(event.currentTarget.value) / 100)}
 					aria-label="Global sensitivity"
+					disabled={locked.includes('minConfidence')}
 				/>
 				<div class="ticks"><span>Fewer detections</span><span>More detections</span></div>
 			</div>
@@ -74,6 +78,7 @@
 							value={Math.round(pos * 100)}
 							oninput={(event) => setGroupThreshold(group, Number(event.currentTarget.value) / 100)}
 							aria-label="{group} sensitivity"
+							disabled={locked.includes('groupThresholds')}
 						/>
 						<span class="mono">{pos.toFixed(2)}</span>
 					</div>

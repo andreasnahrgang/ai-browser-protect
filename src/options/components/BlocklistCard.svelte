@@ -11,6 +11,7 @@
 		removeEntry,
 		updateCategory,
 		clearError,
+		locked = [],
 	}: {
 		settings: Writable<Settings | null>;
 		error: Writable<string | null>;
@@ -18,6 +19,7 @@
 		removeEntry: (index: number) => Promise<void>;
 		updateCategory: (index: number, scope: EntityType) => Promise<void>;
 		clearError: () => void;
+		locked?: readonly string[];
 	} = $props();
 
 	let inputValue = $state('');
@@ -53,15 +55,16 @@
 				placeholder="Pattern (e.g. Project Bluebird)"
 				aria-label="Blocklist pattern"
 				aria-invalid={$error !== null}
+				disabled={locked.includes('blocklist')}
 				bind:value={inputValue}
 				oninput={() => clearError()}
 			/>
-			<select class="select" aria-label="Category" bind:value={category}>
+			<select class="select" aria-label="Category" bind:value={category} disabled={locked.includes('blocklist')}>
 				{#each ENTITY_TYPES as et (et)}
 					<option value={et}>{et === 'MISC' ? 'MISC (default)' : et}</option>
 				{/each}
 			</select>
-			<button type="submit" class="add-btn">Add</button>
+			<button type="submit" class="add-btn" disabled={locked.includes('blocklist')}>Add</button>
 		</form>
 
 		{#if $error}
@@ -89,6 +92,7 @@
 								<select
 									aria-label={`Category for ${entry.pattern}`}
 									value={entryScopeAsCategory(entry)}
+									disabled={locked.includes('blocklist')}
 									onchange={(event) => updateCategory(i, event.currentTarget.value as EntityType)}
 								>
 									{#each ENTITY_TYPES as et (et)}
@@ -103,6 +107,7 @@
 									type="button"
 									class="delete-btn"
 									aria-label={`Remove ${entry.pattern}`}
+									disabled={locked.includes('blocklist')}
 									onclick={() => removeEntry(i)}
 								>×</button>
 							</td>

@@ -3,7 +3,7 @@
 	import CardHeading from './CardHeading.svelte';
 	import Toggle from './Toggle.svelte';
 
-	let { categories, setCategoryEnabled }: Pick<CategoriesModel, 'categories' | 'enabledCount' | 'setCategoryEnabled'> = $props();
+	let { categories, setCategoryEnabled, locked = [] }: Pick<CategoriesModel, 'categories' | 'enabledCount' | 'setCategoryEnabled'> & { locked?: readonly string[] } = $props();
 </script>
 
 <article class="card">
@@ -15,7 +15,7 @@
 					<strong>{category.label}</strong>
 					<small>{category.description}</small>
 				</span>
-				<Toggle size="sm" checked={category.enabled} label={`${category.label} detection rule`} onchange={(checked) => setCategoryEnabled(category.id, checked)} />
+				<Toggle size="sm" checked={category.enabled} disabled={locked.includes('groupsEnabled')} label={`${category.label} detection rule`} onchange={(checked) => setCategoryEnabled(category.id, checked)} />
 			</label>
 			{#if index < $categories.length - 1}<div class="divider"></div>{/if}
 		{/each}

@@ -16,6 +16,7 @@
 		setLocalAiUnloadTimeoutMs,
 		setKeepLocalAiLoadedWhileActive,
 		setAutoWarmLocalAiOnActiveSupportedPage,
+		locked = [],
 	}: {
 		settings: Writable<Settings | null>;
 		status: Writable<SystemCompatibilityStatus | null>;
@@ -27,6 +28,7 @@
 		setLocalAiUnloadTimeoutMs: (value: LocalAiUnloadTimeoutMs) => Promise<void>;
 		setKeepLocalAiLoadedWhileActive: (enabled: boolean) => Promise<void>;
 		setAutoWarmLocalAiOnActiveSupportedPage: (enabled: boolean) => Promise<void>;
+		locked?: readonly string[];
 	} = $props();
 
 	let rerunInFlight = $state(false);
@@ -119,7 +121,7 @@
 					id="local-ai-toggle"
 					type="checkbox"
 					checked={localAiEnabled}
-					disabled={!$settings || $warmupState === 'loading'}
+					disabled={!$settings || $warmupState === 'loading' || locked.includes('nerProvider')}
 					onchange={(event) => setLocalAiDetection(event.currentTarget.checked)}
 				/>
 			</div>
@@ -128,7 +130,7 @@
 			<select
 				id="local-ai-model"
 				value={modelChoiceValue}
-				disabled={modelPickerDisabled}
+				disabled={modelPickerDisabled || locked.includes('nerModel')}
 				onchange={(event) => setNerModelChoice(event.currentTarget.value)}
 			>
 				{#each modelChoices as choice (choice.value)}
@@ -158,7 +160,7 @@
 				<select
 					id="local-ai-unload-timeout"
 					value={unloadTimeoutValue}
-					disabled={!$settings}
+					disabled={!$settings || locked.includes('localAiUnloadTimeoutMs')}
 					onchange={(event) => setLocalAiUnloadTimeoutMs(parseTimeout(event.currentTarget.value))}
 				>
 					{#each LOCAL_AI_UNLOAD_TIMEOUT_CHOICES as timeout (String(timeout))}
@@ -169,7 +171,7 @@
 					<input
 						type="checkbox"
 						checked={$settings?.keepLocalAiLoadedWhileActive ?? true}
-						disabled={!$settings}
+						disabled={!$settings || locked.includes('keepLocalAiLoadedWhileActive')}
 						onchange={(event) => setKeepLocalAiLoadedWhileActive(event.currentTarget.checked)}
 					/>
 					<span>Keep loaded while active on a supported page</span>
@@ -178,7 +180,7 @@
 					<input
 						type="checkbox"
 						checked={$settings?.autoWarmLocalAiOnActiveSupportedPage ?? false}
-						disabled={!$settings || !localAiEnabled}
+						disabled={!$settings || !localAiEnabled || locked.includes('autoWarmLocalAiOnActiveSupportedPage')}
 						onchange={(event) => setAutoWarmLocalAiOnActiveSupportedPage(event.currentTarget.checked)}
 					/>
 					<span>Warm Local AI on capable active supported pages</span>

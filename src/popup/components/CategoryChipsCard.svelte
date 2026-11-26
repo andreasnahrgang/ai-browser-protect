@@ -2,14 +2,14 @@
 	import type { CategoriesModel } from '../popup-model.svelte';
 	import CardHeading from './CardHeading.svelte';
 
-	let { categories, enabledCount, toggleCategory }: Pick<CategoriesModel, 'categories' | 'enabledCount' | 'toggleCategory'> = $props();
+	let { categories, enabledCount, toggleCategory, locked = [] }: Pick<CategoriesModel, 'categories' | 'enabledCount' | 'toggleCategory'> & { locked?: readonly string[] } = $props();
 </script>
 
 <article class="card">
 	<CardHeading title="Detection categories" badge={`${$enabledCount}/${$categories.length}`} />
 	<div class="chip-grid" aria-label="Detection category controls">
 		{#each $categories as category (category.id)}
-			<button type="button" class={['chip', category.enabled && 'enabled']} aria-pressed={category.enabled} onclick={() => toggleCategory(category.id)}>
+			<button type="button" class={['chip', category.enabled && 'enabled']} aria-pressed={category.enabled} disabled={locked.includes('groupsEnabled')} onclick={() => toggleCategory(category.id)}>
 				<span class="chip-dot"></span>{category.label}
 			</button>
 		{/each}
