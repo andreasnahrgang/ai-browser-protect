@@ -71,6 +71,20 @@ The private seed is never committed. Provide it through
 `PG_RULES_SIGNING_KEY` (base64, 32 bytes) and the public key through
 `PG_RULES_PUBLIC_KEY`.
 
+### Validate before publishing
+
+The validation CLI uses the same schema and RE2 engine as the host, then runs
+the enabled rules over a synthetic corpus and reports overlaps:
+
+```powershell
+go run ./cmd/validate-rules -in company-secrets.json
+go run ./cmd/validate-rules -in company-secrets.json -corpus testdata/dry-run-corpus -strict
+```
+
+Exit codes: 0 pass, 1 validation/conflict failure, 2 usage or I/O. It does not
+verify the Ed25519 signature; the host does that at load time. See
+`docs/security/rule-validation.md`.
+
 ## Build and test
 
 ```powershell

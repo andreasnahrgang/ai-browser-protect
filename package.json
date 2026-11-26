@@ -42,6 +42,7 @@
     "check:docs": "node scripts/check-docs.js",
     "test:report": "node scripts/generate-test-report.js",
     "test:test6": "bash tools/test6/run.sh",
+    "rules:validate": "cd native-messaging-host && go run ./cmd/validate-rules",
     "benchmark:openpii": "node scripts/run-openpii-benchmark.js",
     "benchmark:openpii:download": "node scripts/download-openpii-dataset.js",
     "benchmark:openpii:build": "node scripts/build-openpii-corpus.js",

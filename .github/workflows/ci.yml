@@ -113,6 +113,9 @@ jobs:
       - name: Go tests
         run: go test ./...
 
+      - name: Rule validation CLI (sample bundle)
+        run: go run ./cmd/validate-rules -in company-secrets.json -corpus testdata/dry-run-corpus
+
   scans:
     name: Dependency and secret scans
     runs-on: ubuntu-latest
