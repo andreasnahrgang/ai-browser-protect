@@ -28,6 +28,7 @@
     "package:release": "node scripts/package-release.js release",
     "package:dry-run": "node scripts/package-release.js dry-run",
     "test": "jest --config jest.config.js",
+    "test:coverage": "jest --config jest.config.js --coverage",
     "test:e2e:live": "node scripts/run-live-e2e.js",
     "test:e2e:harness": "playwright test --config e2e/live/playwright.harness.config.ts",
     "test:ner:model": "jest --config jest.local-model.config.js",

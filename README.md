@@ -92,6 +92,7 @@ Model assets and the WASM build are described in
 
 ```bash
 npm test                 # Jest unit and integration tests
+npm run test:coverage    # Jest with the blocking coverage gates
 npm run test:rust        # Rust crate tests
 npm run check:svelte     # Svelte and TypeScript component checks
 npm run validate:ci      # Full local CI: WASM, Jest, Svelte, version, permissions,
@@ -154,6 +155,7 @@ The managed policy schema is the source of truth for available keys. Frequently 
 | [Claim matrix](docs/status/claim-matrix.md) | Every enterprise claim and its evidence |
 | [Baseline](docs/status/baseline.md) | Measured test and build baseline |
 | [P0 truth pass](docs/status/p0-truth-pass.md) | Board vs. implementation reconciliation |
+| [Test strategy](docs/status/test-strategy.md) | Test pyramid, CI matrix, coverage gates |
 | [Threat model v2](docs/security/threat-model-v2.md) | Enterprise deployment threats and controls |
 | [Protection status](docs/security/protection-status.md) | Page states and the fail-closed paste gate |
 | [Vault encryption](docs/security/vault-encryption.md) | Envelope, key custody, lock/unlock, limits |
@@ -187,6 +189,7 @@ summarizes the current state. The claim matrix is authoritative.
 | Sender-bound message validation | Implemented (extension ID, URL context, payload schema) | `src/background/message-validation.ts`, `tests/background/message-validation.test.ts` |
 | Regex safety and ReDoS limits | Implemented (RE2 engines, caps, corpus) | `docs/security/regex-safety.md` |
 | SAST and DAST | Implemented (Semgrep ERROR gate, Playwright harness) | `docs/security/sast-dast.md` |
+| Coverage gates | Implemented (global + critical modules) | `jest.config.js`, `docs/status/test-strategy.md` |
 | Release artifacts and SBOM | Implemented (Sigstore keyless + CycloneDX) | `docs/release/verifying-artifacts.md` |
 | OS-wrapped vault key | Implemented in the enterprise build via the NMH (DPAPI/Keychain/libsecret) | ADR 0006, `native-messaging-host/` |
 | SIEM forwarding / incident reporter | Not implemented | ADR 0007 |
