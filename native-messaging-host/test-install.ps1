@@ -36,7 +36,7 @@ try {
     Assert-Condition ($key.GetValue("") -eq $manifestPath) "registry default value mismatch"
     $key.Close()
 
-    $acl = & icacls.exe $installDir
+    $acl = (& icacls.exe $installDir) -join "`n"
     Assert-Condition ($acl -match "\(RX\)") "read/execute ACE missing"
     Assert-Condition ($acl -notmatch "Users.*\(W\)") "Users can write to the install directory"
 
