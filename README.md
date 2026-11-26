@@ -152,6 +152,7 @@ The managed policy schema is the source of truth for available keys. Frequently 
 |---|---|
 | [Claim matrix](docs/status/claim-matrix.md) | Every enterprise claim and its evidence |
 | [Baseline](docs/status/baseline.md) | Measured test and build baseline |
+| [P0 truth pass](docs/status/p0-truth-pass.md) | Board vs. implementation reconciliation |
 | [Threat model v2](docs/security/threat-model-v2.md) | Enterprise deployment threats and controls |
 | [Protection status](docs/security/protection-status.md) | Page states and the fail-closed paste gate |
 | [Vault encryption](docs/security/vault-encryption.md) | Envelope, key custody, lock/unlock, limits |
