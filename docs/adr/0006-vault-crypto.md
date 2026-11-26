@@ -1,6 +1,7 @@
 # Vault encryption: AES-256-GCM with an OS-wrapped data key and passphrase fallback
 
-- **Status:** Proposed — requires security and privacy sign-off
+- **Status:** Accepted — 2026-11-26
+- **Accepted with:** Two-stage rollout: AES-256-GCM envelope with passphrase fallback first; OS-wrapped key via the NMH second.
 - **Date:** 2026-11-26
 - **Feature:** E1, E2, E3, E4
 - **Supersedes:** none

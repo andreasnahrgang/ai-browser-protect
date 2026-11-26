@@ -1,6 +1,7 @@
 # Distribution: private Chrome Web Store as primary, self-hosted CRX for regulated fleets
 
-- **Status:** Proposed — requires commercial and security sign-off
+- **Status:** Accepted — 2026-11-26
+- **Accepted with:** Private Chrome Web Store first; self-hosted CRX only when a customer requires it. The extension key is generated before the first pilot and the private key is stored in the macOS Keychain until it moves to the organisation's secret manager.
 - **Date:** 2026-11-26
 - **Feature:** F3, F4, F5
 - **Supersedes:** none
