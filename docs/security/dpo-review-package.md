@@ -88,14 +88,14 @@ There is no DFKI-operated backend in any of these paths.
 | Metadata-only audit | Fixed field schema; unknown fields dropped; no free text | `tests/shared/audit-log.test.ts` | `docs/security/audit-log.md` |
 | Audit tamper evidence | SHA-256 chain and HMAC checkpoint; offline verifier | `tests/shared/audit-log.test.ts`, `tests/shared/audit-cli.test.ts` | `docs/security/audit-log.md` |
 | Audit retention | Age and entry caps; configurable or policy-locked | Audit tests | `docs/security/audit-log.md` |
-| Rule integrity | Ed25519 signature with embedded public key; whole-bundle rejection | Go rules tests, `tests/shared/company-rule-bundle.test.ts` | `native-messaging-host/README.md`, `docs/security/company-rule-bundles.md` |
+| Rule integrity | Ed25519 signature with a trusted key ring; key-aware signatures and rotation; whole-bundle rejection | Go rules tests, `tests/shared/company-rule-bundle.test.ts` | `docs/security/rule-signing.md`, `docs/security/company-rule-bundles.md` |
 | Host least privilege | ProgramData ACL; optional file-scoped rules service account; host runs as the browser user, not a service | Windows install/uninstall integration test | `docs/security/least-privilege.md` |
 | Message validation | Sender ID, URL context, and payload shape checked | `tests/background/message-validation.test.ts` | `docs/security/threat-model-v2.md` |
 | Regex safety | RE2-only engines, pattern/rule/match/input/time caps, ReDoS corpus | `tests/shared/regex-safety.test.ts`, Rust/Go corpus | `docs/security/regex-safety.md` |
 | Fail-closed paste gate | Blocked paste when protection is degraded, if policy enables it | `docs/security/protection-status.md` tests | `docs/security/protection-status.md` |
 | Supply chain | Semgrep SAST, dependency/secret scans, Playwright DAST harness, signed release and SBOM | CI workflows, `docs/security/sast-dast.md` | `docs/release/verifying-artifacts.md` |
 
-Current test baseline: 1,164 Jest tests in 107 suites, 92 Rust tests, 50 Go
+Current test baseline: 1,164 Jest tests in 107 suites, 92 Rust tests, 67 Go
 tests, and 18 Playwright harness tests. Coverage gates: 80 % statements, 65 %
 branches, 80 % functions, 82 % lines globally, plus per-module gates.
 
@@ -113,7 +113,7 @@ These are stated as residual, not as solved:
 | SIEM forwarding not implemented | Deliberate stage 1 scope | Separate DPIA before implementation |
 | Detection false negatives and bypass by typing or another browser | Assistive, paste-focused product | Claimed as assistive only; enforcement is a customer policy decision |
 | macOS `security` CLI receives the key as an argv value | OS keystore integration detail | Short-lived process argument; documented; same-user local access already implies the key |
-| Signing-key compromise | One embedded public key today; rotation is P1 | Key management and rotation work tracked separately |
+| Signing-key compromise | A stolen key still requires emergency rotation; there is no revocation list | Key ring and documented rotation runbook; HSM/key custody is an operational control |
 | No multi-version rule rollback | One last-known-good bundle | Documented in `docs/security/company-rule-bundles.md` |
 
 ## 7. Claims: allowed and not allowed
@@ -171,7 +171,7 @@ The engineering follow-ups that are already known and tracked:
 
 - SIEM forwarding and incident reporter: separate design, DPIA, and review
   before implementation (ADR 0007).
-- Signing-key rotation and multi-version rule rollback: P1 rule lifecycle work.
+- Multi-version rule rollback: P1 rule lifecycle work. Signing-key rotation is implemented (`docs/security/rule-signing.md`).
 - Real-account ChatGPT smoke test: pilot checklist item, not a code change.
 - Per-tenant DPIA addendum template, if decision 6 is "yes".
 

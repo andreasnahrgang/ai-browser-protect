@@ -42,6 +42,7 @@ type Response struct {
 	Rules               []CompanySecretRule `json:"rules,omitempty"`
 	RulesHash           string              `json:"rulesHash,omitempty"`
 	Signature           string              `json:"signature,omitempty"`
+	RulesKeyID          string              `json:"rulesKeyId,omitempty"`
 	SignatureValid      bool                `json:"signatureValid"`
 	SignatureRequired   bool                `json:"signatureRequired"`
 	RulesLoaded         bool                `json:"rulesLoaded"`
