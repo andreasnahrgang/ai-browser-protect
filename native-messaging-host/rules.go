@@ -10,15 +10,14 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
+
+	rules "privacyguardrail/native-messaging-host/rules"
 )
 
 const (
-	maxRules          = 5000
-	maxPatternLength  = 2048
-	maxTemplateLength = 256
-	maxIDLength       = 64
+	maxRules         = rules.MaxRules
+	maxPatternLength = rules.MaxPatternLength
 )
 
 // rulesPublicKeyBase64 is embedded at build time:
@@ -32,24 +31,9 @@ var rulesPublicKeyBase64 = ""
 var rulesFileOverride = ""
 
 // CompanySecretRule mirrors the extension's rule contract.
-type CompanySecretRule struct {
-	ID                  string   `json:"id"`
-	Pattern             string   `json:"pattern"`
-	EntityType          string   `json:"entityType"`
-	ReplacementTemplate string   `json:"replacementTemplate"`
-	Priority            int      `json:"priority"`
-	Enabled             bool     `json:"enabled"`
-	Source              string   `json:"source"`
-	LastSynced          int64    `json:"lastSynced,omitempty"`
-	Version             int      `json:"version"`
-	Description         string   `json:"description,omitempty"`
-	Tags                []string `json:"tags,omitempty"`
-}
+type CompanySecretRule = rules.Rule
 
-type rulesFile struct {
-	SchemaVersion int                 `json:"schemaVersion,omitempty"`
-	Rules         []CompanySecretRule `json:"rules"`
-}
+type rulesFile = rules.Bundle
 
 // LoadedRules is the validated view of the rules file.
 type LoadedRules struct {
@@ -61,11 +45,6 @@ type LoadedRules struct {
 	SignatureRequired bool
 	Skipped           int
 }
-
-var (
-	uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
-	entityTypes = map[string]bool{"PROJECT_CODE": true, "TICKET_ID": true, "INTERNAL_REF": true, "CUSTOM_SECRET": true}
-)
 
 func resolveRulesPath() string {
 	if rulesFileOverride != "" {
@@ -112,42 +91,7 @@ func decodeSignature(raw []byte) ([]byte, error) {
 }
 
 func validateRule(rule CompanySecretRule) error {
-	if rule.ID == "" || len(rule.ID) > maxIDLength || !uuidPattern.MatchString(rule.ID) {
-		return fmt.Errorf("rule id %q is not a UUID", rule.ID)
-	}
-	if rule.Pattern == "" || len(rule.Pattern) > maxPatternLength {
-		return fmt.Errorf("rule %s pattern length is outside 1..%d", rule.ID, maxPatternLength)
-	}
-	if _, err := regexp.Compile(rule.Pattern); err != nil {
-		return fmt.Errorf("rule %s pattern is not a valid regex: %w", rule.ID, err)
-	}
-	if !entityTypes[rule.EntityType] {
-		return fmt.Errorf("rule %s has unsupported entityType %q", rule.ID, rule.EntityType)
-	}
-	if rule.ReplacementTemplate == "" || len(rule.ReplacementTemplate) > maxTemplateLength {
-		return fmt.Errorf("rule %s replacementTemplate length is outside 1..%d", rule.ID, maxTemplateLength)
-	}
-	if rule.Priority < 100 || rule.Priority > 200 {
-		return fmt.Errorf("rule %s priority %d is outside 100..200", rule.ID, rule.Priority)
-	}
-	if rule.Source != "intune" {
-		return fmt.Errorf("rule %s source %q is not intune", rule.ID, rule.Source)
-	}
-	if rule.Version < 1 {
-		return fmt.Errorf("rule %s version must be at least 1", rule.ID)
-	}
-	if len(rule.Description) > 500 {
-		return fmt.Errorf("rule %s description exceeds 500 characters", rule.ID)
-	}
-	if len(rule.Tags) > 20 {
-		return fmt.Errorf("rule %s has more than 20 tags", rule.ID)
-	}
-	for _, tag := range rule.Tags {
-		if len(tag) > 64 {
-			return fmt.Errorf("rule %s tag exceeds 64 characters", rule.ID)
-		}
-	}
-	return nil
+	return rules.ValidateRule(rule)
 }
 
 // loadRules reads, validates, and (when a key is embedded) verifies the rules

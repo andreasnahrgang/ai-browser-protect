@@ -1,0 +1,163 @@
+// Package rules contains the company-rule contract shared by the native host
+// and the rule-validation CLI.
+package rules
+
+import (
+	"encoding/json"
+	"fmt"
+	"regexp"
+)
+
+const (
+	// MaxRules is the maximum number of rules in one bundle.
+	MaxRules = 5000
+	// MaxPatternLength is the maximum pattern length in bytes.
+	MaxPatternLength = 2048
+	// MaxTemplateLength is the maximum replacement-template length.
+	MaxTemplateLength = 256
+	// MaxIDLength is the maximum rule ID length.
+	MaxIDLength = 64
+)
+
+// Rule mirrors the extension's company-rule contract.
+type Rule struct {
+	ID                  string   `json:"id"`
+	Pattern             string   `json:"pattern"`
+	EntityType          string   `json:"entityType"`
+	ReplacementTemplate string   `json:"replacementTemplate"`
+	Priority            int      `json:"priority"`
+	Enabled             bool     `json:"enabled"`
+	Source              string   `json:"source"`
+	LastSynced          int64    `json:"lastSynced,omitempty"`
+	Version             int      `json:"version"`
+	Description         string   `json:"description,omitempty"`
+	Tags                []string `json:"tags,omitempty"`
+}
+
+// Bundle is the on-disk rule bundle. SchemaVersion 0 and 1 are treated as the
+// legacy schema and migrated in memory.
+type Bundle struct {
+	SchemaVersion int    `json:"schemaVersion,omitempty"`
+	Rules         []Rule `json:"rules"`
+}
+
+// Validation is the strict authoring view of a bundle.
+type Validation struct {
+	SchemaVersion int
+	Errors        []string
+	Enabled       []Rule
+	Disabled      int
+}
+
+var (
+	uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+	entityTypes = map[string]bool{
+		"PROJECT_CODE": true, "TICKET_ID": true, "INTERNAL_REF": true, "CUSTOM_SECRET": true,
+	}
+)
+
+// Parse decodes a bundle without validating it.
+func Parse(data []byte) (Bundle, error) {
+	var bundle Bundle
+	if err := json.Unmarshal(data, &bundle); err != nil {
+		return bundle, fmt.Errorf("parse rules: %w", err)
+	}
+	return bundle, nil
+}
+
+// ValidateRule checks one rule. Disabled rules are checked too, so enabling a
+// rule later cannot surface a latent error.
+func ValidateRule(rule Rule) error {
+	if rule.ID == "" || len(rule.ID) > MaxIDLength || !uuidPattern.MatchString(rule.ID) {
+		return fmt.Errorf("rule id %q is not a UUID", rule.ID)
+	}
+	if rule.Pattern == "" || len(rule.Pattern) > MaxPatternLength {
+		return fmt.Errorf("rule %s pattern length is outside 1..%d", rule.ID, MaxPatternLength)
+	}
+	if _, err := regexp.Compile(rule.Pattern); err != nil {
+		return fmt.Errorf("rule %s pattern is not a valid RE2 pattern", rule.ID)
+	}
+	if !entityTypes[rule.EntityType] {
+		return fmt.Errorf("rule %s has unsupported entityType %q", rule.ID, rule.EntityType)
+	}
+	if rule.ReplacementTemplate == "" || len(rule.ReplacementTemplate) > MaxTemplateLength {
+		return fmt.Errorf("rule %s replacementTemplate length is outside 1..%d", rule.ID, MaxTemplateLength)
+	}
+	if rule.Priority < 100 || rule.Priority > 200 {
+		return fmt.Errorf("rule %s priority %d is outside 100..200", rule.ID, rule.Priority)
+	}
+	if rule.Source != "intune" {
+		return fmt.Errorf("rule %s source %q is not intune", rule.ID, rule.Source)
+	}
+	if rule.Version < 1 {
+		return fmt.Errorf("rule %s version must be at least 1", rule.ID)
+	}
+	if len(rule.Description) > 500 {
+		return fmt.Errorf("rule %s description exceeds 500 characters", rule.ID)
+	}
+	if len(rule.Tags) > 20 {
+		return fmt.Errorf("rule %s has more than 20 tags", rule.ID)
+	}
+	for _, tag := range rule.Tags {
+		if len(tag) > 64 {
+			return fmt.Errorf("rule %s tag exceeds 64 characters", rule.ID)
+		}
+	}
+	return nil
+}
+
+// ValidateBundle applies the whole-bundle contract: unknown schema versions,
+// oversized bundles, duplicate IDs, duplicate detection keys, and any invalid
+// rule reject the bundle. A disabled rule is valid and counted separately.
+func ValidateBundle(bundle Bundle) Validation {
+	validation := Validation{}
+
+	switch bundle.SchemaVersion {
+	case 0, 1, 2:
+		validation.SchemaVersion = 2
+	default:
+		validation.Errors = append(validation.Errors,
+			fmt.Sprintf("unsupported company rule schemaVersion %d", bundle.SchemaVersion))
+		return validation
+	}
+
+	if len(bundle.Rules) > MaxRules {
+		validation.Errors = append(validation.Errors,
+			fmt.Sprintf("rules file contains %d rules, limit is %d", len(bundle.Rules), MaxRules))
+		return validation
+	}
+
+	seenIDs := make(map[string]bool, len(bundle.Rules))
+	seenKeys := make(map[string]string, len(bundle.Rules))
+
+	for _, rule := range bundle.Rules {
+		if rule.ID != "" {
+			if seenIDs[rule.ID] {
+				validation.Errors = append(validation.Errors,
+					fmt.Sprintf("rule id %s is duplicated", rule.ID))
+			}
+			seenIDs[rule.ID] = true
+		}
+
+		if err := ValidateRule(rule); err != nil {
+			validation.Errors = append(validation.Errors, err.Error())
+			continue
+		}
+
+		key := rule.EntityType + "\x00" + rule.Pattern
+		if previousID, ok := seenKeys[key]; ok {
+			validation.Errors = append(validation.Errors,
+				fmt.Sprintf("rules %s and %s share a pattern and entityType", previousID, rule.ID))
+		} else {
+			seenKeys[key] = rule.ID
+		}
+
+		if !rule.Enabled {
+			validation.Disabled++
+			continue
+		}
+		validation.Enabled = append(validation.Enabled, rule)
+	}
+
+	return validation
+}
