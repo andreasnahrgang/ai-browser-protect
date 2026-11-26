@@ -14,12 +14,25 @@ The check fails if the manifest adds unsupported host permissions, restores the 
 
 ## Manifest Permissions
 
-| Permission | Keep for beta | Justification |
-|---|---:|---|
-| `storage` | Yes | Stores user settings, local identity-vault mappings, feedback logs, allow/block lists, and local system compatibility state in Chrome extension storage. |
-| `offscreen` | Yes | Runs local WASM/ONNX detection work in an offscreen extension document because Manifest V3 service workers cannot host the long-lived browser APIs needed for model inference. |
-| `tabs` | Yes | Required for visible extension workflows: opening support/privacy/security/options pages, broadcasting settings changes to supported chat tabs, and updating the action icon based on the current supported-site tab. |
-| `activeTab` | No | Removed because the extension does not use temporary active-tab script injection or capture. |
+The extension ships in two variants:
+
+- **Public build** (`npm run build:ext`) — `manifest.json`, no native messaging, no managed policy schema.
+- **Enterprise build** (`npm run build:ext:enterprise`) — merges `manifest.enterprise.json` on top of `manifest.json`, adds native messaging and the managed policy schema.
+
+| Permission | Variant | Justification |
+|---|---|---|
+| `storage` | Public + Enterprise | Stores user settings, local identity-vault mappings, feedback logs, allow/block lists, and local system compatibility state in Chrome extension storage. |
+| `offscreen` | Public + Enterprise | Runs local WASM/ONNX detection work in an offscreen extension document because Manifest V3 service workers cannot host the long-lived browser APIs needed for model inference. |
+| `tabs` | Public + Enterprise | Required for visible extension workflows: opening support/privacy/security/options pages, broadcasting settings changes to supported chat tabs, and updating the action icon based on the current supported-site tab. |
+| `alarms` | Public + Enterprise | The service worker registers a periodic company-secrets sync alarm at top level. Without the permission Chrome throws while loading the worker, even when the feature is disabled. |
+| `nativeMessaging` | Enterprise only | Reads company rules from the local native messaging host. The public build must not declare it: it triggers an extra Chrome Web Store review and has no host to talk to. |
+| `activeTab` | Neither | Removed because the extension does not use temporary active-tab script injection or capture. |
+
+`minimum_chrome_version` is `111` because the paste interceptor content script uses `"world": "MAIN"`.
+
+## Managed Policy
+
+The enterprise build declares `storage.managed_schema` and ships `schemas/managed-policy.json`. The schema documents the `companySecrets` configuration that administrators deploy through Intune or GPO; company rules themselves arrive through the native messaging host. `npm run check:permissions` verifies both variants, the schema file, and the `companySecrets` configuration fields. The existing file still uses the Intune policy template wrapper; issue #16 converts it to the plain Chrome JSON schema.
 
 ## Host Permissions
 
