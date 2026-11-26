@@ -1,420 +1,198 @@
-# Privacy Guardrail — B2B Edition with Company Secrets
+# Privacy Guardrail
 
-> **Enterprise-grade PII protection for LLM chats** — Local-first, WebGPU-accelerated, Intune-deployable, KRITIS/BSI-compliant.
+Local PII review for AI chat, with optional enterprise policy and company rules.
 
-[![Build Status](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/actions/workflows/ci.yml/badge.svg)](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/actions/workflows/ci.yml)
-[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-[![Chrome Extension](https://img.shields.io/badge/Chrome_MV3-ready-green.svg)](https://developer.chrome.com/docs/extensions/mv3/)
-[![Rust](https://img.shields.io/badge/Rust-1.75+-orange.svg)](https://www.rust-lang.org/)
+> **Status: public beta, assistive tool.** Privacy Guardrail helps you find, review, and replace
+> personal data before you paste it into a supported AI chat. It is **not a compliance product**
+> and holds **no certification**. Detection can miss or misclassify content. Review the final text
+> yourself.
 
----
+## What it does
 
-## 🎯 Overview
+- Detects personal data **locally** in pasted text using pattern recognizers and, where available,
+  a packaged local NER model.
+- Shows a review overlay so you decide which detections to replace, ignore, or keep.
+- Replaces accepted values with typed placeholders (`[PERSON_1]`) or realistic synthetic values.
+- Restores placeholders in model responses locally through a banner or copy toast.
+- Keeps an optional **identity vault** for consistent replacements across sessions and providers.
+  The vault can be encrypted with AES-256-GCM under a passphrase.
+- Accepts **managed policy** from Chrome managed storage for enterprise deployments.
+- Supports an optional **native messaging host** for signed, validated company rule bundles.
+- Offers a policy-controlled **fail-closed** paste gate for fields the extension cannot verify.
+- Keeps a local, **metadata-only audit log** with a hash chain and an HMAC checkpoint.
 
-Privacy Guardrail B2B Edition protects sensitive data before it reaches LLM chat interfaces (ChatGPT, Claude, Gemini, etc.). It runs **entirely locally** in the browser using WebGPU-accelerated ONNX models, with **zero data leaving the device**.
+Detection, replacement, storage, policy handling, and the audit log run in your browser. The
+extension does not send prompts, responses, detected entities, vault data, or audit events to DFKI.
 
-### Key Features
+## What it does not do
 
-| Feature | Description |
-|---------|-------------|
-| **100% Local Inference** | BardsAI EU multilingual model (distilbert-base) runs via Transformers.js + WebGPU — no server calls |
-| **Sub-100ms Latency** | WebGPU acceleration delivers 20–70 ms per query on modern hardware |
-| **DE/AT Specialized** | Fine-tuned for German/Austrian PII: Steuer-ID, SV-Nummer, UID, Firmenbuch, 7 Steuernummer formats |
-| **🆕 Company Secrets** | Tenant-specific regex rules (project codes, ticket IDs, internal refs) synced via Intune |
-| **Seamless Pseudonymization** | Typed placeholders (`[PERSON_1]`) + Identity Vault for cross-session consistency |
-| **De-anonymization** | LLM responses restored locally via banner/toast — original values never leave browser |
-| **Offline-First** | Model cached in extension; works in air-gapped environments |
-| **Intune Deployment** | Win32 App + Native Messaging Host for managed, policy-driven rollout |
+- **No full DLP and no network sensor.** It is not a replacement for a network DLP, CASB, or proxy.
+- **No typing, IME, or drag-and-drop interception.** It reviews paste events on supported pages.
+  A `failClosed` policy can block unverified paste targets, but oversight remains bypassable through
+  typing or drag-and-drop.
+- **No SIEM forwarding and no incident reporter.** The audit log is local and exported manually.
+- **No OS-wrapped vault key yet.** The current vault encryption uses a passphrase-derived key. OS
+  keystore wrapping through the native messaging host is stage 2.
+- **No compliance certification.** Nothing in this repository certifies ISO 27001, ISO 42001,
+  EU AI Act conformity, KRITIS/BSI compliance, or any other framework. See the
+  [claim matrix](docs/status/claim-matrix.md) for what is implemented and what is not.
+- **No public-key audit signature.** Audit exports use HMAC-SHA-256 and the key is not exported.
 
----
+## Supported sites
 
-## 🏗 Architecture
-
-```
-┌─────────────────────────────────────────────────────────────────────────────┐
-│                        PRIVACY GUARDRAIL EXTENSION                           │
-├─────────────────────────────────────────────────────────────────────────────┤
-│                                                                              │
-│  ┌──────────────┐   ┌──────────────────┐   ┌────────────────────────────┐  │
-│  │ Content      │   │ Background       │   │ Offscreen Document         │  │
-│  │ Script       │◄──▶│ Service Worker   │◄──▶│ (WASM + Transformers.js)  │  │
-│  │              │   │                  │   │                            │  │
-│  │ • Paste      │   │ • Policy mgmt    │   │ • RegexRecognizers (Rust)  │  │
-│  │   intercept  │   │ • CompanySecrets │   │ • NER (Transformers.js)    │  │
-│  │ • Response   │   │   Sync (60 min)  │   │ • Merger + Context Boost   │  │
-│  │   observer   │   │ • Audit logging  │   │ • Identity Vault ops       │  │
-│  │ • De-anon    │   │ • Intune config  │   │                            │  │
-│  │   banner     │   │                  │   │                            │  │
-│  └──────────────┘   └────────┬─────────┘   └──────────────┬─────────────┘  │
-│                              │                              │               │
-│                              ▼                              ▼               │
-│                     ┌─────────────────┐            ┌──────────────────┐   │
-│                     │ chrome.storage  │            │ Native Messaging │   │
-│                     │ • managed (Intune)           │ Host (Go)        │   │
-│                     │ • local (cache)              │                  │   │
-│                     │ • session (vault)            │ • Reads          │   │
-│                     └─────────────────┘            │   company-       │   │
-│                                                    │   secrets.json   │   │
-│                                                    └────────┬─────────┘   │
-│                                                             │             │
-│                                                             ▼             │
-│                                                ┌──────────────────────┐   │
-│                                                │ Win32 App (Intune)   │   │
-│                                                │ • CompanySecretsHost │   │
-│                                                │ • company-secrets.json│   │
-│                                                └──────────────────────┘   │
-└─────────────────────────────────────────────────────────────────────────────┘
-```
-
----
-
-## 🚀 Quick Start
-
-### Prerequisites
-
-- **Node.js 20+** (LTS)
-- **pnpm 9+**
-- **Rust 1.75+** with `wasm32-unknown-unknown` target
-- **Chrome 113+** or **Edge 113+** (WebGPU required)
-- **Git LFS** (for ONNX model assets)
-
-### Development Setup
-
-```bash
-# Clone with LFS
-git clone https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets.git
-cd privacy-guardrail-b2b-plus-company-secrets
-
-# Install Git LFS hooks
-git lfs install
-git lfs pull
-
-# Install dependencies
-pnpm install
-
-# Build WASM module
-cd crate && cargo build --release --target wasm32-unknown-unknown
-wasm-bindgen --target web --out-dir ../src/wasm --out-name privacy_guardrail_wasm \
-  target/wasm32-unknown-unknown/release/privacy_guardrail_wasm.wasm
-cd ..
-
-# Development server with HMR
-pnpm run dev          # http://localhost:5173
-
-# Load unpacked extension in Chrome
-# 1. Open chrome://extensions
-# 2. Enable Developer mode
-# 3. Click "Load unpacked" → select `dist/`
-```
-
-### Building for Production
-
-```bash
-# Full build (WASM + extension)
-pnpm run build
-
-# Chrome extension only
-pnpm run build:ext
-
-# Enterprise Edge (signed CRX)
-pnpm run delivery:edge
-```
-
----
-
-## 🏢 Enterprise Deployment (Intune)
-
-### 1. Build Win32 App Package
-
-```bash
-# Build Native Messaging Host
-cd native-messaging-host
-GOOS=windows GOARCH=amd64 go build -ldflags="-s -w" -o CompanySecretsHost.exe
-
-# Create .intunewin package
-.\build-intune.ps1 -Version "1.0.0" -RulesPath ".\company-secrets.json"
-# Output: dist\intune\CompanySecretsSyncTool_1.0.0.intunewin
-```
-
-### 2. Configure Intune
-
-| Setting | Value |
-|---------|-------|
-| **App type** | Windows app (Win32) |
-| **Install command** | `powershell.exe -ExecutionPolicy Bypass -File install.ps1` |
-| **Uninstall command** | `powershell.exe -ExecutionPolicy Bypass -File uninstall.ps1` |
-| **Detection** | Custom script: `detection.ps1` |
-| **Assignment** | Required → Dynamic Group: `KRITIS-Workstations` |
-
-### 3. Managed Policy (OMA-URI)
-
-```
-./Device/Vendor/MSFT/Policy/Config/Chrome~Policy~googlechrome~Extensions/{EXTENSION_ID}/companySecrets
-```
-
-**Policy JSON** (push via Intune device configuration):
-
-```json
-{
-  "enabled": true,
-  "syncIntervalMinutes": 60,
-  "fallbackToCache": true,
-  "maxCacheAgeHours": 168
-}
-```
-
-### 4. Company Secrets Rules Format
-
-Create `company-secrets.json` (deployed via Win32 App to `%ProgramData%\PrivacyGuardrail\`):
-
-```json
-{
-  "rules": [
-    {
-      "id": "550e8400-e29b-41d4-a716-446655440000",
-      "pattern": "PRJ-[A-Z]{3}-\\d{4}",
-      "entityType": "PROJECT_CODE",
-      "replacementTemplate": "ANON_PROJECT_CODE_$1",
-      "priority": 150,
-      "enabled": true,
-      "source": "intune",
-      "lastSynced": 1728600000000,
-      "version": 1
-    },
-    {
-      "id": "550e8400-e29b-41d4-a716-446655440001",
-      "pattern": "INC\\d{7}|RQ\\d{6}|CHG\\d{5}",
-      "entityType": "TICKET_ID",
-      "replacementTemplate": "ANON_TICKET_ID_$1",
-      "priority": 150,
-      "enabled": true,
-      "source": "intune",
-      "lastSynced": 1728600000000,
-      "version": 1
-    },
-    {
-      "id": "550e8400-e29b-41d4-a716-446655440002",
-      "pattern": "CUST-\\d{8}|CNT-\\d{10}",
-      "entityType": "INTERNAL_REF",
-      "replacementTemplate": "ANON_INTERNAL_REF_$1",
-      "priority": 150,
-      "enabled": true,
-      "source": "intune",
-      "lastSynced": 1728600000000,
-      "version": 1
-    }
-  ]
-}
-```
-
----
-
-## 🔧 Configuration
-
-### Managed Policy Schema (`schemas/managed-policy.json`)
-
-All settings are **locked** (user cannot override) when deployed via Intune:
-
-```json
-{
-  "enabled": true,                    // Master toggle
-  "nerProvider": "transformers",      // Local inference only
-  "nerModel": "bardsai",              // BardsAI EU multilingual
-  "nerWebGpuDtype": "q4f16",          // WebGPU quantization
-  "identityVaultEnabled": true,       // Cross-session vault
-  "defaultReplacementMode": "placeholder",
-  "minConfidence": 0.5,
-  "companySecrets": {
-    "enabled": true,
-    "syncIntervalMinutes": 60,
-    "fallbackToCache": true,
-    "maxCacheAgeHours": 168
-  }
-}
-```
-
-### Supported Sites (Curated URLs)
-
-- `https://chat.openai.com`
 - `https://chatgpt.com`
+- `https://chat.openai.com`
 - `https://claude.ai`
 - `https://gemini.google.com`
 
----
+The exact-origin matching rule is documented in
+[docs/security/url-matching.md](docs/security/url-matching.md).
 
-## 🧪 Testing
+## Quick start
 
-### Run All Tests
+### Prerequisites
+
+- Node.js 20 or newer (CI uses 22)
+- Rust stable with the `wasm32-unknown-unknown` target
+- `wasm-bindgen-cli` 0.2.129
+- Chrome or Edge 111 or newer (the manifest minimum). WebGPU support is recommended for Local AI.
+
+### Build
 
 ```bash
-# Unit + integration tests
-pnpm test
+npm ci
 
-# Rust tests
-cd crate && cargo test
+# Build the WASM crate and the extension
+npm run build
 
-# E2E tests (requires Chrome)
-pnpm run test:e2e
+# Or build only the extension when the WASM package already exists
+npm run build:ext
+
+# Enterprise overlay (same code, enterprise manifest)
+npm run build:ext:enterprise
 ```
 
-### Test Results (Latest)
+Load `dist/` as an unpacked extension from `chrome://extensions`.
 
-| Suite | Tests | Passed | Failed |
-|-------|-------|--------|--------|
-| Unit/Integration | 911 | 911 | 0 |
-| Rust (cargo test) | 47 | 47 | 0 |
-| System Compatibility | 25 | 25 | 0 |
-| **Total** | **983** | **983** | **0** |
+The extension ID is fixed by the manifest key:
+`gpjhocajjbfabmaamiabdnnmckfapbkl`. Policy paths and enterprise deployments use that ID. See
+[docs/release/extension-id.md](docs/release/extension-id.md).
 
-### Key Test Scenarios
+### Development
 
-- ✅ Round-trip: pseudonymize → LLM → de-pseudonymize = original text
-- ✅ DE/AT Patterns: All 7 Steuernummer formats, Austrian SSN/UID/Firmenbuch
-- ✅ Company Secrets: Dynamic tenant rules apply, precedence works
-- ✅ Company Secrets precedence > NER/generic regex
-- ✅ Offline: Model loads from cache, detection works without network
-- ✅ Performance: <100ms detection, <50MB RAM
-- ✅ Intune policy mock: chrome.alarms, chrome.storage.managed
+```bash
+npm run dev
+```
 
----
+Model assets and the WASM build are described in
+[docs/developer/building.md](docs/developer/building.md) and
+[docs/developer/model-assets.md](docs/developer/model-assets.md).
 
-## 📚 Documentation
+## Tests
+
+```bash
+npm test                 # Jest unit and integration tests
+npm run test:rust        # Rust crate tests
+npm run check:svelte     # Svelte and TypeScript component checks
+npm run validate:ci      # Full local CI: WASM, Jest, Svelte, version, permissions,
+                         # privacy boundary, extension ID, Rust, extension build
+```
+
+`TEST_REPORT.md` is generated by `npm run test:report`. Do not edit it by hand. The
+[claim matrix](docs/status/claim-matrix.md) maps every enterprise-facing claim to code, a test, or
+a tracked issue.
+
+## Enterprise deployment
+
+### Managed policy
+
+Chrome managed storage uses the namespace:
+
+```text
+3rdparty.extensions.gpjhocajjbfabmaamiabdnnmckfapbkl
+```
+
+Policy values are validated against [schemas/managed-policy.json](schemas/managed-policy.json) and
+locked in the UI. Supported deployment paths:
+
+- **Windows:** registry under `HKLM\SOFTWARE\Policies\Google\Chrome\3rdparty\extensions\<id>`.
+  Intune must write these registry values through a platform script or a custom OMA-URI. This is
+  **not** a standard ADMX policy.
+- **macOS:** managed preferences for Chrome.
+- **Linux:** JSON files in the Chrome or Chromium managed-policy directory.
+
+The manual test plan covers schema acceptance, precedence, locks, fail-closed, and audit retention:
+[docs/release/managed-policy-test-plan.md](docs/release/managed-policy-test-plan.md).
+
+### Company rules and native messaging host
+
+The optional native messaging host validates signed company rule bundles and exposes them to the
+extension over local IPC. It does not receive prompts, responses, or original PII. Build, install,
+and Windows packaging steps are in
+[native-messaging-host/README.md](native-messaging-host/README.md).
+
+## Configuration
+
+The managed policy schema is the source of truth for available keys. Frequently used options:
+
+| Option | Purpose |
+|---|---|
+| `enabled` | Master protection toggle |
+| `minConfidence`, `sensitivityMode`, `groupThresholds` | Detection sensitivity |
+| `groupsEnabled` | Detection categories |
+| `identityVaultEnabled`, `defaultReplacementMode` | Cross-session vault behavior |
+| `companySecrets` | Company rule sync and fallback |
+| `failClosed` | Block pastes into editable targets that cannot be verified |
+| `auditEnabled`, `auditRetentionDays`, `auditMaxEntries` | Local audit log and retention |
+
+## Documentation
 
 | Document | Description |
-|----------|-------------|
-| [Architecture](docs/ARCHITECTURE.md) | System design, data flows, threat model |
-| [Engine API](docs/ENGINE_API.md) | LocalPiiEngine interface, types, extension points |
-| [Training Guide](docs/TRAINING_GUIDE.md) | Unsloth QLoRA: env → data → train → export → validate |
-| [Deployment](docs/DEPLOYMENT.md) | Build, test, sign, ship, enterprise delivery |
-| [SBOM](docs/SBOM.md) | CycloneDX components, licenses, hashes |
-| [Troubleshooting](docs/TROUBLESHOOTING.md) | WebGPU, model load, fallback debugging |
+|---|---|
+| [Claim matrix](docs/status/claim-matrix.md) | Every enterprise claim and its evidence |
+| [Baseline](docs/status/baseline.md) | Measured test and build baseline |
+| [Threat model v2](docs/security/threat-model-v2.md) | Enterprise deployment threats and controls |
+| [Protection status](docs/security/protection-status.md) | Page states and the fail-closed paste gate |
+| [Vault encryption](docs/security/vault-encryption.md) | Envelope, key custody, lock/unlock, limits |
+| [Audit log](docs/security/audit-log.md) | Event schema, hash chain, export, offline verifier |
+| [DPIA draft](docs/security/dpia-draft.md) | Data-protection impact assessment draft |
+| [Privacy policy](PRIVACY.md) | Data processing, storage keys, retention, deletion |
+| [Security policy](SECURITY.md) | Reporting and security expectations |
+| [User guide](docs/user/README.md) | Installation, usage, limits, troubleshooting |
+| [Building](docs/developer/building.md) | Local build and test setup |
+| [Releasing](docs/developer/releasing.md) | Packaging and release checks |
+| [Managed policy test plan](docs/release/managed-policy-test-plan.md) | Real-browser policy tests |
+| [Chrome permissions](docs/release/chrome-permissions.md) | Permission audit and justifications |
 
----
+## Security and compliance posture
 
-## 🛡 Security & Compliance
+Privacy Guardrail **supports** compliance work; it does not certify it. The following table
+summarizes the current state. The claim matrix is authoritative.
 
-### EU AI Act (High-Risk AI System)
+| Area | State | Evidence |
+|---|---|---|
+| Local detection and replacement | Implemented | `src/`, Jest tests |
+| Review overlay and restoration | Implemented | `src/ui/`, tests |
+| Managed policy and locks | Implemented | `src/shared/managed-policy.ts`, test plan |
+| Company rules via NMH | Implemented | `native-messaging-host/`, Go tests |
+| Fail-closed paste gate | Implemented (paste only) | `docs/security/protection-status.md` |
+| Vault encryption | Implemented (passphrase stage 1) | `docs/security/vault-encryption.md` |
+| Local audit log | Implemented (metadata only) | `docs/security/audit-log.md` |
+| OS-wrapped vault key | Not implemented (stage 2, #185) | ADR 0006 |
+| SIEM forwarding / incident reporter | Not implemented | ADR 0007 |
+| Typing / drag-and-drop interception | Not implemented | ADR 0003 |
+| Compliance certification | None | Claim matrix |
 
-| Requirement | Implementation |
-|-------------|----------------|
-| **Risk Management** | `docs/ai-act/risk-management.md` |
-| **Data Governance** | Local-only processing, no telemetry |
-| **Technical Documentation** | Annex IV compliant |
-| **Record Keeping** | Local hash-chained audit log with HMAC checkpoint (tamper-evident; no external anchoring) |
-| **Transparency** | Model card in popup/options |
-| **Human Oversight** | Mandatory review overlay (non-bypassable) |
-| **Accuracy Monitoring** | Drift detection + confidence thresholds |
-| **Cybersecurity** | WASM sandbox, strict CSP, no eval |
+## License
 
-### NIS 2 Directive
+The repository's `LICENSE` file is **Apache License 2.0**. ADR 0008 records a decision to use an
+MIT-licensed public core plus a commercial enterprise layer; the repository has not been relicensed
+to match that decision. Reconcile the license before a paid pilot. See
+[ADR 0008](docs/adr/0008-licensing.md) and [LICENSE](LICENSE).
 
-| Article | Implementation |
-|---------|----------------|
-| **Art. 21** Risk Management | Threat model in `docs/security/threat-model.md` |
-| **Art. 21(2)(d)** Supply Chain | Signed WASM, SBOM, reproducible builds |
-| **Art. 23** Incident Reporting | Not implemented: no automatic incident reporting or SIEM forwarding |
-| **Art. 24** Supervision | Local audit JSON export with offline `audit:verify` |
+Third-party dependencies retain their own licenses.
 
-### KRITIS / BSI-KritisV
+## Support
 
-| Section | Implementation |
-|---------|----------------|
-| **§4** Angriffserkennung | NER + regex = anomaly detection |
-| **§5** Meldung an BSI | Not implemented: no SIEM forwarder |
-| **§7** Verschlüsselung | Optional AES-256-GCM vault encryption; no network egress |
-
-### Data Sovereignty
-
-- **No US dependencies** — All assets bundled, no remote model fetch
-- **EU-only processing** — Model runs in-browser, no server fallback
-- **Sovereign cloud ready** — Compatible with Open Telekom Cloud, Stackit, IONOS
-
----
-
-## 🧩 Extending Company Secrets
-
-### Entity Types
-
-| Type | Use Case | Example Pattern |
-|------|----------|-----------------|
-| `PROJECT_CODE` | Internal projects | `PRJ-[A-Z]{3}-\d{4}` |
-| `TICKET_ID` | ITSM/Jira/ServiceNow | `INC\d{7}\|RQ\d{6}\|CHG\d{5}` |
-| `INTERNAL_REF` | Customer/contract IDs | `CUST-\d{8}\|CNT-\d{10}` |
-| `CUSTOM_SECRET` | Catch-all | `SECRET_<subtype>_<hash>` |
-
-### Precedence Hierarchy
-
-```
-4: Manual (user-approved)
-3: Structured Regex (CreditCard, IBAN, SSN, Email, Phone, IP, Date)
-2: Company Secrets (PROJECT_CODE, TICKET_ID, INTERNAL_REF, CUSTOM_SECRET)  ← NEW
-1: Blocklist / Generic Regex / NER
-```
-
----
-
-## 📦 SBOM (Software Bill of Materials)
-
-Generated via `pnpm run sbom` → CycloneDX 1.6
-
-| Component | Version | License | Purpose |
-|-----------|---------|---------|---------|
-| `@huggingface/transformers` | 3.x | Apache-2.0 | ONNX inference |
-| `onnxruntime-web` | 1.19 | MIT | WebGPU/WASM backend |
-| `regex` (Rust) | 1.10 | MIT/Apache-2.0 | Pattern matching |
-| `wasm-bindgen` | 0.2.129 | MIT/Apache-2.0 | WASM ↔ JS bridge |
-| `serde` | 1.0 | MIT/Apache-2.0 | Serialization |
-
----
-
-## 🤝 Contributing
-
-```bash
-# 1. Fork & branch
-git checkout -b feat/your-feature
-
-# 2. Develop with tests
-pnpm test
-cd crate && cargo test
-
-# 3. Format & lint
-pnpm run fmt && pnpm run lint
-
-# 4. PR with description + screenshots (for UI changes)
-```
-
-### Code Style
-
-- **Prettier**: 2-space, single quotes, no semicolons, 100-char width
-- **TypeScript**: Strict mode, no `any`, explicit returns
-- **Rust**: `cargo fmt` + `cargo clippy`
-- **Commits**: Conventional (`feat:`, `fix:`, `chore:`, `test:`)
-
----
-
-## 📄 License
-
-**MIT License** — see [LICENSE](LICENSE) for details.
-
-Third-party dependencies retain their original licenses (MIT, Apache-2.0, CC-BY-4.0).
-
----
-
-## 🔗 Related Repositories
-
-| Repo | Purpose |
-|------|---------|
-| [ai-protect-chrome-engine-only](https://github.com/andreasnahrgang/ai-protect-chrome-engine-only-) | Original local-first engine (MiniLM) |
-| [ext-anon-server](https://github.com/AI-Protect/ext-anon-server) | Backend PII API (Presidio + spaCy) |
-
----
-
-## 🆘 Support
-
-- **Issues**: [GitHub Issues](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues)
-- **Security**: security@privacy-guardrail.example.com
-- **Enterprise**: enterprise@privacy-guardrail.example.com
-
----
-
-**Built with ❤️ for enterprise privacy** — Keeping your data private, locally, compliantly.
+- **Issues:** [GitHub Issues](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues)
+- **Security and privacy reports:** `pii@dfki.de` (see [SECURITY.md](SECURITY.md))
