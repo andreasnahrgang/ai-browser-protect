@@ -130,6 +130,15 @@ function validateCompanySecretRules(value: unknown): string[] {
     if (!isFiniteNumber(rule.version) || rule.version < 1) {
       errors.push(`companySecrets.rules[${index}].version must be a positive integer.`);
     }
+    if (rule.description !== undefined && typeof rule.description !== 'string') {
+      errors.push(`companySecrets.rules[${index}].description must be a string.`);
+    }
+    if (
+      rule.tags !== undefined
+      && (!Array.isArray(rule.tags) || rule.tags.some((tag) => typeof tag !== 'string'))
+    ) {
+      errors.push(`companySecrets.rules[${index}].tags must be an array of strings.`);
+    }
   });
   return errors;
 }
@@ -140,6 +149,9 @@ function normalizeCompanySecrets(value: unknown): { config?: CompanySecretsConfi
   const errors: string[] = [];
   const config: Partial<CompanySecretsConfig> = {};
 
+  if (value.schemaVersion !== undefined && value.schemaVersion !== 1 && value.schemaVersion !== 2) {
+    errors.push('companySecrets.schemaVersion must be 1 or 2.');
+  }
   if (value.enabled !== undefined) {
     if (typeof value.enabled === 'boolean') config.enabled = value.enabled;
     else errors.push('companySecrets.enabled must be a boolean.');

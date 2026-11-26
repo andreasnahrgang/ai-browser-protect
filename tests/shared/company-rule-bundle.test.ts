@@ -59,6 +59,20 @@ describe('company rule bundle', () => {
     expect(result.errors.length).toBeGreaterThanOrEqual(4);
   });
 
+  test('validates optional description and tags metadata', () => {
+    expect(validateCompanyRuleBundle([
+      rule({ description: 'Project codes', tags: ['finance', 'project'] }),
+    ]).valid).toBe(true);
+
+    const invalid = validateCompanyRuleBundle([
+      rule({ id: 'bad-description', description: 123 as never }),
+      rule({ id: 'bad-tags', tags: ['ok', 2 as never] }),
+      rule({ id: 'too-many-tags', tags: Array.from({ length: 21 }, (_, i) => `tag-${i}`) }),
+    ]);
+    expect(invalid.valid).toBe(false);
+    expect(invalid.errors.length).toBeGreaterThanOrEqual(3);
+  });
+
   test('rejects a bundle over the rule limit', () => {
     const rules = Array.from({ length: MAX_COMPANY_RULES + 1 }, (_, index) =>
       rule({ id: `rule-${index}` }),

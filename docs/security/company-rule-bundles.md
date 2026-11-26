@@ -3,6 +3,28 @@
 Company rules can disable part of a tenant's protection if they are applied
 half-way. The bundle contract is therefore all-or-nothing.
 
+## Schema v2 and v1 migration
+
+The current bundle schema is version 2:
+
+```json
+{ "schemaVersion": 2, "rules": [...] }
+```
+
+v1 was a bare `{ "rules": [...] }` file (or, in managed policy, a rules array)
+with no schema marker. Both are accepted:
+
+- v1 is migrated in memory: missing `schemaVersion` becomes 2, `lastSynced`
+  defaults to 0, `source` defaults to `intune`, and `version` defaults to 1.
+- v2 adds optional `description` (max 500 characters) and `tags` (max 20
+  strings of 64 characters) per rule. Both are metadata only.
+- `schemaVersion` 3 or newer is rejected; there is no silent downgrade.
+- The native host returns `schemaVersion: 2` and accepts v1 files.
+- The cache stores `schemaVersion: 2`.
+
+Migration lives in `src/shared/company-rule-schema.ts`; the Go host mirrors the
+acceptance rule in `loadRules`.
+
 ## Validation before apply
 
 `validateCompanyRuleBundle` checks every rule before anything reaches WASM:

@@ -33,23 +33,27 @@ var rulesFileOverride = ""
 
 // CompanySecretRule mirrors the extension's rule contract.
 type CompanySecretRule struct {
-	ID                  string `json:"id"`
-	Pattern             string `json:"pattern"`
-	EntityType          string `json:"entityType"`
-	ReplacementTemplate string `json:"replacementTemplate"`
-	Priority            int    `json:"priority"`
-	Enabled             bool   `json:"enabled"`
-	Source              string `json:"source"`
-	LastSynced          int64  `json:"lastSynced,omitempty"`
-	Version             int    `json:"version"`
+	ID                  string   `json:"id"`
+	Pattern             string   `json:"pattern"`
+	EntityType          string   `json:"entityType"`
+	ReplacementTemplate string   `json:"replacementTemplate"`
+	Priority            int      `json:"priority"`
+	Enabled             bool     `json:"enabled"`
+	Source              string   `json:"source"`
+	LastSynced          int64    `json:"lastSynced,omitempty"`
+	Version             int      `json:"version"`
+	Description         string   `json:"description,omitempty"`
+	Tags                []string `json:"tags,omitempty"`
 }
 
 type rulesFile struct {
-	Rules []CompanySecretRule `json:"rules"`
+	SchemaVersion int                 `json:"schemaVersion,omitempty"`
+	Rules         []CompanySecretRule `json:"rules"`
 }
 
 // LoadedRules is the validated view of the rules file.
 type LoadedRules struct {
+	SchemaVersion     int
 	Rules             []CompanySecretRule
 	RulesHash         string
 	Signature         string
@@ -132,6 +136,17 @@ func validateRule(rule CompanySecretRule) error {
 	if rule.Version < 1 {
 		return fmt.Errorf("rule %s version must be at least 1", rule.ID)
 	}
+	if len(rule.Description) > 500 {
+		return fmt.Errorf("rule %s description exceeds 500 characters", rule.ID)
+	}
+	if len(rule.Tags) > 20 {
+		return fmt.Errorf("rule %s has more than 20 tags", rule.ID)
+	}
+	for _, tag := range rule.Tags {
+		if len(tag) > 64 {
+			return fmt.Errorf("rule %s tag exceeds 64 characters", rule.ID)
+		}
+	}
 	return nil
 }
 
@@ -153,6 +168,15 @@ func loadRules(path string) (LoadedRules, error) {
 	}
 	if len(payload.Rules) > maxRules {
 		return loaded, fmt.Errorf("rules file contains %d rules, limit is %d", len(payload.Rules), maxRules)
+	}
+	switch payload.SchemaVersion {
+	case 0, 1:
+		// v1 had no schema marker; migrate it to the current schema.
+		loaded.SchemaVersion = 2
+	case 2:
+		loaded.SchemaVersion = 2
+	default:
+		return loaded, fmt.Errorf("unsupported company rule schemaVersion %d", payload.SchemaVersion)
 	}
 
 	publicKey, required, err := configuredPublicKey()

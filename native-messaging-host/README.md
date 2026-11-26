@@ -13,7 +13,7 @@ JSON, as required by Chrome. The host accepts protocol v1 requests (no
 
 | Request | Response |
 |---|---|
-| `{"type":"GET_RULES"}` | `rules`, `rulesHash`, `signature`, `signatureValid`, `signatureRequired`, counts |
+| `{"type":"GET_RULES"}` | `rules`, `rulesHash`, `signature`, `signatureValid`, `signatureRequired`, `schemaVersion`, counts |
 | `{"type":"HEALTH"}` | host version, rules loaded, counts, signature status |
 | `{"type":"PING"}` | success and host version |
 | `{"type":"VAULT_KEY_STATUS"}` | `provider`, `osKeystoreAvailable` |
@@ -55,7 +55,7 @@ every platform.
 
 ## Rules and signatures
 
-`company-secrets.json` contains `{ "rules": [...] }`. A detached Ed25519
+`company-secrets.json` contains `{ "schemaVersion": 2, "rules": [...] }`. v1 files without `schemaVersion` are accepted and migrated in memory; newer versions are rejected. A detached Ed25519
 signature over the exact file bytes lives next to it as
 `company-secrets.json.sig` (base64).
 

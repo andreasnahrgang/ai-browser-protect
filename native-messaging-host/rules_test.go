@@ -13,6 +13,7 @@ import (
 )
 
 const validRulesJSON = `{
+  "schemaVersion": 2,
   "rules": [
     {
       "id": "550e8400-e29b-41d4-a716-446655440000",
@@ -61,6 +62,41 @@ func signRules(t *testing.T, path string, privateKey ed25519.PrivateKey) {
 
 func testLogger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(io.Discard, nil))
+}
+
+func TestLoadRulesMigratesV1Bundles(t *testing.T) {
+	path := withRulesFile(t, `{
+  "rules": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "pattern": "PRJ-[A-Z]{3}",
+      "entityType": "PROJECT_CODE",
+      "replacementTemplate": "ANON_PROJECT_$1",
+      "priority": 150,
+      "enabled": true,
+      "source": "intune",
+      "version": 1
+    }
+  ]
+}`)
+
+	loaded, err := loadRules(path)
+	if err != nil {
+		t.Fatalf("loadRules: %v", err)
+	}
+	if loaded.SchemaVersion != 2 {
+		t.Fatalf("schemaVersion=%d, want 2", loaded.SchemaVersion)
+	}
+	if len(loaded.Rules) != 1 {
+		t.Fatalf("rules=%d, want 1", len(loaded.Rules))
+	}
+}
+
+func TestLoadRulesRejectsNewerSchemaVersions(t *testing.T) {
+	path := withRulesFile(t, `{"schemaVersion": 3, "rules": []}`)
+	if _, err := loadRules(path); err == nil {
+		t.Fatal("expected schemaVersion 3 to be rejected")
+	}
 }
 
 func TestLoadRulesAllowsUnsignedDevelopmentBuilds(t *testing.T) {

@@ -15,6 +15,10 @@ export interface CompanySecretRule {
   source: 'intune';
   lastSynced: number;
   version: number;
+
+  /** Optional v2 metadata; never used for matching. */
+  description?: string;
+  tags?: string[];
 }
 
 export type CompanySecretEntityType =
@@ -31,6 +35,7 @@ export interface CompanySecretsConfig {
 }
 
 export interface CompanySecretsCache {
+  schemaVersion?: number;
   rules: CompanySecretRule[];
   lastSuccessfulSync: number;
   configVersion: number;
