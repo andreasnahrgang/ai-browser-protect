@@ -1,0 +1,101 @@
+package main
+
+import (
+	"bufio"
+	"encoding/binary"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+)
+
+const (
+	// protocolVersion is the current host protocol. Requests without a version
+	// are treated as v1; the response always carries the current version.
+	protocolVersion = 2
+
+	// maxMessageBytes is the 1 MiB frame limit Chrome enforces in both
+	// directions. Rejecting earlier keeps a corrupt stream from allocating.
+	maxMessageBytes = 1 << 20
+)
+
+var (
+	ErrMessageTooLarge = errors.New("message exceeds the 1 MiB limit")
+	ErrEmptyMessage    = errors.New("empty message")
+)
+
+// Request is the framed JSON body sent by the extension.
+type Request struct {
+	ProtocolVersion int    `json:"protocolVersion,omitempty"`
+	Type            string `json:"type"`
+	RequestID       string `json:"requestId,omitempty"`
+}
+
+// Response is the framed JSON body sent back to the extension.
+type Response struct {
+	ProtocolVersion   int                 `json:"protocolVersion"`
+	Success           bool                `json:"success"`
+	Error             string              `json:"error,omitempty"`
+	Rules             []CompanySecretRule `json:"rules,omitempty"`
+	RulesHash         string              `json:"rulesHash,omitempty"`
+	Signature         string              `json:"signature,omitempty"`
+	SignatureValid    bool                `json:"signatureValid"`
+	SignatureRequired bool                `json:"signatureRequired"`
+	RulesLoaded       bool                `json:"rulesLoaded"`
+	RulesCount        int                 `json:"rulesCount"`
+	RulesSkipped      int                 `json:"rulesSkipped"`
+	HostVersion       string              `json:"hostVersion,omitempty"`
+}
+
+func failure(message string) Response {
+	return Response{
+		ProtocolVersion: protocolVersion,
+		Success:         false,
+		Error:           message,
+	}
+}
+
+// readMessage reads one length-prefixed frame. io.ReadFull is required here:
+// a plain Read may return a short body when the pipe delivers in chunks.
+func readMessage(reader io.Reader) ([]byte, error) {
+	var header [4]byte
+	if _, err := io.ReadFull(reader, header[:]); err != nil {
+		return nil, err
+	}
+
+	length := binary.LittleEndian.Uint32(header[:])
+	if length == 0 {
+		return nil, ErrEmptyMessage
+	}
+	if length > maxMessageBytes {
+		return nil, fmt.Errorf("%w: %d bytes", ErrMessageTooLarge, length)
+	}
+
+	body := make([]byte, length)
+	if _, err := io.ReadFull(reader, body); err != nil {
+		return nil, err
+	}
+	return body, nil
+}
+
+// writeMessage writes one frame and flushes it. The buffer keeps a short write
+// from silently truncating the response.
+func writeMessage(writer *bufio.Writer, value any) error {
+	payload, err := json.Marshal(value)
+	if err != nil {
+		return err
+	}
+	if len(payload) > maxMessageBytes {
+		return fmt.Errorf("%w: %d bytes", ErrMessageTooLarge, len(payload))
+	}
+
+	var header [4]byte
+	binary.LittleEndian.PutUint32(header[:], uint32(len(payload)))
+	if _, err := writer.Write(header[:]); err != nil {
+		return err
+	}
+	if _, err := writer.Write(payload); err != nil {
+		return err
+	}
+	return writer.Flush()
+}

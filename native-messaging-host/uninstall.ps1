@@ -1,23 +1,37 @@
 <#
 .SYNOPSIS
-Uninstalls Privacy Guardrail Company Secrets Native Messaging Host
+Uninstalls the Privacy Guardrail Company Secrets Native Messaging Host.
+Idempotent: running it twice is safe.
 #>
+[CmdletBinding()]
+param()
 
 $ErrorActionPreference = "Continue"
 
 $hostName = "com.privacyguardrail.secrets"
-$installDir = "$env:ProgramData\PrivacyGuardrail"
+$installDir = Join-Path $env:ProgramData "PrivacyGuardrail"
 
-# Unregister Native Messaging Hosts
-$chromeRegPath = "HKLM:\SOFTWARE\Google\Chrome\NativeMessagingHosts\$hostName"
-$edgeRegPath   = "HKLM:\SOFTWARE\Microsoft\Edge\NativeMessagingHosts\$hostName"
-Remove-Item -Path $chromeRegPath, $edgeRegPath -Recurse -Force -ErrorAction SilentlyContinue
+Get-Process -Name "CompanySecretsHost" -ErrorAction SilentlyContinue |
+    Stop-Process -Force -ErrorAction SilentlyContinue
 
-# Remove install directory
-Remove-Item -Path $installDir -Recurse -Force -ErrorAction SilentlyContinue
+$registryKeys = @(
+    "HKLM:\SOFTWARE\Google\Chrome\NativeMessagingHosts\$hostName",
+    "HKLM:\SOFTWARE\Google\Chrome Beta\NativeMessagingHosts\$hostName",
+    "HKLM:\SOFTWARE\Google\Chrome Dev\NativeMessagingHosts\$hostName",
+    "HKLM:\SOFTWARE\Google\Chrome SxS\NativeMessagingHosts\$hostName",
+    "HKLM:\SOFTWARE\Microsoft\Edge\NativeMessagingHosts\$hostName",
+    "HKLM:\SOFTWARE\Microsoft\Edge Beta\NativeMessagingHosts\$hostName",
+    "HKLM:\SOFTWARE\Microsoft\Edge Dev\NativeMessagingHosts\$hostName",
+    "HKLM:\SOFTWARE\Chromium\NativeMessagingHosts\$hostName"
+)
 
-# Remove detection registry
+foreach ($key in $registryKeys) {
+    Remove-Item -Path $key -Recurse -Force -ErrorAction SilentlyContinue
+}
+
 Remove-Item -Path "HKLM:\SOFTWARE\Policies\PrivacyGuardrail" -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -Path "$installDir.bak" -Recurse -Force -ErrorAction SilentlyContinue
+Remove-Item -Path $installDir -Recurse -Force -ErrorAction SilentlyContinue
 
 Write-Host "Uninstall completed"
 exit 0
