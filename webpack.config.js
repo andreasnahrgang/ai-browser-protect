@@ -7,6 +7,7 @@ const {
   LocalNerAssetsPlugin,
   getNerAssetCopyPatterns,
 } = require('./scripts/extension-packaging');
+const { loadManifest } = require('./scripts/build-manifest');
 const { renderTermsHtml } = require('./scripts/terms-html');
 
 class TermsHtmlPlugin {
@@ -33,9 +34,39 @@ class TermsHtmlPlugin {
   }
 }
 
+class ManifestPlugin {
+  constructor(options = {}) {
+    this.rootDir = options.rootDir || __dirname;
+    this.enterprise = options.enterprise === true;
+  }
+
+  apply(compiler) {
+    compiler.hooks.thisCompilation.tap('ManifestPlugin', (compilation) => {
+      compilation.hooks.processAssets.tap(
+        {
+          name: 'ManifestPlugin',
+          stage: compiler.webpack.Compilation.PROCESS_ASSETS_STAGE_ADDITIONS,
+        },
+        () => {
+          const manifest = loadManifest({ rootDir: this.rootDir, enterprise: this.enterprise });
+          compilation.emitAsset(
+            'manifest.json',
+            new compiler.webpack.sources.RawSource(`${JSON.stringify(manifest, null, 2)}\n`)
+          );
+          compilation.fileDependencies.add(path.join(this.rootDir, 'manifest.json'));
+          if (this.enterprise) {
+            compilation.fileDependencies.add(path.join(this.rootDir, 'manifest.enterprise.json'));
+          }
+        }
+      );
+    });
+  }
+}
+
 module.exports = (_env = {}) => {
   const requirePreparedModel =
     process.env.NER_MODEL_ASSETS_REQUIRED === '1' || _env.requireNerModelAssets === true;
+  const enterprise = _env.enterprise === true || _env.enterprise === 'true';
 
   return {
     entry: {
@@ -129,10 +160,13 @@ module.exports = (_env = {}) => {
 
       new TermsHtmlPlugin({ rootDir: __dirname }),
 
+      new ManifestPlugin({ rootDir: __dirname, enterprise }),
+
       // Copy static files to dist/
       new CopyPlugin({
         patterns: [
-          { from: 'manifest.json', to: '.' },
+          // manifest.json is emitted by ManifestPlugin so that the public and
+          // enterprise builds share one source of truth.
           { from: 'LICENSE', to: '.' },
           { from: 'NOTICE', to: '.' },
           { from: 'TERMS.md', to: '.' },
@@ -147,6 +181,7 @@ module.exports = (_env = {}) => {
             to: 'wasm/[name][ext]',
             noErrorOnMissing: true,
           },
+          ...(enterprise ? [{ from: 'schemas', to: 'schemas' }] : []),
           ...getNerAssetCopyPatterns(__dirname),
         ],
       }),

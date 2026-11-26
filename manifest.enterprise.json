@@ -1,0 +1,8 @@
+{
+  "permissions": [
+    "nativeMessaging"
+  ],
+  "storage": {
+    "managed_schema": "schemas/managed-policy.json"
+  }
+}
