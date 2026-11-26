@@ -88,6 +88,7 @@ describe('passive system-check release-readiness invariants', () => {
           onChanged: { addListener: jest.fn() },
         },
         runtime: {
+          id: 'test-extension-id',
           sendMessage,
           onMessage: { addListener: jest.fn((listener) => { messageListener = listener; }) },
           onInstalled: { addListener: jest.fn() },
@@ -134,7 +135,7 @@ describe('passive system-check release-readiness invariants', () => {
       });
 
       await new Promise<unknown>((resolve) => {
-        messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
+        messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, { id: 'test-extension-id', url: 'chrome-extension://test-extension-id/options/options.html' }, resolve);
       });
 
       expect(createDocument).toHaveBeenCalledTimes(1);
@@ -155,7 +156,7 @@ describe('passive system-check release-readiness invariants', () => {
       });
 
       const response = await new Promise<any>((resolve) => {
-        messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
+        messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, { id: 'test-extension-id', url: 'chrome-extension://test-extension-id/options/options.html' }, resolve);
       });
 
       // Background relays the error to the caller.
@@ -179,7 +180,7 @@ describe('passive system-check release-readiness invariants', () => {
       });
 
       await new Promise<unknown>((resolve) => {
-        messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
+        messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, { id: 'test-extension-id', url: 'chrome-extension://test-extension-id/options/options.html' }, resolve);
       });
 
       const heavyOffscreenOpens = createDocument.mock.calls.filter(([opts]) => /offscreen\/offscreen\.html$/.test(opts.url));

@@ -182,6 +182,7 @@ summarizes the current state. The claim matrix is authoritative.
 | Fail-closed paste gate | Implemented (paste only) | `docs/security/protection-status.md` |
 | Vault encryption | Implemented (passphrase + optional OS keystore) | `docs/security/vault-encryption.md` |
 | Local audit log | Implemented (metadata only) | `docs/security/audit-log.md` |
+| Sender-bound message validation | Implemented (extension ID, URL context, payload schema) | `src/background/message-validation.ts`, `tests/background/message-validation.test.ts` |
 | Release artifacts and SBOM | Implemented (Sigstore keyless + CycloneDX) | `docs/release/verifying-artifacts.md` |
 | OS-wrapped vault key | Implemented in the enterprise build via the NMH (DPAPI/Keychain/libsecret) | ADR 0006, `native-messaging-host/` |
 | SIEM forwarding / incident reporter | Not implemented | ADR 0007 |

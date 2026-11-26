@@ -2,6 +2,16 @@ import { DEFAULT_SETTINGS } from '../../src/shared/constants';
 import { SYSTEM_CHECK_STORAGE_KEY, buildSystemCheckResult } from '../../src/shared/system-check-storage';
 
 const SETTINGS_KEY = 'pg_settings';
+const EXTENSION_ID = 'test-extension-id';
+const OPTIONS_SENDER = {
+  id: EXTENSION_ID,
+  url: `chrome-extension://${EXTENSION_ID}/options/options.html`,
+};
+const CONTENT_SENDER = {
+  id: EXTENSION_ID,
+  url: 'https://chatgpt.com/c/1',
+  tab: { id: 7, url: 'https://chatgpt.com/c/1' },
+};
 
 describe('background system compatibility orchestration', () => {
   let store: Record<string, unknown>;
@@ -46,6 +56,7 @@ describe('background system compatibility orchestration', () => {
         onChanged: { addListener: jest.fn((listener) => { storageChangedListener = listener; }) },
       },
       runtime: {
+        id: EXTENSION_ID,
         sendMessage,
         onMessage: { addListener: jest.fn((listener) => { messageListener = listener; }) },
         onInstalled: { addListener: jest.fn((listener) => { installedListener = listener; }) },
@@ -167,7 +178,7 @@ describe('background system compatibility orchestration', () => {
     };
 
     const response = await new Promise((resolve) => {
-      messageListener?.({ type: 'DISMISS_CRITICAL_LOCAL_AI_MODAL' }, {}, resolve);
+      messageListener?.({ type: 'DISMISS_CRITICAL_LOCAL_AI_MODAL' }, CONTENT_SENDER, resolve);
     });
 
     expect(store[SYSTEM_CHECK_STORAGE_KEY]).toEqual(expect.objectContaining({ criticalModal: 'dismissed' }));
@@ -183,7 +194,7 @@ describe('background system compatibility orchestration', () => {
     store[SETTINGS_KEY] = { ...DEFAULT_SETTINGS, nerProvider: 'off' };
 
     const response = await new Promise((resolve) => {
-      messageListener?.({ type: 'SET_LOCAL_AI_DETECTION', payload: { enabled: true } }, {}, resolve);
+      messageListener?.({ type: 'SET_LOCAL_AI_DETECTION', payload: { enabled: true } }, OPTIONS_SENDER, resolve);
     });
 
     expect(store[SETTINGS_KEY]).toEqual(expect.objectContaining({ nerProvider: 'transformers' }));
@@ -204,7 +215,7 @@ describe('background system compatibility orchestration', () => {
     hasDocument.mockResolvedValue(true);
 
     await new Promise((resolve) => {
-      messageListener?.({ type: 'SET_LOCAL_AI_DETECTION', payload: { enabled: false } }, {}, resolve);
+      messageListener?.({ type: 'SET_LOCAL_AI_DETECTION', payload: { enabled: false } }, OPTIONS_SENDER, resolve);
     });
 
     expect(store[SETTINGS_KEY]).toEqual(expect.objectContaining({ nerProvider: 'off' }));
@@ -223,7 +234,7 @@ describe('background system compatibility orchestration', () => {
     });
 
     const response = await new Promise((resolve) => {
-      messageListener?.({ type: 'WARM_UP_LOCAL_AI', payload: { config: { ner_provider: 'transformers' } } }, {}, resolve);
+      messageListener?.({ type: 'WARM_UP_LOCAL_AI', payload: { config: { ner_provider: 'transformers' } } }, OPTIONS_SENDER, resolve);
     });
 
     expect(createDocument).toHaveBeenCalledTimes(1);
@@ -247,7 +258,7 @@ describe('background system compatibility orchestration', () => {
     });
 
     const response = await new Promise((resolve) => {
-      messageListener?.({ type: 'WARM_UP_LOCAL_AI', payload: { config: { ner_provider: 'transformers' } } }, {}, resolve);
+      messageListener?.({ type: 'WARM_UP_LOCAL_AI', payload: { config: { ner_provider: 'transformers' } } }, OPTIONS_SENDER, resolve);
     });
 
     expect(response).toEqual({
@@ -278,7 +289,7 @@ describe('background system compatibility orchestration', () => {
     });
 
     await new Promise((resolve) => {
-      messageListener?.({ type: 'WARM_UP_LOCAL_AI', payload: { config: { ner_provider: 'transformers' } } }, {}, resolve);
+      messageListener?.({ type: 'WARM_UP_LOCAL_AI', payload: { config: { ner_provider: 'transformers' } } }, OPTIONS_SENDER, resolve);
     });
 
     expect(store[SETTINGS_KEY]).toEqual(expect.objectContaining({ nerProvider: 'transformers' }));
@@ -303,10 +314,10 @@ describe('background system compatibility orchestration', () => {
     });
 
     await new Promise((resolve) => {
-      messageListener?.({ type: 'SET_LOCAL_AI_DETECTION', payload: { enabled: true } }, {}, resolve);
+      messageListener?.({ type: 'SET_LOCAL_AI_DETECTION', payload: { enabled: true } }, OPTIONS_SENDER, resolve);
     });
     await new Promise((resolve) => {
-      messageListener?.({ type: 'WARM_UP_LOCAL_AI', payload: { config: { ner_provider: 'transformers' } } }, {}, resolve);
+      messageListener?.({ type: 'WARM_UP_LOCAL_AI', payload: { config: { ner_provider: 'transformers' } } }, OPTIONS_SENDER, resolve);
     });
 
     expect(store[SETTINGS_KEY]).toEqual(expect.objectContaining({ nerProvider: 'transformers' }));
@@ -329,7 +340,7 @@ describe('background system compatibility orchestration', () => {
     });
 
     const response = await new Promise<any>((resolve) => {
-      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
+      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, OPTIONS_SENDER, resolve);
     });
 
     expect(response.type).toBe('SYSTEM_COMPATIBILITY_STATUS');
@@ -351,7 +362,7 @@ describe('background system compatibility orchestration', () => {
     });
 
     const response = await new Promise<any>((resolve) => {
-      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
+      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, OPTIONS_SENDER, resolve);
     });
 
     expect(response.payload).toEqual(expect.objectContaining({
@@ -380,7 +391,7 @@ describe('background system compatibility orchestration', () => {
     });
 
     const response = await new Promise<any>((resolve) => {
-      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
+      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, OPTIONS_SENDER, resolve);
     });
 
     expect(response.pendingCriticalRecommendation).toBe(false);
@@ -403,7 +414,7 @@ describe('background system compatibility orchestration', () => {
     });
 
     await new Promise<any>((resolve) => {
-      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, {}, resolve);
+      messageListener?.({ type: 'RE_RUN_SYSTEM_CHECK' }, OPTIONS_SENDER, resolve);
     });
 
     expect(createDocument).toHaveBeenCalledTimes(1);
@@ -423,7 +434,7 @@ describe('background system compatibility orchestration', () => {
     hasDocument.mockResolvedValue(true);
 
     const response = await new Promise<any>((resolve) => {
-      messageListener?.({ type: 'APPLY_CRITICAL_RECOMMENDATION', payload: { accepted: true } }, {}, resolve);
+      messageListener?.({ type: 'APPLY_CRITICAL_RECOMMENDATION', payload: { accepted: true } }, OPTIONS_SENDER, resolve);
     });
 
     expect(response.type).toBe('SYSTEM_COMPATIBILITY_STATUS');
@@ -444,7 +455,7 @@ describe('background system compatibility orchestration', () => {
     };
 
     const response = await new Promise<any>((resolve) => {
-      messageListener?.({ type: 'APPLY_CRITICAL_RECOMMENDATION', payload: { accepted: false } }, {}, resolve);
+      messageListener?.({ type: 'APPLY_CRITICAL_RECOMMENDATION', payload: { accepted: false } }, OPTIONS_SENDER, resolve);
     });
 
     expect(response.type).toBe('SYSTEM_COMPATIBILITY_STATUS');
@@ -460,7 +471,7 @@ describe('background system compatibility orchestration', () => {
     store[SETTINGS_KEY] = { ...DEFAULT_SETTINGS, nerProvider: 'off' };
 
     const response = await new Promise((resolve) => {
-      messageListener?.({ type: 'GET_NER_STATUS' }, {}, resolve);
+      messageListener?.({ type: 'GET_NER_STATUS' }, OPTIONS_SENDER, resolve);
     });
 
     expect(response).toEqual({
@@ -515,7 +526,7 @@ describe('background system compatibility orchestration', () => {
     const response = await new Promise((resolve) => {
       messageListener?.(
         { type: 'SUPPORTED_PAGE_ACTIVITY', payload: { visible: true } },
-        { tab: { id: 7, url: 'https://chatgpt.com/c/1' } },
+        CONTENT_SENDER,
         resolve,
       );
     });
@@ -543,7 +554,7 @@ describe('background system compatibility orchestration', () => {
     await new Promise((resolve) => {
       messageListener?.(
         { type: 'SUPPORTED_PAGE_ACTIVITY', payload: { visible: true } },
-        { tab: { id: 7, url: 'https://chatgpt.com/c/1' } },
+        CONTENT_SENDER,
         resolve,
       );
     });

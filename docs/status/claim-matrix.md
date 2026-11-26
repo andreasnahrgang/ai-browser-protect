@@ -28,6 +28,7 @@ authoritative record of what it may say.
 | Company rules through the NMH | **OK** | `native-messaging-host/`, Go tests, `native-messaging-host/README.md` |
 | Fail-closed paste gate | **OK (paste only)** | `src/shared/page-protection-status.ts`, `src/content/paste-interceptor.ts`, `docs/security/protection-status.md` |
 | Local audit log (metadata only) | **OK** | `src/shared/audit/`, `scripts/audit-verify.js`, `docs/security/audit-log.md` |
+| Sender-bound message validation | **OK** | `src/background/message-validation.ts` checks `sender.id`, URL context, and payload shape; `tests/background/message-validation.test.ts` |
 | Release artifact signing and SBOM | **OK** | Keyless Sigstore bundles for the ZIP and SBOM, CycloneDX SBOM, SHA-256; `docs/release/verifying-artifacts.md` |
 | No network egress for detection, telemetry, or audit | **OK** | `scripts/check-privacy-boundary.js`; no network primitive in the audit path |
 | SIEM forwarding / incident reporter | **MISSING** | ADR 0007; not implemented |

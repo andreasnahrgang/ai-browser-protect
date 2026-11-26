@@ -30,6 +30,7 @@ import {
 } from "./vault-autolock";
 import { detectionOptionsFromSettings, fallbackNerStatus } from "../shared/detection-config";
 import { isUrlOnCuratedSite } from "../shared/url-matching";
+import { senderContext, validateBackgroundMessage } from "./message-validation";
 import { DEFAULT_SETTINGS, LOCAL_AI_ACTIVITY_WINDOW_MS } from "../shared/constants";
 import { shouldAutoWarmLocalAi } from "../shared/local-ai-warmup-gate";
 import {
@@ -439,7 +440,15 @@ async function ensureOffscreen(): Promise<void> {
 
 /** Handle messages from content scripts and popup. */
 chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) => {
-  if (!isBackgroundRequest(message)) {
+  const validation = validateBackgroundMessage(message, sender);
+  if (!validation.ok) {
+    if (validation.reason !== 'unknown-type') {
+      console.warn(
+        '[PG:background] rejected message',
+        validation.reason ?? 'invalid',
+        validation.type ?? '(unknown)',
+      );
+    }
     return false;
   }
 
@@ -461,12 +470,8 @@ chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) =>
 });
 
 function auditSourceFromSender(sender: chrome.runtime.MessageSender): AuditSource {
-  const url = sender.url ?? "";
-  if (sender.tab) return "content";
-  if (url.includes("/offscreen/")) return "offscreen";
-  if (url.includes("/options/")) return "options";
-  if (url.includes("/popup/")) return "popup";
-  return "background";
+  const context = senderContext(sender);
+  return context === "unknown" ? "background" : context;
 }
 
 /** Append an audit event without letting a failure affect the user flow. */
@@ -496,25 +501,6 @@ async function recordDetectionAudit(
   });
 }
 
-function isBackgroundRequest(message: Message): boolean {
-  return message.type === "DETECT_PII"
-    || message.type === "CANCEL_DETECTION"
-    || message.type === "GET_NER_STATUS"
-    || message.type === "LOG_FEEDBACK"
-    || message.type === "OPEN_OPTIONS_PAGE"
-    || message.type === "GET_SYSTEM_COMPATIBILITY_STATUS"
-    || message.type === "SET_LOCAL_AI_DETECTION"
-    || message.type === "WARM_UP_LOCAL_AI"
-    || message.type === "SUPPORTED_PAGE_ACTIVITY"
-    || message.type === "DISMISS_CRITICAL_LOCAL_AI_MODAL"
-    || message.type === "RE_RUN_SYSTEM_CHECK"
-    || message.type === "APPLY_CRITICAL_RECOMMENDATION"
-    || message.type === "AUDIT_APPEND"
-    || message.type === "AUDIT_QUERY"
-    || message.type === "AUDIT_VERIFY"
-    || message.type === "AUDIT_EXPORT"
-    || message.type === "VAULT_ACTIVITY";
-}
 
 async function handleMessage(
   message: Message,

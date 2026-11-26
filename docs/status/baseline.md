@@ -85,13 +85,14 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #15 | Automated Test 6 exact-origin fixture | #190 |
 | #185a | Idle auto-lock clears the vault session key and records a metadata-only event | #191 |
 | #185b | OS-keystore vault key wrap via NMH (DPAPI/Keychain/libsecret) with passphrase fallback | #192 |
-| #72/#91/#121 | Signed build artifacts, CycloneDX SBOM, Sigstore bundles and verification docs | this PR |
+| #72/#91/#121 | Signed build artifacts, CycloneDX SBOM, Sigstore bundles and verification docs | #195 |
+| #86 | Sender-bound runtime message validation | this PR |
 
-Current `main` after the signed-release pipeline:
+Current `main` after message validation:
 
 | Check | Result |
 |---|---|
-| Jest | 1115 / 1115 tests, 101 suites |
+| Jest | 1126 / 1126 tests, 102 suites |
 | Rust | 88 tests |
 | Go | 18 tests |
 | `tsc --noEmit` | pass |
