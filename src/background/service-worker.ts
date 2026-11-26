@@ -13,6 +13,7 @@ import type {
 } from "../shared/message-types";
 import { loadSettings, saveSettings, logFeedback } from "../shared/storage";
 import { detectionOptionsFromSettings, fallbackNerStatus } from "../shared/detection-config";
+import { isUrlOnCuratedSite } from "../shared/url-matching";
 import { DEFAULT_SETTINGS, LOCAL_AI_ACTIVITY_WINDOW_MS } from "../shared/constants";
 import { shouldAutoWarmLocalAi } from "../shared/local-ai-warmup-gate";
 import {
@@ -111,7 +112,7 @@ async function closeOffscreenBestEffort(): Promise<void> {
 }
 
 function isSupportedPageUrl(url: string | undefined, settings: Awaited<ReturnType<typeof loadSettings>>): boolean {
-  return Boolean(url && settings.curatedUrls.some((curatedUrl) => url.startsWith(curatedUrl)));
+  return isUrlOnCuratedSite(url, settings.curatedUrls);
 }
 
 async function hasRecentForegroundSupportedPageActivity(settings: Awaited<ReturnType<typeof loadSettings>>): Promise<boolean> {
@@ -867,9 +868,7 @@ async function updateIcon(tab: chrome.tabs.Tab): Promise<void> {
   if (typeof tab.id !== "number") return;
 
   const settings = await loadSettings();
-  const isMonitored = Boolean(
-    tab.url && settings.curatedUrls.some((url) => tab.url!.startsWith(url)),
-  );
+  const isMonitored = isSupportedPageUrl(tab.url, settings);
   const iconPath = settings.enabled && isMonitored ? ACTIVE_ICON_PATHS : INACTIVE_ICON_PATHS;
 
   await chrome.action.setIcon({ path: iconPath, tabId: tab.id });
