@@ -241,8 +241,8 @@ page. When enabled:
 - The wrapped key and the encrypted vault are stored as one envelope under `pg_identity_vault`
   in `chrome.storage.local`.
 - The unwrapped data key is held in `chrome.storage.session` (memory only) while the vault is
-  unlocked. It is cleared when you click **Lock now**, when the vault auto-locks in a future
-  version, or when the browser session ends.
+  unlocked. It is cleared when you click **Lock now**, when the idle auto-lock fires (default
+  15 minutes without vault activity; configurable, 0 disables), or when the browser session ends.
 - Content scripts on supported chat sites need the data key to read the vault for a paste. They
   run in an isolated world, and page scripts cannot access `chrome.storage`.
 

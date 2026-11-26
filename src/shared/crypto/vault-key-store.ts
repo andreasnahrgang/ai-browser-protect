@@ -52,20 +52,27 @@ export async function storeVaultDataKey(raw: VaultBytes): Promise<void> {
 }
 
 export async function readVaultDataKeyRaw(): Promise<VaultBytes | null> {
-  let encoded = memoryKey;
   const area = sessionArea();
   if (area?.get) {
     try {
       const result = await area.get(VAULT_SESSION_KEY);
       const stored = result?.[VAULT_SESSION_KEY];
-      if (typeof stored === 'string' && stored.length > 0) encoded = stored;
+      if (typeof stored === 'string' && stored.length > 0) {
+        memoryKey = stored;
+        return base64ToBytes(stored);
+      }
+      // Session storage is authoritative in production. If another context
+      // (the background auto-lock or a lock button) removed the key, an
+      // in-process copy must not keep this context unlocked.
+      memoryKey = null;
+      return null;
     } catch {
-      // Fall through to the in-process copy.
+      // Access denied or a transient failure: fall back to the in-process copy.
     }
   }
-  if (!encoded) return null;
+  if (!memoryKey) return null;
   try {
-    return base64ToBytes(encoded);
+    return base64ToBytes(memoryKey);
   } catch {
     return null;
   }

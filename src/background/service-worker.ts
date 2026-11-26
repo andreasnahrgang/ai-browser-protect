@@ -20,6 +20,14 @@ import {
 import { categoryCounts } from "../shared/audit/client";
 import type { AuditEventInput, AuditSource } from "../shared/audit/types";
 import { appendConfiguredAuditEvent } from "../shared/audit/background";
+import { VAULT_SESSION_KEY } from "../shared/crypto/vault-key-store";
+import {
+  VAULT_AUTOLOCK_ALARM,
+  clearVaultAutoLock,
+  handleVaultAutoLockAlarm,
+  scheduleVaultAutoLockFromSettings,
+  touchVaultAutoLock,
+} from "./vault-autolock";
 import { detectionOptionsFromSettings, fallbackNerStatus } from "../shared/detection-config";
 import { isUrlOnCuratedSite } from "../shared/url-matching";
 import { DEFAULT_SETTINGS, LOCAL_AI_ACTIVITY_WINDOW_MS } from "../shared/constants";
@@ -504,7 +512,8 @@ function isBackgroundRequest(message: Message): boolean {
     || message.type === "AUDIT_APPEND"
     || message.type === "AUDIT_QUERY"
     || message.type === "AUDIT_VERIFY"
-    || message.type === "AUDIT_EXPORT";
+    || message.type === "AUDIT_EXPORT"
+    || message.type === "VAULT_ACTIVITY";
 }
 
 async function handleMessage(
@@ -775,6 +784,12 @@ async function handleMessage(
       break;
     }
 
+    case "VAULT_ACTIVITY": {
+      await touchVaultAutoLock();
+      sendResponse({ ok: true });
+      break;
+    }
+
     default:
       sendResponse({ error: "Unknown message type" });
   }
@@ -871,6 +886,9 @@ chrome.alarms.onAlarm.addListener((alarm: chrome.alarms.Alarm) => {
   if (alarm.name === COMPANY_SECRETS_SYNC_ALARM) {
     void runCompanySecretsSync();
   }
+  if (alarm.name === VAULT_AUTOLOCK_ALARM) {
+    void handleVaultAutoLockAlarm();
+  }
 });
 
 /** Update icon based on active tab URL. */
@@ -934,6 +952,16 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     void handleManagedPolicyChange();
     return;
   }
+  if (areaName === "session") {
+    if (VAULT_SESSION_KEY in changes) {
+      if (changes[VAULT_SESSION_KEY].newValue) {
+        void scheduleVaultAutoLockFromSettings();
+      } else {
+        void clearVaultAutoLock();
+      }
+    }
+    return;
+  }
   if (areaName === "local" && changes[SETTINGS_KEY]) {
     const previousSettings = changes[SETTINGS_KEY].oldValue;
     const nextSettings = changes[SETTINGS_KEY].newValue;
@@ -955,6 +983,9 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
       void closeOffscreenBestEffort();
     } else {
       void scheduleOffscreenIdleUnload();
+    }
+    if (previousSettings?.vaultAutoLockMinutes !== nextSettings?.vaultAutoLockMinutes) {
+      void touchVaultAutoLock();
     }
     void updateActiveTabIcon();
   }

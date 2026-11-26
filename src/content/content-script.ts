@@ -76,6 +76,7 @@ import {
 } from '../shared/feedback';
 import { prepareReviewSpans } from './review-spans';
 import { emitAuditEvent } from '../shared/audit/client';
+import { touchVaultActivity } from '../shared/crypto/vault-activity';
 import { resolveThreshold } from '../shared/sensitivity-resolver';
 import { CONVERSATION_URL_POLL_MS, LOCAL_AI_ACTIVITY_HEARTBEAT_MS, NO_PII_INDICATOR_MS, RESPONSE_DEBOUNCE_MS, CHIP_FADE_MS } from '../shared/constants';
 import type { PiiSpan, FeedbackEntry, Settings, AllowlistEntry, CancelDetectionBehavior, NerStatus, NerStatusResponse, SystemCompatibilityStatus, SystemCompatibilityStatusResponse } from '../shared/message-types';
@@ -633,6 +634,7 @@ function attachBanner(element: HTMLElement, onMatchedTurn: boolean): boolean {
     theme: settings?.theme,
     readFormControls: onMatchedTurn,
     onReveal: (count) => {
+      void touchVaultActivity();
       void emitAuditEvent({ type: 'reveal', spanCount: count });
     },
   });
@@ -825,14 +827,24 @@ function showReviewOverlay(
           anonymizedText = result.text;
           identityVault = result.vaultData;
           // Persist vault asynchronously — paste should not block on it.
-          saveIdentityVault(identityVault).catch((err) => {
-            if (err instanceof VaultLockedError || (err as Error | undefined)?.name === 'VaultLockedError') {
-              identityVaultLocked = true;
-              showIndicator('🔒 Identity vault locked — this replacement was not saved', NO_PII_INDICATOR_MS);
-              return;
-            }
-            console.error('[PG:content] vault save failed', err);
-          });
+          saveIdentityVault(identityVault)
+            .then(() => {
+              void touchVaultActivity();
+            })
+            .catch((err) => {
+              if (
+                err instanceof VaultLockedError
+                || (err as Error | undefined)?.name === 'VaultLockedError'
+              ) {
+                identityVaultLocked = true;
+                showIndicator(
+                  '🔒 Identity vault locked — this replacement was not saved',
+                  NO_PII_INDICATOR_MS,
+                );
+                return;
+              }
+              console.error('[PG:content] vault save failed', err);
+            });
         } else {
           // Legacy path: per-conversation EntityMap only.
           const result = anonymize(originalText, approvedSpans, entityMap);
@@ -1062,6 +1074,7 @@ const responseObserver = new ResponseObserver(adapter, {
 const clipboardInterceptor = new ClipboardInterceptor({
   resolve: async (text: string) => scope.resolve(text),
   onReveal: (count) => {
+    void touchVaultActivity();
     void emitAuditEvent({ type: 'reveal', spanCount: count });
   },
 });

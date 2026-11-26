@@ -40,6 +40,7 @@
   },
   alarms: {
     create: jest.fn(),
+    clear: jest.fn().mockResolvedValue(undefined),
     onAlarm: {
       addListener: jest.fn(),
     },

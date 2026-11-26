@@ -185,6 +185,7 @@ const FIELD_VALIDATORS: Record<keyof Settings, Validator> = {
   auditEnabled: isBoolean,
   auditRetentionDays: (value) => isFiniteNumber(value) && Number.isInteger(value) && value >= 0 && value <= 3650,
   auditMaxEntries: (value) => isFiniteNumber(value) && Number.isInteger(value) && value >= 100 && value <= 100_000,
+  vaultAutoLockMinutes: (value) => isFiniteNumber(value) && Number.isInteger(value) && value >= 0 && value <= 1440,
   cancelDetectionBehavior: (value) => CANCEL_BEHAVIORS.includes(value as CancelDetectionBehavior),
   localAiUnloadTimeoutMs: (value) =>
     value === null || LOCAL_AI_UNLOAD_TIMEOUT_CHOICES.includes(value as LocalAiUnloadTimeoutMs),

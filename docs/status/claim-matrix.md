@@ -58,7 +58,7 @@ happened to each claim.
 | # | Claim / gap | Status | Resolution |
 |---|---|---|---|
 | 1 | ADR 0008 says MIT core; `LICENSE` is Apache-2.0 | **CONTRADICTED** | #188: decide and reconcile `LICENSE`, `package.json`, README, ADR 0008, and the claim matrix before a paid pilot |
-| 2 | Idle auto-lock and OS-wrapped vault key | **MISSING** | #185 |
+| 2 | OS-wrapped vault key | **MISSING** | #185 (idle auto-lock is implemented) |
 | 3 | SIEM forwarding, batching, retry, spool, kill-switch | **MISSING** | ADR 0007 stage 2 |
 | 4 | Typing, IME, and drag-and-drop interception | **MISSING** | ADR 0003 |
 | 5 | Signed CRX and SBOM release artifacts | **MISSING** | Release pipeline |

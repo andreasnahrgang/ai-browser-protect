@@ -13,6 +13,7 @@
 		lockState,
 		setVaultEnabled,
 		setDefaultReplacementMode,
+		setAutoLockMinutes,
 		updateRecord,
 		deleteRecord,
 		exportVault,
@@ -31,6 +32,7 @@
 		lockState: Writable<'unencrypted' | 'locked' | 'unlocked'>;
 		setVaultEnabled: (enabled: boolean) => Promise<void>;
 		setDefaultReplacementMode: (mode: ReplacementModeSetting) => Promise<void>;
+		setAutoLockMinutes: (minutes: number) => Promise<void>;
 		updateRecord: (
 			id: string,
 			patch: Partial<Pick<IdentityRecord, 'replacementMode' | 'syntheticValue' | 'pinned' | 'notes' | 'entityType'>>,
@@ -50,6 +52,8 @@
 
 	let vaultEnabled = $derived($settings?.identityVaultEnabled ?? true);
 	let defaultMode = $derived<ReplacementModeSetting>($settings?.defaultReplacementMode ?? 'placeholder');
+	let autoLockMinutes = $derived($settings?.vaultAutoLockMinutes ?? 15);
+	let autoLockChoices = $derived([...new Set([0, 5, 15, 30, 60, 120, autoLockMinutes])].sort((a, b) => a - b));
 	let fileInput: HTMLInputElement | null = $state(null);
 	let passphrase = $state('');
 	let confirmPassphrase = $state('');
@@ -304,6 +308,19 @@
 					disabled={locked.includes('defaultReplacementMode')}
 				/>
 			</div>
+			<div class="row">
+				<span class="row-label">Auto-lock after inactivity</span>
+				<select
+					aria-label="Vault auto-lock after inactivity"
+					value={String(autoLockMinutes)}
+					disabled={locked.includes('vaultAutoLockMinutes')}
+					onchange={(event) => setAutoLockMinutes(Number(event.currentTarget.value))}
+				>
+					{#each autoLockChoices as minutes}
+						<option value={String(minutes)}>{minutes === 0 ? 'Never' : `${minutes} min`}</option>
+					{/each}
+				</select>
+			</div>
 		</div>
 
 		{#if encryptedState === 'locked'}
@@ -456,6 +473,7 @@
 	.enc-error { margin: 0; color: #b91c1c; font-size: 12px; }
 	.controls { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: var(--border-hairline); border-radius: var(--radius-md); background: var(--color-surface); }	.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 	.row-label { font-size: 13px; font-weight: 500; }
+	.controls select { padding: 4px 8px; border: var(--border-hairline); border-radius: var(--radius-md); background: var(--color-card); color: var(--color-ink); font-size: 12px; }
 	.empty { margin: 0; color: var(--color-subtle); font-size: 13px; font-style: italic; }
 
 	.table-wrap { max-width: 100%; overflow-x: auto; }

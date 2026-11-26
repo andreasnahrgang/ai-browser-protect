@@ -81,13 +81,15 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #25 | Visible `protected`/`degraded`/`unprotected` page status and a managed `failClosed` paste gate | #184 |
 | #23 | Optional AES-256-GCM vault envelope, passphrase wrap, lock/unlock, migration, privacy/DPIA docs | #186 |
 | #22 | Local content-free audit log with hash chain, HMAC checkpoint, retention, JSON export, offline verifier | #187 |
-| #19 | README/claim matrix cleanup, `check:docs` gate, generated `TEST_REPORT.md` | this PR |
+| #19 | README/claim matrix cleanup, `check:docs` gate, generated `TEST_REPORT.md` | #189 |
+| #15 | Automated Test 6 exact-origin fixture | #190 |
+| #185a | Idle auto-lock clears the vault session key and records a metadata-only event | this PR |
 
-Current `main` after #19:
+Current `main` after #185a:
 
 | Check | Result |
 |---|---|
-| Jest | 1087 / 1087 tests, 96 suites |
+| Jest | 1092 / 1092 tests, 97 suites |
 | Rust | 88 tests |
 | Go | 18 tests |
 | `tsc --noEmit` | pass |

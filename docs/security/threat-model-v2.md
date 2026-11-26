@@ -84,7 +84,7 @@ audit, or enterprise distribution.
 
 | ID | STRIDE | Threat | Mitigation | Feature |
 |---|---|---|---|---|
-| T14 | Information disclosure | Another local process or user profile reads `chrome.storage.local` | Optional AES-256-GCM envelope with a PBKDF2-wrapped data key; data key only in `chrome.storage.session`; manual lock; OS-wrapped key via NMH and idle auto-lock are stage 2 | E1, E2 |
+| T14 | Information disclosure | Another local process or user profile reads `chrome.storage.local` | Optional AES-256-GCM envelope with a PBKDF2-wrapped data key; data key only in `chrome.storage.session`; manual lock and idle auto-lock; OS-wrapped key via NMH is stage 2 | E1, E2 |
 | T15 | Information disclosure | Vault data leaks through backups, crash dumps, or sync | Exclude from sync; document backup behaviour; secure delete | E3, E4 |
 | T16 | Tampering | Vault is edited to redirect a placeholder to attacker-controlled text | Authenticated encryption (GCM tag) and integrity checks | E1 |
 | T17 | Repudiation | User denies revealing or copying a value | Audit event for reveal/copy without content | C1, C8 |
@@ -92,9 +92,9 @@ audit, or enterprise distribution.
 **Implementation status (stage 1).** Vault encryption is opt-in and implemented as an
 AES-256-GCM envelope with a PBKDF2-SHA-256-wrapped data key. The data key lives in
 `chrome.storage.session` while unlocked; the passphrase is never stored. A locked vault refuses
-to be overwritten with plaintext. OS keystore wrapping through the NMH and idle auto-lock are
-stage 2; teams that need an "OS-level encryption" claim must wait for that stage. See
-[`vault-encryption.md`](vault-encryption.md).
+to be overwritten with plaintext. Idle auto-lock is implemented. OS keystore
+wrapping through the NMH is stage 2; teams that need an "OS-level encryption"
+claim must wait for that stage. See [`vault-encryption.md`](vault-encryption.md).
 
 ### 4.5 Native messaging host (TB4, TB5)
 

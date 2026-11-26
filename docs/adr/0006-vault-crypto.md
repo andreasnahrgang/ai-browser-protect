@@ -53,6 +53,6 @@ the extension, and the current documentation claim would remain false.
 Stage 1 landed in #23: AES-256-GCM envelope, random data key wrapped with a
 PBKDF2-SHA-256 passphrase key, session-only data-key storage, manual
 lock/unlock, passphrase change, encryption removal, migration, and the
-privacy/DPIA documentation. OS keystore wrapping through the NMH and idle
-auto-lock are stage 2 and are tracked in #185. Until stage 2 lands, "OS-level
-encryption" is not a correct description of the vault.
+privacy/DPIA documentation. Idle auto-lock landed separately. OS keystore
+wrapping through the NMH remains stage 2 and is tracked in #185. Until it
+lands, "OS-level encryption" is not a correct description of the vault.

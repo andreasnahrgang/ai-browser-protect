@@ -64,6 +64,7 @@ Implementation: `src/shared/crypto/vault-crypto.ts`. Tests:
 | Session | DEK | `chrome.storage.session` under `pg_vault_dek` (memory only) |
 | At rest | Wrapped DEK | Envelope in `chrome.storage.local` |
 | At rest | Vault ciphertext | Envelope in `chrome.storage.local` |
+| Session lifetime | DEK | Cleared by manual lock, idle auto-lock, or browser-session end |
 | Stage 2 | DEK wrap | OS keystore via the NMH (not yet implemented) |
 
 `chrome.storage.session` is cleared by the browser at the end of the browser
@@ -82,6 +83,9 @@ The options page, Vault card, owns the controls:
 - **Unlock** — derives the KEK, unwraps the DEK, verifies the vault, and stores
   the DEK in session storage.
 - **Lock now** — clears the session DEK. Ciphertext stays on disk.
+- **Idle auto-lock** — clears the session DEK after `vaultAutoLockMinutes`
+  (default 15, 0 disables). Unlock, a saved replacement, an export, and an
+  explicit reveal reset the timer.
 - **Change passphrase** — verifies the current passphrase, re-wraps the same
   DEK under a new KEK, and stores the new envelope.
 - **Remove encryption** — verifies the passphrase and writes plaintext again.
@@ -129,10 +133,11 @@ Export a plaintext JSON backup before enabling encryption if the records matter.
   memory and any code running in an extension context can use it.
 - A compromised browser profile, a malicious extension with storage access, or
   a compromised OS can read the DEK while the vault is unlocked.
-- Auto-lock after idle is not part of this stage; the manual **Lock now**
-  control is. The follow-up is tracked in #185.
-- Stage 2 (OS keystore wrap via the NMH) is tracked in the same follow-up.
-  Until then, "OS-level encryption" is not a correct description of the vault.
+- Idle auto-lock is implemented: the background owns one one-shot alarm and
+  clears the session key when it fires. The UI flips to locked through the
+  existing session-storage listeners, without a reload.
+- Stage 2 OS keystore wrap via the NMH is still tracked in #185. Until it
+  lands, "OS-level encryption" is not a correct description of the vault.
 - Export is plaintext. Treat exported files as sensitive.
 
 ## Tests

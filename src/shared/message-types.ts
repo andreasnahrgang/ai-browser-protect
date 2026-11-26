@@ -394,6 +394,8 @@ export interface Settings {
   auditRetentionDays: number;
   /** Keep at most this many audit events. */
   auditMaxEntries: number;
+  /** Clear the vault session key after this many idle minutes. Zero disables auto-lock. */
+  vaultAutoLockMinutes: number;
   /** What to do after the user explicitly cancels a running paste scan. */
   cancelDetectionBehavior: CancelDetectionBehavior;
   /** How long the Local AI runtime may remain loaded after relevant activity. Null keeps it for the browser session. */
@@ -478,6 +480,11 @@ export interface AuditExportResponse {
   payload: AuditExport;
 }
 
+/** A vault read or write happened; reset the idle auto-lock timer. */
+export interface VaultActivityRequest {
+  type: 'VAULT_ACTIVITY';
+}
+
 export type Message =
   | DetectPiiRequest
   | CancelDetectionRequest
@@ -511,4 +518,5 @@ export type Message =
   | AuditVerifyRequest
   | AuditVerifyResponse
   | AuditExportRequest
-  | AuditExportResponse;
+  | AuditExportResponse
+  | VaultActivityRequest;
