@@ -90,6 +90,32 @@ Detection runs in the browser using local deterministic recognizers and, where a
 local AI/NER model packaged with the extension. Pasted text is **not** sent to any remote
 inference service by the extension.
 
+### Enterprise deployment components
+
+The public build is a browser-only product. Enterprise builds add local deployment components.
+None of them transmits prompts, responses, detected entities, or vault contents to DFKI.
+
+**Managed policy.** An administrator can deliver settings through Chrome's managed storage:
+whether protection is enabled, sensitivity, `failClosed`, allow/block lists, Local AI options,
+and company detection rules. The extension reads these values locally. Policy contains
+configuration, not user content. When a setting is policy-controlled, it is locked in the UI.
+
+**Native messaging host (NMH).** An optional local helper, installed by an administrator, can
+provide signed and validated company rule bundles and, in a later stage, wrap the vault data key
+with the operating-system keystore (DPAPI, Keychain, or libsecret). The extension and the NMH
+communicate only over Chrome native messaging on the same device. The NMH does not receive
+prompts, responses, or original PII.
+
+**Audit log and SIEM forwarding.** The current public build has **no audit log and no SIEM
+forwarding**. A planned opt-in enterprise audit feature will record metadata only — event type,
+counts, timestamps, and hashed or pseudonymous identifiers — never prompt text, responses, or
+original PII. SIEM forwarding is opt-in, uses a customer-controlled endpoint with mutual TLS, and
+is not enabled until it is implemented, documented, and assessed. See ADR 0007 and issue #22.
+
+**What this means for the privacy policy.** Enterprise policy, the NMH, audit, and SIEM do not
+create a data flow to DFKI. They are either local configuration, local IPC, or a
+customer-controlled export that an administrator enables deliberately.
+
 ## 6. Clipboard Access
 
 Because the extension works on text you copy and paste, this section describes precisely when
@@ -181,7 +207,8 @@ you use:
 | `pg_settings` | Your preferences (categories, sensitivity, replacement mode, theme, Local AI options, allow/block lists) | To apply your chosen configuration |
 | `pg_conversation_records` | The replacement placeholders used in a conversation, keyed by conversation URL. Placeholders only — no original values | To know which replacements may be restored on a given page |
 | `pg_entity_maps` | Placeholder ↔ original-value mappings, keyed by conversation URL, written by versions up to 0.4.2 only. Kept so conversations from before the change still restore; never added to | To restore original values you replaced before this key was retired |
-| `pg_identity_vault` | Identity vault entries (stable replacements for recurring identities), including the original values | To produce consistent replacements across pastes, and to restore originals |
+| `pg_identity_vault` | Identity vault entries (stable replacements for recurring identities), including the original values. When vault encryption is enabled, this value is an AES-256-GCM envelope instead of plaintext | To produce consistent replacements across pastes, and to restore originals |
+| `pg_vault_dek` | The random vault data key, stored only in `chrome.storage.session` (memory, cleared when the browser session ends), never in `chrome.storage.local` | To decrypt the vault while it is unlocked and the browser session is active |
 | `pg_feedback` | Local correction/feedback records: the corrected item's text, a short excerpt of the text around it, the detected and corrected category, and a timestamp (capped at the last 1000 entries) | To improve your local experience; never uploaded |
 | `pg_system_check` | Result of the local system/compatibility check | To show whether Local AI can run on your device |
 
@@ -193,6 +220,36 @@ storage at all. The placeholder ↔ original-value pairs needed to restore what 
 held in `chrome.storage.session` instead, under `pg_conversation_records`. That area is cleared
 by the browser when the browser session ends, so restoration survives a page reload and moving
 between conversations, and nothing outlives the session.
+
+### Vault encryption
+
+Vault encryption is optional and off until you set a passphrase in the Vault card of the options
+page. When enabled:
+
+- The vault is encrypted with **AES-256-GCM**. A random 256-bit data key is generated per vault.
+- The data key is wrapped with a key derived from your passphrase using **PBKDF2-SHA-256**
+  (600,000 iterations, random salt). The passphrase itself is never stored.
+- The wrapped key and the encrypted vault are stored as one envelope under `pg_identity_vault`
+  in `chrome.storage.local`.
+- The unwrapped data key is held in `chrome.storage.session` (memory only) while the vault is
+  unlocked. It is cleared when you click **Lock now**, when the vault auto-locks in a future
+  version, or when the browser session ends.
+- Content scripts on supported chat sites need the data key to read the vault for a paste. They
+  run in an isolated world, and page scripts cannot access `chrome.storage`.
+
+**There is no recovery key.** If you lose the passphrase, the vault cannot be decrypted. Your only
+option is **Reset vault**, which deletes the encrypted records. Export a plaintext JSON backup
+before enabling encryption if the records matter, and treat that export as sensitive.
+
+**What is not covered.** Encryption protects the vault at rest. While the vault is unlocked, any
+code running in an extension context can use the data key. A compromised browser profile,
+another extension with storage access, or a compromised operating system can read the vault while
+it is unlocked. The export function writes plaintext by design.
+
+**Deletion.** Clearing vault records or resetting the vault removes `pg_identity_vault` and clears
+the session data key. Chrome storage does not guarantee a physical overwrite of the underlying
+files; deletion removes the extension's reference. Exported files are outside the extension's
+control.
 
 **Local-storage necessity (§ 25 TDDDG):** the extension uses `chrome.storage.local` only to
 provide functions you explicitly request, including applying your settings, keeping
@@ -208,7 +265,8 @@ server-side copy. The feedback log is additionally capped at the most recent 100
 **How to delete it:**
 
 - Clear placeholder mappings per conversation or for all conversations from the extension UI.
-- Clear identity vault entries from the Vault card in the options page.
+- Clear identity vault entries from the Vault card in the options page, or use **Reset vault** if
+  the vault is locked and the passphrase is lost.
 - Clear the local feedback log from the options page.
 - Reset settings from the options page.
 

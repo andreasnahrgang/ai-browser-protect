@@ -19,15 +19,24 @@ import { findConflictingPattern } from '../shared/list-conflicts';
 import {
   type IdentityRecord,
   type IdentityVaultData,
+  type IdentityVaultState,
+  VaultLockedError,
+  changeIdentityVaultPassphrase,
+  clearIdentityVault,
   deleteRecord,
   emptyVaultData,
-  loadIdentityVault,
+  loadIdentityVaultState,
+  lockIdentityVault,
   recordsByRecency,
+  removeIdentityVaultEncryption,
   saveIdentityVault,
+  setupIdentityVaultEncryption,
+  unlockIdentityVault,
   updateRecord,
 } from '../shared/identity-vault';
 import { parseNerModelChoice, runtimeNerModelKey } from '../shared/constants';
 import { loadSettingsWithManaged, saveSettings } from '../shared/storage';
+import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
 import { EMPTY_MANAGED_POLICY_STATE, type ManagedPolicyState } from '../shared/managed-policy';
 import {
   buildSystemCheckResult,
@@ -44,6 +53,7 @@ export type OptionsModel = {
   managed: Writable<ManagedPolicyState>;
   vaultData: Writable<IdentityVaultData>;
   vaultRecords: Writable<IdentityRecord[]>;
+  vaultLockState: Writable<'unencrypted' | 'locked' | 'unlocked'>;
   allowlistError: Writable<ListError>;
   blocklistError: Writable<ListError>;
   systemCompatibility: Writable<SystemCompatibilityStatus | null>;
@@ -77,6 +87,12 @@ export type OptionsModel = {
   exportVault: () => void;
   importVault: (file: File) => Promise<{ imported: number } | { error: string }>;
   clearUnpinned: () => Promise<number>;
+  setVaultPassphrase: (passphrase: string) => Promise<void>;
+  unlockVault: (passphrase: string) => Promise<void>;
+  lockVault: () => Promise<void>;
+  changeVaultPassphrase: (currentPassphrase: string, nextPassphrase: string) => Promise<void>;
+  removeVaultEncryption: (passphrase: string) => Promise<void>;
+  resetVault: () => Promise<void>;
 
   setCancelDetectionBehavior: (value: CancelDetectionBehavior) => Promise<void>;
   setSkipCodeBlocks: (value: boolean) => Promise<void>;
@@ -110,6 +126,7 @@ export function createOptionsModel(): OptionsModel {
   const managed = writable<ManagedPolicyState>(EMPTY_MANAGED_POLICY_STATE);
   const vaultData = writable<IdentityVaultData>(emptyVaultData());
   const vaultRecords = writable<IdentityRecord[]>([]);
+  const vaultLockState = writable<'unencrypted' | 'locked' | 'unlocked'>('unencrypted');
   const allowlistError = writable<ListError>(null);
   const blocklistError = writable<ListError>(null);
   const systemCompatibility = writable<SystemCompatibilityStatus | null>(null);
@@ -130,6 +147,11 @@ export function createOptionsModel(): OptionsModel {
     vaultRecords.set(recordsByRecency(next));
   }
 
+  function applyVaultState(state: IdentityVaultState): void {
+    applyVault(state.data);
+    vaultLockState.set(state.locked ? 'locked' : state.encrypted ? 'unlocked' : 'unencrypted');
+  }
+
   async function refreshSettings(): Promise<Settings> {
     const { settings: updated, managed: policy } = await loadSettingsWithManaged();
     applySettings(updated);
@@ -144,7 +166,15 @@ export function createOptionsModel(): OptionsModel {
   }
 
   async function persistVault(): Promise<void> {
-    await saveIdentityVault(currentVault);
+    try {
+      await saveIdentityVault(currentVault);
+    } catch (error) {
+      if (error instanceof VaultLockedError || (error as Error | undefined)?.name === 'VaultLockedError') {
+        vaultLockState.set('locked');
+        return;
+      }
+      throw error;
+    }
     applyVault(currentVault);
   }
 
@@ -234,13 +264,13 @@ export function createOptionsModel(): OptionsModel {
   }
 
   async function init(): Promise<void> {
-    const [{ settings: loaded, managed: policy }, vault] = await Promise.all([
+    const [{ settings: loaded, managed: policy }, vaultState] = await Promise.all([
       loadSettingsWithManaged(),
-      loadIdentityVault(),
+      loadIdentityVaultState(),
     ]);
     applySettings(loaded);
     managed.set(policy);
-    applyVault(vault);
+    applyVaultState(vaultState);
     await loadSystemCompatibility();
   }
 
@@ -250,13 +280,16 @@ export function createOptionsModel(): OptionsModel {
         void refreshSettings();
         return;
       }
+      if (areaName === 'session') {
+        if (VAULT_SESSION_KEY in changes) void loadIdentityVaultState().then(applyVaultState);
+        return;
+      }
       if (areaName !== 'local') return;
       if (changes['pg_settings']) {
         void refreshSettings();
       }
-      if (changes['pg_identity_vault']?.newValue) {
-        const next = changes['pg_identity_vault'].newValue as IdentityVaultData;
-        if (next && Array.isArray(next.records)) applyVault(next);
+      if (changes['pg_identity_vault']) {
+        void loadIdentityVaultState().then(applyVaultState);
       }
     });
   }
@@ -268,6 +301,7 @@ export function createOptionsModel(): OptionsModel {
     managed,
     vaultData,
     vaultRecords,
+    vaultLockState,
     allowlistError,
     blocklistError,
     systemCompatibility,
@@ -345,6 +379,28 @@ export function createOptionsModel(): OptionsModel {
 
     setVaultEnabled: (enabled) => saveAndBroadcast({ identityVaultEnabled: enabled }),
     setDefaultReplacementMode: (mode) => saveAndBroadcast({ defaultReplacementMode: mode }),
+    setVaultPassphrase: async (passphrase) => {
+      applyVaultState(await setupIdentityVaultEncryption(passphrase));
+    },
+    unlockVault: async (passphrase) => {
+      applyVaultState(await unlockIdentityVault(passphrase));
+    },
+    lockVault: async () => {
+      await lockIdentityVault();
+      vaultLockState.set('locked');
+      applyVault(emptyVaultData());
+    },
+    changeVaultPassphrase: async (currentPassphrase, nextPassphrase) => {
+      applyVaultState(await changeIdentityVaultPassphrase(currentPassphrase, nextPassphrase));
+    },
+    removeVaultEncryption: async (passphrase) => {
+      applyVaultState(await removeIdentityVaultEncryption(passphrase));
+    },
+    resetVault: async () => {
+      await clearIdentityVault();
+      vaultLockState.set('unencrypted');
+      applyVault(emptyVaultData());
+    },
     updateVaultRecord: async (id, patch) => {
       updateRecord(currentVault, id, patch);
       await persistVault();

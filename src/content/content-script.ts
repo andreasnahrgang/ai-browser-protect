@@ -56,14 +56,16 @@ import { findConflictingPattern } from '../shared/list-conflicts';
 import {
   type IdentityVaultData,
   type ReplacementMode,
+  VaultLockedError,
   emptyVaultData,
-  loadIdentityVault,
+  loadIdentityVaultState,
   saveIdentityVault,
   findRecord,
   activeReplacement,
   normalizeKey,
 } from '../shared/identity-vault';
 import { placeholder as makePlaceholder } from '../shared/constants';
+import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
 import {
   generateSyntheticValue,
   supportsSynthetic,
@@ -169,6 +171,8 @@ const pasteInterceptorReady = new Promise<void>((resolve) => {
  * options page or another tab is visible here without a reload).
  */
 let identityVault: IdentityVaultData = emptyVaultData();
+/** True when the stored vault is encrypted and no session key is available. */
+let identityVaultLocked = false;
 
 function reportSupportedPageActivity(visible: boolean, force = false): void {
   if (visible && !settings?.enabled) return;
@@ -694,9 +698,14 @@ async function recordEmittedTokens(): Promise<void> {
  * resolved on this page changes, and the surfaces showing it have to be told.
  */
 async function reloadVaultAndScope(): Promise<void> {
-  identityVault = settings?.identityVaultEnabled
-    ? await loadIdentityVault()
-    : emptyVaultData();
+  if (settings?.identityVaultEnabled) {
+    const state = await loadIdentityVaultState();
+    identityVault = state.data;
+    identityVaultLocked = state.locked;
+  } else {
+    identityVault = emptyVaultData();
+    identityVaultLocked = false;
+  }
   await loadConversationScope();
   scanPage();
 }
@@ -796,7 +805,7 @@ function showReviewOverlay(
 
         let anonymizedText: string;
 
-        if (settings.identityVaultEnabled) {
+        if (settings.identityVaultEnabled && !identityVaultLocked) {
           // Vault path — looks up existing identities, creates new
           // records for first-time PII, writes back to storage so
           // subsequent pastes (in any provider, any session) see the
@@ -812,9 +821,14 @@ function showReviewOverlay(
           anonymizedText = result.text;
           identityVault = result.vaultData;
           // Persist vault asynchronously — paste should not block on it.
-          saveIdentityVault(identityVault).catch((err) =>
-            console.error('[PG:content] vault save failed', err),
-          );
+          saveIdentityVault(identityVault).catch((err) => {
+            if (err instanceof VaultLockedError || (err as Error | undefined)?.name === 'VaultLockedError') {
+              identityVaultLocked = true;
+              showIndicator('🔒 Identity vault locked — this replacement was not saved', NO_PII_INDICATOR_MS);
+              return;
+            }
+            console.error('[PG:content] vault save failed', err);
+          });
         } else {
           // Legacy path: per-conversation EntityMap only.
           const result = anonymize(originalText, approvedSpans, entityMap);
@@ -1105,7 +1119,9 @@ async function init(): Promise<void> {
   // Restore identity vault (cross-session, cross-provider) before the
   // conversation record: the record's tokens resolve through it.
   if (settings.identityVaultEnabled) {
-    identityVault = await loadIdentityVault();
+    const state = await loadIdentityVaultState();
+    identityVault = state.data;
+    identityVaultLocked = state.locked;
   }
 
   await loadConversationScope();
@@ -1119,16 +1135,28 @@ async function init(): Promise<void> {
   // pastes in this tab until reload.
   if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
     chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName === 'session') {
+        // The options page unlock/lock writes or clears the session key.
+        // Reload so this tab can view or emit vault records without a reload.
+        if (VAULT_SESSION_KEY in changes) {
+          void loadIdentityVaultState().then((state) => {
+            identityVault = state.data;
+            identityVaultLocked = state.locked;
+            rebuildScope();
+          });
+        }
+        return;
+      }
       if (areaName !== 'local') return;
       if (changes['pg_identity_vault']) {
-        const next = changes['pg_identity_vault'].newValue;
-        if (next && Array.isArray(next.records)) {
-          identityVault = next;
+        void loadIdentityVaultState().then((state) => {
+          identityVault = state.data;
+          identityVaultLocked = state.locked;
           rebuildScope();
           if (settings.debug) {
             console.log('[PG:content] Vault reloaded from storage event');
           }
-        }
+        });
       }
       if (changes['pg_settings']) {
         // Re-read through loadSettings so managed policy stays on top of any

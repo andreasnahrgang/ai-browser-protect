@@ -47,3 +47,12 @@ the extension, and the current documentation claim would remain false.
 - Key rotation needs a versioned envelope and a migration path.
 - The privacy policy must describe what is encrypted, where keys live, and what is not protected.
 - Tests must cover migration, wrong key, corrupted ciphertext, lock/unlock, and rotation.
+
+## Implementation note (2026-11-26)
+
+Stage 1 landed in #23: AES-256-GCM envelope, random data key wrapped with a
+PBKDF2-SHA-256 passphrase key, session-only data-key storage, manual
+lock/unlock, passphrase change, encryption removal, migration, and the
+privacy/DPIA documentation. OS keystore wrapping through the NMH and idle
+auto-lock are stage 2 and are tracked in #185. Until stage 2 lands, "OS-level
+encryption" is not a correct description of the vault.
