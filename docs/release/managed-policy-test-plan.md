@@ -76,7 +76,7 @@ Im selben Container, mit Policy `enabled: false`, `minConfidence: 0.9` und lokal
 | 5 — Roh-Write | `pg_settings` lokal auf 0.3/`enabled: true` gesetzt; effektiv bleibt 0.90/disabled | bestanden |
 | 8 — Entfernen | Policy gelöscht, gleiches Profil: Slider 30, nicht disabled, kein Banner | bestanden |
 
-**Nicht abgedeckt:** Test 6 (Content Script nach einem Roh-Write) braucht eine echte unterstützte Chat-Seite. Der Listener verwendet dieselbe `loadSettings()`-Korrektur wie Options und Popup; der Nachweis auf einem Chat-Host bleibt manuell.
+**Automatisiert nachgewiesen:** Test 6 läuft jetzt als exakt-origin Fixture in echtem Chromium (`tools/test6/`, `npm run test:test6`). Die echte ChatGPT-DOM und ein angemeldetes Konto bleiben Teil der manuellen Smoke-Checkliste.
 
 ## Voraussetzungen
 
@@ -310,6 +310,32 @@ await chrome.storage.local.set({ pg_settings: { ...current, enabled: true } });
 
 **Warum:** Genau diese Lücke hat der Review gefunden. Ein Test, der nur die Options-Seite prüft, hätte sie nicht erkannt.
 
+**Automatisierter Nachweis (2026-11-26)**
+
+```bash
+npm run build:ext:enterprise
+npm run test:test6
+```
+
+Der Runner startet Debian/Chromium in Docker, serviert eine synthetische Seite
+unter `https://chatgpt.com/`, mountet die Policy und führt die Schritte oben
+über CDP aus. Er prüft Chip, Managed Policy, lokalen Roh-Write und
+Paste-Verhalten.
+
+Ergebnis:
+
+```text
+PASS Test 6
+  chip before : Protection is off
+  chip after  : Protection is off
+  local raw write: enabled=true, minConfidence=0.31
+  managed policy: enabled=false
+  paste: prevented=false, observedPrevented=false
+```
+
+Grenze: Die Seite ist eine Fixture am exakten Origin, nicht die echte
+ChatGPT-DOM. Ein Smoke-Test auf einem echten Konto bleibt empfohlen.
+
 ### Test 7 — Policy-Änderung im laufenden Betrieb
 
 **Vorgehen**
@@ -438,7 +464,7 @@ schließt, ohne die normale Prüfung für erkannte Composer zu behindern.
 | 3 | Policy gewinnt — **verifiziert (Chromium 156)** | ja |
 | 4 | Controls deaktiviert — **verifiziert (Chromium 156)** | ja |
 | 5 | Lokaler Write verworfen — **verifiziert (Chromium 156)** | ja |
-| 6 | Content Script bleibt bei Policy — **manuell auf Chat-Seite** | **ja** |
+| 6 | Content Script bleibt bei Policy — **automatisiert (Fixture)**; realer Smoke empfohlen | **ja** |
 | 7 | Live-Update ohne Reload | nein |
 | 8 | Rückfall auf lokal/Defaults — **verifiziert (Chromium 156)** | ja |
 | 9 | Kein stiller Komplettverlust | nein |

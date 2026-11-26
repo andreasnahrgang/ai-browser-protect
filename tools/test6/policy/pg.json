@@ -1,0 +1,11 @@
+{
+  "3rdparty": {
+    "extensions": {
+      "gpjhocajjbfabmaamiabdnnmckfapbkl": {
+        "enabled": false,
+        "minConfidence": 0.9,
+        "auditEnabled": false
+      }
+    }
+  }
+}
