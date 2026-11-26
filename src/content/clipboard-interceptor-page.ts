@@ -61,7 +61,7 @@ interface ReplaceMessage {
         text,
         requestId,
       };
-      window.postMessage(msg, '*');
+      window.postMessage(msg, window.location.origin);
     } catch {
       /* ignore postMessage failures — never break the underlying copy */
     }
@@ -141,6 +141,7 @@ interface ReplaceMessage {
   }
 
   window.addEventListener('message', (event: MessageEvent) => {
+    if (event.origin !== window.location.origin) return;
     if (event.source !== window) return;
     const data = event.data as ReplaceMessage | undefined;
     if (!data || data.source !== SOURCE) return;

@@ -48,6 +48,7 @@ export function checkCompanyRulePattern(pattern: string): CompanyRulePatternResu
   }
   try {
     // Syntax check only; the RE2 engine is the authority on matching.
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- syntax check only; matching runs in the linear-time RE2 engines
     new RegExp(pattern);
   } catch {
     return { ok: false, reason: 'pattern is not a valid regular expression' };

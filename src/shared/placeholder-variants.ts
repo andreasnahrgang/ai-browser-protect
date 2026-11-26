@@ -66,6 +66,7 @@ function isWordChar(ch: string | undefined): boolean {
 export function buildVariantRegex(canonical: string): RegExp {
   const parsed = parsePlaceholder(canonical);
   if (!parsed) {
+    // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- canonical token is escaped before RegExp is built
     return new RegExp(escapeRegExp(canonical), 'g');
   }
   const typeEscaped = escapeRegExp(parsed.type);
@@ -74,6 +75,7 @@ export function buildVariantRegex(canonical: string): RegExp {
   // matching inside `PERSON_10`. Boundary on bracket-less sides is
   // enforced post-match (regex word-boundary `\b` is ASCII-only).
   const pattern = `(\\[)?${typeEscaped}[_ ]?${parsed.index}(?!\\d)(\\])?`;
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- type is escaped before RegExp is built
   return new RegExp(pattern, 'gi');
 }
 

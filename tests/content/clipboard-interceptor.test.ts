@@ -122,11 +122,29 @@ describe('ClipboardInterceptor', () => {
     interceptor.start();
     window.dispatchEvent(
       new MessageEvent('message', {
+        origin: window.location.origin,
         source: window,
         data: { source: 'someone-else', kind: 'WRITE_INTERCEPTED', text: 'x', requestId: '1' },
       }),
     );
     await Promise.resolve();
+    expect(resolve).not.toHaveBeenCalled();
+  });
+
+  it('ignores a same-window message from a different origin', async () => {
+    const resolve = jest.fn();
+    const interceptor = createInterceptor({
+      resolve: resolve as unknown as () => ResolveResult,
+    });
+    interceptor.start();
+    window.dispatchEvent(
+      new MessageEvent('message', {
+        origin: 'https://evil.example',
+        source: window,
+        data: { source: SOURCE, kind: 'WRITE_INTERCEPTED', text: 'x', requestId: '1' },
+      }),
+    );
+    await flushCopyPipeline();
     expect(resolve).not.toHaveBeenCalled();
   });
 
@@ -137,6 +155,7 @@ describe('ClipboardInterceptor', () => {
     interceptor.start();
     window.dispatchEvent(
       new MessageEvent('message', {
+        origin: window.location.origin,
         source: window,
         data: { source: SOURCE, kind: 'WRITE_INTERCEPTED', text: 'Hi [PERSON_1]', requestId: 'r1' },
       }),
@@ -330,6 +349,7 @@ describe('ClipboardInterceptor', () => {
 
     window.dispatchEvent(
       new MessageEvent('message', {
+        origin: window.location.origin,
         source: window,
         data: {
           source: SOURCE,

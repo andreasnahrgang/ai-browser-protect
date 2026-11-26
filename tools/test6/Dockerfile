@@ -11,4 +11,5 @@ COPY server.py /server.py
 COPY policy/pg.json /tmp/policy.json
 COPY entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
+# nosemgrep: dockerfile.security.missing-user-entrypoint.missing-user-entrypoint -- test fixture; root is required to bind 443 and run Chromium with --no-sandbox, not a production image.
 ENTRYPOINT ["/entrypoint.sh"]

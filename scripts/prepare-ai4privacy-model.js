@@ -149,6 +149,7 @@ from onnxruntime.quantization import QuantType, quantize_dynamic
 quantize_dynamic(${inputLiteral}, ${outputLiteral}, weight_type=QuantType.QInt8)
 `.trim();
 
+  // nosemgrep: javascript.lang.security.detect-child-process.detect-child-process -- local build tool; command and args are fixed literals or operator-controlled build settings, never request/user input.
   const result = spawnSync(pythonCommand, ['-c', code], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -181,6 +182,7 @@ model_fp16 = convert_float_to_float16(model, keep_io_types=True)
 onnx.save(model_fp16, ${outputLiteral})
 `.trim();
 
+  // nosemgrep: javascript.lang.security.detect-child-process.detect-child-process -- local build tool; command and args are fixed literals or operator-controlled build settings, never request/user input.
   const result = spawnSync(pythonCommand, ['-c', code], {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],

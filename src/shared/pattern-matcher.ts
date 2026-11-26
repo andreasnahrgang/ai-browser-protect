@@ -9,6 +9,7 @@ function buildRegex(pattern: string): RegExp {
   const escaped = pattern.replace(/[.+?^${}()|[\]\\]/g, '\\$&');
   // * expands to \w+ (word chars only — no cross-word matching)
   const source = escaped.replace(/\*/g, '\\w+');
+  // nosemgrep: javascript.lang.security.audit.detect-non-literal-regexp.detect-non-literal-regexp -- user characters are escaped and * expands to a fixed \\w+ fragment
   return new RegExp(`(^|[^A-Za-z0-9_])(${source})(?=$|[^A-Za-z0-9_])`, 'gi');
 }
 

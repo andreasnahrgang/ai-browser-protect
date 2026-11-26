@@ -27,6 +27,7 @@ crate/pkg/
 .eslintcache
 *.actual
 TEST-results.xml
+semgrep*.sarif
 test-args.txt
 *.log
 *v8.log
