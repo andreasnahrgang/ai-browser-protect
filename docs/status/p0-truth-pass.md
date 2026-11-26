@@ -1,0 +1,64 @@
+# P0 truth pass — 2026-11-26
+
+Purpose: reconcile the program board with what the repository actually contains. The board showed
+38 items in **Ready**, including P0 items that were already delivered by #14–#25 and their
+follow-up PRs. A board that claims undone P0 work is as misleading as a document that claims
+unimplemented features.
+
+This pass is evidence-based. An item is **Done** only when the acceptance criteria have code, tests,
+or a released document, and the linked PR is merged.
+
+## Done — close on the board
+
+| Issue | Feature | Evidence |
+|---|---|---|
+| #26 | A1 Chrome managed policy | `manifest.json` `storage.managed_schema`, `schemas/managed-policy.json` in `dist/`, managed > local > defaults in `src/shared/managed-policy.ts`; `tests/shared/managed-policy.test.ts`, `tests/background/service-worker-policy.test.ts`; PR #175 and the automated Test 6 (#190) |
+| #27 | A2 Locked settings | `stripLockedSettings`, UI lock list, `ManagedPolicyNotice`; tests in `tests/shared/managed-policy.test.ts`; PR #175 |
+| #46 | C1 Hash-chained audit log | `src/shared/audit/`, `scripts/audit-verify.js`; `tests/shared/audit-log.test.ts`, `audit-cli.test.ts`; PR #187 |
+| #47 | C2 Privacy IDs / redaction | Content-free event schema, HMAC actor/device IDs, content-smuggling tests; PR #187 |
+| #57 | D3 Protected/unprotected status | `src/shared/page-protection-status.ts`, chip levels; `tests/shared/page-protection-status.test.ts`; PR #184 |
+| #59 | D5 Exact-origin matching | `src/shared/url-matching.ts`, `docs/security/url-matching.md`; origin tests; PR #180 |
+| #64 | E1 Vault encryption at rest | AES-256-GCM envelope, PBKDF2 wrap, OS keystore wrap; PR #186, #192; `docs/security/vault-encryption.md` |
+| #68 | E5 Privacy boundary | `PRIVACY.md`, threat model v2, DPIA draft, claim matrix; PR #186, #187, #189 |
+| #84 | H1 Threat model v2 | `docs/security/threat-model-v2.md`; linked from README |
+| #85 | H2 Permission minimization/audit | `scripts/check-extension-permissions.js`, `docs/release/chrome-permissions.md`; CI `check:permissions` |
+| #113 | K6 Docs-as-code/claim matrix | `scripts/check-docs.js`, generated `TEST_REPORT.md`, `docs/status/claim-matrix.md`; PR #189 |
+| #117 | L2 Company/policy/NMH tests | Company-secrets and managed-policy tests; Go NMH tests; PR #178, #187, #192 |
+| #137 | DLP-3 Status and fail-closed | Page status plus managed `failClosed`; PR #184; `docs/security/protection-status.md` |
+
+## Partial — keep open, do not mark Done
+
+| Issue | Feature | What is missing |
+|---|---|---|
+| #36 | B1 Rule-schema v2 | Rules are still v1; no v1→v2 migration or schema versioning in the rule bundle |
+| #38 | B3 ReDoS protection | Rust regex subset and input caps exist; no dedicated ReDoS corpus or CI gate |
+| #40 | B5 Atomic apply/LKG/rollback | LKG cache and reapply exist; no full rollback of a partially applied bundle |
+| #72 | F4 Code signing/checksums | CI writes a ZIP and SHA-256; no signature (see #91, #121) |
+| #86 | H3 Sender/origin validation | Message-type allowlist exists; no `sender.id`/URL validation and reject tests |
+| #88 | H5 SAST/DAST/scans | Dependency, license, and secret scans exist; no SAST/DAST |
+| #92 | H9 ACL/least privilege | NMH installer ACL is done; no separate service account |
+| #116 | L1 Coverage gates | Coverage is produced; no global coverage gate |
+| #121 | L6 CI/CD/signing/provenance | CI pipelines are done; signed artifacts and provenance are not |
+| ISO27-1…12 | ISO 27001 P0 work packages | Governance, risk register, SoA, audit, management review, certification are not started |
+
+## Epics — keep open
+
+| Issue | Why |
+|---|---|
+| #3 | Epic 0: documentation truth is largely done, but other Phase-0 evidence remains |
+| #4 | Epic 1: #36/#38/#40/#86/#92 are open P0 children |
+| #8 | Epic 5: E1 is done; E2–E4 are open P1 work |
+
+## Board actions
+
+1. Close the Done rows with a comment linking this document and the evidence.
+2. Keep the Partial rows in **Ready** with a comment naming the missing criterion.
+3. Keep the ISO 27001 P0 work packages in **Ready**; they are non-code governance work.
+4. Keep the epics open until their children close.
+5. Re-run this pass after the signed-release work (#72, #91, #121) and before the next pilot gate.
+
+## Rule for future passes
+
+- A closed P0 needs a linked PR, test, or released document, not a verbal “done”.
+- A partially delivered item stays open with a one-line missing criterion.
+- Board status is part of the evidence trail; it must not contradict the claim matrix.
