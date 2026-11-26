@@ -4,62 +4,52 @@
   "properties": {
     "enabled": {
       "type": "boolean",
-      "default": true,
       "title": "Master Protection",
       "description": "Enable or disable all PII detection and anonymization."
     },
     "debug": {
       "type": "boolean",
-      "default": false,
       "title": "Debug Logging",
       "description": "Write verbose detection diagnostics to the extension console."
     },
     "minConfidence": {
       "type": "number",
-      "minimum": 0.05,
-      "maximum": 1,
-      "default": 0.5,
       "title": "Minimum Confidence",
-      "description": "Global floor for detection confidence."
+      "description": "Global floor for detection confidence. Range 0.05 to 1 is enforced by the extension."
     },
     "sensitivityMode": {
       "type": "string",
       "enum": ["global", "individual"],
-      "default": "global",
       "title": "Sensitivity Mode",
       "description": "Use one global threshold or per-group thresholds."
     },
     "groupThresholds": {
       "type": "object",
       "title": "Group Thresholds",
-      "description": "Per-group confidence floors used when sensitivityMode is \"individual\".",
+      "description": "Per-group confidence floors used when sensitivityMode is \"individual\". Values outside 0 to 1 are rejected by the extension.",
       "additionalProperties": {
-        "type": "number",
-        "minimum": 0,
-        "maximum": 1
+        "type": "number"
       }
     },
     "contextBoost": {
       "type": "number",
-      "minimum": 0,
-      "maximum": 1,
-      "default": 0.15,
       "title": "Context Boost",
-      "description": "Confidence bonus for spans confirmed by surrounding context."
+      "description": "Confidence bonus for spans confirmed by surrounding context. Range 0 to 1 is enforced by the extension."
     },
     "contextWindow": {
       "type": "integer",
       "minimum": 0,
       "maximum": 20,
-      "default": 5,
       "title": "Context Window",
       "description": "Number of neighbouring tokens used for context confirmation."
     },
     "curatedUrls": {
       "type": "array",
-      "items": { "type": "string" },
       "title": "Monitored Chat Sites",
-      "description": "URL prefixes on which detection runs."
+      "description": "URL prefixes on which detection runs.",
+      "items": {
+        "type": "string"
+      }
     },
     "allowlist": {
       "type": "array",
@@ -68,13 +58,12 @@
       "items": {
         "type": "object",
         "properties": {
-          "pattern": { "type": "string", "minLength": 1 },
+          "pattern": { "type": "string" },
           "scope": { "type": "string", "enum": ["any"] },
           "addedAt": { "type": "integer", "minimum": 0 },
           "source": { "type": "string", "enum": ["manual", "detection"] }
         },
-        "required": ["pattern", "scope", "addedAt", "source"],
-        "additionalProperties": false
+        "required": ["pattern", "scope", "addedAt", "source"]
       }
     },
     "blocklist": {
@@ -84,7 +73,7 @@
       "items": {
         "type": "object",
         "properties": {
-          "pattern": { "type": "string", "minLength": 1 },
+          "pattern": { "type": "string" },
           "scope": {
             "type": "string",
             "enum": [
@@ -114,28 +103,24 @@
           "addedAt": { "type": "integer", "minimum": 0 },
           "source": { "type": "string", "enum": ["manual", "detection"] }
         },
-        "required": ["pattern", "scope", "addedAt", "source"],
-        "additionalProperties": false
+        "required": ["pattern", "scope", "addedAt", "source"]
       }
     },
     "nerProvider": {
       "type": "string",
       "enum": ["off", "fixture", "transformers"],
-      "default": "transformers",
       "title": "NER Provider",
       "description": "Local inference provider. \"transformers\" runs the ONNX model on the device."
     },
     "nerModel": {
       "type": "string",
       "enum": ["ai4privacy", "bardsai", "hikmaai"],
-      "default": "bardsai",
       "title": "NER Model",
       "description": "Local model bundle used for entity detection."
     },
     "nerWebGpuDtype": {
       "type": "string",
       "enum": ["q4f16"],
-      "default": "q4f16",
       "title": "WebGPU Precision",
       "description": "ONNX artifact used when Local AI runs on WebGPU."
     },
@@ -162,63 +147,54 @@
         "Password",
         "Organization",
         "Low-signal"
-      ],
-      "additionalProperties": false
+      ]
     },
     "defaultReplacementMode": {
       "type": "string",
       "enum": ["placeholder", "synthetic"],
-      "default": "placeholder",
       "title": "Replacement Mode",
       "description": "Render replacements as placeholders or synthetic values."
     },
     "identityVaultEnabled": {
       "type": "boolean",
-      "default": true,
       "title": "Cross-Session Identity Vault",
       "description": "Keep placeholder mappings consistent across sessions."
     },
     "theme": {
       "type": "string",
       "enum": ["dark", "light"],
-      "default": "dark",
       "title": "Theme",
       "description": "Colour scheme for extension surfaces."
     },
     "clipboardInterceptEnabled": {
       "type": "boolean",
-      "default": true,
       "title": "Clipboard Interception",
       "description": "Offer restoration when anonymized text is copied."
     },
     "skipCodeBlocks": {
       "type": "boolean",
-      "default": false,
       "title": "Skip Code Blocks",
       "description": "Do not scan fenced code blocks for PII."
     },
     "cancelDetectionBehavior": {
       "type": "string",
       "enum": ["ask", "paste-original", "drop"],
-      "default": "ask",
       "title": "Cancel Behaviour",
       "description": "What happens when a user cancels a running paste scan."
     },
     "localAiUnloadTimeoutMs": {
-      "type": ["integer", "null"],
-      "enum": [60000, 300000, 600000, 1800000, null],
+      "type": "integer",
+      "enum": [60000, 300000, 600000, 1800000],
       "title": "Local AI Idle Timeout",
-      "description": "How long the local runtime stays loaded after activity. Null keeps it for the browser session."
+      "description": "How long the local runtime stays loaded after activity. Chrome policy cannot express null; leave the policy unset to keep the local or default value."
     },
     "keepLocalAiLoadedWhileActive": {
       "type": "boolean",
-      "default": true,
       "title": "Keep Local AI Loaded",
       "description": "Keep the runtime resident while the user is active on a supported page."
     },
     "autoWarmLocalAiOnActiveSupportedPage": {
       "type": "boolean",
-      "default": true,
       "title": "Auto-Warm Local AI",
       "description": "Load the model when the user visits a supported page."
     },
@@ -229,26 +205,22 @@
       "properties": {
         "enabled": {
           "type": "boolean",
-          "default": true,
           "title": "Company Secrets Detection"
         },
         "syncIntervalMinutes": {
           "type": "integer",
           "minimum": 5,
           "maximum": 1440,
-          "default": 60,
           "title": "Sync Interval (minutes)"
         },
         "fallbackToCache": {
           "type": "boolean",
-          "default": true,
           "title": "Fallback to Cache"
         },
         "maxCacheAgeHours": {
           "type": "integer",
           "minimum": 1,
           "maximum": 8760,
-          "default": 168,
           "title": "Max Cache Age (hours)"
         },
         "rules": {
@@ -262,12 +234,12 @@
                 "type": "string",
                 "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
               },
-              "pattern": { "type": "string", "minLength": 1, "maxLength": 2048 },
+              "pattern": { "type": "string" },
               "entityType": {
                 "type": "string",
                 "enum": ["PROJECT_CODE", "TICKET_ID", "INTERNAL_REF", "CUSTOM_SECRET"]
               },
-              "replacementTemplate": { "type": "string", "minLength": 1, "maxLength": 256 },
+              "replacementTemplate": { "type": "string" },
               "priority": { "type": "integer", "minimum": 100, "maximum": 200 },
               "enabled": { "type": "boolean" },
               "source": { "type": "string", "enum": ["intune"] },
@@ -283,14 +255,11 @@
               "enabled",
               "source",
               "version"
-            ],
-            "additionalProperties": false
+            ]
           }
         }
       },
-      "required": ["enabled", "syncIntervalMinutes", "fallbackToCache", "maxCacheAgeHours"],
-      "additionalProperties": false
+      "required": ["enabled", "syncIntervalMinutes", "fallbackToCache", "maxCacheAgeHours"]
     }
-  },
-  "additionalProperties": false
+  }
 }
