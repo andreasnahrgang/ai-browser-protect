@@ -109,6 +109,8 @@ import AuditCard from './components/AuditCard.svelte';
 			settings={model.settings}
 			records={model.vaultRecords}
 			lockState={model.vaultLockState}
+			osWrap={model.vaultOsWrap}
+			osAvailable={model.vaultOsAvailable}
 			setVaultEnabled={model.setVaultEnabled}
 			setDefaultReplacementMode={model.setDefaultReplacementMode}
 			setAutoLockMinutes={model.setVaultAutoLockMinutes}
@@ -119,6 +121,9 @@ import AuditCard from './components/AuditCard.svelte';
 			clearUnpinned={model.clearUnpinned}
 			setVaultPassphrase={model.setVaultPassphrase}
 			unlockVault={model.unlockVault}
+			unlockVaultWithOs={model.unlockVaultWithOs}
+			enableVaultOsUnlock={model.enableVaultOsUnlock}
+			disableVaultOsUnlock={model.disableVaultOsUnlock}
 			lockVault={model.lockVault}
 			changeVaultPassphrase={model.changeVaultPassphrase}
 			removeVaultEncryption={model.removeVaultEncryption}

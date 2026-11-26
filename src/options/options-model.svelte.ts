@@ -27,7 +27,9 @@ import {
   changeIdentityVaultPassphrase,
   clearIdentityVault,
   deleteRecord,
+  disableIdentityVaultOsUnlock,
   emptyVaultData,
+  enableIdentityVaultOsUnlock,
   loadIdentityVaultState,
   lockIdentityVault,
   recordsByRecency,
@@ -35,6 +37,7 @@ import {
   saveIdentityVault,
   setupIdentityVaultEncryption,
   unlockIdentityVault,
+  unlockIdentityVaultWithOs,
   updateRecord,
 } from '../shared/identity-vault';
 import { parseNerModelChoice, runtimeNerModelKey } from '../shared/constants';
@@ -42,6 +45,8 @@ import { loadSettingsWithManaged, saveSettings } from '../shared/storage';
 import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
 import { emitAuditEvent } from '../shared/audit/client';
 import { touchVaultActivity } from '../shared/crypto/vault-activity';
+import type { OsKeyProvider, OsWrapInfo } from '../shared/crypto/vault-crypto';
+import { getOsVaultKeyStatus } from '../shared/crypto/os-vault-key';
 import type { AuditEvent, AuditVerificationResult } from '../shared/audit/types';
 import { clearAuditLog } from '../shared/audit/audit-log';
 import { EMPTY_MANAGED_POLICY_STATE, type ManagedPolicyState } from '../shared/managed-policy';
@@ -61,6 +66,9 @@ export type OptionsModel = {
   vaultData: Writable<IdentityVaultData>;
   vaultRecords: Writable<IdentityRecord[]>;
   vaultLockState: Writable<'unencrypted' | 'locked' | 'unlocked'>;
+  vaultOsWrap: Writable<OsWrapInfo | null>;
+  vaultOsAvailable: Writable<boolean>;
+  vaultOsProvider: Writable<OsKeyProvider | null>;
   auditEvents: Writable<AuditEvent[]>;
   auditVerification: Writable<AuditVerificationResult | null>;
   auditBusy: Writable<boolean>;
@@ -99,6 +107,9 @@ export type OptionsModel = {
   clearUnpinned: () => Promise<number>;
   setVaultPassphrase: (passphrase: string) => Promise<void>;
   unlockVault: (passphrase: string) => Promise<void>;
+  unlockVaultWithOs: () => Promise<void>;
+  enableVaultOsUnlock: () => Promise<void>;
+  disableVaultOsUnlock: () => Promise<void>;
   lockVault: () => Promise<void>;
   changeVaultPassphrase: (currentPassphrase: string, nextPassphrase: string) => Promise<void>;
   removeVaultEncryption: (passphrase: string) => Promise<void>;
@@ -145,6 +156,9 @@ export function createOptionsModel(): OptionsModel {
   const vaultData = writable<IdentityVaultData>(emptyVaultData());
   const vaultRecords = writable<IdentityRecord[]>([]);
   const vaultLockState = writable<'unencrypted' | 'locked' | 'unlocked'>('unencrypted');
+  const vaultOsWrap = writable<OsWrapInfo | null>(null);
+  const vaultOsAvailable = writable(false);
+  const vaultOsProvider = writable<OsKeyProvider | null>(null);
   const auditEvents = writable<AuditEvent[]>([]);
   const auditVerification = writable<AuditVerificationResult | null>(null);
   const auditBusy = writable(false);
@@ -156,6 +170,7 @@ export function createOptionsModel(): OptionsModel {
   let currentSettings: Settings | null = null;
   let currentSystemCompatibility: SystemCompatibilityStatus | null = null;
   let currentVault: IdentityVaultData = emptyVaultData();
+  let vaultStateRequest = 0;
 
   function applySettings(next: Settings): void {
     currentSettings = next;
@@ -169,8 +184,19 @@ export function createOptionsModel(): OptionsModel {
   }
 
   function applyVaultState(state: IdentityVaultState): void {
+    // Invalidate any older in-flight read so a slow start-up load cannot
+    // overwrite a newer unlock, encryption, or storage event.
+    vaultStateRequest += 1;
     applyVault(state.data);
+    vaultOsWrap.set(state.osWrap);
     vaultLockState.set(state.locked ? 'locked' : state.encrypted ? 'unlocked' : 'unencrypted');
+  }
+
+  async function refreshVaultState(): Promise<void> {
+    const request = ++vaultStateRequest;
+    const state = await loadIdentityVaultState();
+    if (request !== vaultStateRequest) return;
+    applyVaultState(state);
   }
 
   async function refreshSettings(): Promise<Settings> {
@@ -188,6 +214,27 @@ export function createOptionsModel(): OptionsModel {
     });
     const updated = await refreshSettings();
     await broadcastSettings(updated);
+  }
+
+  async function refreshOsKeyStatus(): Promise<void> {
+    if (typeof chrome === 'undefined' || !chrome.runtime?.sendNativeMessage) {
+      vaultOsAvailable.set(false);
+      vaultOsProvider.set(null);
+      return;
+    }
+    // The first status call can race the native host registration right after
+    // a browser start. Retry briefly before declaring the provider unavailable.
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const status = await getOsVaultKeyStatus();
+      if (status.available) {
+        vaultOsAvailable.set(true);
+        vaultOsProvider.set(status.provider);
+        return;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 250));
+    }
+    vaultOsAvailable.set(false);
+    vaultOsProvider.set(null);
   }
 
   async function refreshAudit(): Promise<void> {
@@ -334,15 +381,13 @@ export function createOptionsModel(): OptionsModel {
   }
 
   async function init(): Promise<void> {
-    const [{ settings: loaded, managed: policy }, vaultState] = await Promise.all([
-      loadSettingsWithManaged(),
-      loadIdentityVaultState(),
-    ]);
+    const { settings: loaded, managed: policy } = await loadSettingsWithManaged();
     applySettings(loaded);
     managed.set(policy);
-    applyVaultState(vaultState);
+    await refreshVaultState();
     await loadSystemCompatibility();
     await refreshAudit();
+    await refreshOsKeyStatus();
   }
 
   if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
@@ -352,7 +397,7 @@ export function createOptionsModel(): OptionsModel {
         return;
       }
       if (areaName === 'session') {
-        if (VAULT_SESSION_KEY in changes) void loadIdentityVaultState().then(applyVaultState);
+        if (VAULT_SESSION_KEY in changes) void refreshVaultState();
         return;
       }
       if (areaName !== 'local') return;
@@ -360,7 +405,7 @@ export function createOptionsModel(): OptionsModel {
         void refreshSettings();
       }
       if (changes['pg_identity_vault']) {
-        void loadIdentityVaultState().then(applyVaultState);
+        void refreshVaultState();
       }
     });
   }
@@ -373,6 +418,9 @@ export function createOptionsModel(): OptionsModel {
     vaultData,
     vaultRecords,
     vaultLockState,
+    vaultOsWrap,
+    vaultOsAvailable,
+    vaultOsProvider,
     auditEvents,
     auditVerification,
     auditBusy,
@@ -461,6 +509,25 @@ export function createOptionsModel(): OptionsModel {
       applyVaultState(await unlockIdentityVault(passphrase));
       void touchVaultActivity();
       void emitAuditEvent({ type: 'vault.unlocked' });
+    },
+    unlockVaultWithOs: async () => {
+      applyVaultState(await unlockIdentityVaultWithOs());
+      void touchVaultActivity();
+      void emitAuditEvent({ type: 'vault.unlocked', reasonCode: 'os-keystore' });
+    },
+    enableVaultOsUnlock: async () => {
+      const status = await getOsVaultKeyStatus();
+      if (!status.available) {
+        throw new Error('OS keystore unlock is not available on this device.');
+      }
+      applyVaultState(await enableIdentityVaultOsUnlock());
+      vaultOsAvailable.set(true);
+      vaultOsProvider.set(status.provider);
+      void emitAuditEvent({ type: 'vault.encrypted', reasonCode: 'os-unlock-enabled' });
+    },
+    disableVaultOsUnlock: async () => {
+      applyVaultState(await disableIdentityVaultOsUnlock());
+      void emitAuditEvent({ type: 'vault.encrypted', severity: 'warning', reasonCode: 'os-unlock-disabled' });
     },
     lockVault: async () => {
       await lockIdentityVault();

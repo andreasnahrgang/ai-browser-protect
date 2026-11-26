@@ -2,6 +2,7 @@
 	import type { Writable } from 'svelte/store';
 	import type { ReplacementModeSetting, Settings } from '../../shared/message-types';
 	import type { IdentityRecord } from '../../shared/identity-vault';
+	import type { OsWrapInfo } from '../../shared/crypto/vault-crypto';
 	import { supportsSynthetic } from '../../shared/synthetic-pool';
 	import CardHeading from '../../popup/components/CardHeading.svelte';
 	import Segmented from '../../popup/components/Segmented.svelte';
@@ -11,6 +12,8 @@
 		settings,
 		records,
 		lockState,
+		osWrap,
+		osAvailable,
 		setVaultEnabled,
 		setDefaultReplacementMode,
 		setAutoLockMinutes,
@@ -21,6 +24,9 @@
 		clearUnpinned,
 		setVaultPassphrase,
 		unlockVault,
+		unlockVaultWithOs,
+		enableVaultOsUnlock,
+		disableVaultOsUnlock,
 		lockVault,
 		changeVaultPassphrase,
 		removeVaultEncryption,
@@ -30,6 +36,8 @@
 		settings: Writable<Settings | null>;
 		records: Writable<IdentityRecord[]>;
 		lockState: Writable<'unencrypted' | 'locked' | 'unlocked'>;
+		osWrap: Writable<OsWrapInfo | null>;
+		osAvailable: Writable<boolean>;
 		setVaultEnabled: (enabled: boolean) => Promise<void>;
 		setDefaultReplacementMode: (mode: ReplacementModeSetting) => Promise<void>;
 		setAutoLockMinutes: (minutes: number) => Promise<void>;
@@ -43,6 +51,9 @@
 		clearUnpinned: () => Promise<number>;
 		setVaultPassphrase: (passphrase: string) => Promise<void>;
 		unlockVault: (passphrase: string) => Promise<void>;
+		unlockVaultWithOs: () => Promise<void>;
+		enableVaultOsUnlock: () => Promise<void>;
+		disableVaultOsUnlock: () => Promise<void>;
 		lockVault: () => Promise<void>;
 		changeVaultPassphrase: (currentPassphrase: string, nextPassphrase: string) => Promise<void>;
 		removeVaultEncryption: (passphrase: string) => Promise<void>;
@@ -237,6 +248,11 @@
 					<button type="button" class="action-btn" onclick={unlock} disabled={busy}>
 						Unlock
 					</button>
+					{#if $osWrap}
+						<button type="button" class="action-btn" onclick={() => run(unlockVaultWithOs)} disabled={busy}>
+							Unlock with OS keystore
+						</button>
+					{/if}
 					<button type="button" class="action-btn danger" onclick={resetLockedVault} disabled={busy}>
 						Reset vault
 					</button>
@@ -253,6 +269,21 @@
 					<button type="button" class="action-btn" onclick={() => (showAdvanced = !showAdvanced)}>
 						{showAdvanced ? 'Hide passphrase options' : 'Change or remove passphrase'}
 					</button>
+				</div>
+				<div class="form-row os-row">
+					{#if $osWrap}
+						<span class="os-status">OS unlock enabled via {$osWrap.provider}.</span>
+						<button type="button" class="action-btn" onclick={() => run(disableVaultOsUnlock)} disabled={busy}>
+							Disable OS unlock
+						</button>
+					{:else if $osAvailable}
+						<span class="os-status">Unlock with the passphrase only.</span>
+						<button type="button" class="action-btn" onclick={() => run(enableVaultOsUnlock)} disabled={busy}>
+							Enable OS unlock
+						</button>
+					{:else}
+						<span class="os-status">OS unlock is unavailable on this device or build.</span>
+					{/if}
 				</div>
 				{#if showAdvanced}
 					<div class="form-row advanced">
@@ -459,6 +490,8 @@
 	}
 	.form-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
 	.form-row.advanced { padding-top: 8px; border-top: 1px dashed var(--color-border); }
+	.os-row { padding-top: 8px; border-top: 1px dashed var(--color-border); }
+	.os-status { flex: 1 1 220px; color: var(--color-muted); font-size: 12px; }
 	.passphrase {
 		flex: 1 1 220px;
 		min-width: 0;

@@ -2,11 +2,11 @@
 
 | Field | Value |
 |---|---|
-| Status | Implemented (stage 1) |
+| Status | Implemented (passphrase + optional OS keystore) |
 | Date | 2026-11-26 |
 | ADR | [0006](../adr/0006-vault-crypto.md) |
-| Issue | #23 |
-| Scope | Browser-only AES-256-GCM envelope with a passphrase-wrapped data key |
+| Issue | #23, #185 |
+| Scope | AES-256-GCM envelope, passphrase-wrapped data key, optional OS-keystore unlock through the NMH |
 
 ## What is protected
 
@@ -39,7 +39,12 @@ Encryption does **not** cover:
   "kdf": { "name": "PBKDF2", "hash": "SHA-256", "iterations": 600000, "salt": "<base64>" },
   "wrappedKey": { "iv": "<base64>", "ciphertext": "<base64>" },
   "vault": { "iv": "<base64>", "ciphertext": "<base64>" },
-  "createdAt": 0
+  "createdAt": 0,
+  "osWrap": {
+    "provider": "keychain",
+    "keyId": "<random hex>",
+    "wrappedKey": "<base64 DPAPI blob, Windows only>"
+  }
 }
 ```
 
@@ -51,6 +56,9 @@ Encryption does **not** cover:
   tag field.
 - `keyId` detects a stale session key after a passphrase change. A mismatched
   key is rejected before decrypting.
+- `osWrap` is optional. It identifies the OS-keystore path: DPAPI stores an
+  encrypted blob in the envelope; Keychain and libsecret store the raw data key
+  under the `keyId` and return only a handle.
 
 Implementation: `src/shared/crypto/vault-crypto.ts`. Tests:
 `tests/shared/vault-crypto.test.ts`.
@@ -65,7 +73,7 @@ Implementation: `src/shared/crypto/vault-crypto.ts`. Tests:
 | At rest | Wrapped DEK | Envelope in `chrome.storage.local` |
 | At rest | Vault ciphertext | Envelope in `chrome.storage.local` |
 | Session lifetime | DEK | Cleared by manual lock, idle auto-lock, or browser-session end |
-| Stage 2 | DEK wrap | OS keystore via the NMH (not yet implemented) |
+| OS unlock | DEK / wrap | DPAPI blob in the envelope (Windows); Keychain entry (macOS); libsecret entry (Linux) |
 
 `chrome.storage.session` is cleared by the browser at the end of the browser
 session. It is not written to disk. Content scripts need the DEK to decrypt the
@@ -90,7 +98,12 @@ The options page, Vault card, owns the controls:
   DEK under a new KEK, and stores the new envelope.
 - **Remove encryption** — verifies the passphrase and writes plaintext again.
   The UI warns first.
-- **Reset vault** — deletes the locked vault and its records.
+- **Unlock with OS keystore** — asks the NMH to unwrap the DEK from DPAPI,
+  Keychain, or libsecret. No passphrase is needed on the same user/profile.
+- **Enable / disable OS unlock** — adds or removes the `osWrap` path. The
+  passphrase remains a fallback.
+- **Reset vault** — deletes the locked vault and its records, including the OS
+  entry when one exists.
 
 When the vault is locked:
 
@@ -113,15 +126,24 @@ Migration is covered by `tests/shared/vault-encryption.test.ts`.
 
 ## Recovery after a lost passphrase
 
-There is none by design. A lost passphrase means the DEK cannot be unwrapped
-and the records are unrecoverable. The only path is **Reset vault**, which
-deletes the ciphertext. Users must be told this before they enable encryption.
-Export a plaintext JSON backup before enabling encryption if the records matter.
+There is no recovery key. If the passphrase is lost:
+
+- **OS unlock enabled and the same OS user/profile/device:** **Unlock with OS
+  keystore** may still work.
+- **Another machine, another OS user, or no OS entry:** the DEK cannot be
+  unwrapped and the records are unrecoverable.
+
+The only remaining path is **Reset vault**, which deletes the ciphertext and the
+OS entry. Users must be told this before they enable encryption. Export a
+plaintext JSON backup before enabling encryption if the records matter.
 
 ## Retention and secure delete
 
 - Records remain until the user deletes them or resets the vault.
-- `clearIdentityVault` removes `pg_identity_vault` and clears the session DEK.
+- `clearIdentityVault` removes `pg_identity_vault`, clears the session DEK, and
+  deletes the OS-keystore entry (DPAPI blob by dropping the envelope; Keychain
+  and libsecret by deleting the key ID).
+- Removing encryption and disabling OS unlock also delete the OS entry.
 - Chrome storage does not guarantee a physical overwrite. Deletion removes the
   extension's reference; filesystem-level remanence is outside the extension's
   control. This is stated in the privacy policy.
@@ -136,8 +158,15 @@ Export a plaintext JSON backup before enabling encryption if the records matter.
 - Idle auto-lock is implemented: the background owns one one-shot alarm and
   clears the session key when it fires. The UI flips to locked through the
   existing session-storage listeners, without a reload.
-- Stage 2 OS keystore wrap via the NMH is still tracked in #185. Until it
-  lands, "OS-level encryption" is not a correct description of the vault.
+- OS keystore unlock requires the native messaging host and an unlocked OS
+  keystore session. On macOS the `security` CLI receives the key as an argv
+  value during the call; on Linux `secret-tool` needs a working D-Bus session.
+  If the provider is unavailable, the vault falls back to the passphrase.
+- The DPAPI blob is stored in the vault envelope, but it is only decryptable by
+  the same Windows user/profile. Copying the envelope to another user fails.
+- Keychain/libsecret entries are tied to the OS user and are not portable.
+- The OS path protects the key at rest; while the vault is unlocked, the DEK is
+  still in extension session memory.
 - Export is plaintext. Treat exported files as sensitive.
 
 ## Tests
@@ -146,6 +175,17 @@ Export a plaintext JSON backup before enabling encryption if the records matter.
   ciphertext, stale key, envelope validation, large base64 payloads.
 - `tests/shared/vault-encryption.test.ts` — migration, lock/unlock, save while
   locked, passphrase change, encryption removal, clear, corrupted envelope.
+- `tests/shared/vault-os-wrap.test.ts` — enable/disable OS unlock, OS unlock,
+  lost OS entry with passphrase fallback, passphrase change re-wrap, remove/clear
+  deletion.
+- `tests/shared/os-vault-key.test.ts` — native-messaging request/response
+  handling, invalid data keys, unavailable host.
+- Go tests: `oswrap_test.go` protocol validation; `oswrap_windows_test.go`
+  DPAPI round-trip; `oswrap_darwin_test.go` Keychain round-trip;
+  `oswrap_linux_test.go` libsecret when available.
+- Real Chrome for Testing on macOS: enable OS unlock with the NMH installed,
+  confirm the Keychain entry holds a 32-byte key, lock, and unlock with the OS
+  keystore without the passphrase.
 - Real-browser check (Chrome for Testing, built `dist/`): encrypt from the
   options page, confirm `chrome.storage.local` holds only the envelope and
   `chrome.storage.session` holds the data key, lock, confirm the session key is

@@ -43,7 +43,13 @@ import {
   openVaultEnvelope,
   resealVaultEnvelope,
   VaultCryptoError,
+  type OsWrapInfo,
 } from './crypto/vault-crypto';
+import {
+  deleteOsVaultKey,
+  unwrapVaultDataKeyWithOs,
+  wrapVaultDataKeyWithOs,
+} from './crypto/os-vault-key';
 import {
   clearVaultDataKey,
   readVaultDataKeyRaw,
@@ -157,12 +163,21 @@ export class VaultAlreadyEncryptedError extends Error {
   }
 }
 
+export class OsUnlockUnavailableError extends Error {
+  constructor() {
+    super('OS keystore unlock is not configured for this vault.');
+    this.name = 'OsUnlockUnavailableError';
+  }
+}
+
 export interface IdentityVaultState {
   data: IdentityVaultData;
   /** True when the stored value is an AES-GCM envelope. */
   encrypted: boolean;
   /** True when the vault is encrypted and no session key is available. */
   locked: boolean;
+  /** Optional OS-keystore unlock path stored in the envelope. */
+  osWrap: OsWrapInfo | null;
 }
 
 function storageArea(): chrome.storage.StorageArea | null {
@@ -210,27 +225,28 @@ export async function loadIdentityVaultState(): Promise<IdentityVaultState> {
   const stored = await readStoredVault();
 
   if (isVaultEnvelope(stored)) {
+    const osWrap = stored.osWrap ?? null;
     const rawKey = await readVaultDataKeyRaw();
     if (!rawKey) {
-      return { data: emptyVaultData(), encrypted: true, locked: true };
+      return { data: emptyVaultData(), encrypted: true, locked: true, osWrap };
     }
     try {
       const data = await decryptVaultEnvelope(stored, rawKey);
-      return { data, encrypted: true, locked: false };
+      return { data, encrypted: true, locked: false, osWrap };
     } catch {
       // A stale session key from an earlier envelope must not unlock this one.
       await clearVaultDataKey();
-      return { data: emptyVaultData(), encrypted: true, locked: true };
+      return { data: emptyVaultData(), encrypted: true, locked: true, osWrap };
     }
   }
 
   if (looksLikeVaultEnvelope(stored)) {
     // A malformed envelope is not plaintext. Reporting it as locked keeps the
     // save path from replacing it with a plaintext vault.
-    return { data: emptyVaultData(), encrypted: true, locked: true };
+    return { data: emptyVaultData(), encrypted: true, locked: true, osWrap: null };
   }
 
-  return { data: parsePlainVault(stored), encrypted: false, locked: false };
+  return { data: parsePlainVault(stored), encrypted: false, locked: false, osWrap: null };
 }
 
 /**
@@ -304,7 +320,7 @@ export async function setupIdentityVaultEncryption(
 
   await area.set({ [VAULT_STORAGE_KEY]: envelope });
   await storeVaultDataKey(rawDataKey);
-  return { data: verified.data, encrypted: true, locked: false };
+  return { data: verified.data, encrypted: true, locked: false, osWrap: null };
 }
 
 /** Unlock an encrypted vault and keep the data key for the browser session. */
@@ -314,12 +330,12 @@ export async function unlockIdentityVault(passphrase: string): Promise<IdentityV
     if (looksLikeVaultEnvelope(stored)) {
       throw new VaultCryptoError('Stored vault envelope is invalid.', 'invalid-envelope');
     }
-    return { data: parsePlainVault(stored), encrypted: false, locked: false };
+    return { data: parsePlainVault(stored), encrypted: false, locked: false, osWrap: null };
   }
 
   const { data, rawDataKey } = await openVaultEnvelope(stored, passphrase);
   await storeVaultDataKey(rawDataKey);
-  return { data, encrypted: true, locked: false };
+  return { data, encrypted: true, locked: false, osWrap: stored.osWrap ?? null };
 }
 
 /** Drop the session key. Ciphertext stays in storage. */
@@ -345,11 +361,23 @@ export async function changeIdentityVaultPassphrase(
     nextPassphrase,
     options.iterations,
   );
-  const verified = await openVaultEnvelope(envelope, nextPassphrase);
 
-  await area.set({ [VAULT_STORAGE_KEY]: envelope });
+  let osWrap: OsWrapInfo | null = null;
+  if (stored.osWrap) {
+    try {
+      osWrap = await wrapVaultDataKeyWithOs(rawDataKey);
+    } catch {
+      // The passphrase path still works; a failed re-wrap just omits OS unlock.
+      osWrap = null;
+    }
+  }
+  const nextEnvelope = osWrap ? { ...envelope, osWrap } : envelope;
+  const verified = await openVaultEnvelope(nextEnvelope, nextPassphrase);
+
+  await area.set({ [VAULT_STORAGE_KEY]: nextEnvelope });
   await storeVaultDataKey(rawDataKey);
-  return { data: verified.data, encrypted: true, locked: false };
+  if (stored.osWrap) await deleteOsVaultKey(stored.osWrap);
+  return { data: verified.data, encrypted: true, locked: false, osWrap };
 }
 
 /**
@@ -367,13 +395,72 @@ export async function removeIdentityVaultEncryption(
 
   const { data } = await openVaultEnvelope(stored, passphrase);
   await area.set({ [VAULT_STORAGE_KEY]: data });
+  if (stored.osWrap) await deleteOsVaultKey(stored.osWrap);
   await clearVaultDataKey();
-  return { data, encrypted: false, locked: false };
+  return { data, encrypted: false, locked: false, osWrap: null };
+}
+
+/**
+ * Enable the OS-keystore unlock path for an unlocked encrypted vault. The
+ * passphrase remains a fallback. Throws when the vault is locked or the
+ * native host/keystore is unavailable.
+ */
+export async function enableIdentityVaultOsUnlock(): Promise<IdentityVaultState> {
+  const area = storageArea();
+  if (!area) throw new Error('Extension storage is unavailable.');
+
+  const stored = await readStoredVault();
+  if (!isVaultEnvelope(stored)) throw new VaultNotEncryptedError();
+  const rawDataKey = await readVaultDataKeyRaw();
+  if (!rawDataKey) throw new VaultLockedError();
+  if (stored.osWrap) {
+    const data = await decryptVaultEnvelope(stored, rawDataKey);
+    return { data, encrypted: true, locked: false, osWrap: stored.osWrap };
+  }
+
+  const osWrap = await wrapVaultDataKeyWithOs(rawDataKey);
+  const envelope = { ...stored, osWrap };
+  await area.set({ [VAULT_STORAGE_KEY]: envelope });
+  const data = await decryptVaultEnvelope(envelope, rawDataKey);
+  return { data, encrypted: true, locked: false, osWrap };
+}
+
+/** Remove the OS-keystore path. The passphrase remains required. */
+export async function disableIdentityVaultOsUnlock(): Promise<IdentityVaultState> {
+  const area = storageArea();
+  if (!area) throw new Error('Extension storage is unavailable.');
+
+  const stored = await readStoredVault();
+  if (!isVaultEnvelope(stored)) throw new VaultNotEncryptedError();
+  const rawDataKey = await readVaultDataKeyRaw();
+  if (!rawDataKey) throw new VaultLockedError();
+
+  const { osWrap: _osWrap, ...envelope } = stored;
+  await area.set({ [VAULT_STORAGE_KEY]: envelope });
+  if (stored.osWrap) await deleteOsVaultKey(stored.osWrap);
+  const data = await decryptVaultEnvelope(envelope, rawDataKey);
+  return { data, encrypted: true, locked: false, osWrap: null };
+}
+
+/** Unlock through the OS keystore without a passphrase. */
+export async function unlockIdentityVaultWithOs(): Promise<IdentityVaultState> {
+  const stored = await readStoredVault();
+  if (!isVaultEnvelope(stored)) throw new VaultNotEncryptedError();
+  if (!stored.osWrap) throw new OsUnlockUnavailableError();
+
+  const rawDataKey = await unwrapVaultDataKeyWithOs(stored.osWrap);
+  const data = await decryptVaultEnvelope(stored, rawDataKey);
+  await storeVaultDataKey(rawDataKey);
+  return { data, encrypted: true, locked: false, osWrap: stored.osWrap };
 }
 
 /** Clear all vault contents and the session key. Used by reset paths. */
 export async function clearIdentityVault(): Promise<void> {
   const area = storageArea();
+  const stored = await readStoredVault();
+  if (isVaultEnvelope(stored) && stored.osWrap) {
+    await deleteOsVaultKey(stored.osWrap);
+  }
   await clearVaultDataKey();
   if (!area) return;
   await area.remove(VAULT_STORAGE_KEY);

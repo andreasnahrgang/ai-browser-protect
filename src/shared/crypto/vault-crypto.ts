@@ -32,6 +32,15 @@ export const NO_AUTO_LOCK = 0;
 /** Typed array backed by a plain ArrayBuffer, as WebCrypto requires. */
 export type VaultBytes = Uint8Array<ArrayBuffer>;
 
+export type OsKeyProvider = 'dpapi' | 'keychain' | 'libsecret';
+
+export interface OsWrapInfo {
+  provider: OsKeyProvider;
+  keyId: string;
+  /** Base64 DPAPI blob. Keychain and libsecret keep the key in the OS store. */
+  wrappedKey?: string;
+}
+
 const SALT_BYTES = 16;
 const IV_BYTES = 12;
 const DATA_KEY_BYTES = 32;
@@ -59,6 +68,8 @@ export interface VaultEnvelope {
   wrappedKey: VaultCiphertext;
   vault: VaultCiphertext;
   createdAt: number;
+  /** Optional OS-keystore unlock path. The passphrase still works. */
+  osWrap?: OsWrapInfo;
 }
 
 export class VaultCryptoError extends Error {
