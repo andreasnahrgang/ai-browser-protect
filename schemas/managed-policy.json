@@ -1,184 +1,296 @@
 {
-  "name": "Privacy Guardrail",
-  "description": "Enterprise PII guardrail for LLM chats — managed configuration via Intune/GPO",
-  "version": "1.0",
-  "schema": {
-    "type": "object",
-    "properties": {
-      "enabled": {
-        "type": "boolean",
-        "default": true,
-        "locked": true,
-        "title": "Master Protection",
-        "description": "Enable/disable all PII detection and anonymization"
-      },
-      "nerProvider": {
-        "enum": ["transformers"],
-        "default": "transformers",
-        "locked": true,
-        "title": "NER Provider",
-        "description": "Local inference provider (transformers.js + ONNX Runtime Web)"
-      },
-      "nerModel": {
-        "enum": ["bardsai"],
-        "default": "bardsai",
-        "locked": true,
-        "title": "NER Model",
-        "description": "BardsAI EU multilingual PII anonymization model"
-      },
-      "nerWebGpuDtype": {
-        "enum": ["q4f16"],
-        "default": "q4f16",
-        "locked": true,
-        "title": "WebGPU Precision",
-        "description": "ONNX artifact quantization for WebGPU execution provider"
-      },
-      "identityVaultEnabled": {
-        "type": "boolean",
-        "default": true,
-        "locked": true,
-        "title": "Cross-Session Identity Vault",
-        "description": "Consistent placeholder/synthetic replacements across sessions and providers"
-      },
-      "defaultReplacementMode": {
-        "enum": ["placeholder"],
-        "default": "placeholder",
-        "locked": true,
-        "title": "Default Replacement Mode",
-        "description": "How anonymized entities are rendered (placeholder = [TYPE_N], synthetic = realistic fake)"
-      },
-      "minConfidence": {
+  "type": "object",
+  "description": "Managed configuration for Privacy Guardrail. Deploy through Intune, GPO, or Chrome Enterprise policy.",
+  "properties": {
+    "enabled": {
+      "type": "boolean",
+      "default": true,
+      "title": "Master Protection",
+      "description": "Enable or disable all PII detection and anonymization."
+    },
+    "debug": {
+      "type": "boolean",
+      "default": false,
+      "title": "Debug Logging",
+      "description": "Write verbose detection diagnostics to the extension console."
+    },
+    "minConfidence": {
+      "type": "number",
+      "minimum": 0.05,
+      "maximum": 1,
+      "default": 0.5,
+      "title": "Minimum Confidence",
+      "description": "Global floor for detection confidence."
+    },
+    "sensitivityMode": {
+      "type": "string",
+      "enum": ["global", "individual"],
+      "default": "global",
+      "title": "Sensitivity Mode",
+      "description": "Use one global threshold or per-group thresholds."
+    },
+    "groupThresholds": {
+      "type": "object",
+      "title": "Group Thresholds",
+      "description": "Per-group confidence floors used when sensitivityMode is \"individual\".",
+      "additionalProperties": {
         "type": "number",
-        "minimum": 0.5,
-        "maximum": 1.0,
-        "default": 0.5,
-        "locked": true,
-        "title": "Minimum Confidence Threshold",
-        "description": "Global floor for detection confidence (per-type thresholds may be higher)"
-      },
-      "curatedUrls": {
-        "type": "array",
-        "items": { "type": "string" },
-        "default": ["https://chat.openai.com", "https://chatgpt.com", "https://claude.ai", "https://gemini.google.com"],
-        "locked": true,
-        "title": "Monitored Sites",
-        "description": "URL prefixes where paste interception is active"
-      },
-      "allowlist": {
-        "type": "array",
-        "items": { "type": "object" },
-        "default": [],
-        "locked": false,
-        "title": "Allowlist Patterns",
-        "description": "Regex patterns that are never flagged as PII"
-      },
-      "blocklist": {
-        "type": "array",
-        "items": { "type": "object" },
-        "default": [],
-        "locked": false,
-        "title": "Blocklist Patterns",
-        "description": "Regex patterns that are always flagged as PII (MISC category)"
-      },
-      "skipCodeBlocks": {
-        "type": "boolean",
-        "default": false,
-        "locked": true,
-        "title": "Skip Code Blocks",
-        "description": "Ignore PII inside fenced code blocks and preformatted text"
-      },
-      "clipboardInterceptEnabled": {
-        "type": "boolean",
-        "default": true,
-        "locked": true,
-        "title": "Clipboard De-anonymization",
-        "description": "Show toast to reveal original values when copying LLM responses"
-      },
-      "debug": {
-        "type": "boolean",
-        "default": false,
-        "locked": true,
-        "title": "Debug Logging",
-        "description": "Verbose console output for troubleshooting"
-      },
-      "theme": {
-        "enum": ["dark"],
-        "default": "dark",
-        "locked": true,
-        "title": "UI Theme",
-        "description": "Color scheme for popup, options, and in-page components"
-      },
-      "localAiUnloadTimeoutMs": {
-        "type": "integer",
-        "default": 600000,
-        "locked": true,
-        "title": "Local AI Unload Timeout (ms)",
-        "description": "Idle time before offscreen document is closed (null = never)"
-      },
-      "keepLocalAiLoadedWhileActive": {
-        "type": "boolean",
-        "default": true,
-        "locked": true,
-        "title": "Keep Local AI Loaded on Active Pages",
-        "description": "Retain model in memory while user is active on supported LLM chat pages"
-      },
-      "autoWarmLocalAiOnActiveSupportedPage": {
-        "type": "boolean",
-        "default": true,
-        "locked": true,
-        "title": "Auto-Warm Local AI",
-        "description": "Proactively load model when user visits a supported page"
-      },
-      "companySecrets": {
-        "type": "object",
-        "properties": {
-          "enabled": {
-            "type": "boolean",
-            "default": true,
-            "locked": true,
-            "title": "Company Secrets Detection",
-            "description": "Enable tenant-specific regex rules for proprietary identifiers"
-          },
-          "syncIntervalMinutes": {
-            "type": "integer",
-            "minimum": 5,
-            "maximum": 1440,
-            "default": 60,
-            "locked": true,
-            "title": "Sync Interval (minutes)",
-            "description": "How often to poll Intune for updated rules via Native Messaging Host"
-          },
-          "fallbackToCache": {
-            "type": "boolean",
-            "default": true,
-            "locked": true,
-            "title": "Fallback to Cache",
-            "description": "Use locally cached rules if Intune sync fails"
-          },
-          "maxCacheAgeHours": {
-            "type": "integer",
-            "minimum": 1,
-            "maximum": 720,
-            "default": 168,
-            "locked": true,
-            "title": "Max Cache Age (hours)",
-            "description": "Purge cached rules older than this (0 = never purge)"
-          }
-        },
-        "required": ["enabled", "syncIntervalMinutes", "fallbackToCache", "maxCacheAgeHours"],
-        "additionalProperties": false,
-        "title": "Company Secrets",
-        "description": "Tenant-specific proprietary identifier detection (project codes, ticket IDs, internal refs)"
+        "minimum": 0,
+        "maximum": 1
       }
     },
-    "required": [
-      "enabled", "nerProvider", "nerModel", "nerWebGpuDtype",
-      "identityVaultEnabled", "defaultReplacementMode", "minConfidence",
-      "curatedUrls", "allowlist", "blocklist", "skipCodeBlocks",
-      "clipboardInterceptEnabled", "debug", "theme",
-      "localAiUnloadTimeoutMs", "keepLocalAiLoadedWhileActive",
-      "autoWarmLocalAiOnActiveSupportedPage", "companySecrets"
-    ],
-    "additionalProperties": false
-  }
+    "contextBoost": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 1,
+      "default": 0.15,
+      "title": "Context Boost",
+      "description": "Confidence bonus for spans confirmed by surrounding context."
+    },
+    "contextWindow": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 20,
+      "default": 5,
+      "title": "Context Window",
+      "description": "Number of neighbouring tokens used for context confirmation."
+    },
+    "curatedUrls": {
+      "type": "array",
+      "items": { "type": "string" },
+      "title": "Monitored Chat Sites",
+      "description": "URL prefixes on which detection runs."
+    },
+    "allowlist": {
+      "type": "array",
+      "title": "Allowlist",
+      "description": "Patterns that are never flagged.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "pattern": { "type": "string", "minLength": 1 },
+          "scope": { "type": "string", "enum": ["any"] },
+          "addedAt": { "type": "integer", "minimum": 0 },
+          "source": { "type": "string", "enum": ["manual", "detection"] }
+        },
+        "required": ["pattern", "scope", "addedAt", "source"],
+        "additionalProperties": false
+      }
+    },
+    "blocklist": {
+      "type": "array",
+      "title": "Blocklist",
+      "description": "Patterns that are always flagged.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "pattern": { "type": "string", "minLength": 1 },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "any",
+              "PERSON",
+              "EMAIL",
+              "PHONE",
+              "CREDIT_CARD",
+              "SSN",
+              "IBAN",
+              "IP_ADDRESS",
+              "LOCATION",
+              "ORGANIZATION",
+              "ADDRESS",
+              "URL",
+              "USERNAME",
+              "PASSWORD",
+              "BANK_ACCOUNT",
+              "DATE",
+              "MISC",
+              "PROJECT_CODE",
+              "TICKET_ID",
+              "INTERNAL_REF",
+              "CUSTOM_SECRET"
+            ]
+          },
+          "addedAt": { "type": "integer", "minimum": 0 },
+          "source": { "type": "string", "enum": ["manual", "detection"] }
+        },
+        "required": ["pattern", "scope", "addedAt", "source"],
+        "additionalProperties": false
+      }
+    },
+    "nerProvider": {
+      "type": "string",
+      "enum": ["off", "fixture", "transformers"],
+      "default": "transformers",
+      "title": "NER Provider",
+      "description": "Local inference provider. \"transformers\" runs the ONNX model on the device."
+    },
+    "nerModel": {
+      "type": "string",
+      "enum": ["ai4privacy", "bardsai", "hikmaai"],
+      "default": "bardsai",
+      "title": "NER Model",
+      "description": "Local model bundle used for entity detection."
+    },
+    "nerWebGpuDtype": {
+      "type": "string",
+      "enum": ["q4f16"],
+      "default": "q4f16",
+      "title": "WebGPU Precision",
+      "description": "ONNX artifact used when Local AI runs on WebGPU."
+    },
+    "groupsEnabled": {
+      "type": "object",
+      "title": "Detection Groups",
+      "description": "Enable or disable detection per entity group.",
+      "properties": {
+        "Identity": { "type": "boolean" },
+        "Contact": { "type": "boolean" },
+        "Financial": { "type": "boolean" },
+        "Network": { "type": "boolean" },
+        "Location": { "type": "boolean" },
+        "Password": { "type": "boolean" },
+        "Organization": { "type": "boolean" },
+        "Low-signal": { "type": "boolean" }
+      },
+      "required": [
+        "Identity",
+        "Contact",
+        "Financial",
+        "Network",
+        "Location",
+        "Password",
+        "Organization",
+        "Low-signal"
+      ],
+      "additionalProperties": false
+    },
+    "defaultReplacementMode": {
+      "type": "string",
+      "enum": ["placeholder", "synthetic"],
+      "default": "placeholder",
+      "title": "Replacement Mode",
+      "description": "Render replacements as placeholders or synthetic values."
+    },
+    "identityVaultEnabled": {
+      "type": "boolean",
+      "default": true,
+      "title": "Cross-Session Identity Vault",
+      "description": "Keep placeholder mappings consistent across sessions."
+    },
+    "theme": {
+      "type": "string",
+      "enum": ["dark", "light"],
+      "default": "dark",
+      "title": "Theme",
+      "description": "Colour scheme for extension surfaces."
+    },
+    "clipboardInterceptEnabled": {
+      "type": "boolean",
+      "default": true,
+      "title": "Clipboard Interception",
+      "description": "Offer restoration when anonymized text is copied."
+    },
+    "skipCodeBlocks": {
+      "type": "boolean",
+      "default": false,
+      "title": "Skip Code Blocks",
+      "description": "Do not scan fenced code blocks for PII."
+    },
+    "cancelDetectionBehavior": {
+      "type": "string",
+      "enum": ["ask", "paste-original", "drop"],
+      "default": "ask",
+      "title": "Cancel Behaviour",
+      "description": "What happens when a user cancels a running paste scan."
+    },
+    "localAiUnloadTimeoutMs": {
+      "type": ["integer", "null"],
+      "enum": [60000, 300000, 600000, 1800000, null],
+      "title": "Local AI Idle Timeout",
+      "description": "How long the local runtime stays loaded after activity. Null keeps it for the browser session."
+    },
+    "keepLocalAiLoadedWhileActive": {
+      "type": "boolean",
+      "default": true,
+      "title": "Keep Local AI Loaded",
+      "description": "Keep the runtime resident while the user is active on a supported page."
+    },
+    "autoWarmLocalAiOnActiveSupportedPage": {
+      "type": "boolean",
+      "default": true,
+      "title": "Auto-Warm Local AI",
+      "description": "Load the model when the user visits a supported page."
+    },
+    "companySecrets": {
+      "type": "object",
+      "title": "Company Secrets",
+      "description": "Tenant-specific detection of proprietary identifiers.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "default": true,
+          "title": "Company Secrets Detection"
+        },
+        "syncIntervalMinutes": {
+          "type": "integer",
+          "minimum": 5,
+          "maximum": 1440,
+          "default": 60,
+          "title": "Sync Interval (minutes)"
+        },
+        "fallbackToCache": {
+          "type": "boolean",
+          "default": true,
+          "title": "Fallback to Cache"
+        },
+        "maxCacheAgeHours": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 8760,
+          "default": 168,
+          "title": "Max Cache Age (hours)"
+        },
+        "rules": {
+          "type": "array",
+          "title": "Company Rules",
+          "description": "Inline rules for small sets. Prefer the native messaging host for large sets.",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string",
+                "pattern": "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$"
+              },
+              "pattern": { "type": "string", "minLength": 1, "maxLength": 2048 },
+              "entityType": {
+                "type": "string",
+                "enum": ["PROJECT_CODE", "TICKET_ID", "INTERNAL_REF", "CUSTOM_SECRET"]
+              },
+              "replacementTemplate": { "type": "string", "minLength": 1, "maxLength": 256 },
+              "priority": { "type": "integer", "minimum": 100, "maximum": 200 },
+              "enabled": { "type": "boolean" },
+              "source": { "type": "string", "enum": ["intune"] },
+              "lastSynced": { "type": "integer", "minimum": 0 },
+              "version": { "type": "integer", "minimum": 1 }
+            },
+            "required": [
+              "id",
+              "pattern",
+              "entityType",
+              "replacementTemplate",
+              "priority",
+              "enabled",
+              "source",
+              "version"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": ["enabled", "syncIntervalMinutes", "fallbackToCache", "maxCacheAgeHours"],
+      "additionalProperties": false
+    }
+  },
+  "additionalProperties": false
 }
