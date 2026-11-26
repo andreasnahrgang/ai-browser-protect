@@ -10,6 +10,7 @@
 	let {
 		settings,
 		records,
+		lockState,
 		setVaultEnabled,
 		setDefaultReplacementMode,
 		updateRecord,
@@ -17,10 +18,17 @@
 		exportVault,
 		importVault,
 		clearUnpinned,
+		setVaultPassphrase,
+		unlockVault,
+		lockVault,
+		changeVaultPassphrase,
+		removeVaultEncryption,
+		resetVault,
 		locked = [],
 	}: {
 		settings: Writable<Settings | null>;
 		records: Writable<IdentityRecord[]>;
+		lockState: Writable<'unencrypted' | 'locked' | 'unlocked'>;
 		setVaultEnabled: (enabled: boolean) => Promise<void>;
 		setDefaultReplacementMode: (mode: ReplacementModeSetting) => Promise<void>;
 		updateRecord: (
@@ -31,12 +39,83 @@
 		exportVault: () => void;
 		importVault: (file: File) => Promise<{ imported: number } | { error: string }>;
 		clearUnpinned: () => Promise<number>;
+		setVaultPassphrase: (passphrase: string) => Promise<void>;
+		unlockVault: (passphrase: string) => Promise<void>;
+		lockVault: () => Promise<void>;
+		changeVaultPassphrase: (currentPassphrase: string, nextPassphrase: string) => Promise<void>;
+		removeVaultEncryption: (passphrase: string) => Promise<void>;
+		resetVault: () => Promise<void>;
 		locked?: readonly string[];
 	} = $props();
 
 	let vaultEnabled = $derived($settings?.identityVaultEnabled ?? true);
 	let defaultMode = $derived<ReplacementModeSetting>($settings?.defaultReplacementMode ?? 'placeholder');
 	let fileInput: HTMLInputElement | null = $state(null);
+	let passphrase = $state('');
+	let confirmPassphrase = $state('');
+	let nextPassphrase = $state('');
+	let showAdvanced = $state(false);
+	let busy = $state(false);
+	let authError = $state<string | null>(null);
+	let encryptedState = $derived($lockState);
+
+	async function run(action: () => Promise<void>): Promise<void> {
+		busy = true;
+		authError = null;
+		try {
+			await action();
+			passphrase = '';
+			confirmPassphrase = '';
+			nextPassphrase = '';
+			showAdvanced = false;
+		} catch (error) {
+			authError = error instanceof Error ? error.message : String(error);
+		} finally {
+			busy = false;
+		}
+	}
+
+	async function encryptVault(): Promise<void> {
+		if (passphrase.length < 8) {
+			authError = 'Use a passphrase with at least 8 characters.';
+			return;
+		}
+		if (passphrase !== confirmPassphrase) {
+			authError = 'The passphrases do not match.';
+			return;
+		}
+		await run(() => setVaultPassphrase(passphrase));
+	}
+
+	async function unlock(): Promise<void> {
+		if (!passphrase) {
+			authError = 'Enter the vault passphrase.';
+			return;
+		}
+		await run(() => unlockVault(passphrase));
+	}
+
+	async function changePassphrase(): Promise<void> {
+		if (nextPassphrase.length < 8) {
+			authError = 'Use a new passphrase with at least 8 characters.';
+			return;
+		}
+		await run(() => changeVaultPassphrase(passphrase, nextPassphrase));
+	}
+
+	async function removeEncryption(): Promise<void> {
+		if (!passphrase) {
+			authError = 'Enter the current passphrase.';
+			return;
+		}
+		if (!confirm('Remove vault encryption and store records as plaintext again?')) return;
+		await run(() => removeVaultEncryption(passphrase));
+	}
+
+	async function resetLockedVault(): Promise<void> {
+		if (!confirm('Delete the locked vault? This cannot be undone and the records cannot be recovered.')) return;
+		await run(resetVault);
+	}
 
 	function formatRelative(ts: number): string {
 		const diff = Date.now() - ts;
@@ -101,6 +180,109 @@
 			replacement against automatic changes.
 		</p>
 
+		<div class="encryption" data-state={encryptedState} aria-live="polite">
+			<div class="enc-header">
+				<strong>Vault encryption</strong>
+				<span class="pill" data-state={encryptedState}>
+					{encryptedState === 'unlocked' ? 'AES-256-GCM · unlocked' : encryptedState === 'locked' ? 'Encrypted · locked' : 'Not encrypted'}
+				</span>
+			</div>
+
+			{#if encryptedState === 'unencrypted'}
+				<p class="enc-copy">
+					Records are stored unencrypted in <code>chrome.storage.local</code>.
+					Set a passphrase to encrypt them with AES-256-GCM. The passphrase is never
+					stored; it unlocks a random data key held only in browser session storage.
+				</p>
+				<div class="form-row">
+					<input
+						type="password"
+						class="passphrase"
+						placeholder="New passphrase (min. 8 characters)"
+						autocomplete="new-password"
+						bind:value={passphrase}
+						disabled={busy}
+					/>
+					<input
+						type="password"
+						class="passphrase"
+						placeholder="Repeat passphrase"
+						autocomplete="new-password"
+						bind:value={confirmPassphrase}
+						disabled={busy}
+					/>
+					<button type="button" class="action-btn" onclick={encryptVault} disabled={busy}>
+						Encrypt vault
+					</button>
+				</div>
+			{:else if encryptedState === 'locked'}
+				<p class="enc-copy">
+					The vault is locked. Records stay encrypted on disk and are not available
+					to the extension until you unlock it. If you lose the passphrase, the
+					records cannot be recovered.
+				</p>
+				<div class="form-row">
+					<input
+						type="password"
+						class="passphrase"
+						placeholder="Vault passphrase"
+						autocomplete="current-password"
+						bind:value={passphrase}
+						disabled={busy}
+					/>
+					<button type="button" class="action-btn" onclick={unlock} disabled={busy}>
+						Unlock
+					</button>
+					<button type="button" class="action-btn danger" onclick={resetLockedVault} disabled={busy}>
+						Reset vault
+					</button>
+				</div>
+			{:else}
+				<p class="enc-copy">
+					Records are encrypted with AES-256-GCM. The data key is held in browser
+					session storage and cleared when you lock the vault or close the browser.
+				</p>
+				<div class="form-row">
+					<button type="button" class="action-btn" onclick={() => run(lockVault)} disabled={busy}>
+						Lock now
+					</button>
+					<button type="button" class="action-btn" onclick={() => (showAdvanced = !showAdvanced)}>
+						{showAdvanced ? 'Hide passphrase options' : 'Change or remove passphrase'}
+					</button>
+				</div>
+				{#if showAdvanced}
+					<div class="form-row advanced">
+						<input
+							type="password"
+							class="passphrase"
+							placeholder="Current passphrase"
+							autocomplete="current-password"
+							bind:value={passphrase}
+							disabled={busy}
+						/>
+						<input
+							type="password"
+							class="passphrase"
+							placeholder="New passphrase (min. 8 characters)"
+							autocomplete="new-password"
+							bind:value={nextPassphrase}
+							disabled={busy}
+						/>
+						<button type="button" class="action-btn" onclick={changePassphrase} disabled={busy}>
+							Change passphrase
+						</button>
+						<button type="button" class="action-btn danger" onclick={removeEncryption} disabled={busy}>
+							Remove encryption
+						</button>
+					</div>
+				{/if}
+			{/if}
+
+			{#if authError}
+				<p class="enc-error" role="alert">{authError}</p>
+			{/if}
+		</div>
+
 		<div class="controls">
 			<div class="row">
 				<span class="row-label">Enable cross-session vault</span>
@@ -124,7 +306,9 @@
 			</div>
 		</div>
 
-		{#if $records.length === 0}
+		{#if encryptedState === 'locked'}
+			<p class="empty">Unlock the vault to view or edit its records.</p>
+		{:else if $records.length === 0}
 			<p class="empty">The vault is empty. Records will appear here as you confirm replacements.</p>
 		{:else}
 			<div class="table-wrap">
@@ -197,12 +381,14 @@
 			</div>
 		{/if}
 
-		<div class="bulk">
-			<button type="button" class="action-btn" onclick={exportVault}>Export JSON</button>
-			<button type="button" class="action-btn" onclick={() => fileInput?.click()}>Import JSON</button>
-			<input type="file" accept="application/json" hidden bind:this={fileInput} onchange={onImportChange} />
-			<button type="button" class="action-btn danger" onclick={onClearUnpinned}>Clear unpinned</button>
-		</div>
+		{#if encryptedState !== 'locked'}
+			<div class="bulk">
+				<button type="button" class="action-btn" onclick={exportVault}>Export JSON</button>
+				<button type="button" class="action-btn" onclick={() => fileInput?.click()}>Import JSON</button>
+				<input type="file" accept="application/json" hidden bind:this={fileInput} onchange={onImportChange} />
+				<button type="button" class="action-btn danger" onclick={onClearUnpinned}>Clear unpinned</button>
+			</div>
+		{/if}
 	</div>
 </article>
 
@@ -218,8 +404,57 @@
 		font-family: var(--font-mono);
 		font-size: 12px;
 	}
-	.controls { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: var(--border-hairline); border-radius: var(--radius-md); background: var(--color-surface); }
-	.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+	.encryption {
+		display: flex;
+		flex-direction: column;
+		gap: 8px;
+		padding: 10px 12px;
+		border: var(--border-hairline);
+		border-radius: var(--radius-md);
+		background: var(--color-surface);
+	}
+	.encryption[data-state='locked'] { border-color: rgb(245 158 11 / 55%); }
+	.encryption[data-state='unencrypted'] { border-color: rgb(239 68 68 / 40%); }
+	.enc-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+	.enc-header strong { font-size: 13px; }
+	.pill {
+		padding: 2px 7px;
+		border-radius: 999px;
+		border: var(--border-hairline);
+		background: var(--color-card);
+		color: var(--color-muted);
+		font-size: 10px;
+		font-weight: 600;
+		letter-spacing: 0.04em;
+		text-transform: uppercase;
+	}
+	.pill[data-state='unencrypted'] { color: #b91c1c; border-color: rgb(239 68 68 / 40%); }
+	.pill[data-state='locked'] { color: #92400e; border-color: rgb(245 158 11 / 45%); }
+	.pill[data-state='unlocked'] { color: #166534; border-color: rgb(34 197 94 / 40%); }
+	.enc-copy { margin: 0; color: var(--color-muted); font-size: 12px; line-height: 1.5; }
+	.enc-copy code {
+		padding: 1px 4px;
+		border-radius: 3px;
+		background: var(--color-card);
+		color: var(--color-ink);
+		font-family: var(--font-mono);
+		font-size: 11px;
+	}
+	.form-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+	.form-row.advanced { padding-top: 8px; border-top: 1px dashed var(--color-border); }
+	.passphrase {
+		flex: 1 1 220px;
+		min-width: 0;
+		padding: 6px 8px;
+		border: var(--border-hairline);
+		border-radius: var(--radius-md);
+		background: var(--color-card);
+		color: var(--color-ink);
+		font-size: 12px;
+	}
+	.passphrase:focus { outline: none; border-color: var(--color-accent); }
+	.enc-error { margin: 0; color: #b91c1c; font-size: 12px; }
+	.controls { display: flex; flex-direction: column; gap: 8px; padding: 10px 12px; border: var(--border-hairline); border-radius: var(--radius-md); background: var(--color-surface); }	.row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 	.row-label { font-size: 13px; font-weight: 500; }
 	.empty { margin: 0; color: var(--color-subtle); font-size: 13px; font-style: italic; }
 

@@ -22,14 +22,33 @@
  * (lowercase + collapsed whitespace) so that "John Doe" and "john doe"
  * resolve to the same identity.
  *
- * The vault is intentionally NOT placed in `chrome.storage.sync` — vault
- * contents are plaintext PII and must not be replicated across devices
- * without an explicit user action (export/import, future feature).
+ * The stored value is either the legacy plaintext object or an AES-256-GCM
+ * envelope. Encryption is opt-in: the user sets a passphrase, a random data
+ * key is wrapped with a PBKDF2-derived key, and the data key is kept in
+ * `chrome.storage.session` for the browser session. A locked vault is never
+ * overwritten with plaintext.
+ *
+ * The vault is intentionally NOT placed in `chrome.storage.sync` — it must not
+ * be replicated across devices without an explicit user action (export/import).
  */
 
 import type { EntityType, PiiSpan } from './message-types';
 import { placeholder } from './constants';
 import { generateSyntheticValue, supportsSynthetic } from './synthetic-pool';
+import {
+  createVaultEnvelope,
+  decryptVaultEnvelope,
+  isVaultEnvelope,
+  looksLikeVaultEnvelope,
+  openVaultEnvelope,
+  resealVaultEnvelope,
+  VaultCryptoError,
+} from './crypto/vault-crypto';
+import {
+  clearVaultDataKey,
+  readVaultDataKeyRaw,
+  storeVaultDataKey,
+} from './crypto/vault-key-store';
 
 /** Active replacement strategy for an individual vault record. */
 export type ReplacementMode = 'placeholder' | 'synthetic';
@@ -117,27 +136,50 @@ function isIdentityRecord(value: unknown): value is IdentityRecord {
   );
 }
 
-/**
- * Load the vault from chrome.storage.local. Always returns a usable
- * IdentityVaultData (synthesises an empty one if storage is empty or the
- * stored value is corrupted).
- */
-export async function loadIdentityVault(): Promise<IdentityVaultData> {
-  // chrome may be undefined in non-extension contexts (e.g. tests without
-  // the harness). Caller is expected to mock it; we just return empty.
-  if (typeof chrome === 'undefined' || !chrome.storage?.local) {
-    return emptyVaultData();
+export class VaultLockedError extends Error {
+  constructor() {
+    super('The identity vault is locked. Unlock it to read or save records.');
+    this.name = 'VaultLockedError';
   }
-  const result = await chrome.storage.local.get(VAULT_STORAGE_KEY);
-  const stored = result[VAULT_STORAGE_KEY];
-  if (!stored || typeof stored !== 'object') return emptyVaultData();
+}
 
-  const records = Array.isArray(stored.records)
-    ? stored.records.filter(isIdentityRecord)
+export class VaultNotEncryptedError extends Error {
+  constructor() {
+    super('The identity vault is not encrypted.');
+    this.name = 'VaultNotEncryptedError';
+  }
+}
+
+export class VaultAlreadyEncryptedError extends Error {
+  constructor() {
+    super('The identity vault is already encrypted.');
+    this.name = 'VaultAlreadyEncryptedError';
+  }
+}
+
+export interface IdentityVaultState {
+  data: IdentityVaultData;
+  /** True when the stored value is an AES-GCM envelope. */
+  encrypted: boolean;
+  /** True when the vault is encrypted and no session key is available. */
+  locked: boolean;
+}
+
+function storageArea(): chrome.storage.StorageArea | null {
+  if (typeof chrome === 'undefined' || !chrome.storage?.local) return null;
+  return chrome.storage.local;
+}
+
+function parsePlainVault(stored: unknown): IdentityVaultData {
+  if (!stored || typeof stored !== 'object') return emptyVaultData();
+  const candidate = stored as Partial<IdentityVaultData>;
+
+  const records = Array.isArray(candidate.records)
+    ? candidate.records.filter(isIdentityRecord)
     : [];
   const counters: Partial<Record<EntityType, number>> = {};
-  if (stored.counters && typeof stored.counters === 'object') {
-    for (const [k, v] of Object.entries(stored.counters)) {
+  if (candidate.counters && typeof candidate.counters === 'object') {
+    for (const [k, v] of Object.entries(candidate.counters)) {
       if (typeof v === 'number' && v >= 0 && Number.isFinite(v)) {
         counters[k as EntityType] = v;
       }
@@ -146,20 +188,195 @@ export async function loadIdentityVault(): Promise<IdentityVaultData> {
   return {
     records,
     counters,
-    version: typeof stored.version === 'number' ? stored.version : CURRENT_SCHEMA_VERSION,
+    version: typeof candidate.version === 'number' ? candidate.version : CURRENT_SCHEMA_VERSION,
   };
 }
 
-/** Persist the vault. */
-export async function saveIdentityVault(data: IdentityVaultData): Promise<void> {
-  if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
-  await chrome.storage.local.set({ [VAULT_STORAGE_KEY]: data });
+async function readStoredVault(): Promise<unknown> {
+  const area = storageArea();
+  if (!area) return undefined;
+  const result = await area.get(VAULT_STORAGE_KEY);
+  return result[VAULT_STORAGE_KEY];
 }
 
-/** Clear all vault contents. Used by debug/reset paths. */
+/**
+ * Load the vault together with its lock state.
+ *
+ * A plaintext legacy vault is returned as `encrypted: false`. An encrypted
+ * envelope without a session key is reported as `locked: true` with empty
+ * data, so callers can avoid showing a misleading empty vault.
+ */
+export async function loadIdentityVaultState(): Promise<IdentityVaultState> {
+  const stored = await readStoredVault();
+
+  if (isVaultEnvelope(stored)) {
+    const rawKey = await readVaultDataKeyRaw();
+    if (!rawKey) {
+      return { data: emptyVaultData(), encrypted: true, locked: true };
+    }
+    try {
+      const data = await decryptVaultEnvelope(stored, rawKey);
+      return { data, encrypted: true, locked: false };
+    } catch {
+      // A stale session key from an earlier envelope must not unlock this one.
+      await clearVaultDataKey();
+      return { data: emptyVaultData(), encrypted: true, locked: true };
+    }
+  }
+
+  if (looksLikeVaultEnvelope(stored)) {
+    // A malformed envelope is not plaintext. Reporting it as locked keeps the
+    // save path from replacing it with a plaintext vault.
+    return { data: emptyVaultData(), encrypted: true, locked: true };
+  }
+
+  return { data: parsePlainVault(stored), encrypted: false, locked: false };
+}
+
+/**
+ * Load the vault data. Returns an empty vault when the stored envelope is
+ * locked; callers that must distinguish that case use
+ * `loadIdentityVaultState`.
+ */
+export async function loadIdentityVault(): Promise<IdentityVaultData> {
+  return (await loadIdentityVaultState()).data;
+}
+
+/**
+ * Persist the vault. If the stored value is an envelope, the data is sealed
+ * with the session key and the KDF/wrapped key are preserved. A locked vault
+ * throws instead of overwriting the ciphertext with plaintext.
+ */
+export async function saveIdentityVault(data: IdentityVaultData): Promise<void> {
+  const area = storageArea();
+  if (!area) return;
+
+  const stored = await readStoredVault();
+  if (isVaultEnvelope(stored)) {
+    const rawKey = await readVaultDataKeyRaw();
+    if (!rawKey) throw new VaultLockedError();
+    const envelope = await resealVaultEnvelope(data, stored, rawKey);
+    await area.set({ [VAULT_STORAGE_KEY]: envelope });
+    return;
+  }
+
+  if (looksLikeVaultEnvelope(stored)) {
+    throw new VaultCryptoError('Stored vault envelope is invalid.', 'invalid-envelope');
+  }
+
+  await area.set({ [VAULT_STORAGE_KEY]: data });
+}
+
+/**
+ * Encrypt a plaintext vault with a passphrase.
+ *
+ * The envelope is decrypted again in memory before it replaces the plaintext,
+ * so a failure in the crypto path leaves the original records untouched. The
+ * plaintext is removed only after the write succeeds; the rollback copy is the
+ * pre-write value read at the start of this function, not an on-disk plaintext
+ * duplicate.
+ */
+export async function setupIdentityVaultEncryption(
+  passphrase: string,
+  options: { iterations?: number } = {},
+): Promise<IdentityVaultState> {
+  const area = storageArea();
+  if (!area) throw new Error('Extension storage is unavailable.');
+
+  const stored = await readStoredVault();
+  if (isVaultEnvelope(stored)) throw new VaultAlreadyEncryptedError();
+  if (looksLikeVaultEnvelope(stored)) {
+    throw new VaultCryptoError('Stored vault envelope is invalid.', 'invalid-envelope');
+  }
+
+  const data = parsePlainVault(stored);
+  const { envelope, rawDataKey } = await createVaultEnvelope(
+    data,
+    passphrase,
+    options.iterations,
+  );
+
+  // Verify before replacing anything.
+  const verified = await openVaultEnvelope(envelope, passphrase);
+  if (verified.data.records.length !== data.records.length) {
+    throw new VaultCryptoError('Vault verification failed.', 'corrupted-envelope');
+  }
+
+  await area.set({ [VAULT_STORAGE_KEY]: envelope });
+  await storeVaultDataKey(rawDataKey);
+  return { data: verified.data, encrypted: true, locked: false };
+}
+
+/** Unlock an encrypted vault and keep the data key for the browser session. */
+export async function unlockIdentityVault(passphrase: string): Promise<IdentityVaultState> {
+  const stored = await readStoredVault();
+  if (!isVaultEnvelope(stored)) {
+    if (looksLikeVaultEnvelope(stored)) {
+      throw new VaultCryptoError('Stored vault envelope is invalid.', 'invalid-envelope');
+    }
+    return { data: parsePlainVault(stored), encrypted: false, locked: false };
+  }
+
+  const { data, rawDataKey } = await openVaultEnvelope(stored, passphrase);
+  await storeVaultDataKey(rawDataKey);
+  return { data, encrypted: true, locked: false };
+}
+
+/** Drop the session key. Ciphertext stays in storage. */
+export async function lockIdentityVault(): Promise<void> {
+  await clearVaultDataKey();
+}
+
+/** Re-key an unlocked or unlockable vault. */
+export async function changeIdentityVaultPassphrase(
+  currentPassphrase: string,
+  nextPassphrase: string,
+  options: { iterations?: number } = {},
+): Promise<IdentityVaultState> {
+  const area = storageArea();
+  if (!area) throw new Error('Extension storage is unavailable.');
+
+  const stored = await readStoredVault();
+  if (!isVaultEnvelope(stored)) throw new VaultNotEncryptedError();
+
+  const { data } = await openVaultEnvelope(stored, currentPassphrase);
+  const { envelope, rawDataKey } = await createVaultEnvelope(
+    data,
+    nextPassphrase,
+    options.iterations,
+  );
+  const verified = await openVaultEnvelope(envelope, nextPassphrase);
+
+  await area.set({ [VAULT_STORAGE_KEY]: envelope });
+  await storeVaultDataKey(rawDataKey);
+  return { data: verified.data, encrypted: true, locked: false };
+}
+
+/**
+ * Remove encryption and store the vault as plaintext again. This is a
+ * deliberate downgrade; the UI warns before calling it.
+ */
+export async function removeIdentityVaultEncryption(
+  passphrase: string,
+): Promise<IdentityVaultState> {
+  const area = storageArea();
+  if (!area) throw new Error('Extension storage is unavailable.');
+
+  const stored = await readStoredVault();
+  if (!isVaultEnvelope(stored)) throw new VaultNotEncryptedError();
+
+  const { data } = await openVaultEnvelope(stored, passphrase);
+  await area.set({ [VAULT_STORAGE_KEY]: data });
+  await clearVaultDataKey();
+  return { data, encrypted: false, locked: false };
+}
+
+/** Clear all vault contents and the session key. Used by reset paths. */
 export async function clearIdentityVault(): Promise<void> {
-  if (typeof chrome === 'undefined' || !chrome.storage?.local) return;
-  await chrome.storage.local.remove(VAULT_STORAGE_KEY);
+  const area = storageArea();
+  await clearVaultDataKey();
+  if (!area) return;
+  await area.remove(VAULT_STORAGE_KEY);
 }
 
 /** Look up a record by normalised key + entity type. Returns undefined if

@@ -21,6 +21,14 @@ The identity vault keeps consistent replacements across supported conversations 
 
 Vault records are stored locally in the browser profile. They are not placed in Chrome sync storage by this project.
 
+### Vault encryption
+
+You can encrypt the vault in the options page. When enabled, records are stored as an AES-256-GCM envelope, and the data key is wrapped with a key derived from your passphrase. The passphrase is never stored. The unwrapped data key is held only in browser session storage while the vault is unlocked, and it is cleared when you click **Lock now** or when the browser session ends.
+
+There is no recovery key. If you lose the passphrase, the vault cannot be decrypted; the only option is **Reset vault**, which deletes the records. Export a JSON backup before enabling encryption if the records matter, and treat that export as sensitive because it is plaintext.
+
+When the vault is locked, the extension cannot view or add vault records. Pastes on supported pages fall back to the per-conversation replacement map for that page, and previously filed vault tokens cannot be restored until you unlock the vault again.
+
 ## Feedback Logs
 
 When correction or feedback features are enabled, the extension may keep local records used to adjust detection behavior. These records are local and are not used for training by this project unless you separately create and contribute a sanitized sample outside the extension.

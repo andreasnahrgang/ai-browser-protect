@@ -1,0 +1,148 @@
+# Identity vault encryption
+
+| Field | Value |
+|---|---|
+| Status | Implemented (stage 1) |
+| Date | 2026-11-26 |
+| ADR | [0006](../adr/0006-vault-crypto.md) |
+| Issue | #23 |
+| Scope | Browser-only AES-256-GCM envelope with a passphrase-wrapped data key |
+
+## What is protected
+
+The identity vault maps placeholders and synthetic values back to the original
+PII. It is the most sensitive store in the extension. In a profile with
+encryption enabled, the value under `pg_identity_vault` in
+`chrome.storage.local` is an AES-256-GCM envelope instead of a plaintext
+`IdentityVaultData` object.
+
+Encryption covers:
+
+- `originalText`, `normalizedKey`, notes, counters, and timestamps
+- the placeholder-to-original mapping as a whole
+
+Encryption does **not** cover:
+
+- the fact that a vault exists,
+- record counts or usage metadata outside the envelope (none are stored
+  outside), or
+- an exported JSON file. Export writes plaintext by design and is a deliberate
+  user action.
+
+## Envelope and algorithms
+
+```json
+{
+  "version": 2,
+  "format": "aes-256-gcm",
+  "keyId": "<first 8 bytes of SHA-256(data key), hex>",
+  "kdf": { "name": "PBKDF2", "hash": "SHA-256", "iterations": 600000, "salt": "<base64>" },
+  "wrappedKey": { "iv": "<base64>", "ciphertext": "<base64>" },
+  "vault": { "iv": "<base64>", "ciphertext": "<base64>" },
+  "createdAt": 0
+}
+```
+
+- A random 256-bit data key (DEK) is generated per vault.
+- The DEK is wrapped with a key-encryption key (KEK) derived from the user
+  passphrase with PBKDF2-SHA-256 and a random 16-byte salt.
+- The vault is encrypted with the DEK using AES-256-GCM and a fresh 12-byte IV.
+- WebCrypto appends the 16-byte GCM tag to `ciphertext`; there is no separate
+  tag field.
+- `keyId` detects a stale session key after a passphrase change. A mismatched
+  key is rejected before decrypting.
+
+Implementation: `src/shared/crypto/vault-crypto.ts`. Tests:
+`tests/shared/vault-crypto.test.ts`.
+
+## Key custody
+
+| Stage | Key | Where it lives |
+|---|---|---|
+| Unlock | Passphrase | Never stored; entered by the user |
+| Unlock | KEK | Derived in memory, discarded after unwrap |
+| Session | DEK | `chrome.storage.session` under `pg_vault_dek` (memory only) |
+| At rest | Wrapped DEK | Envelope in `chrome.storage.local` |
+| At rest | Vault ciphertext | Envelope in `chrome.storage.local` |
+| Stage 2 | DEK wrap | OS keystore via the NMH (not yet implemented) |
+
+`chrome.storage.session` is cleared by the browser at the end of the browser
+session. It is not written to disk. Content scripts need the DEK to decrypt the
+vault for a paste, so the service worker raises the session area to
+`TRUSTED_AND_UNTRUSTED_CONTEXTS`; the content script runs in an isolated world
+and page scripts cannot reach `chrome.storage`.
+
+The passphrase is never persisted. There is no recovery key and no backdoor.
+
+## Lock, unlock, and change
+
+The options page, Vault card, owns the controls:
+
+- **Encrypt vault** — sets a passphrase and migrates a plaintext vault.
+- **Unlock** — derives the KEK, unwraps the DEK, verifies the vault, and stores
+  the DEK in session storage.
+- **Lock now** — clears the session DEK. Ciphertext stays on disk.
+- **Change passphrase** — verifies the current passphrase, re-wraps the same
+  DEK under a new KEK, and stores the new envelope.
+- **Remove encryption** — verifies the passphrase and writes plaintext again.
+  The UI warns first.
+- **Reset vault** — deletes the locked vault and its records.
+
+When the vault is locked:
+
+- the records table is hidden,
+- edits and imports are disabled,
+- `saveIdentityVault` throws `VaultLockedError` instead of overwriting
+  ciphertext with plaintext,
+- the content script falls back to the per-conversation map for the current
+  page and does not persist new vault records.
+
+## Migration
+
+`setupIdentityVaultEncryption` reads the current plaintext value, builds and
+verifies the envelope in memory, writes the envelope, and only then stores the
+session key. If any step fails, the plaintext value remains in place and no
+records are lost. The "rollback copy" is the pre-write value held by the
+function, not a second plaintext artifact on disk.
+
+Migration is covered by `tests/shared/vault-encryption.test.ts`.
+
+## Recovery after a lost passphrase
+
+There is none by design. A lost passphrase means the DEK cannot be unwrapped
+and the records are unrecoverable. The only path is **Reset vault**, which
+deletes the ciphertext. Users must be told this before they enable encryption.
+Export a plaintext JSON backup before enabling encryption if the records matter.
+
+## Retention and secure delete
+
+- Records remain until the user deletes them or resets the vault.
+- `clearIdentityVault` removes `pg_identity_vault` and clears the session DEK.
+- Chrome storage does not guarantee a physical overwrite. Deletion removes the
+  extension's reference; filesystem-level remanence is outside the extension's
+  control. This is stated in the privacy policy.
+- An exported JSON file is outside the extension's retention control.
+
+## Limits
+
+- Encryption protects data at rest. While unlocked, the DEK is in session
+  memory and any code running in an extension context can use it.
+- A compromised browser profile, a malicious extension with storage access, or
+  a compromised OS can read the DEK while the vault is unlocked.
+- Auto-lock after idle is not part of this stage; the manual **Lock now**
+  control is. The follow-up is tracked in #185.
+- Stage 2 (OS keystore wrap via the NMH) is tracked in the same follow-up.
+  Until then, "OS-level encryption" is not a correct description of the vault.
+- Export is plaintext. Treat exported files as sensitive.
+
+## Tests
+
+- `tests/shared/vault-crypto.test.ts` — round-trip, wrong passphrase, corrupted
+  ciphertext, stale key, envelope validation, large base64 payloads.
+- `tests/shared/vault-encryption.test.ts` — migration, lock/unlock, save while
+  locked, passphrase change, encryption removal, clear, corrupted envelope.
+- Real-browser check (Chrome for Testing, built `dist/`): encrypt from the
+  options page, confirm `chrome.storage.local` holds only the envelope and
+  `chrome.storage.session` holds the data key, lock, confirm the session key is
+  gone and the envelope remains, unlock with the right passphrase, and confirm a
+  wrong passphrase does not create a session key.

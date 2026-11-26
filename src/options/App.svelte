@@ -107,6 +107,7 @@
 		<VaultCard
 			settings={model.settings}
 			records={model.vaultRecords}
+			lockState={model.vaultLockState}
 			setVaultEnabled={model.setVaultEnabled}
 			setDefaultReplacementMode={model.setDefaultReplacementMode}
 			updateRecord={model.updateVaultRecord}
@@ -114,6 +115,12 @@
 			exportVault={model.exportVault}
 			importVault={model.importVault}
 			clearUnpinned={model.clearUnpinned}
+			setVaultPassphrase={model.setVaultPassphrase}
+			unlockVault={model.unlockVault}
+			lockVault={model.lockVault}
+			changeVaultPassphrase={model.changeVaultPassphrase}
+			removeVaultEncryption={model.removeVaultEncryption}
+			resetVault={model.resetVault}
 			locked={$managed.locked}
 		/>
 

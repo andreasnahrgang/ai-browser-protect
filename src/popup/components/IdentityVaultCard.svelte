@@ -4,7 +4,7 @@
 	import Segmented from './Segmented.svelte';
 	import Toggle from './Toggle.svelte';
 
-	let { memoryEnabled, consistentReplacementMode, mappingCount, setMemoryEnabled, setReplacementMode, openVaultOptions, locked = [] }: Pick<VaultModel, 'memoryEnabled' | 'consistentReplacementMode' | 'mappingCount' | 'setMemoryEnabled' | 'setReplacementMode' | 'openVaultOptions'> & { locked?: readonly string[] } = $props();
+	let { memoryEnabled, consistentReplacementMode, mappingCount, vaultLocked, setMemoryEnabled, setReplacementMode, openVaultOptions, locked = [] }: Pick<VaultModel, 'memoryEnabled' | 'consistentReplacementMode' | 'mappingCount' | 'vaultLocked' | 'setMemoryEnabled' | 'setReplacementMode' | 'openVaultOptions'> & { locked?: readonly string[] } = $props();
 </script>
 
 <article class="card">
@@ -27,7 +27,7 @@
 	<div class="divider"></div>
 	<button type="button" class="link-row" onclick={openVaultOptions}>
 		<span class="row-label">Manage vault</span>
-		<span class="right"><span class="count">{$mappingCount} saved</span><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3.5 2 6.5 5 3.5 8" /></svg></span>
+		<span class="right"><span class="count">{$vaultLocked ? 'locked' : `${$mappingCount} saved`}</span><svg width="10" height="10" viewBox="0 0 10 10" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"><path d="M3.5 2 6.5 5 3.5 8" /></svg></span>
 	</button>
 </article>
 

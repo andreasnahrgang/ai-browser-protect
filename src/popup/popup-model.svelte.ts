@@ -31,7 +31,8 @@ import {
 } from '../shared/constants';
 import { GROUP_NAMES, GROUP_DEFAULT_ON, filterByGroup } from '../shared/category-groups';
 import { applyAllowlistToText } from '../shared/feedback';
-import { loadIdentityVault } from '../shared/identity-vault';
+import { loadIdentityVaultState } from '../shared/identity-vault';
+import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
 import { shouldAutoWarmLocalAi } from '../shared/local-ai-warmup-gate';
 import { deriveResourceSummary, type ResourceSummary } from '../shared/popup-resource-summary';
 import { packagedTermsUrl, PUBLIC_PROJECT_LINKS } from '../shared/project-links';
@@ -81,6 +82,7 @@ export type VaultModel = {
   memoryEnabled: Writable<boolean>;
   consistentReplacementMode: Writable<boolean>;
   mappingCount: Writable<number>;
+  vaultLocked: Writable<boolean>;
   clearMappings: () => Promise<void>;
   openVaultOptions: () => void;
   setMemoryEnabled: (enabled: boolean) => Promise<void>;
@@ -204,6 +206,7 @@ export function createAppModels(): AppModels {
   const memoryEnabled = writable(true);
   const consistentReplacementMode = writable(true);
   const mappingCount = writable(0);
+  const vaultLocked = writable(false);
 
   const testInput = writable("Hi, I'm Dana Reyes (dana@acme.io), card 4242 4242 4242 4242.");
   const isRunning = writable(false);
@@ -235,9 +238,10 @@ export function createAppModels(): AppModels {
   }
 
   async function refreshStats(): Promise<void> {
-    const [feedback, vault] = await Promise.all([getFeedbackLog(), loadIdentityVault()]);
+    const [feedback, vault] = await Promise.all([getFeedbackLog(), loadIdentityVaultState()]);
     feedbackCounts.set({ confirmed: feedback.length, ignored: currentSettings?.allowlist.length ?? 0, pending: 0 });
-    mappingCount.set(vault.records.length);
+    mappingCount.set(vault.data.records.length);
+    vaultLocked.set(vault.locked);
   }
 
   async function saveAndBroadcast(partial: Partial<Settings>): Promise<void> {
@@ -458,6 +462,7 @@ export function createAppModels(): AppModels {
       memoryEnabled,
       consistentReplacementMode,
       mappingCount,
+      vaultLocked,
       clearMappings: async () => { await clearEntityMaps(); await refreshStats(); },
       openVaultOptions: () => chrome.tabs.create({ url: `${chrome.runtime.getURL('options/options.html')}#vault-section` }),
       setMemoryEnabled: (value) => saveAndBroadcast({ identityVaultEnabled: value }),
@@ -517,6 +522,10 @@ export function createAppModels(): AppModels {
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName === 'managed') {
         void refreshSettings();
+        return;
+      }
+      if (areaName === 'session') {
+        if (VAULT_SESSION_KEY in changes) void refreshStats();
         return;
       }
       if (areaName !== 'local') return;

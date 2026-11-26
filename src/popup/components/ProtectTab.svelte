@@ -44,6 +44,7 @@
 		memoryEnabled={vault.memoryEnabled}
 		consistentReplacementMode={vault.consistentReplacementMode}
 		mappingCount={vault.mappingCount}
+		vaultLocked={vault.vaultLocked}
 		setMemoryEnabled={vault.setMemoryEnabled}
 		setReplacementMode={vault.setReplacementMode}
 		openVaultOptions={vault.openVaultOptions}
