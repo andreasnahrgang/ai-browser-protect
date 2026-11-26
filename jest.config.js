@@ -94,5 +94,17 @@ module.exports = {
       functions: 95,
       lines: 80,
     },
+    './src/shared/company-rule-bundle.ts': {
+      statements: 70,
+      branches: 20,
+      functions: 95,
+      lines: 70,
+    },
+    './src/background/company-secrets-sync.ts': {
+      statements: 85,
+      branches: 35,
+      functions: 95,
+      lines: 85,
+    },
   },
 };

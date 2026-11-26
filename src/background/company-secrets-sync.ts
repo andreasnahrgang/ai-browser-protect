@@ -6,7 +6,7 @@ import {
   type WasmCompanyRule,
 } from '../shared/company-secrets';
 import { appendConfiguredAuditEvent } from '../shared/audit/background';
-import { MAX_COMPANY_RULES, checkCompanyRulePattern } from '../shared/regex-safety';
+import { validateCompanyRuleBundle } from '../shared/company-rule-bundle';
 
 const NATIVE_MESSAGING_HOST = 'com.privacyguardrail.secrets';
 
@@ -48,48 +48,25 @@ export async function loadCompanySecretsConfig(): Promise<CompanySecretsConfig> 
   return { ...DEFAULT_CONFIG };
 }
 
-function isValidRegex(pattern: string): boolean {
-  return checkCompanyRulePattern(pattern).ok;
-}
-
-function toWasmRules(rules: CompanySecretRule[]): {
-  rules: WasmCompanyRule[];
-  skipped: number;
-  appliedRuleIds: string[];
-  rejectedRuleIds: string[];
-} {
-  const wasmRules: WasmCompanyRule[] = [];
-  const appliedRuleIds: string[] = [];
-  const rejectedRuleIds: string[] = [];
-  for (const rule of rules) {
-    if (
-      !rule.enabled
-      || !isValidRegex(rule.pattern)
-      || wasmRules.length >= MAX_COMPANY_RULES
-    ) {
-      rejectedRuleIds.push(rule.id);
-      continue;
-    }
-    wasmRules.push({
-      pattern: rule.pattern,
-      entity_type: rule.entityType,
-      replacement: rule.replacementTemplate,
-      priority: rule.priority,
-      source: 'company-secret',
-    });
-    appliedRuleIds.push(rule.id);
-  }
-  return {
-    rules: wasmRules,
-    skipped: rules.length - wasmRules.length,
-    appliedRuleIds,
-    rejectedRuleIds,
-  };
-}
-
 /**
  * Send rules to the offscreen WASM. An empty array clears the rules, which is
  * how a disabled policy takes effect without waiting for the document to close.
+ */
+export class CompanyRuleBundleError extends Error {
+  constructor(
+    readonly errors: string[],
+    readonly rejectedRuleIds: string[],
+  ) {
+    super(`Company rule bundle rejected: ${errors[0] ?? 'unknown error'}`);
+    this.name = 'CompanyRuleBundleError';
+  }
+}
+
+/**
+ * Apply a bundle atomically. The whole bundle is validated before the offscreen
+ * document is asked to replace its rules, so an invalid rule cannot leave a
+ * partial set behind. The previous (last known good) rules stay active when
+ * this throws.
  */
 export async function applyCompanyRules(
   rules: CompanySecretRule[],
@@ -99,17 +76,40 @@ export async function applyCompanyRules(
   appliedRuleIds: string[];
   rejectedRuleIds: string[];
 }> {
-  const { rules: wasmRules, skipped, appliedRuleIds, rejectedRuleIds } = toWasmRules(rules);
+  const validation = validateCompanyRuleBundle(rules);
+  if (!validation.valid) {
+    throw new CompanyRuleBundleError(validation.errors, validation.rejectedRuleIds);
+  }
+
   const response = await chrome.runtime.sendMessage({
     type: 'UPDATE_COMPANY_RULES',
-    payload: { rules: wasmRules },
+    payload: { rules: validation.wasmRules },
   });
   if (response && typeof response === 'object' && (response as { success?: boolean }).success === false) {
     throw new Error(
       (response as { error?: string }).error ?? 'Offscreen document rejected the company rules.',
     );
   }
-  return { applied: wasmRules.length, skipped, appliedRuleIds, rejectedRuleIds };
+  return {
+    applied: validation.wasmRules.length,
+    skipped: validation.skipped,
+    appliedRuleIds: validation.appliedRuleIds,
+    rejectedRuleIds: [],
+  };
+}
+
+/**
+ * Explicit rollback to the last known good cache. Unlike the automatic
+ * re-apply path, this does not expire the cache first: an operator asking for
+ * rollback needs the last good bundle even if it is older than the normal
+ * cache window.
+ */
+export async function rollbackCompanyRules(): Promise<{ applied: number; skipped: number }> {
+  const stored = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.CACHE);
+  const cache = stored[COMPANY_SECRET_STORAGE_KEYS.CACHE];
+  if (!cache?.rules?.length) throw new Error('No cached rules available for rollback');
+  const result = await applyCompanyRules(cache.rules);
+  return { applied: result.applied, skipped: result.skipped };
 }
 
 /**
@@ -196,11 +196,18 @@ export class CompanySecretsSync {
       errors.push(message);
       console.warn('[CompanySecrets] Sync failed:', message);
 
+      if (error instanceof CompanyRuleBundleError) {
+        rejectedRuleIds = error.rejectedRuleIds;
+        rulesSkipped = error.rejectedRuleIds.length;
+      }
+
       if (this.config.fallbackToCache) {
         try {
           const cached = await this.applyCachedRules();
           rulesApplied = cached.applied;
-          rulesSkipped = cached.skipped;
+          // Keep the rejected-bundle count visible; a rejected bundle is not
+          // "zero skipped" just because the LKG cache had no disabled rules.
+          rulesSkipped = Math.max(rulesSkipped, cached.skipped);
           source = 'cache';
           console.log(`[CompanySecrets] Applied ${rulesApplied} cached rules`);
         } catch (cacheError) {

@@ -11,7 +11,7 @@ type WasmModule = {
   detect_pii_with_external_spans(text: string, config_json: string, external_spans_json: string): string;
   is_ner_ready(): boolean;
   default_config(): string;
-  update_company_rules(rules_json: string): void;
+  update_company_rules(rules_json: string): string;
 };
 
 let wasmModule: WasmModule | null = null;
@@ -96,7 +96,19 @@ export async function getDefaultConfig(): Promise<Required<Omit<DetectionOptions
 /**
  * Update company secret rules in the WASM module.
  */
-export async function updateCompanyRules(rules: WasmCompanyRule[]): Promise<void> {
+export async function updateCompanyRules(
+  rules: WasmCompanyRule[],
+): Promise<{ success: boolean; applied?: number; errors?: string[] }> {
   await ensureWasm();
-  wasmModule!.update_company_rules(JSON.stringify(rules));
+  const raw = wasmModule!.update_company_rules(JSON.stringify(rules));
+  let parsed: { success?: boolean; applied?: number; errors?: string[] };
+  try {
+    parsed = JSON.parse(raw) as typeof parsed;
+  } catch {
+    throw new Error('WASM returned an invalid company-rule result');
+  }
+  if (parsed.success !== true) {
+    throw new Error(parsed.errors?.join('; ') ?? 'WASM rejected the company-rule bundle');
+  }
+  return { success: true, applied: parsed.applied };
 }

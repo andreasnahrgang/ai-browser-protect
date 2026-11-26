@@ -59,30 +59,55 @@ static COMPANY_RULES: Mutex<Vec<CompiledCompanyRule>> = Mutex::new(Vec::new());
 
 /// Update company secret rules from WASM bridge (called from JS).
 /// Replaces all existing rules.
-pub fn update_company_rules(rules: Vec<WasmCompanyRule>) {
+pub fn update_company_rules(rules: Vec<WasmCompanyRule>) -> Result<usize, Vec<String>> {
+    if rules.len() > MAX_COMPANY_RULES {
+        return Err(vec![format!(
+            "rule bundle contains {} rules, limit is {}",
+            rules.len(),
+            MAX_COMPANY_RULES
+        )]);
+    }
+
     let mut compiled = Vec::new();
-    for rule in rules.into_iter().take(MAX_COMPANY_RULES) {
+    let mut errors = Vec::new();
+    for (index, rule) in rules.into_iter().enumerate() {
         if !is_acceptable_company_pattern(&rule.pattern) {
+            errors.push(format!("rule {index}: pattern is empty or oversized"));
             continue;
         }
-        if let Ok(entity_type) = parse_company_entity_type(&rule.entity_type) {
-            if let Ok(regex) = Regex::new(&rule.pattern) {
-                compiled.push(CompiledCompanyRule {
-                    regex,
-                    entity_type,
-                    replacement: rule.replacement,
-                    priority: rule.priority,
-                });
+        let entity_type = match parse_company_entity_type(&rule.entity_type) {
+            Ok(entity_type) => entity_type,
+            Err(_) => {
+                errors.push(format!("rule {index}: unsupported entity type"));
+                continue;
             }
+        };
+        match Regex::new(&rule.pattern) {
+            Ok(regex) => compiled.push(CompiledCompanyRule {
+                regex,
+                entity_type,
+                replacement: rule.replacement,
+                priority: rule.priority,
+            }),
+            Err(_) => errors.push(format!("rule {index}: pattern is not RE2-compatible")),
         }
     }
-    // Sort by priority desc, then pattern length desc
+
+    // Atomic: one bad rule rejects the whole bundle and leaves the previous
+    // rules in place. Error strings never include the pattern.
+    if !errors.is_empty() {
+        return Err(errors);
+    }
+
+    // Sort by priority desc, then pattern length desc.
     compiled.sort_by(|a, b| {
         b.priority
             .cmp(&a.priority)
             .then(b.regex.as_str().len().cmp(&a.regex.as_str().len()))
     });
+    let applied = compiled.len();
     *COMPANY_RULES.lock().unwrap() = compiled;
+    Ok(applied)
 }
 
 /// Run company secret recognizers against the input text.
@@ -471,6 +496,37 @@ mod tests {
         assert!(is_acceptable_company_pattern("PRJ-[A-Z]{3}"));
         assert!(!is_acceptable_company_pattern(""));
         assert!(!is_acceptable_company_pattern(&"a".repeat(MAX_COMPANY_PATTERN_LEN + 1)));
+    }
+
+    #[test]
+    fn invalid_bundle_does_not_replace_last_good_rules() {
+        use crate::regex_recognizers::update_company_rules;
+        use crate::regex_recognizers::detect_company_secrets;
+        use crate::types::EntityType;
+
+        let valid = WasmCompanyRule {
+            pattern: "PRJ-[A-Z]{3}".to_string(),
+            entity_type: "PROJECT_CODE".to_string(),
+            replacement: "ANON".to_string(),
+            priority: 150,
+            source: "company-secret".to_string(),
+        };
+        assert!(update_company_rules(vec![valid.clone()]).is_ok());
+        assert!(detect_company_secrets("PRJ-ABC").iter().any(|span| span.entity_type == EntityType::ProjectCode));
+
+        let invalid = WasmCompanyRule {
+            pattern: "(?=a)".to_string(),
+            entity_type: "PROJECT_CODE".to_string(),
+            replacement: "ANON".to_string(),
+            priority: 150,
+            source: "company-secret".to_string(),
+        };
+        assert!(update_company_rules(vec![valid, invalid]).is_err());
+        assert!(
+            detect_company_secrets("PRJ-ABC").iter().any(|span| span.entity_type == EntityType::ProjectCode),
+            "last known good rules must remain active"
+        );
+        let _ = update_company_rules(Vec::new());
     }
 
     #[test]

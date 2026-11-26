@@ -61,16 +61,27 @@ pub fn detect_pii_with_external_spans(
 /// # Arguments
 /// * `rules_json` - JSON array of WasmCompanyRule objects.
 #[wasm_bindgen]
-pub fn update_company_rules(rules_json: &str) {
+pub fn update_company_rules(rules_json: &str) -> String {
     if rules_json.is_empty() {
-        regex_recognizers::update_company_rules(Vec::new());
-        return;
+        return match regex_recognizers::update_company_rules(Vec::new()) {
+            Ok(applied) => format!(r#"{{"success":true,"applied":{applied}}}"#),
+            Err(errors) => serde_json::json!({ "success": false, "errors": errors }).to_string(),
+        };
     }
     let rules: Vec<WasmCompanyRule> = match serde_json::from_str(rules_json) {
         Ok(rules) => rules,
-        Err(_) => return,
+        Err(_) => {
+            return serde_json::json!({
+                "success": false,
+                "errors": ["rules payload is not valid JSON"],
+            })
+            .to_string();
+        }
     };
-    regex_recognizers::update_company_rules(rules);
+    match regex_recognizers::update_company_rules(rules) {
+        Ok(applied) => serde_json::json!({ "success": true, "applied": applied }).to_string(),
+        Err(errors) => serde_json::json!({ "success": false, "errors": errors }).to_string(),
+    }
 }
 
 /// Check if the NER model is loaded and ready.

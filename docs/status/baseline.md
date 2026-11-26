@@ -89,13 +89,14 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #86 | Sender-bound runtime message validation | #196 |
 | #38 | Regex safety, ReDoS caps, and corpus | #197 |
 | #88 | SAST (Semgrep) and DAST extension harness | #198 |
-| #116 | Global and per-module coverage gates | this PR |
+| #116 | Global and per-module coverage gates | #199 |
+| #40 | Atomic company-rule apply, LKG, and rollback | this PR |
 
-Current `main` after coverage gates:
+Current `main` after atomic rule apply:
 
 | Check | Result |
 |---|---|
-| Jest | 1152 / 1152 tests, 105 suites |
+| Jest | 1156 / 1156 tests, 106 suites |
 | Rust | 88 tests |
 | Go | 18 tests |
 | `tsc --noEmit` | pass |
