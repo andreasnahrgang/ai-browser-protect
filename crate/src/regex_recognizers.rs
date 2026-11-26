@@ -79,7 +79,7 @@ fn parse_company_entity_type(s: &str) -> Result<EntityType, ()> {
         "PROJECT_CODE" => Ok(EntityType::ProjectCode),
         "TICKET_ID" => Ok(EntityType::TicketId),
         "INTERNAL_REF" => Ok(EntityType::InternalRef),
-        "CUSTOM_SECRET" => Ok(EntityType::CustomSecret("UNKNOWN".to_string())),
+        "CUSTOM_SECRET" => Ok(EntityType::CustomSecret),
         _ => Err(()),
     }
 }
