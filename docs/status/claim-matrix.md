@@ -70,7 +70,7 @@ happened to each claim.
 | 3 | Signed CRX and SBOM release artifacts | **OK** | ZIP + SBOM signed with keyless Sigstore, SHA-256, CycloneDX SBOM; CRX signing remains with the Chrome Web Store or the self-hosted key |
 | 4 | `CHANGELOG.md` stops at public 0.5.0 and does not mention B2B changes | **PARTIAL** | Enterprise release train and changelog discipline |
 | 5 | Real-account ChatGPT smoke test | **PARTIAL** | Automated Test 6 covers the policy regression; real-site smoke remains in the pilot checklist |
-| 6 | DPO/legal sign-off for vault encryption and privacy docs | **PARTIAL** | #23 review gate |
+| 6 | DPO/legal sign-off for vault encryption and privacy docs | **PARTIAL** | Review package prepared (`docs/security/dpo-review-package.md`); DPO/legal decision pending under #23 |
 
 ## Rules for new documentation
 

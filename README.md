@@ -165,6 +165,7 @@ The managed policy schema is the source of truth for available keys. Frequently 
 | [Company rule bundles](docs/security/company-rule-bundles.md) | Schema v2, migration, atomic apply, LKG, rollback |
 | [Native host least privilege](docs/security/least-privilege.md) | ProgramData ACL, optional rules service account |
 | [DPIA draft](docs/security/dpia-draft.md) | Data-protection impact assessment draft |
+| [DPO review package](docs/security/dpo-review-package.md) | Evidence map, residual risks, decisions requested |
 | [Privacy policy](PRIVACY.md) | Data processing, storage keys, retention, deletion |
 | [Security policy](SECURITY.md) | Reporting and security expectations |
 | [User guide](docs/user/README.md) | Installation, usage, limits, troubleshooting |
