@@ -163,6 +163,7 @@ The managed policy schema is the source of truth for available keys. Frequently 
 | [Regex safety](docs/security/regex-safety.md) | RE2 subset, ReDoS limits, corpus |
 | [SAST and DAST](docs/security/sast-dast.md) | Semgrep gate and extension harness |
 | [Company rule bundles](docs/security/company-rule-bundles.md) | Schema v2, migration, atomic apply, LKG, rollback |
+| [Native host least privilege](docs/security/least-privilege.md) | ProgramData ACL, optional rules service account |
 | [DPIA draft](docs/security/dpia-draft.md) | Data-protection impact assessment draft |
 | [Privacy policy](PRIVACY.md) | Data processing, storage keys, retention, deletion |
 | [Security policy](SECURITY.md) | Reporting and security expectations |
@@ -193,6 +194,7 @@ summarizes the current state. The claim matrix is authoritative.
 | Coverage gates | Implemented (global + critical modules) | `jest.config.js`, `docs/status/test-strategy.md` |
 | Atomic company-rule apply / LKG / rollback | Implemented | `src/shared/company-rule-bundle.ts`, `docs/security/company-rule-bundles.md` |
 | Company rule schema v2 and v1 migration | Implemented | `src/shared/company-rule-schema.ts`, native host `loadRules` |
+| Native-host least privilege | Implemented | Installer ACLs, optional rules service account, `docs/security/least-privilege.md` |
 | Release artifacts and SBOM | Implemented (Sigstore keyless + CycloneDX) | `docs/release/verifying-artifacts.md` |
 | OS-wrapped vault key | Implemented in the enterprise build via the NMH (DPAPI/Keychain/libsecret) | ADR 0006, `native-messaging-host/` |
 | SIEM forwarding / incident reporter | Not implemented | ADR 0007 |

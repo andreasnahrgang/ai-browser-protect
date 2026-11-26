@@ -75,6 +75,7 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #16 | Chrome-compatible managed policy schema | #175 |
 | #17 | Company rules re-applied after an offscreen restart | #176 |
 | #18 | Native messaging host protocol v2, signature, ACLs, installer | #177 |
+| #92 | Native host least privilege and optional rules service account | this PR |
 | #20 | Company-secrets, policy, and NMH tests | #178 |
 | #21 | CI baseline on every PR and on `main` | #178 |
 | #24 | Exact-origin matching for curated sites | #180 |
@@ -93,7 +94,7 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #40 | Atomic company-rule apply, LKG, and rollback | #200 |
 | #36 | Company rule schema v2 and v1 migration | this PR |
 
-Current `main` after rule schema v2:
+Current `main` after native-host least privilege:
 
 | Check | Result |
 |---|---|

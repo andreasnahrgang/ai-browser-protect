@@ -34,12 +34,12 @@ or a released document, and the linked PR is merged.
 | #116 | L1 Test strategy/coverage gates | Global 80/65/80/82 plus per-file gates for policy, validation, vault, audit, regex, origin; `docs/status/test-strategy.md` |
 | #40 | B5 Atomic apply/LKG/rollback | Whole-bundle validation, LKG cache, explicit rollback, WASM atomic replace; `docs/security/company-rule-bundles.md` |
 | #36 | B1 Rule schema v2 | `src/shared/company-rule-schema.ts` migrates v1 to v2; managed policy and Go host accept v2; metadata validation; tests |
+| #92 | H9 ACL/least privilege | Installer ACL for `%ProgramData%`, optional rules service account with file-scoped write, Windows integration test; `docs/security/least-privilege.md` |
 
 ## Partial — keep open, do not mark Done
 
 | Issue | Feature | What is missing |
 |---|---|---|
-| #92 | H9 ACL/least privilege | NMH installer ACL is done; no separate service account |
 | ISO27-1…12 | ISO 27001 P0 work packages | Governance, risk register, SoA, audit, management review, certification are not started |
 
 ## Epics — keep open
@@ -47,7 +47,7 @@ or a released document, and the linked PR is merged.
 | Issue | Why |
 |---|---|
 | #3 | Epic 0: documentation truth is largely done, but other Phase-0 evidence remains |
-| #4 | Epic 1: #36/#38/#40/#86/#92 are open P0 children |
+| #4 | Epic 1: its P0 children (#36/#38/#40/#86/#92) are done; the epic stays open for phase-1 follow-through |
 | #8 | Epic 5: E1 is done; E2–E4 are open P1 work |
 
 ## Board actions

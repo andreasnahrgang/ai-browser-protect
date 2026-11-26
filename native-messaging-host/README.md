@@ -99,8 +99,9 @@ optional public key, signs the rules when a key is configured, and creates the
 ## Install and uninstall
 
 ```powershell
-./install.ps1 -ExtensionId <32 chars a-p> [-EdgeExtensionId <id>] [-RulesPath ...]
-./uninstall.ps1
+./install.ps1 -ExtensionId <32 chars a-p> [-EdgeExtensionId <id>] [-RulesPath ...] `
+  [-RulesServiceAccount "DOMAIN\svc-pg-rules"] [-InstallDir ...]
+./uninstall.ps1 [-InstallDir ...]
 ```
 
 `install.ps1` requires elevation and:
@@ -111,6 +112,9 @@ optional public key, signs the rules when a key is configured, and creates the
   under `HKLM`,
 - sets an ACL on `%ProgramData%\PrivacyGuardrail` so only Administrators and
   SYSTEM can write, while Users can read and execute,
+- optionally grants one rules service account modify rights on the rules file
+  and signature only, with no write access to the executable or manifest
+  (see `docs/security/least-privilege.md`),
 - writes detection values for Intune,
 - backs up an existing installation and rolls back on failure.
 
@@ -125,8 +129,10 @@ On a disposable Windows machine or CI runner as administrator:
 ./test-install.ps1 -ExtensionId aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa
 ```
 
-It installs, checks the manifest, registry default value, ACL, then uninstalls
-and verifies the cleanup. The GitHub workflow runs it on `windows-latest`.
+It installs with a test rules service account, checks the manifest, registry
+default value, directory and file ACLs, idempotent reinstall, rejection of a
+broad account, then uninstalls and verifies the cleanup. The GitHub workflow
+runs it on `windows-latest`.
 
 ## Development notes
 

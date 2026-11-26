@@ -4,12 +4,14 @@ Uninstalls the Privacy Guardrail Company Secrets Native Messaging Host.
 Idempotent: running it twice is safe.
 #>
 [CmdletBinding()]
-param()
+param(
+    [string]$InstallDir = (Join-Path $env:ProgramData "PrivacyGuardrail")
+)
 
 $ErrorActionPreference = "Continue"
 
 $hostName = "com.privacyguardrail.secrets"
-$installDir = Join-Path $env:ProgramData "PrivacyGuardrail"
+$installDir = $InstallDir
 
 Get-Process -Name "CompanySecretsHost" -ErrorAction SilentlyContinue |
     Stop-Process -Force -ErrorAction SilentlyContinue
