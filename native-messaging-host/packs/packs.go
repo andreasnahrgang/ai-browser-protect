@@ -434,6 +434,9 @@ func validateRules(packRules []Rule) (int, int, error) {
 		if packRule.EntityType == "" {
 			return 0, 0, packErr(CodeMalformed, "rule %q has no entity type", packRule.ID)
 		}
+		if !rules.ValidSeverity(packRule.Severity) {
+			return 0, 0, packErr(CodeMalformed, "rule %q has an unknown severity %q", packRule.ID, packRule.Severity)
+		}
 		if packRule.Enabled {
 			enabled++
 		} else {
@@ -458,6 +461,7 @@ func (l Loaded) ToBundle() rules.Bundle {
 			Enabled:             packRule.Enabled,
 			Source:              "pack",
 			Description:         packRule.Description,
+			Severity:            packRule.Severity,
 		})
 	}
 	return bundle

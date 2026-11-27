@@ -9,7 +9,7 @@ import type {
   Settings,
   ThemeSetting,
 } from './message-types';
-import type { CompanySecretsConfig } from './company-secrets';
+import { isCompanySecretSeverity, type CompanySecretsConfig } from './company-secrets';
 import { GROUP_NAMES } from './category-groups';
 import { MAX_COMPANY_RULE_PATTERN_LENGTH, MAX_COMPANY_RULES, checkCompanyRulePattern } from './regex-safety';
 import { isValidCustomEntityType } from './custom-entity-types';
@@ -148,6 +148,9 @@ function validateCompanySecretRules(value: unknown): string[] {
     }
     if (rule.customEntityType !== undefined && rule.entityType !== 'CUSTOM_SECRET') {
       errors.push(`companySecrets.rules[${index}].customEntityType requires entityType CUSTOM_SECRET.`);
+    }
+    if (rule.severity !== undefined && !isCompanySecretSeverity(rule.severity)) {
+      errors.push(`companySecrets.rules[${index}].severity must be high, medium, or low.`);
     }
   });
   return errors;

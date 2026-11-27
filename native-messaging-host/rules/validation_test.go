@@ -107,10 +107,21 @@ func TestValidateRuleChecksMetadataAndEnums(t *testing.T) {
 		"version":     {ID: "00000000-0000-4000-8000-000000000004", Pattern: "PRJ-[A-Z]{3}", EntityType: "PROJECT_CODE", ReplacementTemplate: "ANON_$1", Priority: 150, Source: "intune", Version: 0},
 		"description": {ID: "00000000-0000-4000-8000-000000000005", Pattern: "x", EntityType: "PROJECT_CODE", ReplacementTemplate: "y", Priority: 150, Source: "intune", Version: 1, Description: strings.Repeat("a", 501)},
 		"tags":        {ID: "00000000-0000-4000-8000-000000000006", Pattern: "x", EntityType: "PROJECT_CODE", ReplacementTemplate: "y", Priority: 150, Source: "intune", Version: 1, Tags: []string{strings.Repeat("a", 65)}},
+		"severity":    {ID: "00000000-0000-4000-8000-000000000007", Pattern: "PRJ-[A-Z]{3}", EntityType: "PROJECT_CODE", ReplacementTemplate: "ANON_$1", Priority: 150, Source: "intune", Version: 1, Severity: "critical"},
 	}
 	for name, rule := range cases {
 		if err := ValidateRule(rule); err == nil {
 			t.Fatalf("%s: expected an error", name)
+		}
+	}
+}
+
+func TestValidateRuleAcceptsSeverityLevels(t *testing.T) {
+	for _, severity := range []string{"", "high", "medium", "low"} {
+		rule := testRule(1, "PRJ-[A-Z]{3}", "PROJECT_CODE", "ANON_$1", 150)
+		rule.Severity = severity
+		if err := ValidateRule(rule); err != nil {
+			t.Errorf("severity %q rejected: %v", severity, err)
 		}
 	}
 }

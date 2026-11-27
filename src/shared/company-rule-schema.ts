@@ -7,11 +7,11 @@
  *
  *   { "schemaVersion": 2, "rules": [...] }
  *
- * Rules may carry optional `description` and `tags` in v2. Both fields are
- * metadata only; they do not change matching.
+ * Rules may carry optional `description`, `tags`, `customEntityType` and
+ * `severity` in v2. They are metadata only; they do not change matching.
  */
 
-import type { CompanySecretRule } from './company-secrets';
+import { isCompanySecretSeverity, type CompanySecretRule } from './company-secrets';
 import { isValidCustomEntityType } from './custom-entity-types';
 import {
   CompanyRuleBundleError,
@@ -96,8 +96,8 @@ export function normalizeCompanyRuleBundle(input: unknown): CompanyRuleBundleV2 
       throw new CompanyRuleBundleError([`rules[${index}].enabled must be a boolean.`], []);
     }
 
-    if (raw.source !== undefined && raw.source !== 'intune') {
-      throw new CompanyRuleBundleError([`rules[${index}].source must be "intune".`], []);
+    if (raw.source !== undefined && raw.source !== 'intune' && raw.source !== 'pack') {
+      throw new CompanyRuleBundleError([`rules[${index}].source must be "intune" or "pack".`], []);
     }
     if (raw.version !== undefined && (typeof raw.version !== 'number' || raw.version < 1)) {
       throw new CompanyRuleBundleError([`rules[${index}].version must be at least 1.`], []);
@@ -123,6 +123,11 @@ export function normalizeCompanyRuleBundle(input: unknown): CompanyRuleBundleV2 
         `rules[${index}].customEntityType requires entityType CUSTOM_SECRET.`,
       ], []);
     }
+    if (raw.severity !== undefined && !isCompanySecretSeverity(raw.severity)) {
+      throw new CompanyRuleBundleError([
+        `rules[${index}].severity must be high, medium, or low.`,
+      ], []);
+    }
 
     return {
       id: raw.id,
@@ -131,12 +136,13 @@ export function normalizeCompanyRuleBundle(input: unknown): CompanyRuleBundleV2 
       replacementTemplate: raw.replacementTemplate,
       priority: raw.priority,
       enabled: raw.enabled,
-      source: 'intune',
+      source: raw.source === 'pack' ? 'pack' : 'intune',
       lastSynced: typeof raw.lastSynced === 'number' ? raw.lastSynced : 0,
       version: typeof raw.version === 'number' ? raw.version : 1,
       ...(typeof raw.description === 'string' ? { description: raw.description } : {}),
       ...(Array.isArray(raw.tags) ? { tags: raw.tags as string[] } : {}),
       ...(typeof raw.customEntityType === 'string' ? { customEntityType: raw.customEntityType } : {}),
+      ...(isCompanySecretSeverity(raw.severity) ? { severity: raw.severity } : {}),
     };
   });
 
