@@ -8,6 +8,11 @@ import {
   stripLockedSettings,
   type ManagedPolicyState,
 } from './managed-policy';
+import {
+  SIGNED_POLICY_STORAGE_KEY,
+  selectPolicyState,
+  signedPolicyState,
+} from './signed-policy';
 
 const SETTINGS_KEY = 'pg_settings';
 const FEEDBACK_KEY = 'pg_feedback';
@@ -25,12 +30,27 @@ export async function loadSettings(): Promise<Settings> {
  * rejected, so the UI can disable exactly those controls.
  */
 export async function loadSettingsWithManaged(): Promise<{ settings: Settings; managed: ManagedPolicyState }> {
-  const [result, managed] = await Promise.all([
+  const [result, signedStored, chromeManaged] = await Promise.all([
     chrome.storage.local.get(SETTINGS_KEY),
+    chrome.storage.local.get(SIGNED_POLICY_STORAGE_KEY),
     loadManagedPolicyState(),
   ]);
   const local = normalizeSettings(result[SETTINGS_KEY]);
+  const signed = signedPolicyState(signedStored[SIGNED_POLICY_STORAGE_KEY], Date.now());
+  const managed = selectPolicyState(chromeManaged, signed);
   return { settings: applyManagedPolicy(local, managed), managed };
+}
+
+/** Effective policy state for lock enforcement: Chrome managed, then signed. */
+export async function loadEffectiveManagedPolicyState(): Promise<ManagedPolicyState> {
+  const [stored, chromeManaged] = await Promise.all([
+    chrome.storage.local.get(SIGNED_POLICY_STORAGE_KEY),
+    loadManagedPolicyState(),
+  ]);
+  return selectPolicyState(
+    chromeManaged,
+    signedPolicyState(stored[SIGNED_POLICY_STORAGE_KEY], Date.now()),
+  );
 }
 
 /**
@@ -43,7 +63,7 @@ export async function loadSettingsWithManaged(): Promise<{ settings: Settings; m
 export async function saveSettings(settings: Partial<Settings>): Promise<void> {
   const [result, managed] = await Promise.all([
     chrome.storage.local.get(SETTINGS_KEY),
-    loadManagedPolicyState(),
+    loadEffectiveManagedPolicyState(),
   ]);
   const local = normalizeSettings(result[SETTINGS_KEY]);
   const patch = stripLockedSettings(settings, managed.locked);

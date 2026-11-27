@@ -17,6 +17,7 @@ JSON, as required by Chrome. The host accepts protocol v1 requests (no
 | `{"type":"HEALTH"}` | host version, rules loaded, counts, signature status, `rulesKeyId` |
 | `{"type":"REPORT_STATUS","status":{...}}` | writes the redacted fleet snapshot; returns `statusPath` and the stored status |
 | `{"type":"GET_STATUS"}` | last stored fleet snapshot and `statusPath` |
+| `{"type":"GET_POLICY","lastRollbackCounter":11}` | verified signed policy bundle, version, expiry, counter, key ID |
 | `{"type":"PING"}` | success and host version |
 | `{"type":"VAULT_KEY_STATUS"}` | `provider`, `osKeystoreAvailable` |
 | `{"type":"WRAP_VAULT_KEY","keyId":"<hex>","dataKey":"<base64 32 bytes>"}` | `provider`, `keyId`, `wrappedKey` (DPAPI only) |
@@ -71,9 +72,12 @@ PG-SIG-1 <keyId> <base64 signature>
 `keyId` is the first 16 bytes of SHA-256(public key), hex encoded. A legacy bare
 base64 signature is still accepted and verified against every trusted key.
 
-- Public keys are embedded at build time:
+- Rule public keys are embedded at build time:
   `-ldflags "-X main.rulesPublicKeyBase64=<key>"` for one key, or
   `-X main.rulesPublicKeysBase64=<old>,<new>` for a rotation key ring.
+- Policy bundles use separate keys:
+  `-X main.policyPublicKeyBase64=<key>` or
+  `-X main.policyPublicKeysBase64=<old>,<new>`.
 - With a key embedded, a missing, unknown-key, or invalid signature rejects the
   whole file.
 - Without a key (development build), unsigned rules are accepted with
@@ -99,6 +103,14 @@ go run ./cmd/validate-rules -in company-secrets.json -corpus testdata/dry-run-co
 Exit codes: 0 pass, 1 validation/conflict failure, 2 usage or I/O. It does not
 verify the Ed25519 signature; the host does that at load time. See
 `docs/security/rule-validation.md`.
+
+## Signed policy
+
+`policy.json` and `policy.json.sig` live next to the rules file. `GET_POLICY`
+verifies the Ed25519 signature, key ID, expiry, and rollback counter before it
+returns the policy. A missing bundle returns `no policy bundle available`; a
+tampered, expired, rolled-back, or unknown-key bundle is rejected. See
+`docs/security/signed-policy.md`.
 
 ## Fleet status
 

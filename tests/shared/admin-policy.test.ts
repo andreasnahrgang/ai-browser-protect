@@ -1,7 +1,9 @@
 import {
+  createPolicyBundle,
   diffPolicies,
   simulatePolicy,
   validatePolicy,
+  validatePolicyBundle,
 } from '../../src/shared/admin-policy';
 
 function rule(id: number, overrides: Record<string, unknown> = {}) {
@@ -121,6 +123,30 @@ describe('admin policy helpers', () => {
     expect(result.rules).toMatchObject({ total: 1, enabled: 1, disabled: 0 });
     expect(result.rules.matches[0]).toMatchObject({ matches: 2 });
     expect(result.corpus).toEqual({ texts: 2, matches: 2 });
+  });
+
+  test('creates a policy bundle and validates expiry and rollback', () => {
+    const now = 1_800_000_000_000;
+    const bundle = createPolicyBundle(policy(), {
+      policyVersion: 4,
+      issuedAt: now,
+      expiresAt: now + 86_400_000,
+      rollbackCounter: 7,
+    });
+
+    expect(bundle).toMatchObject({ policyVersion: 4, rollbackCounter: 7 });
+    expect(validatePolicyBundle(bundle, now, 6).valid).toBe(true);
+    expect(validatePolicyBundle(bundle, now, 8).errors[0]).toMatch(/rollback/);
+    expect(validatePolicyBundle(bundle, now + 86_400_001, null).errors[0]).toMatch(/expired/);
+  });
+
+  test('refuses to bundle an invalid policy', () => {
+    expect(() => createPolicyBundle({ unexpected: true }, {
+      policyVersion: 1,
+      issuedAt: 1_800_000_000_000,
+      expiresAt: 1_800_086_400_000,
+      rollbackCounter: 1,
+    })).toThrow(/policy is invalid/);
   });
 
   test('simulation rejects invalid rules without throwing', () => {

@@ -134,6 +134,24 @@ describe('fleet status collection', () => {
     expect(serialized).not.toContain('url');
   });
 
+  test('reports signed policy as the policy source', async () => {
+    const signed = {
+      schemaVersion: 1,
+      policyVersion: 2,
+      issuedAt: Date.now() - 1000,
+      expiresAt: Date.now() + 86_400_000,
+      rollbackCounter: 1,
+      policy: { enabled: false },
+      keyId: null,
+      verifiedAt: Date.now(),
+      signatureRequired: true,
+    };
+    installChromeMock({ store: { pg_signed_policy: signed }, managed: {}, health: null });
+
+    const snapshot = await collectFleetStatus();
+    expect(snapshot.policySource).toBe('signed');
+  });
+
   test('publishes locally and reports to the native host', async () => {
     const store: Record<string, unknown> = {};
     const sendNativeMessage = installChromeMock({

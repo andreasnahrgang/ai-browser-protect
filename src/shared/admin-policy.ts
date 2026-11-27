@@ -12,6 +12,12 @@ import type { CompanySecretRule } from './company-secrets';
 import { CompanyRuleBundleError, validateCompanyRuleBundle } from './company-rule-bundle';
 import { normalizeCompanyRuleBundle } from './company-rule-schema';
 import { applyManagedPolicy, validateManagedPolicy } from './managed-policy';
+import {
+  POLICY_BUNDLE_SCHEMA_VERSION,
+  parsePolicyBundle,
+  policyBundleErrors,
+  type PolicyBundle,
+} from './signed-policy';
 
 export interface PolicyValidation {
   valid: boolean;
@@ -78,6 +84,48 @@ function sensitivePath(path: string): boolean {
     /(^|\.)(allowlist|blocklist|curatedUrls)(\.|$)/.test(path)
     || /companySecrets\.rules/.test(path)
   );
+}
+
+export interface PolicyBundleOptions {
+  policyVersion: number;
+  issuedAt: number;
+  expiresAt: number;
+  rollbackCounter: number;
+}
+
+/** Build a signed-policy envelope after validating the embedded policy. */
+export function createPolicyBundle(policy: unknown, options: PolicyBundleOptions): PolicyBundle {
+  const validation = validatePolicy(policy);
+  if (!validation.valid) {
+    throw new Error(`policy is invalid: ${validation.errors[0] ?? 'unknown error'}`);
+  }
+  if (!isRecord(policy)) throw new Error('policy must be an object');
+  return parsePolicyBundle({
+    schemaVersion: POLICY_BUNDLE_SCHEMA_VERSION,
+    policyVersion: options.policyVersion,
+    issuedAt: options.issuedAt,
+    expiresAt: options.expiresAt,
+    rollbackCounter: options.rollbackCounter,
+    policy,
+  });
+}
+
+/** Validate a bundle's shape, policy, expiry, and rollback counter. */
+export function validatePolicyBundle(
+  raw: unknown,
+  now = Date.now(),
+  lastRollbackCounter: number | null = null,
+): { valid: boolean; errors: string[]; bundle?: PolicyBundle } {
+  try {
+    const bundle = parsePolicyBundle(raw);
+    const errors = policyBundleErrors(bundle, now, lastRollbackCounter);
+    return { valid: errors.length === 0, errors, bundle };
+  } catch (error) {
+    return {
+      valid: false,
+      errors: [error instanceof Error ? error.message : String(error)],
+    };
+  }
 }
 
 export function validatePolicy(raw: unknown): PolicyValidation {

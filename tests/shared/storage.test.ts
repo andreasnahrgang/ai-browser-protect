@@ -280,3 +280,72 @@ describe('settings storage', () => {
     );
   });
 });
+
+describe('signed policy storage', () => {
+  const SIGNED = 'pg_signed_policy';
+
+  function signedPolicy(overrides: Record<string, unknown> = {}) {
+    const now = Date.now();
+    return {
+      schemaVersion: 1,
+      policyVersion: 2,
+      issuedAt: now - 1000,
+      expiresAt: now + 86_400_000,
+      rollbackCounter: 2,
+      policy: { enabled: false, failClosed: true },
+      keyId: '00112233445566778899aabbccddeeff',
+      verifiedAt: now,
+      signatureRequired: true,
+      ...overrides,
+    };
+  }
+
+  test('applies a stored signed policy when Chrome managed policy is absent', async () => {
+    (chrome.storage.local.get as jest.Mock)
+      .mockResolvedValueOnce({ pg_settings: { ...DEFAULT_SETTINGS, enabled: true } })
+      .mockResolvedValueOnce({ [SIGNED]: signedPolicy() });
+    (chrome.storage.managed.get as jest.Mock).mockResolvedValueOnce({});
+
+    await expect(loadSettings()).resolves.toEqual(
+      expect.objectContaining({ enabled: false, failClosed: true }),
+    );
+  });
+
+  test('Chrome managed policy wins over a signed bundle', async () => {
+    (chrome.storage.local.get as jest.Mock)
+      .mockResolvedValueOnce({ pg_settings: { ...DEFAULT_SETTINGS, enabled: true } })
+      .mockResolvedValueOnce({ [SIGNED]: signedPolicy() });
+    (chrome.storage.managed.get as jest.Mock).mockResolvedValueOnce({ enabled: true });
+
+    await expect(loadSettings()).resolves.toEqual(
+      expect.objectContaining({ enabled: true }),
+    );
+  });
+
+  test('ignores an expired signed bundle', async () => {
+    const now = Date.now();
+    (chrome.storage.local.get as jest.Mock)
+      .mockResolvedValueOnce({ pg_settings: { ...DEFAULT_SETTINGS, enabled: true } })
+      .mockResolvedValueOnce({
+        [SIGNED]: signedPolicy({ issuedAt: now - 2000, expiresAt: now - 1 }),
+      });
+    (chrome.storage.managed.get as jest.Mock).mockResolvedValueOnce({});
+
+    await expect(loadSettings()).resolves.toEqual(
+      expect.objectContaining({ enabled: true }),
+    );
+  });
+
+  test('does not write local changes to signed-policy-locked fields', async () => {
+    (chrome.storage.local.get as jest.Mock)
+      .mockResolvedValueOnce({ pg_settings: { ...DEFAULT_SETTINGS, enabled: true } })
+      .mockResolvedValueOnce({ [SIGNED]: signedPolicy() });
+    (chrome.storage.managed.get as jest.Mock).mockResolvedValueOnce({});
+
+    await saveSettings({ enabled: false, debug: false });
+
+    expect(chrome.storage.local.set).toHaveBeenCalledWith({
+      pg_settings: expect.objectContaining({ enabled: true, debug: false }),
+    });
+  });
+});

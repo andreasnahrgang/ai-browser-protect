@@ -100,6 +100,12 @@ whether protection is enabled, sensitivity, `failClosed`, allow/block lists, Loc
 and company detection rules. The extension reads these values locally. Policy contains
 configuration, not user content. When a setting is policy-controlled, it is locked in the UI.
 
+An administrator can also place a signed policy bundle next to the NMH rules file. The NMH
+verifies the Ed25519 signature, key ID, expiry, and rollback counter before returning it; the
+extension validates the policy and applies it only when no Chrome managed policy is active. The
+bundle contains configuration only, stays on the device, and is not sent to DFKI. See
+`docs/security/signed-policy.md`.
+
 **Native messaging host (NMH).** An optional local helper, installed by an administrator, provides
 signed and validated company rule bundles and can wrap the vault data key with the
 operating-system keystore (DPAPI, Keychain, or libsecret). The extension and the NMH communicate

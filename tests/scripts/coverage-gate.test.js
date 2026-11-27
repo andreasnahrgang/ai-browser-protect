@@ -28,6 +28,8 @@ describe('coverage gate', () => {
         './src/shared/regex-safety.ts',
         './src/shared/url-matching.ts',
         './src/shared/audit/audit-log.ts',
+        './src/shared/signed-policy.ts',
+        './src/background/signed-policy-sync.ts',
         './src/shared/admin-policy.ts',
         './src/shared/company-rule-bundle.ts',
         './src/shared/company-rule-schema.ts',

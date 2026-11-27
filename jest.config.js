@@ -94,6 +94,18 @@ module.exports = {
       functions: 95,
       lines: 80,
     },
+    './src/shared/signed-policy.ts': {
+      statements: 90,
+      branches: 35,
+      functions: 85,
+      lines: 90,
+    },
+    './src/background/signed-policy-sync.ts': {
+      statements: 90,
+      branches: 30,
+      functions: 95,
+      lines: 90,
+    },
     './src/shared/admin-policy.ts': {
       statements: 85,
       branches: 25,

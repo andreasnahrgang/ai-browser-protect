@@ -83,7 +83,7 @@ func Validate(snapshot Snapshot) error {
 	if snapshot.HostVersion != nil && !versionPattern.MatchString(*snapshot.HostVersion) {
 		return fmt.Errorf("hostVersion is invalid")
 	}
-	if snapshot.PolicySource != "managed" && snapshot.PolicySource != "local" {
+	if snapshot.PolicySource != "managed" && snapshot.PolicySource != "signed" && snapshot.PolicySource != "local" {
 		return fmt.Errorf("policySource is invalid")
 	}
 	if !hashPattern.MatchString(snapshot.PolicyHash) {

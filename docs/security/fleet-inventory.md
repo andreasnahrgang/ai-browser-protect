@@ -29,7 +29,7 @@ user, not as SYSTEM.
 | `storedAt` | Host write time (epoch ms), added by the host |
 | `extensionVersion` | Chrome extension version |
 | `hostVersion` | Native host version; the host overwrites this |
-| `policySource` | `managed` when Chrome managed policy is active, otherwise `local` |
+| `policySource` | `managed` for Chrome managed policy, `signed` for a verified bundle, otherwise `local` |
 | `policyHash` | FNV-1a change detector over policy metadata; not a security hash |
 | `policyLockedFields` | Count of policy-locked setting names |
 | `policyErrors` | Count of rejected managed-policy keys |

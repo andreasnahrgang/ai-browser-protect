@@ -12,7 +12,7 @@ export const FLEET_STATUS_SCHEMA_VERSION = 1;
 export const FLEET_STATUS_KEY = 'pg_fleet_status';
 export const FLEET_STATUS_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;
 
-export type FleetPolicySource = 'managed' | 'local';
+export type FleetPolicySource = 'managed' | 'signed' | 'local';
 export type FleetRuleSyncSource = 'intune' | 'cache' | 'none';
 
 export interface FleetStatusSnapshot {
@@ -119,7 +119,9 @@ export function validateFleetStatus(raw: unknown): FleetStatusSnapshot {
     fail('extensionVersion is invalid');
   }
   if (!optionalVersion(raw.hostVersion)) fail('hostVersion is invalid');
-  if (raw.policySource !== 'managed' && raw.policySource !== 'local') fail('policySource is invalid');
+  if (raw.policySource !== 'managed' && raw.policySource !== 'signed' && raw.policySource !== 'local') {
+    fail('policySource is invalid');
+  }
   if (typeof raw.policyHash !== 'string' || !HASH_PATTERN.test(raw.policyHash)) fail('policyHash is invalid');
   if (!isCount(raw.policyLockedFields, MAX_POLICY_FIELDS)) fail('policyLockedFields is invalid');
   if (!isCount(raw.policyErrors, MAX_POLICY_FIELDS)) fail('policyErrors is invalid');

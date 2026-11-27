@@ -107,7 +107,9 @@ export async function collectFleetStatus(): Promise<FleetStatusSnapshot> {
     generatedAt: Date.now(),
     extensionVersion: chrome.runtime.getManifest?.().version ?? 'unknown',
     hostVersion: safeVersion(health?.hostVersion),
-    policySource: managed.active ? 'managed' : 'local',
+    policySource: managed.source === 'signed'
+      ? 'signed'
+      : managed.active ? 'managed' : 'local',
     policyHash: hashPolicy(policyShape),
     policyLockedFields: managed.locked.length,
     policyErrors: managed.errors.length,
