@@ -1,7 +1,8 @@
-use serde::{de, Deserialize, Deserializer, Serialize, Serializer};
+use serde::{Deserialize, Serialize};
 
 /// Entity types that the detection pipeline can identify.
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "SCREAMING_SNAKE_CASE")]
 pub enum EntityType {
     Person,
     Email,
@@ -48,43 +49,6 @@ impl EntityType {
             EntityType::TicketId => "TICKET_ID",
             EntityType::InternalRef => "INTERNAL_REF",
             EntityType::CustomSecret => "CUSTOM_SECRET",
-        }
-    }
-}
-
-// The TS/WASM wire contract carries entity types as bare label strings
-// (see tests below); CustomSecret's payload never crosses the boundary.
-impl Serialize for EntityType {
-    fn serialize<S: Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_str(self.label())
-    }
-}
-
-impl<'de> Deserialize<'de> for EntityType {
-    fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
-        let label = String::deserialize(deserializer)?;
-        match label.as_str() {
-            "PERSON" => Ok(EntityType::Person),
-            "EMAIL" => Ok(EntityType::Email),
-            "PHONE" => Ok(EntityType::Phone),
-            "CREDIT_CARD" => Ok(EntityType::CreditCard),
-            "SSN" => Ok(EntityType::Ssn),
-            "IBAN" => Ok(EntityType::Iban),
-            "IP_ADDRESS" => Ok(EntityType::IpAddress),
-            "LOCATION" => Ok(EntityType::Location),
-            "ORGANIZATION" => Ok(EntityType::Organization),
-            "ADDRESS" => Ok(EntityType::Address),
-            "URL" => Ok(EntityType::Url),
-            "USERNAME" => Ok(EntityType::Username),
-            "PASSWORD" => Ok(EntityType::Password),
-            "BANK_ACCOUNT" => Ok(EntityType::BankAccount),
-            "DATE" => Ok(EntityType::Date),
-            "MISC" => Ok(EntityType::Misc),
-            "PROJECT_CODE" => Ok(EntityType::ProjectCode),
-            "TICKET_ID" => Ok(EntityType::TicketId),
-            "INTERNAL_REF" => Ok(EntityType::InternalRef),
-            "CUSTOM_SECRET" => Ok(EntityType::CustomSecret(String::new())),
-            _ => Err(de::Error::custom(format!("unknown entity type: {label}"))),
         }
     }
 }
