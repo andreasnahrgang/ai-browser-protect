@@ -549,3 +549,34 @@ Verification:
 Options model size: 852 → **814 lines**. Remaining options/popup domains need
 the same treatment, with the enterprise stores kept in the parent model until
 their own modules exist.
+
+### Step 11 — options Local AI and settings actions
+
+Done:
+
+- Added `src/options/local-ai-model.ts`, `src/options/local-ai-debug-model.ts`,
+  `src/options/debug-fixtures.ts` and `src/options/settings-actions-model.ts`.
+- `local-ai-model.ts` keeps the B2B managed-state refresh through an optional
+  `refreshSettings` hook. When supplied by the parent model, warming up,
+  enabling/disabling Local AI and rerunning the system check refresh both
+  `settings` and `managed`; the standalone module still works with the
+  refactor defaults.
+- `options-model.svelte.ts` composes `localAi.model` and `settingsActions`;
+  the local system-compatibility/warm-up functions and the local debug
+  fixtures were removed.
+- The existing `saveAndBroadcast` path stays in the parent, so
+  `policy.changed` audit events and managed locks are unchanged.
+- Added `tests/options/local-ai-model.test.ts` and
+  `tests/options/settings-actions-model.test.ts`.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **140 suites / 1388 tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; statements 85.16 %, branches 73.25 %, functions 83.8 %, lines 88.03 % |
+| `tests/options/local-ai-model.test.ts` | **5 / 5 PASS** |
+| `tests/options/settings-actions-model.test.ts` | **2 / 2 PASS** |
+
+Options model size: 814 → **582 lines**.

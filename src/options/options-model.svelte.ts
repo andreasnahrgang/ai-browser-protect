@@ -8,11 +8,8 @@ import type {
   LocalAiUnloadTimeoutMs,
   ReplacementModeSetting,
   Settings,
-  NerStatusResponse,
-  ReRunSystemCheckResponse,
   SettingsUpdatedMessage,
   SystemCompatibilityStatus,
-  SystemCompatibilityStatusResponse,
   AuditQueryResponse,
   AuditVerifyResponse,
   AuditExportResponse,
@@ -39,9 +36,11 @@ import {
   unlockIdentityVaultWithOs,
   updateRecord,
 } from '../shared/identity-vault';
-import { parseNerModelChoice, runtimeNerModelKey } from '../shared/constants';
 import { loadSettings, loadSettingsWithManaged, saveSettings } from '../shared/storage';
 import { createAllowlistModel } from './allowlist-model';
+import { createLocalAiModel } from './local-ai-model';
+import { createSettingsActionsModel } from './settings-actions-model';
+import type { DebugSystemCheckScenario } from './debug-fixtures';
 import { createBlocklistModel } from './blocklist-model';
 import { detectionOptionsFromSettings } from '../shared/detection-config';
 import { buildRuleTestMatches, type RuleTestMatch } from '../shared/rule-test-console';
@@ -65,14 +64,6 @@ import {
   buildRuleDiagnostics,
   type RuleDiagnosticsSnapshot,
 } from '../shared/rule-diagnostics';
-import {
-  buildSystemCheckResult,
-  loadSystemCheckResult,
-  saveSystemCheckResult,
-  SYSTEM_CHECK_STORAGE_KEY,
-  type SystemCheckResult,
-} from '../shared/system-check-storage';
-
 export type ListError = string | null;
 
 export type OptionsModel = {
@@ -154,15 +145,7 @@ export type OptionsModel = {
   clearDebugSystemCheck: () => Promise<void>;
 };
 
-export type DebugSystemCheckScenario =
-  | 'ok-enabled'
-  | 'warning-enabled'
-  | 'unknown-enabled'
-  | 'critical-auto-disabled'
-  | 'critical-override'
-  | 'cpu-fallback'
-  | 'load-failure'
-  | 'user-off';
+export type { DebugSystemCheckScenario } from './debug-fixtures';
 
 async function broadcastSettings(settings: Settings): Promise<void> {
   if (typeof chrome === 'undefined' || !chrome.tabs?.query) return;
@@ -187,11 +170,8 @@ export function createOptionsModel(): OptionsModel {
   const auditBusy = writable(false);
   const ruleDiagnostics = writable<RuleDiagnosticsSnapshot | null>(null);
   const adapterHealth = writable<Record<string, AdapterHealthReport>>({});
-  const systemCompatibility = writable<SystemCompatibilityStatus | null>(null);
-  const localAiWarmupState = writable<'idle' | 'loading' | 'ready' | 'failed'>('idle');
 
   let currentSettings: Settings | null = null;
-  let currentSystemCompatibility: SystemCompatibilityStatus | null = null;
   let currentVault: IdentityVaultData = emptyVaultData();
   let vaultStateRequest = 0;
 
@@ -238,6 +218,18 @@ export function createOptionsModel(): OptionsModel {
     const updated = await refreshSettings();
     await broadcastSettings(updated);
   }
+
+  const localAi = createLocalAiModel({
+    getSettings: () => currentSettings,
+    applySettings,
+    saveAndBroadcast,
+    refreshSettings,
+  });
+
+  const settingsActions = createSettingsActionsModel({
+    getSettings: () => currentSettings,
+    saveAndBroadcast,
+  });
 
   const allowlist = createAllowlistModel({
     getSettings: () => currentSettings,
@@ -394,97 +386,12 @@ export function createOptionsModel(): OptionsModel {
     applyVault(currentVault);
   }
 
-  async function loadSystemCompatibility(): Promise<void> {
-    if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
-    const response: SystemCompatibilityStatusResponse = await chrome.runtime.sendMessage({ type: 'GET_SYSTEM_COMPATIBILITY_STATUS' });
-    if (response?.type === 'SYSTEM_COMPATIBILITY_STATUS') {
-      currentSystemCompatibility = response.payload;
-      systemCompatibility.set(response.payload);
-    }
-  }
-
-  async function warmUpLocalAi(): Promise<void> {
-    if (!currentSettings || typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
-    localAiWarmupState.set('loading');
-    try {
-      const response: NerStatusResponse = await chrome.runtime.sendMessage({
-        type: 'WARM_UP_LOCAL_AI',
-        payload: { config: { ner_provider: 'transformers', ner_model: currentSettings.nerModel } },
-      });
-      const failed = response?.payload?.state === 'failed' || response?.payload?.state === 'unavailable';
-      localAiWarmupState.set(failed ? 'failed' : 'ready');
-    } catch {
-      localAiWarmupState.set('failed');
-    }
-    // Background may have flipped nerProvider to 'off' and recorded a load
-    // failure; reflect that here so the retry path becomes visible.
-    await loadSystemCompatibility();
-    await refreshSettings();
-  }
-
-  async function setLocalAiDetection(enabled: boolean): Promise<void> {
-    if (enabled && currentSystemCompatibility?.tier === 'critical') {
-      const confirmed = window.confirm(
-        'Local AI detection can consume substantial memory on systems with critical browser-reported memory. Re-enable it only if you accept the risk of browser slowdown or instability.',
-      );
-      if (!confirmed) return;
-    }
-
-    if (typeof chrome !== 'undefined' && chrome.runtime?.sendMessage) {
-      const response: SystemCompatibilityStatusResponse = await chrome.runtime.sendMessage({
-        type: 'SET_LOCAL_AI_DETECTION',
-        payload: { enabled },
-      });
-      if (response?.type === 'SYSTEM_COMPATIBILITY_STATUS') {
-        currentSystemCompatibility = response.payload;
-        systemCompatibility.set(response.payload);
-      }
-      const updated = await refreshSettings();
-      await broadcastSettings(updated);
-    } else {
-      await saveAndBroadcast({ nerProvider: enabled ? 'transformers' : 'off' });
-    }
-
-    localAiWarmupState.set('idle');
-    if (enabled) await warmUpLocalAi();
-  }
-
-  async function retryLocalAi(): Promise<void> {
-    await setLocalAiDetection(true);
-  }
-
-  async function rerunSystemCheck(): Promise<void> {
-    if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
-    const response: ReRunSystemCheckResponse = await chrome.runtime.sendMessage({ type: 'RE_RUN_SYSTEM_CHECK' });
-    if (response?.type !== 'SYSTEM_COMPATIBILITY_STATUS') return;
-    currentSystemCompatibility = response.payload;
-    systemCompatibility.set(response.payload);
-
-    if (response.pendingCriticalRecommendation) {
-      const confirmed = window.confirm(
-        'The system check now reports critical browser-reported memory. Turning Local AI detection off keeps pattern detection active and avoids exhausting browser resources. Disable Local AI now?',
-      );
-      const applied: SystemCompatibilityStatusResponse = await chrome.runtime.sendMessage({
-        type: 'APPLY_CRITICAL_RECOMMENDATION',
-        payload: { accepted: confirmed },
-      });
-      if (applied?.type === 'SYSTEM_COMPATIBILITY_STATUS') {
-        currentSystemCompatibility = applied.payload;
-        systemCompatibility.set(applied.payload);
-      }
-      if (confirmed) {
-        const updated = await refreshSettings();
-        await broadcastSettings(updated);
-      }
-    }
-  }
-
   async function init(): Promise<void> {
     const { settings: loaded, managed: policy } = await loadSettingsWithManaged();
     applySettings(loaded);
     managed.set(policy);
     await refreshVaultState();
-    await loadSystemCompatibility();
+    await localAi.loadSystemCompatibility();
     await refreshAudit();
     await refreshRuleDiagnostics();
     await refreshAdapterHealth();
@@ -537,31 +444,10 @@ export function createOptionsModel(): OptionsModel {
     auditBusy,
     ruleDiagnostics,
     adapterHealth,
-    systemCompatibility,
-    localAiWarmupState,
     groupNames: GROUP_NAMES,
 
-    setLocalAiDetection,
-    retryLocalAi,
-    rerunSystemCheck,
-    setNerModelChoice: async (value) => {
-      const parsed = parseNerModelChoice(value);
-      const patch: Partial<Settings> = { nerModel: runtimeNerModelKey(parsed.nerModel) };
-      if (parsed.nerWebGpuDtype) patch.nerWebGpuDtype = parsed.nerWebGpuDtype;
-      await saveAndBroadcast(patch);
-      // Match the popup: switching the artifact reloads the model right away
-      // so load progress and failures surface here, not on the next paste.
-      if (currentSettings?.nerProvider !== 'off') await warmUpLocalAi();
-    },
-    setLocalAiUnloadTimeoutMs: (value) => saveAndBroadcast({ localAiUnloadTimeoutMs: value }),
-    setKeepLocalAiLoadedWhileActive: (enabled) => saveAndBroadcast({ keepLocalAiLoadedWhileActive: enabled }),
-    setAutoWarmLocalAiOnActiveSupportedPage: (enabled) => saveAndBroadcast({ autoWarmLocalAiOnActiveSupportedPage: enabled }),
-    setSensitivityMode: (mode) => saveAndBroadcast({ sensitivityMode: mode }),
-    setGlobalThreshold: (value) => saveAndBroadcast({ minConfidence: value }),
-    setGroupThreshold: async (group, value) => {
-      const base = currentSettings?.groupThresholds ?? {};
-      await saveAndBroadcast({ groupThresholds: { ...base, [group]: value } });
-    },
+    ...localAi.model,
+    ...settingsActions,
 
     ...allowlist,
     ...blocklist,
@@ -691,124 +577,6 @@ export function createOptionsModel(): OptionsModel {
       return unpinned;
     },
 
-    setCancelDetectionBehavior: (value) => saveAndBroadcast({ cancelDetectionBehavior: value }),
     setEnforcementMode: (value) => saveAndBroadcast({ enforcementMode: value }),
-    setSkipCodeBlocks: (value) => saveAndBroadcast({ skipCodeBlocks: value }),
-
-    setDebug: (value) => saveAndBroadcast({ debug: value }),
-    applyDebugSystemCheckScenario: async (scenario) => {
-      const result = buildDebugSystemCheckResult(scenario, await loadSystemCheckResult());
-      await saveSystemCheckResult(result);
-      currentSystemCompatibility = result;
-      systemCompatibility.set(result);
-      const partial = debugScenarioSettingsPatch(scenario);
-      if (partial) {
-        await saveSettings(partial);
-        const updated = await refreshSettings();
-        await broadcastSettings(updated);
-      }
-    },
-    clearDebugSystemCheck: async () => {
-      if (typeof chrome === 'undefined' || !chrome.storage?.local?.remove) return;
-      await chrome.storage.local.remove(SYSTEM_CHECK_STORAGE_KEY);
-      currentSystemCompatibility = null;
-      systemCompatibility.set(null);
-      await loadSystemCompatibility();
-    },
   };
-}
-
-function buildDebugSystemCheckResult(
-  scenario: DebugSystemCheckScenario,
-  previous: SystemCheckResult | null,
-): SystemCheckResult {
-  const now = Date.now();
-  switch (scenario) {
-    case 'ok-enabled':
-      return {
-        ...buildSystemCheckResult({ browserMemoryGb: 32, webGpu: 'available' }, now, previous),
-        localAiState: 'enabled',
-        runtimeState: previous?.runtimeState ?? 'not-loaded',
-        criticalModal: 'none',
-        lowMemoryOverride: false,
-        recommendationDeclinedAt: undefined,
-        loadFailure: undefined,
-      };
-    case 'warning-enabled':
-      return {
-        ...buildSystemCheckResult({ browserMemoryGb: 4, webGpu: 'available' }, now, previous),
-        localAiState: 'enabled',
-        criticalModal: 'none',
-        lowMemoryOverride: false,
-        recommendationDeclinedAt: undefined,
-        loadFailure: undefined,
-      };
-    case 'unknown-enabled':
-      return {
-        ...buildSystemCheckResult({ browserMemoryGb: undefined, webGpu: 'unknown' }, now, previous),
-        localAiState: 'enabled',
-        criticalModal: 'none',
-        lowMemoryOverride: false,
-        recommendationDeclinedAt: undefined,
-        loadFailure: undefined,
-      };
-    case 'critical-auto-disabled':
-      return {
-        ...buildSystemCheckResult({ browserMemoryGb: 2, webGpu: 'available' }, now, previous),
-        localAiState: 'off-low-memory-auto',
-        criticalModal: 'pending',
-        lowMemoryOverride: false,
-        loadFailure: undefined,
-      };
-    case 'critical-override':
-      return {
-        ...buildSystemCheckResult({ browserMemoryGb: 2, webGpu: 'available' }, now, previous),
-        localAiState: 'enabled-low-memory-override',
-        criticalModal: 'dismissed',
-        lowMemoryOverride: true,
-        loadFailure: undefined,
-      };
-    case 'cpu-fallback':
-      return {
-        ...buildSystemCheckResult({ browserMemoryGb: 32, webGpu: 'unavailable' }, now, previous),
-        localAiState: 'enabled',
-        criticalModal: 'none',
-        lowMemoryOverride: false,
-        loadFailure: undefined,
-      };
-    case 'load-failure':
-      return {
-        ...buildSystemCheckResult({ browserMemoryGb: 32, webGpu: 'available' }, now, previous),
-        localAiState: 'off-load-failure',
-        runtimeState: 'failed',
-        criticalModal: 'none',
-        lowMemoryOverride: false,
-        loadFailure: { message: 'Debug-injected load failure', at: now },
-      };
-    case 'user-off':
-      return {
-        ...buildSystemCheckResult({ browserMemoryGb: 32, webGpu: 'available' }, now, previous),
-        localAiState: 'off-user-choice',
-        criticalModal: 'none',
-        lowMemoryOverride: false,
-        loadFailure: undefined,
-      };
-  }
-}
-
-function debugScenarioSettingsPatch(scenario: DebugSystemCheckScenario): Partial<Settings> | null {
-  switch (scenario) {
-    case 'critical-auto-disabled':
-    case 'load-failure':
-    case 'user-off':
-      return { nerProvider: 'off' };
-    case 'ok-enabled':
-    case 'warning-enabled':
-    case 'unknown-enabled':
-    case 'critical-override':
-    case 'cpu-fallback':
-      return { nerProvider: 'transformers' };
-    default:
-      return null;
-  }
 }
