@@ -44,6 +44,11 @@ import { parseNerModelChoice, runtimeNerModelKey } from '../shared/constants';
 import { loadSettings, loadSettingsWithManaged, saveSettings } from '../shared/storage';
 import { detectionOptionsFromSettings } from '../shared/detection-config';
 import { buildRuleTestMatches, type RuleTestMatch } from '../shared/rule-test-console';
+import {
+  ADAPTER_HEALTH_STORAGE_KEY,
+  parseAdapterHealth,
+  type AdapterHealthReport,
+} from '../shared/adapter-health';
 import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
 import { emitAuditEvent } from '../shared/audit/client';
 import { touchVaultActivity } from '../shared/crypto/vault-activity';
@@ -82,6 +87,7 @@ export type OptionsModel = {
   auditVerification: Writable<AuditVerificationResult | null>;
   auditBusy: Writable<boolean>;
   ruleDiagnostics: Writable<RuleDiagnosticsSnapshot | null>;
+  adapterHealth: Writable<Record<string, AdapterHealthReport>>;
   allowlistError: Writable<ListError>;
   blocklistError: Writable<ListError>;
   systemCompatibility: Writable<SystemCompatibilityStatus | null>;
@@ -126,6 +132,7 @@ export type OptionsModel = {
   resetVault: () => Promise<void>;
   refreshAudit: () => Promise<void>;
   refreshRuleDiagnostics: () => Promise<void>;
+  refreshAdapterHealth: () => Promise<void>;
   clearRuleDiagnostics: () => Promise<void>;
   testRules: (text: string) => Promise<{ matches: RuleTestMatch[]; error?: string }>;
   grantCustomSite: (host: string) => Promise<boolean>;
@@ -178,6 +185,7 @@ export function createOptionsModel(): OptionsModel {
   const auditVerification = writable<AuditVerificationResult | null>(null);
   const auditBusy = writable(false);
   const ruleDiagnostics = writable<RuleDiagnosticsSnapshot | null>(null);
+  const adapterHealth = writable<Record<string, AdapterHealthReport>>({});
   const allowlistError = writable<ListError>(null);
   const blocklistError = writable<ListError>(null);
   const systemCompatibility = writable<SystemCompatibilityStatus | null>(null);
@@ -315,6 +323,16 @@ export function createOptionsModel(): OptionsModel {
         matches: [],
         error: error instanceof Error ? error.message : String(error),
       };
+    }
+  }
+
+  async function refreshAdapterHealth(): Promise<void> {
+    if (typeof chrome === 'undefined' || !chrome.storage?.local?.get) return;
+    try {
+      const stored = await chrome.storage.local.get(ADAPTER_HEALTH_STORAGE_KEY);
+      adapterHealth.set(parseAdapterHealth(stored[ADAPTER_HEALTH_STORAGE_KEY]));
+    } catch {
+      // Diagnostics are optional.
     }
   }
 
@@ -461,6 +479,7 @@ export function createOptionsModel(): OptionsModel {
     await loadSystemCompatibility();
     await refreshAudit();
     await refreshRuleDiagnostics();
+    await refreshAdapterHealth();
     await refreshOsKeyStatus();
   }
 
@@ -480,6 +499,9 @@ export function createOptionsModel(): OptionsModel {
       }
       if (changes['pg_identity_vault']) {
         void refreshVaultState();
+      }
+      if (changes[ADAPTER_HEALTH_STORAGE_KEY]) {
+        void refreshAdapterHealth();
       }
       if (
         changes[RULE_HITS_STORAGE_KEY]
@@ -506,6 +528,7 @@ export function createOptionsModel(): OptionsModel {
     auditVerification,
     auditBusy,
     ruleDiagnostics,
+    adapterHealth,
     allowlistError,
     blocklistError,
     systemCompatibility,
@@ -633,6 +656,7 @@ export function createOptionsModel(): OptionsModel {
     },
     refreshAudit,
     refreshRuleDiagnostics,
+    refreshAdapterHealth,
     clearRuleDiagnostics,
     testRules,
     grantCustomSite,

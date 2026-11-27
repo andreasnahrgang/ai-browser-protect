@@ -55,6 +55,7 @@ import {
 } from "./company-secrets-sync";
 import { publishFleetStatus } from "./fleet-status";
 import { syncCustomSites } from "./custom-sites";
+import { ADAPTER_HEALTH_STORAGE_KEY, parseAdapterHealth } from "../shared/adapter-health";
 import {
   SIGNED_POLICY_SYNC_ALARM,
   syncSignedPolicy,
@@ -586,6 +587,29 @@ async function handleMessage(
       rememberCanceledDetection(requestId);
       sendResponse(canceledResponse(requestId));
       void cancelOffscreenBestEffort(requestId);
+      break;
+    }
+
+    case "ADAPTER_HEALTH": {
+      const stored = await chrome.storage.local.get(ADAPTER_HEALTH_STORAGE_KEY);
+      const reports = parseAdapterHealth(stored[ADAPTER_HEALTH_STORAGE_KEY]);
+      const previous = reports[message.payload.host];
+      reports[message.payload.host] = message.payload;
+      const trimmed = Object.fromEntries(
+        Object.entries(reports)
+          .sort((a, b) => b[1].checkedAt - a[1].checkedAt)
+          .slice(0, 50),
+      );
+      await chrome.storage.local.set({ [ADAPTER_HEALTH_STORAGE_KEY]: trimmed });
+      if (!message.payload.inputFound && previous?.inputFound !== false) {
+        void appendConfiguredAuditEvent({
+          type: "error",
+          severity: "warning",
+          source: "content",
+          errorCode: "adapter-input-missing",
+        }).catch(() => undefined);
+      }
+      sendResponse({ success: true });
       break;
     }
 

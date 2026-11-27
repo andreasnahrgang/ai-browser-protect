@@ -33,6 +33,7 @@ const ALLOWED_CONTEXTS: Record<string, readonly SenderContext[]> = {
   AUDIT_EXPORT: ['options'],
   VAULT_ACTIVITY: ['content', 'options', 'popup'],
   SYNC_CUSTOM_SITES: ['options'],
+  ADAPTER_HEALTH: ['content'],
 };
 
 export interface MessageValidationResult {
@@ -96,6 +97,16 @@ function validPayload(type: string, payload: unknown, runtimeId: string): boolea
   switch (type) {
     case 'DETECT_PII':
       return validDetectPayload(payload);
+    case 'ADAPTER_HEALTH': {
+      if (!isRecord(payload)) return false;
+      return typeof payload.host === 'string'
+        && typeof payload.adapter === 'string'
+        && typeof payload.status === 'string'
+        && typeof payload.inputFound === 'boolean'
+        && typeof payload.responseCount === 'number'
+        && typeof payload.userMessageCount === 'number'
+        && typeof payload.checkedAt === 'number';
+    }
     case 'CANCEL_DETECTION':
       return isRecord(payload) && typeof payload.requestId === 'string' && payload.requestId.length > 0;
     case 'LOG_FEEDBACK':

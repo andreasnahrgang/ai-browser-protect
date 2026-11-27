@@ -282,6 +282,7 @@ await chrome.storage.managed.get(null)
 | `enforcementMode` / `siteEnforcement` | Default- und Host-Modus; `block` verhindert Original-Paste, `warn` verlangt Bestätigung |
 | Bypass-Pfade | Paste/Drop/IME/Kontextmenü werden geprüft; Tippen bleibt außerhalb des Scopes |
 | `customSites` | Zusätzliche Hosts; pro Origin einmalige Freigabe in den Options, dann dynamische Registrierung |
+| Adapter-Health | Jede Site meldet lokal, ob der Composer-Selektor noch greift; fehlend = Warnung |
 | `auditEnabled` / `auditRetentionDays` / `auditMaxEntries` | Audit-Card; Policy kann Log, Aufbewahrung und Obergrenze sperren |
 | `vaultAutoLockMinutes` | Vault-Card; Policy kann den Idle-Auto-Lock sperren |
 | `cancelDetectionBehavior` | Auswahl |

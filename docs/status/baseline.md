@@ -89,7 +89,8 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #32 | Enforcement modes and per-site policy | #214 |
 | #56 | Bypass resistance for paste/drop/IME/context menu | #215 |
 | #45 | Rule test console | #216 |
-| #58 | Additional sites and policy custom domains | this PR |
+| #58 | Additional sites and policy custom domains | #217 |
+| #62 | Adapter health canary and diagnostics | this PR |
 | #20 | Company-secrets, policy, and NMH tests | #178 |
 | #21 | CI baseline on every PR and on `main` | #178 |
 | #24 | Exact-origin matching for curated sites | #180 |
@@ -108,11 +109,11 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #40 | Atomic company-rule apply, LKG, and rollback | #200 |
 | #36 | Company rule schema v2 and v1 migration | #201 |
 
-Current `main` after site coverage:
+Current `main` after adapter health:
 
 | Check | Result |
 |---|---|
-| Jest | 1279 / 1279 tests, 120 suites |
+| Jest | 1283 / 1283 tests, 121 suites |
 | Rust | 93 tests |
 | Go | 93 tests |
 | `tsc --noEmit` | pass |
