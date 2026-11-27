@@ -37,6 +37,7 @@ authoritative record of what it may say.
 | Company rule schema v2 and v1 migration | **OK** | `src/shared/company-rule-schema.ts`, Go `loadRules`, managed-policy fields; `docs/security/company-rule-bundles.md` |
 | Rule validation CLI, dry run, and conflict detection | **OK** | `native-messaging-host/cmd/validate-rules`, `native-messaging-host/rules/`, synthetic corpus; `docs/security/rule-validation.md` |
 | Signed company rules and key rotation | **OK** | Ed25519 detached signatures, key-aware `PG-SIG-1` format, trusted key ring, `rulesKeyId`; `docs/security/rule-signing.md` |
+| Fleet inventory for MDM | **OK** | Redacted per-user `status.json`, `REPORT_STATUS`/`GET_STATUS`, whitelist validation, Intune reader; `docs/security/fleet-inventory.md` |
 | Release artifact signing and SBOM | **OK** | Keyless Sigstore bundles for the ZIP and SBOM, CycloneDX SBOM, SHA-256; `docs/release/verifying-artifacts.md` |
 | No network egress for detection, telemetry, or audit | **OK** | `scripts/check-privacy-boundary.js`; no network primitive in the audit path |
 | SIEM forwarding / incident reporter | **MISSING** | ADR 0007; not implemented |

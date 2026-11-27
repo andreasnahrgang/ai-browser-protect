@@ -113,6 +113,16 @@ codes, timestamps, and HMAC-based pseudonymous actor/device identifiers. It neve
 text, responses, original PII values, synthetic values, or rule patterns. The log is hash-chained
 and checked against an HMAC checkpoint. It stays on your device.
 
+**Fleet status snapshot.** When the NMH is installed, the extension sends a small metadata snapshot
+to it after install, browser start, and each company-rule sync. The host writes the snapshot to a
+per-user file under the user's application-data directory (for example
+`%APPDATA%\PrivacyGuardrail\status.json` on Windows). The snapshot contains the extension and host
+versions, whether managed policy is active, a policy change hash and counts, rule counts, signature
+state, and sync timestamps. It contains no prompts, responses, detected entities, original or
+synthetic values, vault data, URLs, rule patterns, or user/device identifiers. An administrator's
+MDM tool may read the local file; nothing is transmitted to DFKI or any other server. See
+`docs/security/fleet-inventory.md`.
+
 **There is no SIEM forwarding and no incident reporter in the current build.** Nothing from the
 audit log leaves your browser automatically. A future opt-in SIEM feature would use a
 customer-controlled endpoint with mutual TLS and is not enabled until it is implemented,
@@ -221,6 +231,7 @@ you use:
 | `pg_audit_log` | Local, content-free audit events and their hash-chain checkpoint | To provide tamper-evident activity metadata for the user or administrator |
 | `pg_audit_key` | Random HMAC key used to pseudonymize identifiers and protect the audit checkpoint | To detect audit-log tampering and keep identifiers pseudonymous |
 | `pg_audit_identity` | Random local actor/device seeds that are HMAC'd into audit events | To give audit events stable pseudonymous identifiers without storing raw IDs |
+| `pg_fleet_status` | Redacted version/policy/rule-sync/signature metadata for local diagnostics and the MDM snapshot | To keep local status available without user content |
 
 **Where it is stored:** locally in your browser profile, on your device. It is **not** collected
 by DFKI.
@@ -297,7 +308,10 @@ server-side copy. The feedback log is additionally capped at the most recent 100
 - Reset settings from the options page.
 
 **On uninstall or browser-profile deletion:** Chrome removes the extension's
-`chrome.storage.local` data, so all of the above is deleted by the browser.
+`chrome.storage.local` data, so all of the above is deleted by the browser. On Windows, the native
+host uninstaller also removes the per-user fleet status file. On macOS and Linux, delete
+`~/Library/Application Support/PrivacyGuardrail/status.json` or
+`~/.config/PrivacyGuardrail/status.json` if the host was installed manually.
 
 ## 10. Special Categories of Data (Art. 9 GDPR)
 

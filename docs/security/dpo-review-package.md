@@ -6,7 +6,7 @@
 | Status | **Prepared for DPO/legal review; no decision recorded yet** |
 | Prepared by | Engineering, 2026-11-26 |
 | Related issue | #23 (review gate) |
-| Engineering snapshot | `b4631c7` plus the rule-validation CLI (#37) |
+| Engineering snapshot | `b86b2d0` plus the fleet inventory (#34) |
 | Documents under review | `PRIVACY.md`, `docs/security/dpia-draft.md`, `docs/security/threat-model-v2.md`, ADR 0006, ADR 0007 |
 | Not a legal opinion | This package records implementation and evidence. It does not decide lawfulness or certify compliance. |
 
@@ -50,6 +50,7 @@ not a compliance product and does not guarantee detection.
 | Audit events | `chrome.storage.local` under `pg_audit_log` | Hash-chained; metadata only | 90 days and 10,000 entries by default; configurable or policy-locked | No; manual JSON export only |
 | Audit HMAC key and identity seeds | `chrome.storage.local` | No; random local values | Removed when the audit log is cleared | No |
 | Company rules | NMH rules file, delivered through Chrome native messaging | Ed25519 signature over the file; ProgramData ACL | Administrator-controlled | No |
+| Fleet status snapshot | Per-user application-data directory, written by the NMH | User-profile ACL; no content | Replaced on each publish; removed on uninstall | No; MDM may read it locally |
 | OS-wrapped vault key | DPAPI blob in the envelope, or Keychain/libsecret entry | OS keystore | Removed on lock removal, encryption removal, reset, or uninstall | No |
 
 Full field-level detail: `PRIVACY.md` §9 and `docs/security/audit-log.md`.
@@ -90,12 +91,13 @@ There is no DFKI-operated backend in any of these paths.
 | Audit retention | Age and entry caps; configurable or policy-locked | Audit tests | `docs/security/audit-log.md` |
 | Rule integrity | Ed25519 signature with a trusted key ring; key-aware signatures and rotation; whole-bundle rejection | Go rules tests, `tests/shared/company-rule-bundle.test.ts` | `docs/security/rule-signing.md`, `docs/security/company-rule-bundles.md` |
 | Host least privilege | ProgramData ACL; optional file-scoped rules service account; host runs as the browser user, not a service | Windows install/uninstall integration test | `docs/security/least-privilege.md` |
+| Fleet inventory snapshot | Whitelisted metadata only; host writes atomically; MDM reader script | Jest, Go, Windows MDM-reader smoke test | `docs/security/fleet-inventory.md` |
 | Message validation | Sender ID, URL context, and payload shape checked | `tests/background/message-validation.test.ts` | `docs/security/threat-model-v2.md` |
 | Regex safety | RE2-only engines, pattern/rule/match/input/time caps, ReDoS corpus | `tests/shared/regex-safety.test.ts`, Rust/Go corpus | `docs/security/regex-safety.md` |
 | Fail-closed paste gate | Blocked paste when protection is degraded, if policy enables it | `docs/security/protection-status.md` tests | `docs/security/protection-status.md` |
 | Supply chain | Semgrep SAST, dependency/secret scans, Playwright DAST harness, signed release and SBOM | CI workflows, `docs/security/sast-dast.md` | `docs/release/verifying-artifacts.md` |
 
-Current test baseline: 1,164 Jest tests in 107 suites, 92 Rust tests, 67 Go
+Current test baseline: 1,196 Jest tests in 109 suites, 92 Rust tests, 77 Go
 tests, and 18 Playwright harness tests. Coverage gates: 80 % statements, 65 %
 branches, 80 % functions, 82 % lines globally, plus per-module gates.
 

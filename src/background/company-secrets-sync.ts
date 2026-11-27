@@ -21,7 +21,7 @@ const DEFAULT_CONFIG: CompanySecretsConfig = {
   maxCacheAgeHours: 168,
 };
 
-const RULES_LOG_KEY = 'companySecretsSyncLog';
+export const COMPANY_SECRETS_SYNC_LOG_KEY = 'companySecretsSyncLog';
 
 /** Read the effective company-secrets config (managed > sync > defaults). */
 export async function loadCompanySecretsConfig(): Promise<CompanySecretsConfig> {
@@ -353,10 +353,10 @@ export class CompanySecretsSync {
   }
 
   private async logSyncResult(result: CompanySecretsSyncResult): Promise<void> {
-    const existing = await chrome.storage.local.get(RULES_LOG_KEY);
-    const log = existing[RULES_LOG_KEY] || [];
+    const existing = await chrome.storage.local.get(COMPANY_SECRETS_SYNC_LOG_KEY);
+    const log = existing[COMPANY_SECRETS_SYNC_LOG_KEY] || [];
     log.unshift({ ...result, timestamp: Date.now() });
     if (log.length > 100) log.length = 100;
-    await chrome.storage.local.set({ [RULES_LOG_KEY]: log });
+    await chrome.storage.local.set({ [COMPANY_SECRETS_SYNC_LOG_KEY]: log });
   }
 }

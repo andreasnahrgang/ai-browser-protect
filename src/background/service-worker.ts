@@ -53,6 +53,7 @@ import {
   COMPANY_SECRETS_SYNC_ALARM,
   reapplyCachedCompanyRules,
 } from "./company-secrets-sync";
+import { publishFleetStatus } from "./fleet-status";
 
 let companySecretsSync: CompanySecretsSync | null = null;
 
@@ -835,12 +836,14 @@ chrome.runtime.onInstalled.addListener(async () => {
   await saveSettings(settings);
   await ensureSystemCheckResult();
   await initializeCompanySecrets();
+  void publishFleetStatus();
 
   await updateActiveTabIcon();
 });
 
 chrome.runtime.onStartup.addListener(async () => {
   await initializeCompanySecrets();
+  void publishFleetStatus();
   void updateActiveTabIcon();
 });
 
@@ -872,16 +875,21 @@ async function initializeCompanySecrets(): Promise<void> {
 async function runCompanySecretsSync(): Promise<void> {
   try {
     const settings = await loadSettings();
-    if (!settings.companySecrets?.enabled) return;
+    if (!settings.companySecrets?.enabled) {
+      void publishFleetStatus();
+      return;
+    }
 
     await ensureOffscreen();
     if (!companySecretsSync) {
       companySecretsSync = new CompanySecretsSync();
       await companySecretsSync.initialize();
+      void publishFleetStatus();
       return;
     }
 
     await companySecretsSync.sync();
+    void publishFleetStatus();
   } catch (e) {
     console.warn('[PG:background] Company secrets sync failed:', e);
   }

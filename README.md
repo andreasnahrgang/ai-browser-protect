@@ -165,6 +165,7 @@ The managed policy schema is the source of truth for available keys. Frequently 
 | [Company rule bundles](docs/security/company-rule-bundles.md) | Schema v2, migration, atomic apply, LKG, rollback |
 | [Rule validation](docs/security/rule-validation.md) | CLI, dry-run corpus, conflict detection |
 | [Rule signing](docs/security/rule-signing.md) | Ed25519, key-aware signatures, rotation runbook |
+| [Fleet inventory](docs/security/fleet-inventory.md) | Redacted local status for MDM, no PII |
 | [Native host least privilege](docs/security/least-privilege.md) | ProgramData ACL, optional rules service account |
 | [DPIA draft](docs/security/dpia-draft.md) | Data-protection impact assessment draft |
 | [DPO review package](docs/security/dpo-review-package.md) | Evidence map, residual risks, decisions requested |
@@ -199,6 +200,7 @@ summarizes the current state. The claim matrix is authoritative.
 | Company rule schema v2 and v1 migration | Implemented | `src/shared/company-rule-schema.ts`, native host `loadRules` |
 | Rule validation CLI and dry run | Implemented | `native-messaging-host/cmd/validate-rules`, `rules/`, `docs/security/rule-validation.md` |
 | Signed company rules with key rotation | Implemented | Ed25519 key ring, `rulesKeyId`, rotation runbook; `docs/security/rule-signing.md` |
+| Fleet inventory for MDM | Implemented | Redacted per-user status snapshot, `REPORT_STATUS`, Intune reader script; `docs/security/fleet-inventory.md` |
 | Native-host least privilege | Implemented | Installer ACLs, optional rules service account, `docs/security/least-privilege.md` |
 | Release artifacts and SBOM | Implemented (Sigstore keyless + CycloneDX) | `docs/release/verifying-artifacts.md` |
 | OS-wrapped vault key | Implemented in the enterprise build via the NMH (DPAPI/Keychain/libsecret) | ADR 0006, `native-messaging-host/` |
