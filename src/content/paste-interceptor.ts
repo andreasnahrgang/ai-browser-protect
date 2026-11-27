@@ -9,6 +9,7 @@ import type {
   PiiSpan,
 } from '../shared/message-types';
 import { MIN_PASTE_LENGTH } from '../shared/constants';
+import type { EnforcementMode } from '../shared/enforcement';
 import { detectionOptionsFromSettings } from '../shared/detection-config';
 import { loadSettings } from '../shared/storage';
 import { sendRuntimeMessageBestEffort } from './runtime-messaging';
@@ -61,6 +62,10 @@ export interface PasteInterceptorCallbacks {
   onComposerLookup?: (match: ComposerMatch) => void;
   /** Fail-closed blocked a paste because the message box could not be verified. */
   onFailClosedBlocked?: () => void;
+  /** Block mode refused an unreviewed bypass path (drop/IME). */
+  onBypassBlocked?: (kind: 'drop' | 'ime') => void;
+  /** Warn mode saw an unreviewed bypass path but allowed it. */
+  onBypassWarned?: (kind: 'drop' | 'ime') => void;
 }
 
 export interface PasteInterceptorOptions {
@@ -91,6 +96,8 @@ export class PasteInterceptor {
   private callbacks: PasteInterceptorCallbacks;
   private enabled = true;
   private failClosed = false;
+  private enforcementMode: EnforcementMode = 'assistive';
+  private lastImeWarningAt = 0;
   private requestCounter = 0;
   private activeRequestId: string | null = null;
   private canceledRequestIds = new Set<string>();
@@ -113,11 +120,15 @@ export class PasteInterceptor {
     // Capture on window so a page-level document listener cannot insert the
     // clipboard contents before the asynchronous review flow holds the paste.
     window.addEventListener('paste', this.handlePaste, true);
+    window.addEventListener('drop', this.handleDrop, true);
+    window.addEventListener('beforeinput', this.handleBeforeInput, true);
   }
 
   /** Stop listening for paste events. */
   stop(): void {
     window.removeEventListener('paste', this.handlePaste, true);
+    window.removeEventListener('drop', this.handleDrop, true);
+    window.removeEventListener('beforeinput', this.handleBeforeInput, true);
   }
 
   /** Enable or disable interception. */
@@ -128,6 +139,10 @@ export class PasteInterceptor {
   /** Block editable pastes that cannot be tied to a verified message box. */
   setFailClosed(failClosed: boolean): void {
     this.failClosed = failClosed;
+  }
+
+  setEnforcementMode(mode: EnforcementMode): void {
+    this.enforcementMode = mode;
   }
 
   cancelActiveDetection(): void {
@@ -199,8 +214,16 @@ export class PasteInterceptor {
 
     if (degraded) this.callbacks.onComposerLookup?.('generic');
 
-    // Save the current cursor/selection before preventing default —
-    // this lets us insert at the right position after async detection.
+    this.saveSelection(inputElement);
+
+    // Block the default paste
+    event.preventDefault();
+    event.stopPropagation();
+
+    void this.processPaste(text);
+  };
+
+  private saveSelection(inputElement: HTMLElement): void {
     this.savedSelection = null;
     if (isTextFormControl(inputElement)) {
       this.savedSelection = {
@@ -209,22 +232,73 @@ export class PasteInterceptor {
         end: inputElement.selectionEnd ?? inputElement.value.length,
         inputElement,
       };
-    } else {
-      const selection = window.getSelection();
-      if (selection && selection.rangeCount > 0) {
-        this.savedSelection = {
-          kind: 'range',
-          range: selection.getRangeAt(0).cloneRange(),
-          inputElement,
-        };
+      return;
+    }
+    const selection = window.getSelection();
+    if (selection && selection.rangeCount > 0) {
+      this.savedSelection = {
+        kind: 'range',
+        range: selection.getRangeAt(0).cloneRange(),
+        inputElement,
+      };
+    }
+  }
+
+  private handleDrop = (event: DragEvent): void => {
+    if (!this.enabled) return;
+
+    const text = event.dataTransfer?.getData('text/plain');
+    if (!text || text.length < MIN_PASTE_LENGTH) return;
+
+    const target = composedTarget(event);
+    const adapterInput = this.adapter.getInputElement();
+    const adapterOwnsTarget =
+      !!adapterInput && (adapterInput === target || adapterInput.contains(target as Node | null));
+    if (!adapterOwnsTarget && !isPlausibleComposerTarget(target)) {
+      if (this.failClosed && isEditablePasteTarget(target)) {
+        event.preventDefault();
+        event.stopPropagation();
+        if (!adapterInput) this.callbacks.onComposerLookup?.('none');
+        this.callbacks.onFailClosedBlocked?.();
       }
+      return;
     }
 
-    // Block the default paste
+    const inputElement = adapterOwnsTarget
+      ? adapterInput as HTMLElement
+      : editableHostOf(target) ?? (target as HTMLElement);
+
     event.preventDefault();
     event.stopPropagation();
-
+    if (!adapterOwnsTarget) this.callbacks.onComposerLookup?.('generic');
+    else this.callbacks.onComposerLookup?.('adapter');
+    this.saveSelection(inputElement);
     void this.processPaste(text);
+  };
+
+  private handleBeforeInput = (event: InputEvent): void => {
+    if (!this.enabled) return;
+    if (event.inputType !== 'insertCompositionText' && event.inputType !== 'insertFromComposition') {
+      return;
+    }
+
+    const target = composedTarget(event);
+    const adapterInput = this.adapter.getInputElement();
+    const adapterOwnsTarget = !!adapterInput
+      && (adapterInput === target || adapterInput.contains(target as Node | null));
+    if (!adapterOwnsTarget && !isPlausibleComposerTarget(target)) return;
+
+    if (this.enforcementMode === 'block') {
+      event.preventDefault();
+      event.stopPropagation();
+      this.callbacks.onBypassBlocked?.('ime');
+      return;
+    }
+
+    if (this.enforcementMode === 'warn' && Date.now() - this.lastImeWarningAt > 10_000) {
+      this.lastImeWarningAt = Date.now();
+      this.callbacks.onBypassWarned?.('ime');
+    }
   };
 
   private async processPaste(text: string): Promise<void> {
@@ -415,7 +489,7 @@ export class PasteInterceptor {
  * shadow root, which reads as "the message box is missing" when it is merely
  * encapsulated. `composedPath()[0]` is the node the user actually typed into.
  */
-function composedTarget(event: ClipboardEvent): EventTarget | null {
+function composedTarget(event: Event): EventTarget | null {
   const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
   return path[0] ?? event.target;
 }
