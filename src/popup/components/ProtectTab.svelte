@@ -33,6 +33,7 @@
 		cpuFallback={protection.cpuFallback}
 		resourceSummary={protection.resourceSummary}
 		composerMatch={protection.composerMatch}
+		packPill={protection.packPill}
 	/>
 	<CategoryChipsCard
 		categories={categories.categories}

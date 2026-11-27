@@ -15,13 +15,17 @@ import {
 import {
   COMPANY_SECRETS_SYNC_LOG_KEY,
   COMPANY_SECRET_STORAGE_KEYS,
+  parseCompanySecretsPackStatus,
+  type CompanySecretsPackStatus,
 } from '../shared/company-secrets';
 
 export type RulesModel = {
   ruleDiagnostics: Writable<RuleDiagnosticsSnapshot | null>;
   adapterHealth: Writable<Record<string, AdapterHealthReport>>;
+  packStatus: Writable<CompanySecretsPackStatus | null>;
   refreshRuleDiagnostics: () => Promise<void>;
   refreshAdapterHealth: () => Promise<void>;
+  refreshPackStatus: () => Promise<void>;
   clearRuleDiagnostics: () => Promise<void>;
   testRules: (text: string) => Promise<{ matches: RuleTestMatch[]; error?: string }>;
   grantCustomSite: (host: string) => Promise<boolean>;
@@ -30,6 +34,7 @@ export type RulesModel = {
 export function createRulesModel(): RulesModel {
   const ruleDiagnostics = writable<RuleDiagnosticsSnapshot | null>(null);
   const adapterHealth = writable<Record<string, AdapterHealthReport>>({});
+  const packStatus = writable<CompanySecretsPackStatus | null>(null);
 
   async function refreshRuleDiagnostics(): Promise<void> {
     if (typeof chrome === 'undefined' || !chrome.storage?.local?.get) return;
@@ -91,6 +96,23 @@ export function createRulesModel(): RulesModel {
     }
   }
 
+  /**
+   * Read the pack the background runs.
+   *
+   * Read from storage rather than asked of the host: a status read must not
+   * wake the native host or trigger a sync just because the options page
+   * opened.
+   */
+  async function refreshPackStatus(): Promise<void> {
+    if (typeof chrome === 'undefined' || !chrome.storage?.local?.get) return;
+    try {
+      const stored = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.STATUS);
+      packStatus.set(parseCompanySecretsPackStatus(stored[COMPANY_SECRET_STORAGE_KEYS.STATUS]));
+    } catch {
+      // The status is optional.
+    }
+  }
+
   async function clearRuleDiagnostics(): Promise<void> {
     if (typeof chrome !== 'undefined' && chrome.storage?.local?.remove) {
       await chrome.storage.local.remove(RULE_HITS_STORAGE_KEY);
@@ -101,8 +123,10 @@ export function createRulesModel(): RulesModel {
   return {
     ruleDiagnostics,
     adapterHealth,
+    packStatus,
     refreshRuleDiagnostics,
     refreshAdapterHealth,
+    refreshPackStatus,
     clearRuleDiagnostics,
     testRules,
     grantCustomSite,

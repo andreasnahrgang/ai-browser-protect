@@ -12,6 +12,7 @@ import type {
   SystemCompatibilityStatus,
 } from '../shared/message-types';
 import { GROUP_NAMES } from '../shared/category-groups';
+import type { CompanySecretsPackStatus } from '../shared/company-secrets';
 import {
   type IdentityRecord,
   type IdentityVaultData,
@@ -79,6 +80,7 @@ export type OptionsModel = {
   auditBusy: Writable<boolean>;
   ruleDiagnostics: Writable<RuleDiagnosticsSnapshot | null>;
   adapterHealth: Writable<Record<string, AdapterHealthReport>>;
+  packStatus: Writable<CompanySecretsPackStatus | null>;
   allowlistError: Writable<ListError>;
   blocklistError: Writable<ListError>;
   systemCompatibility: Writable<SystemCompatibilityStatus | null>;
@@ -124,6 +126,7 @@ export type OptionsModel = {
   refreshAudit: () => Promise<void>;
   refreshRuleDiagnostics: () => Promise<void>;
   refreshAdapterHealth: () => Promise<void>;
+  refreshPackStatus: () => Promise<void>;
   clearRuleDiagnostics: () => Promise<void>;
   testRules: (text: string) => Promise<{ matches: RuleTestMatch[]; error?: string }>;
   grantCustomSite: (host: string) => Promise<boolean>;
@@ -211,6 +214,7 @@ export function createOptionsModel(): OptionsModel {
     await audit.refreshAudit();
     await rules.refreshRuleDiagnostics();
     await rules.refreshAdapterHealth();
+    await rules.refreshPackStatus();
     await vault.refreshOsKeyStatus();
   }
 
@@ -233,6 +237,9 @@ export function createOptionsModel(): OptionsModel {
       }
       if (changes[ADAPTER_HEALTH_STORAGE_KEY]) {
         void rules.refreshAdapterHealth();
+      }
+      if (changes[COMPANY_SECRET_STORAGE_KEYS.STATUS]) {
+        void rules.refreshPackStatus();
       }
       if (
         changes[RULE_HITS_STORAGE_KEY]

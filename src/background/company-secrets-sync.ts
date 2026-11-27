@@ -1,8 +1,11 @@
 import {
   COMPANY_SECRET_STORAGE_KEYS,
   COMPANY_SECRETS_SYNC_LOG_KEY,
+  isVersionAtLeast,
   type CompanySecretRule,
   type CompanySecretsConfig,
+  type CompanySecretsPackStatus,
+  type CompanySecretsSignatureState,
   type CompanySecretsSyncResult,
   type WasmCompanyRule,
 } from '../shared/company-secrets';
@@ -22,7 +25,62 @@ const DEFAULT_CONFIG: CompanySecretsConfig = {
   maxCacheAgeHours: 168,
 };
 
+/** What the host reports about the pack it served, minus the rules. */
+interface HostPackMeta {
+  packId: string;
+  packVersion: string;
+  publisher: string;
+  tenantId?: string;
+  signatureState: CompanySecretsSignatureState;
+  minExtensionVersion?: string;
+}
+
 export { COMPANY_SECRETS_SYNC_LOG_KEY };
+
+/** What `fetchRules` returns: the rules, where they came from, and the pack. */
+interface FetchedRules {
+  rules: CompanySecretRule[];
+  source: 'intune' | 'https';
+  pack?: HostPackMeta;
+}
+
+/** The pack fields the host adds to a successful GET_RULES reply. */
+function packMetaFromResponse(response: Record<string, unknown> | null | undefined): HostPackMeta | undefined {
+  if (!response) return undefined;
+  const packId = typeof response.packId === 'string' ? response.packId : '';
+  if (!packId) return undefined;
+  return {
+    packId,
+    packVersion: typeof response.packVersion === 'string' ? response.packVersion : '',
+    publisher: typeof response.packPublisher === 'string' ? response.packPublisher : '',
+    ...(typeof response.packTenantId === 'string' && response.packTenantId
+      ? { tenantId: response.packTenantId }
+      : {}),
+    signatureState: (typeof response.packSignatureState === 'string'
+      ? response.packSignatureState
+      : 'unknown') as CompanySecretsSignatureState,
+    ...(typeof response.packMinExtensionVersion === 'string' && response.packMinExtensionVersion
+      ? { minExtensionVersion: response.packMinExtensionVersion }
+      : {}),
+  };
+}
+
+/** Pull the stable failure code out of a host error message. */
+function rejectionCodeFromError(error: unknown): string | undefined {
+  const message = error instanceof Error ? error.message : String(error);
+  const match = /^(PACK_[A-Z_]+):/.exec(message);
+  return match ? match[1] : undefined;
+}
+
+/** The extension version, or an empty string outside an extension context. */
+function extensionVersion(): string {
+  try {
+    return chrome.runtime.getManifest().version;
+  } catch {
+    return '';
+  }
+}
+
 
 /** Read the effective company-secrets config (managed > sync > defaults). */
 export async function loadCompanySecretsConfig(): Promise<CompanySecretsConfig> {
@@ -179,6 +237,7 @@ export class CompanySecretsSync {
     let rejectedRuleIds: string[] = [];
     let source: CompanySecretsSyncResult['source'] = 'intune';
     const errors: string[] = [];
+    let packStatus: CompanySecretsPackStatus | null = null;
 
     try {
       const fetched = await this.fetchRules();
@@ -192,9 +251,23 @@ export class CompanySecretsSync {
             console.log(`[CompanySecrets] Applied ${rulesApplied} cached rules`);
           }
         }
+      } else if (fetched.pack && !this.packVersionSupported(fetched.pack)) {
+        // Fail closed: a pack that asks for a newer extension is not
+        // half-applied. Keeping the previous rules would be worse than
+        // running none of them, because the operator would not know.
+        await applyCompanyRules([]);
+        packStatus = this.statusFromPack(fetched.pack, 0, fetched.rules.length, {
+          rejectionCode: 'PACK_UNSUPPORTED',
+          rejectionReason: `The pack needs extension ${fetched.pack.minExtensionVersion}, this build is ${extensionVersion()}.`,
+          versionUnsupported: true,
+        });
+        errors.push(packStatus.rejectionReason ?? 'PACK_UNSUPPORTED');
+        source = fetched.source;
+        console.warn('[CompanySecrets] Pack requires a newer extension:', fetched.pack.minExtensionVersion);
       } else if (fetched.rules.length === 0) {
         await applyCompanyRules([]);
         await this.cacheRules([]);
+        packStatus = fetched.pack ? this.statusFromPack(fetched.pack, 0, 0) : null;
         console.log('[CompanySecrets] Sync returned no rules; cleared the matcher');
       } else {
         const result = await applyCompanyRules(fetched.rules);
@@ -204,12 +277,31 @@ export class CompanySecretsSync {
         rejectedRuleIds = result.rejectedRuleIds;
         source = fetched.source;
         await this.cacheRules(fetched.rules);
+        packStatus = fetched.pack
+          ? this.statusFromPack(fetched.pack, result.applied, fetched.rules.length)
+          : null;
         console.log(`[CompanySecrets] Sync applied ${rulesApplied} rules, skipped ${rulesSkipped}`);
       }
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       errors.push(message);
       console.warn('[CompanySecrets] Sync failed:', message);
+
+      const rejectionCode = rejectionCodeFromError(error);
+      if (rejectionCode) {
+        packStatus = {
+          packId: '',
+          packVersion: '',
+          publisher: '',
+          signatureState: 'unknown',
+          ruleCount: 0,
+          enabledCount: 0,
+          versionUnsupported: false,
+          rejectionCode,
+          rejectionReason: message,
+          receivedAt: Date.now(),
+        };
+      }
 
       if (error instanceof CompanyRuleBundleError) {
         rejectedRuleIds = error.rejectedRuleIds;
@@ -237,6 +329,8 @@ export class CompanySecretsSync {
       durationMs: Date.now() - startTime,
       source,
     });
+
+    await this.writePackStatus(packStatus);
 
     try {
       if (appliedRuleIds.length > 0) {
@@ -278,6 +372,61 @@ export class CompanySecretsSync {
     console.log('[CompanySecrets] Cleared company rules');
   }
 
+  /**
+   * True when this build can run the pack.
+   *
+   * A pack without a declared minimum is accepted. A pack that asks for more
+   * than this build is refused, which is the fail-closed answer for a rule set
+   * the matching engine does not understand.
+   */
+  private packVersionSupported(pack: HostPackMeta): boolean {
+    if (!pack.minExtensionVersion) return true;
+    return isVersionAtLeast(extensionVersion(), pack.minExtensionVersion);
+  }
+
+  /** Build the content-free status record from a served pack. */
+  private statusFromPack(
+    pack: HostPackMeta,
+    enabledCount: number,
+    ruleCount: number,
+    extra: Pick<
+      CompanySecretsPackStatus,
+      'rejectionCode' | 'rejectionReason' | 'versionUnsupported'
+    > = { versionUnsupported: false },
+  ): CompanySecretsPackStatus {
+    return {
+      packId: pack.packId,
+      packVersion: pack.packVersion,
+      publisher: pack.publisher,
+      ...(pack.tenantId ? { tenantId: pack.tenantId } : {}),
+      signatureState: pack.signatureState,
+      ruleCount,
+      enabledCount,
+      ...(pack.minExtensionVersion ? { minExtensionVersion: pack.minExtensionVersion } : {}),
+      ...extra,
+      receivedAt: Date.now(),
+    };
+  }
+
+  /**
+   * Persist what the popup and the options page read.
+   *
+   * No pack means no record: the surfaces then say "no company pack" instead
+   * of showing a stale one.
+   */
+  private async writePackStatus(status: CompanySecretsPackStatus | null): Promise<void> {
+    try {
+      if (status) {
+        await chrome.storage.local.set({ [COMPANY_SECRET_STORAGE_KEYS.STATUS]: status });
+      } else {
+        await chrome.storage.local.remove(COMPANY_SECRET_STORAGE_KEYS.STATUS);
+      }
+    } catch (error) {
+      // A status write must never break rule sync.
+      console.warn('[CompanySecrets] Pack status could not be stored:', error);
+    }
+  }
+
   private async applyCacheFallback(
     errors: string[],
   ): Promise<{ applied: number; skipped: number } | null> {
@@ -293,7 +442,7 @@ export class CompanySecretsSync {
     }
   }
 
-  private async fetchRules(): Promise<{ rules: CompanySecretRule[]; source: 'intune' | 'https' } | null> {
+  private async fetchRules(): Promise<FetchedRules | null> {
     const managedArea = chrome.storage?.managed;
     const managed = managedArea?.get
       ? await managedArea.get(COMPANY_SECRET_STORAGE_KEYS.MANAGED)
@@ -324,6 +473,7 @@ export class CompanySecretsSync {
               schemaVersion: response.schemaVersion,
               rules: response.rules,
             }).rules,
+            pack: packMetaFromResponse(response),
           };
         }
         if (response && response.success === false) {
@@ -345,6 +495,7 @@ export class CompanySecretsSync {
             schemaVersion: response.schemaVersion,
             rules: response.rules,
           }).rules,
+          pack: packMetaFromResponse(response),
         };
       }
       if (response && response.success === false) {
@@ -352,6 +503,9 @@ export class CompanySecretsSync {
       }
     } catch (error) {
       console.warn('[CompanySecrets] Native messaging failed:', error);
+      // A pack that did not verify is the one failure the operator must see.
+      // Fall back to the cache, but keep the reason.
+      if (rejectionCodeFromError(error)) throw error;
     }
 
     return null;

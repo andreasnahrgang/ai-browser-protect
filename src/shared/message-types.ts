@@ -1,4 +1,4 @@
-import type { CompanySecretsConfig } from './company-secrets';
+import type { CompanySecretsConfig, CompanySecretsPackStatus } from './company-secrets';
 import type {
   AuditEvent,
   AuditEventInput,
@@ -512,6 +512,16 @@ export interface SyncCustomSitesRequest {
   type: 'SYNC_CUSTOM_SITES';
 }
 
+/** Ask the background which company pack it runs. */
+export interface GetCompanySecretsStatusRequest {
+  type: 'GET_COMPANY_SECRETS_STATUS';
+}
+
+export interface CompanySecretsStatusResponse {
+  type: 'COMPANY_SECRETS_STATUS';
+  payload: CompanySecretsPackStatus | null;
+}
+
 export type Message =
   | DetectPiiRequest
   | CancelDetectionRequest
@@ -548,4 +558,6 @@ export type Message =
   | AuditVerifyResponse
   | AuditExportRequest
   | AuditExportResponse
+  | GetCompanySecretsStatusRequest
+  | CompanySecretsStatusResponse
   | VaultActivityRequest;

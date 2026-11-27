@@ -74,6 +74,7 @@ describe('company secrets sync', () => {
       runtime: {
         sendMessage,
         sendNativeMessage,
+        getManifest: jest.fn(() => ({ version: '0.5.0' })),
       },
       alarms: {
         create: alarmsCreate,
@@ -361,5 +362,94 @@ describe('company secrets sync', () => {
     sendMessage.mockResolvedValueOnce({ success: false, error: 'bad rules' });
 
     await expect(applyCompanyRules([rule()])).rejects.toThrow('bad rules');
+  });
+
+  describe('signed pack status', () => {
+    function packReply(overrides: Record<string, unknown> = {}) {
+      return {
+        success: true,
+        schemaVersion: 2,
+        rules: [rule()],
+        packId: 'acme-pack',
+        packVersion: '1.2.0',
+        packPublisher: 'ACME',
+        packSignatureState: 'verified',
+        packMinExtensionVersion: '0.1.0',
+        ...overrides,
+      };
+    }
+
+    function answeredReply(overrides: Record<string, unknown> = {}) {
+      sendNativeMessage.mockResolvedValue(packReply(overrides));
+    }
+
+    function lastUpdateRules(): unknown[] | undefined {
+      const calls = sendMessage.mock.calls.filter(
+        ([message]) => message?.type === 'UPDATE_COMPANY_RULES',
+      );
+      return calls.length > 0 ? calls[calls.length - 1][0].payload.rules : undefined;
+    }
+
+    test('records the pack it applied', async () => {
+      answeredReply();
+
+      await new CompanySecretsSync().initialize();
+
+      expect(lastUpdateRules()).toHaveLength(1);
+      expect(store[COMPANY_SECRET_STORAGE_KEYS.STATUS]).toEqual(
+        expect.objectContaining({
+          packId: 'acme-pack',
+          packVersion: '1.2.0',
+          publisher: 'ACME',
+          signatureState: 'verified',
+          ruleCount: 1,
+          enabledCount: 1,
+          versionUnsupported: false,
+        }),
+      );
+    });
+
+    test('refuses a pack that needs a newer extension and applies nothing', async () => {
+      answeredReply({ packMinExtensionVersion: '9.9.9' });
+
+      await new CompanySecretsSync().initialize();
+
+      // Fail closed: the rules must not reach the matcher.
+      expect(lastUpdateRules()).toEqual([]);
+      expect(store[COMPANY_SECRET_STORAGE_KEYS.STATUS]).toEqual(
+        expect.objectContaining({
+          packId: 'acme-pack',
+          versionUnsupported: true,
+          rejectionCode: 'PACK_UNSUPPORTED',
+          enabledCount: 0,
+        }),
+      );
+      // The cache keeps the previous rules; the rejected pack is not cached.
+      expect(store[CACHE_KEY]).toBeUndefined();
+    });
+
+    test('keeps the failure code when the host refuses the pack', async () => {
+      sendNativeMessage.mockResolvedValue({
+        success: false,
+        error: 'PACK_REVOKED: pack "acme" or its key is revoked',
+      });
+
+      await new CompanySecretsSync().initialize();
+
+      expect(store[COMPANY_SECRET_STORAGE_KEYS.STATUS]).toEqual(
+        expect.objectContaining({
+          rejectionCode: 'PACK_REVOKED',
+          rejectionReason: expect.stringContaining('revoked'),
+        }),
+      );
+    });
+
+    test('clears the status when no pack is configured', async () => {
+      sendNativeMessage.mockResolvedValue({ success: true, schemaVersion: 2, rules: [rule()] });
+
+      await new CompanySecretsSync().initialize();
+
+      expect(store[COMPANY_SECRET_STORAGE_KEYS.STATUS]).toBeUndefined();
+    });
   });
 });

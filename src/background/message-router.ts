@@ -1,5 +1,6 @@
 import type {
   CancelDetectionRequest,
+  CompanySecretsStatusResponse,
   DetectPiiRequest,
   DetectionCanceledResponse,
   GetNerStatusRequest,
@@ -23,6 +24,7 @@ import { detectionOptionsFromSettings, fallbackNerStatus } from "../shared/detec
 import { MAX_DETECTION_TEXT_LENGTH } from "../shared/constants";
 import { senderContext, validateBackgroundMessage } from "./message-validation";
 import { ADAPTER_HEALTH_STORAGE_KEY, parseAdapterHealth } from "../shared/adapter-health";
+import { COMPANY_SECRET_STORAGE_KEYS, parseCompanySecretsPackStatus } from "../shared/company-secrets";
 import { syncCustomSites } from "./custom-sites";
 import { touchVaultAutoLock } from "./vault-autolock";
 import { persistWarmupOutcome, recordSupportedPageActivity } from "./local-ai-warmup";
@@ -237,6 +239,15 @@ async function handleMessage(
     case "SYNC_CUSTOM_SITES": {
       const registered = await syncCustomSites();
       sendResponse({ success: true, registered });
+      break;
+    }
+
+    case "GET_COMPANY_SECRETS_STATUS": {
+      const stored = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.STATUS);
+      sendResponse({
+        type: "COMPANY_SECRETS_STATUS",
+        payload: parseCompanySecretsPackStatus(stored[COMPANY_SECRET_STORAGE_KEYS.STATUS]),
+      } satisfies CompanySecretsStatusResponse);
       break;
     }
 

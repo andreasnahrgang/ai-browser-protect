@@ -12,6 +12,7 @@ import AuditCard from './components/AuditCard.svelte';
 	import EnforcementCard from './components/EnforcementCard.svelte';
 	import CustomSitesCard from './components/CustomSitesCard.svelte';
 	import AdapterHealthCard from './components/AdapterHealthCard.svelte';
+	import CompanyPackCard from './components/CompanyPackCard.svelte';
 	import CodeBlocksCard from './components/CodeBlocksCard.svelte';
 	import DebugSystemCheckCard from './components/DebugSystemCheckCard.svelte';
 	import ManagedPolicyNotice from './components/ManagedPolicyNotice.svelte';
@@ -162,6 +163,8 @@ import AuditCard from './components/AuditCard.svelte';
 		<CustomSitesCard settings={model.settings} grant={model.grantCustomSite} />
 
 		<AdapterHealthCard reports={model.adapterHealth} refresh={model.refreshAdapterHealth} />
+
+		<CompanyPackCard packStatus={model.packStatus} refresh={model.refreshPackStatus} />
 
 		<EnforcementCard
 			settings={model.settings}
