@@ -19,6 +19,7 @@ export interface RuleHitCounters {
 export interface RuleDiagnosticEntry {
   id: string;
   entityType: string;
+  customEntityType?: string;
   enabled: boolean;
   version: number;
   lastSynced: number;
@@ -108,6 +109,7 @@ export function buildRuleDiagnostics(input: RuleDiagnosticsInput = {}): RuleDiag
   const rules: RuleDiagnosticEntry[] = cacheRules.map((rule) => ({
     id: rule.id,
     entityType: rule.entityType,
+    ...(rule.customEntityType ? { customEntityType: rule.customEntityType } : {}),
     enabled: rule.enabled === true,
     version: rule.version,
     lastSynced: ruleLastSynced(rule),

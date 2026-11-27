@@ -44,6 +44,7 @@ or a released document, and the linked PR is merged.
 | #41 | B6 Rule lifecycle/four eyes | Draft/review/approve/publish/retire, hash-chained ledger, self-approval rejection; `docs/security/rule-lifecycle.md` |
 | #42 | B7 Distribution/offline grace | MDM inline, NMH local, NMH HTTPS fetch with signature; 168h LKG; `docs/security/rule-distribution.md` |
 | #43 | B8 Rule status/diagnostics/hit counters | Per-rule counters, last sync/error count, local options card; `docs/security/rule-diagnostics.md` |
+| #44 | B9 Custom entity types end-to-end | Custom label through Rust, placeholders, overlay, diagnostics; `docs/security/custom-entity-types.md` |
 
 ## Partial — keep open, do not mark Done
 

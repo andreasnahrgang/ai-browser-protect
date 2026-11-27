@@ -40,6 +40,9 @@
   {/if}
 
   <span class="pg-entity-text" title={state.span.text}>{truncate(state.span.text, 24)}</span>
+  {#if state.entityType === 'CUSTOM_SECRET' && state.span.custom_entity_type}
+    <span class="pg-custom-type" title="Custom company-rule type">{state.span.custom_entity_type}</span>
+  {/if}
 
   {#if state.whitelisted}
     <!-- Disabled select so the layout box is identical to the real

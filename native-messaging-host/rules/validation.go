@@ -32,6 +32,7 @@ type Rule struct {
 	Version             int      `json:"version"`
 	Description         string   `json:"description,omitempty"`
 	Tags                []string `json:"tags,omitempty"`
+	CustomEntityType    string   `json:"customEntityType,omitempty"`
 }
 
 // Bundle is the on-disk rule bundle. SchemaVersion 0 and 1 are treated as the
@@ -52,6 +53,14 @@ type Validation struct {
 var (
 	uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
 	entityTypes = map[string]bool{
+		"PROJECT_CODE": true, "TICKET_ID": true, "INTERNAL_REF": true, "CUSTOM_SECRET": true,
+	}
+	customEntityTypePattern  = regexp.MustCompile(`^[A-Z][A-Z0-9_]{1,31}$`)
+	customEntityTypeReserved = map[string]bool{
+		"PERSON": true, "EMAIL": true, "PHONE": true, "CREDIT_CARD": true,
+		"SSN": true, "IBAN": true, "IP_ADDRESS": true, "LOCATION": true,
+		"ORGANIZATION": true, "ADDRESS": true, "URL": true, "USERNAME": true,
+		"PASSWORD": true, "BANK_ACCOUNT": true, "DATE": true, "MISC": true,
 		"PROJECT_CODE": true, "TICKET_ID": true, "INTERNAL_REF": true, "CUSTOM_SECRET": true,
 	}
 )
@@ -101,6 +110,14 @@ func ValidateRule(rule Rule) error {
 	for _, tag := range rule.Tags {
 		if len(tag) > 64 {
 			return fmt.Errorf("rule %s tag exceeds 64 characters", rule.ID)
+		}
+	}
+	if rule.CustomEntityType != "" {
+		if rule.EntityType != "CUSTOM_SECRET" {
+			return fmt.Errorf("rule %s customEntityType requires entityType CUSTOM_SECRET", rule.ID)
+		}
+		if !customEntityTypePattern.MatchString(rule.CustomEntityType) || customEntityTypeReserved[rule.CustomEntityType] {
+			return fmt.Errorf("rule %s customEntityType is invalid", rule.ID)
 		}
 	}
 	return nil

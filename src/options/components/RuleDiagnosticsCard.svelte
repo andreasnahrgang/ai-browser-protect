@@ -79,7 +79,7 @@
 							{#each $diagnostics.rules.slice(0, 100) as rule (rule.id)}
 								<tr>
 									<td><code title={rule.id}>{shortId(rule.id)}</code></td>
-									<td class="meta">{rule.entityType}</td>
+									<td class="meta">{rule.customEntityType ?? rule.entityType}</td>
 									<td class="meta">{rule.enabled ? 'yes' : 'no'}</td>
 									<td>{rule.hits.toLocaleString()}</td>
 									<td class="meta">{rule.version}</td>

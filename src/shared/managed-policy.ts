@@ -12,6 +12,7 @@ import type {
 import type { CompanySecretsConfig } from './company-secrets';
 import { GROUP_NAMES } from './category-groups';
 import { MAX_COMPANY_RULE_PATTERN_LENGTH, MAX_COMPANY_RULES, checkCompanyRulePattern } from './regex-safety';
+import { isValidCustomEntityType } from './custom-entity-types';
 import { LOCAL_AI_UNLOAD_TIMEOUT_CHOICES, NER_WEBGPU_DTYPE_CHOICES } from './constants';
 
 /**
@@ -140,6 +141,12 @@ function validateCompanySecretRules(value: unknown): string[] {
       && (!Array.isArray(rule.tags) || rule.tags.some((tag) => typeof tag !== 'string'))
     ) {
       errors.push(`companySecrets.rules[${index}].tags must be an array of strings.`);
+    }
+    if (rule.customEntityType !== undefined && !isValidCustomEntityType(rule.customEntityType)) {
+      errors.push(`companySecrets.rules[${index}].customEntityType is invalid.`);
+    }
+    if (rule.customEntityType !== undefined && rule.entityType !== 'CUSTOM_SECRET') {
+      errors.push(`companySecrets.rules[${index}].customEntityType requires entityType CUSTOM_SECRET.`);
     }
   });
   return errors;

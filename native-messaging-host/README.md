@@ -62,7 +62,7 @@ every platform.
 
 ## Rules and signatures
 
-`company-secrets.json` contains `{ "schemaVersion": 2, "rules": [...] }`. v1 files without `schemaVersion` are accepted and migrated in memory; newer versions are rejected. A detached Ed25519
+`company-secrets.json` contains `{ "schemaVersion": 2, "rules": [...] }`. v1 files without `schemaVersion` are accepted and migrated in memory; newer versions are rejected. A `CUSTOM_SECRET` rule may carry a `customEntityType` label such as `EMPLOYEE_ID`; it changes the visible placeholder and diagnostics, not the detection category. A detached Ed25519
 signature over the exact file bytes lives next to it as
 `company-secrets.json.sig`.
 

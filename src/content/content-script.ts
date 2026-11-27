@@ -65,6 +65,7 @@ import {
   normalizeKey,
 } from '../shared/identity-vault';
 import { placeholder as makePlaceholder } from '../shared/constants';
+import { effectiveEntityLabel } from '../shared/custom-entity-types';
 import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
 import {
   generateSyntheticValue,
@@ -774,7 +775,7 @@ function makePreviewResolverFactory(
       const offset = pendingByType.get(span.entity_type) ?? 0;
       pendingByType.set(span.entity_type, offset + 1);
       const idx = baseCounter + offset + 1;
-      const ph = makePlaceholder(span.entity_type, idx);
+      const ph = makePlaceholder(effectiveEntityLabel(span), idx);
       const synth = supportsSynthetic(span.entity_type)
         ? generateSyntheticValue(span.entity_type, baseCounter + offset)
         : null;

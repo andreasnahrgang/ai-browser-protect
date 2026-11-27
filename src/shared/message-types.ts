@@ -79,6 +79,8 @@ export interface PiiSpan {
   nerRawLabel?: string;
   /** Company-rule ID that produced the span. Never a pattern. */
   rule_id?: string;
+  /** Optional custom label for a CUSTOM_SECRET company rule. */
+  custom_entity_type?: string;
 }
 
 /** Pipeline configuration sent to the WASM module. */

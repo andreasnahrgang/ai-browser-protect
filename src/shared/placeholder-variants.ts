@@ -16,7 +16,7 @@
  */
 
 /** Strict canonical shape used to validate / parse a placeholder. */
-const CANONICAL_PLACEHOLDER_REGEX = /^\[([A-Z][A-Z_]*)_(\d+)\]$/;
+const CANONICAL_PLACEHOLDER_REGEX = /^\[([A-Z][A-Z0-9_]*)_(\d+)\]$/;
 
 export interface ParsedPlaceholder {
   /** Bracket-stripped type, e.g. `PERSON` or `BANK_ACCOUNT`. */

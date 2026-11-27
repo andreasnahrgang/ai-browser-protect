@@ -19,6 +19,8 @@ export interface CompanySecretRule {
   /** Optional v2 metadata; never used for matching. */
   description?: string;
   tags?: string[];
+  /** Custom label for CUSTOM_SECRET rules, e.g. EMPLOYEE_ID. */
+  customEntityType?: string;
 }
 
 export type CompanySecretEntityType =
@@ -56,6 +58,7 @@ export interface CompanySecretsSyncResult {
 export interface WasmCompanyRule {
   id: string;
   pattern: string;
+  custom_entity_type?: string;
   entity_type: string;
   replacement: string;
   priority: number;

@@ -46,6 +46,8 @@ pub struct WasmCompanyRule {
     pub replacement: String,
     pub priority: i32,
     pub source: String,
+    #[serde(default)]
+    pub custom_entity_type: Option<String>,
 }
 
 struct CompiledCompanyRule {
@@ -54,6 +56,7 @@ struct CompiledCompanyRule {
     entity_type: EntityType,
     replacement: String,
     priority: i32,
+    custom_entity_type: Option<String>,
 }
 
 /// Thread-safe storage for dynamically loaded company secret rules.
@@ -91,6 +94,7 @@ pub fn update_company_rules(rules: Vec<WasmCompanyRule>) -> Result<usize, Vec<St
                 entity_type,
                 replacement: rule.replacement,
                 priority: rule.priority,
+                custom_entity_type: rule.custom_entity_type,
             }),
             Err(_) => errors.push(format!("rule {index}: pattern is not RE2-compatible")),
         }
@@ -148,6 +152,7 @@ pub fn detect_company_secrets(text: &str) -> Vec<PiiSpan> {
                 DetectionSource::Regex,
             );
             span.rule_id = Some(rule.id.clone());
+            span.custom_entity_type = rule.custom_entity_type.clone();
             spans.push(span);
         }
         if now_ms() - started > COMPANY_RULE_TIME_BUDGET_MS {
@@ -291,6 +296,9 @@ pub fn detect_regex(text: &str) -> Vec<PiiSpan> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::sync::Mutex;
+
+    static COMPANY_RULE_TEST_LOCK: Mutex<()> = Mutex::new(());
     use std::time::Instant;
 
     #[test]
@@ -505,6 +513,7 @@ mod tests {
 
     #[test]
     fn company_span_carries_rule_id() {
+        let _guard = COMPANY_RULE_TEST_LOCK.lock().unwrap();
         use crate::regex_recognizers::detect_company_secrets;
         use crate::regex_recognizers::update_company_rules;
 
@@ -515,6 +524,7 @@ mod tests {
             replacement: "ANON".to_string(),
             priority: 150,
             source: "company-secret".to_string(),
+            custom_entity_type: Some("PROJECT_LABEL".to_string()),
         };
         assert!(update_company_rules(vec![rule]).is_ok());
         let spans = detect_company_secrets("PRJ-ABC");
@@ -522,11 +532,13 @@ mod tests {
             spans[0].rule_id.as_deref(),
             Some("550e8400-e29b-41d4-a716-446655440000")
         );
+        assert_eq!(spans[0].custom_entity_type.as_deref(), Some("PROJECT_LABEL"));
         let _ = update_company_rules(Vec::new());
     }
 
     #[test]
     fn invalid_bundle_does_not_replace_last_good_rules() {
+        let _guard = COMPANY_RULE_TEST_LOCK.lock().unwrap();
         use crate::regex_recognizers::update_company_rules;
         use crate::regex_recognizers::detect_company_secrets;
         use crate::types::EntityType;
@@ -538,6 +550,7 @@ mod tests {
             replacement: "ANON".to_string(),
             priority: 150,
             source: "company-secret".to_string(),
+            custom_entity_type: None,
         };
         assert!(update_company_rules(vec![valid.clone()]).is_ok());
         assert!(detect_company_secrets("PRJ-ABC").iter().any(|span| span.entity_type == EntityType::ProjectCode));
@@ -549,6 +562,7 @@ mod tests {
             replacement: "ANON".to_string(),
             priority: 150,
             source: "company-secret".to_string(),
+            custom_entity_type: None,
         };
         assert!(update_company_rules(vec![valid, invalid]).is_err());
         assert!(

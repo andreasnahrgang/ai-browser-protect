@@ -8,6 +8,7 @@
  */
 
 import type { CompanySecretRule, WasmCompanyRule } from './company-secrets';
+import { isValidCustomEntityType } from './custom-entity-types';
 import {
   MAX_COMPANY_RULE_PATTERN_LENGTH,
   MAX_COMPANY_RULES,
@@ -145,10 +146,23 @@ export function validateCompanyRuleBundle(rules: CompanySecretRule[]): CompanyRu
       result.rejectedRuleIds.push(id);
       continue;
     }
+    if (rule.customEntityType !== undefined) {
+      if (rule.entityType !== 'CUSTOM_SECRET') {
+        result.errors.push(`rules[${index}].customEntityType requires entityType CUSTOM_SECRET.`);
+        result.rejectedRuleIds.push(id);
+        continue;
+      }
+      if (!isValidCustomEntityType(rule.customEntityType)) {
+        result.errors.push(`rules[${index}].customEntityType is invalid.`);
+        result.rejectedRuleIds.push(id);
+        continue;
+      }
+    }
 
     result.wasmRules.push({
       id,
       pattern: rule.pattern,
+      ...(rule.customEntityType ? { custom_entity_type: rule.customEntityType } : {}),
       entity_type: rule.entityType,
       replacement: rule.replacementTemplate,
       priority: rule.priority,
