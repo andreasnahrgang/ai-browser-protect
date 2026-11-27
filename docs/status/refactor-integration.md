@@ -580,3 +580,32 @@ Verification:
 | `tests/options/settings-actions-model.test.ts` | **2 / 2 PASS** |
 
 Options model size: 814 → **582 lines**.
+
+### Step 12 — options vault model
+
+Done:
+
+- Extended `src/options/vault-model.ts` from the base refactor into the full
+  B2B vault model:
+  - encrypted vault state and lock state,
+  - OS-keystore wrap/availability/provider,
+  - passphrase set/change/remove, unlock, OS unlock, lock and reset,
+  - record update/delete, export/import, clear-unpinned,
+  - audit events for encrypted/unlocked/locked/exported/reset.
+- `options-model.svelte.ts` composes `vault.model` and uses
+  `vault.refreshVaultState()` / `vault.refreshOsKeyStatus()` in init and the
+  storage listener.
+- The enterprise `saveAndBroadcast` path stays in the parent for vault settings.
+- Added `tests/options/vault-model.test.ts` covering lock, refresh, passphrase
+  paths, OS availability, record persistence, export/import and clear-unpinned.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **141 suites / 1396 tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; statements 84.94 %, branches 73.06 %, functions 83.82 %, lines 87.82 % |
+| `tests/options/vault-model.test.ts` | **8 / 8 PASS** |
+
+Options model size: 582 → **409 lines**.
