@@ -13,6 +13,7 @@ import type { CompanySecretsConfig } from './company-secrets';
 import { GROUP_NAMES } from './category-groups';
 import { MAX_COMPANY_RULE_PATTERN_LENGTH, MAX_COMPANY_RULES, checkCompanyRulePattern } from './regex-safety';
 import { isValidCustomEntityType } from './custom-entity-types';
+import { isEnforcementMode, isValidSiteKey } from './enforcement';
 import { LOCAL_AI_UNLOAD_TIMEOUT_CHOICES, NER_WEBGPU_DTYPE_CHOICES } from './constants';
 
 /**
@@ -242,6 +243,10 @@ const FIELD_VALIDATORS: Record<keyof Settings, Validator> = {
   clipboardInterceptEnabled: isBoolean,
   skipCodeBlocks: isBoolean,
   failClosed: isBoolean,
+  enforcementMode: isEnforcementMode,
+  siteEnforcement: (value) =>
+    isPlainObject(value)
+    && Object.entries(value).every(([site, mode]) => isValidSiteKey(site) && isEnforcementMode(mode)),
   killSwitch: isBoolean,
   auditEnabled: isBoolean,
   auditRetentionDays: (value) => isFiniteNumber(value) && Number.isInteger(value) && value >= 0 && value <= 3650,

@@ -51,6 +51,7 @@ import type { AuditEvent, AuditVerificationResult } from '../shared/audit/types'
 import { clearAuditLog } from '../shared/audit/audit-log';
 import { EMPTY_MANAGED_POLICY_STATE, type ManagedPolicyState } from '../shared/managed-policy';
 import { COMPANY_SECRETS_SYNC_LOG_KEY, COMPANY_SECRET_STORAGE_KEYS } from '../shared/company-secrets';
+import type { EnforcementMode } from '../shared/message-types';
 import {
   RULE_HITS_STORAGE_KEY,
   buildRuleDiagnostics,
@@ -133,6 +134,7 @@ export type OptionsModel = {
   setVaultAutoLockMinutes: (minutes: number) => Promise<void>;
 
   setCancelDetectionBehavior: (value: CancelDetectionBehavior) => Promise<void>;
+  setEnforcementMode: (value: EnforcementMode) => Promise<void>;
   setSkipCodeBlocks: (value: boolean) => Promise<void>;
 
   setDebug: (value: boolean) => Promise<void>;
@@ -666,6 +668,7 @@ export function createOptionsModel(): OptionsModel {
     },
 
     setCancelDetectionBehavior: (value) => saveAndBroadcast({ cancelDetectionBehavior: value }),
+    setEnforcementMode: (value) => saveAndBroadcast({ enforcementMode: value }),
     setSkipCodeBlocks: (value) => saveAndBroadcast({ skipCodeBlocks: value }),
 
     setDebug: (value) => saveAndBroadcast({ debug: value }),

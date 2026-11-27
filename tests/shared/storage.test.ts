@@ -249,6 +249,22 @@ describe('settings storage', () => {
     });
   });
 
+  test('locks the enforcement mode from managed policy', async () => {
+    (chrome.storage.local.get as jest.Mock).mockResolvedValueOnce({
+      pg_settings: { ...DEFAULT_SETTINGS, enforcementMode: 'assistive' },
+    });
+    (chrome.storage.managed.get as jest.Mock).mockResolvedValue({ enforcementMode: 'block' });
+
+    await expect(loadSettings()).resolves.toEqual(
+      expect.objectContaining({ enforcementMode: 'block' }),
+    );
+
+    await saveSettings({ enforcementMode: 'warn' });
+    expect(chrome.storage.local.set).toHaveBeenCalledWith({
+      pg_settings: expect.objectContaining({ enforcementMode: 'assistive' }),
+    });
+  });
+
   test('applies managed policy on top of local settings', async () => {
     (chrome.storage.local.get as jest.Mock).mockResolvedValueOnce({
       pg_settings: { ...DEFAULT_SETTINGS, enabled: true },
