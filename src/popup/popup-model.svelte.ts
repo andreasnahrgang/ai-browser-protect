@@ -40,36 +40,26 @@ import { minResolvedThreshold, resolveThreshold } from '../shared/sensitivity-re
 import { SYSTEM_CHECK_STORAGE_KEY } from '../shared/system-check-storage';
 import { clearEntityMaps, clearFeedback as clearFeedbackLog, getFeedbackLog, loadSettings, loadSettingsWithManaged, saveSettings } from '../shared/storage';
 import { EMPTY_MANAGED_POLICY_STATE, type ManagedPolicyState } from '../shared/managed-policy';
+import { createNavigationModel, type NavigationModel } from './models/navigation-model';
+export { tabs } from './models/navigation-model';
+export type { TabDefinition, TabId, NavigationModel } from './models/navigation-model';
+import { createCategoriesModel, type DetectionCategory, type DetectionCategoryId } from './models/categories-model';
+import { createVaultModel, type VaultModel } from './models/vault-model';
+import { createProtectionModel, type ProtectionModel } from './models/protection-model';
+import { createTestModel, type TestModel } from './models/test-model';
+import { createSettingsModel, type SettingsModel } from './models/settings-model';
+import { currentDetectionConfig } from './models/detection-config';
+export type { DetectionCategory, DetectionCategoryId } from './models/categories-model';
+import { status, type StatusPill, type StatusTone } from './models/status-pill';
+export type { StatusPill, StatusTone } from './models/status-pill';
+export type { VaultModel } from './models/vault-model';
+export type { ProtectionModel } from './models/protection-model';
+export type { TestModel } from './models/test-model';
+export type { SettingsModel } from './models/settings-model';
+export type { FeedbackCounts } from './models/test-model';
 
-export type TabId = 'protect' | 'detect' | 'test' | 'settings';
-export type TabDefinition = { id: TabId; label: string };
-export type DetectionCategoryId = GroupName;
-export type DetectionCategory = {
-  id: GroupName;
-  label: string;
-  description: string;
-  enabled: boolean;
-  defaultEnabled: boolean;
-};
-export type FeedbackCounts = { confirmed: number; ignored: number; pending: number };
-export type StatusTone = 'ok' | 'danger' | 'muted';
-export type StatusPill = { label: string; tone: StatusTone; title?: string };
 
-export type NavigationModel = { activeTab: Writable<TabId>; setActiveTab: (tab: TabId) => void };
-export type ProtectionModel = {
-  enabled: Writable<boolean>;
-  wasmStatus: Writable<StatusPill>;
-  nerStatus: Writable<StatusPill>;
-  cpuFallback: Writable<boolean>;
-  version: Writable<string>;
-  modelLabel: Writable<string>;
-  systemCompatibility: Writable<SystemCompatibilityStatus | null>;
-  resourceSummary: Readable<ResourceSummary | null>;
-  /** How the active supported page last found its message box, if it has. */
-  composerMatch: Writable<ComposerMatchState | null>;
-  toggle: () => void;
-  setEnabled: (enabled: boolean) => Promise<void>;
-};
+
 export type CategoriesModel = {
   categories: Writable<DetectionCategory[]>;
   enabledCount: Readable<number>;
@@ -77,45 +67,6 @@ export type CategoriesModel = {
   toggleCategory: (categoryId: GroupName) => void;
   setCategoryEnabled: (categoryId: GroupName, enabled: boolean) => Promise<void>;
   restoreDefaults: () => Promise<void>;
-};
-export type VaultModel = {
-  memoryEnabled: Writable<boolean>;
-  consistentReplacementMode: Writable<boolean>;
-  mappingCount: Writable<number>;
-  vaultLocked: Writable<boolean>;
-  clearMappings: () => Promise<void>;
-  openVaultOptions: () => void;
-  setMemoryEnabled: (enabled: boolean) => Promise<void>;
-  setReplacementMode: (mode: ReplacementModeSetting) => Promise<void>;
-};
-export type TestModel = {
-  testInput: Writable<string>;
-  isRunning: Writable<boolean>;
-  resultText: Writable<string>;
-  runCount: Writable<number>;
-  feedbackCounts: Writable<FeedbackCounts>;
-  runMockDetection: () => Promise<void>;
-  runDetection: () => Promise<void>;
-  clearFeedback: () => Promise<void>;
-};
-export type SettingsModel = {
-  minConfidence: Writable<number>;
-  debug: Writable<boolean>;
-  clipboardInterceptEnabled: Writable<boolean>;
-  nerModel: Writable<NerModelKey>;
-  nerModelChoice: Writable<string>;
-  nerModelChoices: readonly NerModelChoice[];
-  openOptions: () => void;
-  openIssueReport: () => void;
-  openSecurityReport: () => void;
-  openPrivacySupport: () => void;
-  openPrivacyPolicy: () => void;
-  openTermsOfUse: () => void;
-  openImpressum: () => void;
-  setMinConfidence: (value: number) => Promise<void>;
-  setDebug: (enabled: boolean) => Promise<void>;
-  setClipboardInterceptEnabled: (enabled: boolean) => Promise<void>;
-  setNerModelChoice: (value: string) => Promise<void>;
 };
 export type AppModels = {
   navigation: NavigationModel;
@@ -127,34 +78,6 @@ export type AppModels = {
   settings: SettingsModel;
 };
 
-export const tabs: TabDefinition[] = [
-  { id: 'protect', label: 'Protect' },
-  { id: 'detect', label: 'Detect' },
-  { id: 'test', label: 'Test' },
-  { id: 'settings', label: 'Settings' },
-];
-
-const CATEGORY_DESCRIPTIONS: Record<GroupName, string> = {
-  Identity: 'Names, usernames',
-  Contact: 'Email, phone, address',
-  Financial: 'Cards, IBAN, accounts',
-  Network: 'IP addresses',
-  Location: 'Places and regions',
-  Password: 'Secrets and keys',
-  Organization: 'Companies and orgs',
-  'Low-signal': 'URLs, dates, misc',
-};
-
-function categoriesFromSettings(settings: Settings): DetectionCategory[] {
-  return GROUP_NAMES.map((group) => ({
-    id: group,
-    label: group,
-    description: CATEGORY_DESCRIPTIONS[group],
-    enabled: settings.groupsEnabled[group],
-    defaultEnabled: GROUP_DEFAULT_ON[group],
-  }));
-}
-
 async function broadcastSettings(settings: Settings): Promise<void> {
   const message: SettingsUpdatedMessage = { type: 'SETTINGS_UPDATED', payload: settings };
   const tabs = await chrome.tabs.query({});
@@ -165,14 +88,6 @@ function modelLabelFor(key: NerModelKey): string {
   return ACTIVE_NER_MODELS.find((model) => model.key === key)?.label ?? key;
 }
 
-function status(label: string, tone: StatusTone, title?: string): StatusPill {
-  return { label, tone, title };
-}
-
-function currentDetectionConfig(settings: Settings | null, nerModel: Writable<NerModelKey>): DetectionOptions {
-  const provider = settings?.nerProvider ?? 'transformers';
-  return { ner_provider: provider, ner_model: runtimeNerModelKey(get(nerModel)) };
-}
 
 function openExternalUrl(url: string): void {
   void chrome.tabs.create({ url });
@@ -180,68 +95,63 @@ function openExternalUrl(url: string): void {
 
 export function createAppModels(): AppModels {
   let currentSettings: Settings | null = null;
-  let lastNerStatus: NerStatus | null = null;
 
-  const activeTab = writable<TabId>('protect');
-  const enabled = writable(true);
-  const wasmStatus = writable<StatusPill>(status('Loading...', 'muted'));
-  const nerStatus = writable<StatusPill>(status('Loading...', 'muted'));
-  const cpuFallback = writable(false);
-  const version = writable(typeof chrome !== 'undefined' ? chrome.runtime.getManifest().version : '');
-  const modelLabel = writable('');
-  const systemCompatibility = writable<SystemCompatibilityStatus | null>(null);
-  const composerMatch = writable<ComposerMatchState | null>(null);
-  const nerStatusRaw = writable<NerStatus | null>(null);
-  const settingsStore = writable<Settings | null>(null);
+  const navigation = createNavigationModel();
+  const categoriesModel = createCategoriesModel({
+    getSettings: () => currentSettings,
+    saveAndBroadcast,
+  });
+
+  const vaultModel = createVaultModel({
+    saveAndBroadcast,
+    refreshStats,
+  });
+
+  const settingsModel = createSettingsModel({
+    getSettings: () => currentSettings,
+    saveAndBroadcast,
+    warmUpNer: (config) => protection.warmUpNer(config),
+    refreshNerStatus: (config) => protection.refreshNerStatus(config),
+    nerStatus: { set: (value: StatusPill) => protection.model.nerStatus.set(value) } as any,
+    cpuFallback: { set: (value: boolean) => protection.model.cpuFallback.set(value) } as any,
+  });
+
+  const protection = createProtectionModel({
+    getSettings: () => currentSettings,
+    getNerModel: () => get(settingsModel.model.nerModel),
+    saveAndBroadcast,
+    refreshStats,
+    onSettingsLoaded: (settings) => { currentSettings = settings; },
+  });
+
+  const testModel = createTestModel({
+    getSettings: () => currentSettings,
+    getNerModel: () => get(settingsModel.model.nerModel),
+    applySettings,
+    refreshStats,
+    fetchNerStatus: (config) => protection.fetchNerStatus(config),
+    renderNerStatus: (statusValue) => protection.renderNerStatus(statusValue),
+    nerStatus: protection.model.nerStatus,
+    cpuFallback: protection.model.cpuFallback,
+  });
+
   const managed = writable<ManagedPolicyState>(EMPTY_MANAGED_POLICY_STATE);
-  const resourceSummary: Readable<ResourceSummary | null> = derived(
-    [settingsStore, systemCompatibility, nerStatusRaw],
-    ([$settings, $status, $ner]) => deriveResourceSummary($settings, $status, $ner),
-  );
 
-  const categories = writable<DetectionCategory[]>([]);
-  const enabledCount = derived(categories, ($categories) => $categories.filter((category) => category.enabled).length);
-  const sensitivityMode = writable<Settings['sensitivityMode']>('global');
 
-  const memoryEnabled = writable(true);
-  const consistentReplacementMode = writable(true);
-  const mappingCount = writable(0);
-  const vaultLocked = writable(false);
-
-  const testInput = writable("Hi, I'm Dana Reyes (dana@acme.io), card 4242 4242 4242 4242.");
-  const isRunning = writable(false);
-  const resultText = writable('');
-  const runCount = writable(0);
-  const feedbackCounts = writable<FeedbackCounts>({ confirmed: 0, ignored: 0, pending: 0 });
-
-  const minConfidence = writable(0.5);
-  const debug = writable(false);
-  const clipboardInterceptEnabled = writable(true);
-  const nerModel = writable<NerModelKey>('bardsai');
-  const nerModelChoice = writable<string>(nerModelChoiceValue('bardsai', undefined));
 
   function applySettings(settings: Settings): void {
     currentSettings = settings;
-    settingsStore.set(settings);
-    enabled.set(settings.enabled);
-    categories.set(categoriesFromSettings(settings));
-    sensitivityMode.set(settings.sensitivityMode);
-    memoryEnabled.set(settings.identityVaultEnabled);
-    consistentReplacementMode.set(settings.defaultReplacementMode === 'placeholder');
-    minConfidence.set(settings.minConfidence);
-    debug.set(settings.debug);
-    clipboardInterceptEnabled.set(settings.clipboardInterceptEnabled);
-    const normalizedModel = runtimeNerModelKey(settings.nerModel);
-    nerModel.set(normalizedModel);
-    nerModelChoice.set(nerModelChoiceValue(normalizedModel, settings.nerWebGpuDtype));
-    modelLabel.set(modelLabelFor(normalizedModel));
+    protection.applySettings(settings);
+    settingsModel.applySettings(settings);
+    categoriesModel.applySettings(settings);
+    vaultModel.applySettings(settings);
   }
 
   async function refreshStats(): Promise<void> {
     const [feedback, vault] = await Promise.all([getFeedbackLog(), loadIdentityVaultState()]);
-    feedbackCounts.set({ confirmed: feedback.length, ignored: currentSettings?.allowlist.length ?? 0, pending: 0 });
-    mappingCount.set(vault.data.records.length);
-    vaultLocked.set(vault.locked);
+    testModel.setFeedbackCounts({ confirmed: feedback.length, ignored: currentSettings?.allowlist.length ?? 0, pending: 0 });
+    vaultModel.setMappingCount(vault.data.records.length);
+    vaultModel.setVaultLocked(vault.locked);
   }
 
   async function saveAndBroadcast(partial: Partial<Settings>): Promise<void> {
@@ -258,261 +168,27 @@ export function createAppModels(): AppModels {
     return updated;
   }
 
-  async function probeWasm(): Promise<void> {
-    try {
-      const response: PiiResultResponse = await chrome.runtime.sendMessage({
-        type: 'DETECT_PII',
-        payload: { text: 'test', requestId: 'init_check', config: { ner_provider: 'off', ner_enabled: false } },
-      } as DetectPiiRequest);
-      wasmStatus.set(response?.type === 'PII_RESULT' ? status('Loaded', 'ok') : status('Not loaded', 'danger'));
-    } catch {
-      wasmStatus.set(status('Not loaded', 'danger'));
-    }
-  }
-
-  async function fetchNerStatus(config?: DetectionOptions): Promise<NerStatus | null> {
-    try {
-      const request: GetNerStatusRequest = { type: 'GET_NER_STATUS', payload: { config } };
-      const response: NerStatusResponse = await chrome.runtime.sendMessage(request);
-      return response?.type === 'NER_STATUS' ? response.payload : null;
-    } catch {
-      return null;
-    }
-  }
-
-  function renderNerStatus(statusValue: NerStatus): void {
-    lastNerStatus = statusValue;
-    nerStatusRaw.set(statusValue);
-    cpuFallback.set(statusValue.mode === 'transformers' && statusValue.state === 'ready' && statusValue.device === 'wasm');
-    if (statusValue.modelLabel) modelLabel.set(statusValue.modelLabel);
-    const readyLabel = statusValue.modelLabel ? `Ready: ${shortModelLabel(statusValue.modelLabel)}` : 'Ready';
-    const title = statusValue.message ? (statusValue.modelLabel ? `${statusValue.modelLabel}: ${statusValue.message}` : statusValue.message) : undefined;
-    switch (statusValue.state) {
-      case 'ready': nerStatus.set(status(readyLabel, 'ok', title)); break;
-      case 'idle': nerStatus.set(status('Not loaded', 'muted', title)); break;
-      case 'loading': nerStatus.set(status('Loading...', 'muted', title)); break;
-      case 'failed': nerStatus.set(status('Failed', 'danger', title)); break;
-      case 'unavailable': nerStatus.set(status('Unavailable', 'muted', title)); break;
-    }
-  }
-
-  async function refreshNerStatus(config = currentDetectionConfig(currentSettings, nerModel)): Promise<void> {
-    cpuFallback.set(false);
-    nerStatus.set(status('Loading...', 'muted'));
-    const statusValue = await fetchNerStatus(config);
-    if (statusValue) renderNerStatus(statusValue);
-    // If fetch failed (e.g., offscreen listener wasn't ready yet), leave the
-    // "Loading..." pill in place. The offscreen will push NER_STATUS_CHANGED
-    // once it transitions, so we don't need to synthesise a "Failed" label.
-  }
-
-  async function warmUpNer(config = currentDetectionConfig(currentSettings, nerModel)): Promise<void> {
-    if (config.ner_provider === 'off') return;
-    try {
-      await chrome.runtime.sendMessage({
-        type: 'DETECT_PII',
-        payload: { text: 'warmup', requestId: `popup_warmup_${Date.now()}`, config },
-      } as DetectPiiRequest);
-    } catch {
-      // refreshNerStatus will show cached failure/unavailable state where possible.
-    }
-  }
-
-  async function fetchSystemCompatibility(): Promise<SystemCompatibilityStatus | null> {
-    try {
-      const request: GetSystemCompatibilityStatusRequest = { type: 'GET_SYSTEM_COMPATIBILITY_STATUS' };
-      const response: SystemCompatibilityStatusResponse = await chrome.runtime.sendMessage(request);
-      return response?.type === 'SYSTEM_COMPATIBILITY_STATUS' ? response.payload : null;
-    } catch {
-      return null;
-    }
-  }
-
-  /**
-   * Ask the page in front of the user how it is attaching to the site.
-   *
-   * Only the content script knows, and only from the moment a paste asks it.
-   * A tab with no content script — an unsupported site, a page loaded before
-   * the extension — simply does not answer, which is the same as having
-   * nothing to report.
-   */
-  async function fetchPageProtectionState(): Promise<ComposerMatchState | null> {
-    try {
-      const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-      if (typeof tab?.id !== 'number') return null;
-      const request: GetPageProtectionStateRequest = { type: 'GET_PAGE_PROTECTION_STATE' };
-      const response: PageProtectionStateResponse = await chrome.tabs.sendMessage(tab.id, request);
-      return response?.type === 'PAGE_PROTECTION_STATE' ? response.payload.composerMatch : null;
-    } catch {
-      return null;
-    }
-  }
-
-  function applyLocalAiOffStatus(): void {
-    lastNerStatus = null;
-    nerStatusRaw.set(null);
-    cpuFallback.set(false);
-    nerStatus.set(status('Off', 'muted', 'Local AI detection is off. Pattern detection remains active.'));
-  }
-
   async function init(): Promise<void> {
-    const { settings, managed: policy } = await loadSettingsWithManaged();
-    applySettings(settings);
+    const { settings: loaded, managed: policy } = await loadSettingsWithManaged();
+    applySettings(loaded);
     managed.set(policy);
-    await refreshStats();
-    void probeWasm();
-
-    const systemStatus = await fetchSystemCompatibility();
-    systemCompatibility.set(systemStatus);
-    composerMatch.set(await fetchPageProtectionState());
-
-    const config = currentDetectionConfig(currentSettings, nerModel);
-    if (config.ner_provider === 'off') {
-      applyLocalAiOffStatus();
-      return;
-    }
-
-    if (!shouldAutoWarmLocalAi(currentSettings, systemStatus, lastNerStatus)) {
-      // Resource-unsafe state (warning/critical-override/unknown/known
-      // CPU/WASM fallback). Read cached runtime status without warming.
-      await refreshNerStatus(config);
-      return;
-    }
-
-    const warmup = warmUpNer(config);
-    await refreshNerStatus(config);
-    await warmup.catch(() => undefined);
-    await refreshNerStatus(config);
-  }
-
-  function updateCategoryLocal(categoryId: GroupName, value: boolean): Record<GroupName, boolean> {
-    const base = currentSettings?.groupsEnabled ?? Object.fromEntries(GROUP_NAMES.map((group) => [group, GROUP_DEFAULT_ON[group]])) as Record<GroupName, boolean>;
-    return { ...base, [categoryId]: value };
-  }
-
-  async function setCategoryEnabled(categoryId: GroupName, value: boolean): Promise<void> {
-    await saveAndBroadcast({ groupsEnabled: updateCategoryLocal(categoryId, value) });
-  }
-
-  async function runDetection(): Promise<void> {
-    const text = get(testInput).trim();
-    if (!text || isRunning && get(isRunning)) return;
-    isRunning.set(true);
-    resultText.set('Running detection pipeline...');
-    nerStatus.set(status('Loading...', 'muted'));
-    cpuFallback.set(false);
-    try {
-      const settings = await loadSettings();
-      applySettings(settings);
-      const request: DetectPiiRequest = {
-        type: 'DETECT_PII',
-        payload: {
-          text,
-          requestId: `popup_${Date.now()}`,
-          config: { ...currentDetectionConfig(settings, nerModel), min_confidence: minResolvedThreshold(settings) },
-        },
-      };
-      const response: PiiResultResponse = await chrome.runtime.sendMessage(request);
-      if (response?.type !== 'PII_RESULT') {
-        resultText.set('Error: Invalid response');
-        return;
-      }
-      let spans = filterByGroup(response.payload.spans, settings.groupsEnabled);
-      spans = applyAllowlistToText(text, spans, settings.allowlist);
-      spans = spans.filter((span) => span.score >= resolveThreshold(settings, span.entity_type));
-      const ner = await fetchNerStatus(currentDetectionConfig(settings, nerModel));
-      if (ner) renderNerStatus(ner);
-      const nerLine = ner ? formatNerStatusLine(ner) : '';
-      const body = spans.length === 0 ? formatNoPii(response.payload.timings) : formatResults(spans, response.payload.timings);
-      resultText.set(nerLine ? `${nerLine}\n\n${body}` : body);
-      runCount.update((count) => count + 1);
-    } catch (error) {
-      resultText.set(`Error: ${error}`);
-    } finally {
-      isRunning.set(false);
-      await refreshStats();
-    }
+    await protection.init();
   }
 
   const app: AppModels = {
-    navigation: { activeTab, setActiveTab: activeTab.set },
+    navigation,
     managed,
-    protection: {
-      enabled,
-      wasmStatus,
-      nerStatus,
-      cpuFallback,
-      version,
-      modelLabel,
-      systemCompatibility,
-      resourceSummary,
-      composerMatch,
-      toggle: () => void saveAndBroadcast({ enabled: !get(enabled) }),
-      setEnabled: (value) => saveAndBroadcast({ enabled: value }),
-    },
-    categories: {
-      categories,
-      enabledCount,
-      sensitivityMode,
-      toggleCategory: (categoryId) => void setCategoryEnabled(categoryId, !(get(categories).find((category) => category.id === categoryId)?.enabled ?? false)),
-      setCategoryEnabled,
-      restoreDefaults: () => saveAndBroadcast({ groupsEnabled: { ...GROUP_DEFAULT_ON } }),
-    },
-    vault: {
-      memoryEnabled,
-      consistentReplacementMode,
-      mappingCount,
-      vaultLocked,
-      clearMappings: async () => { await clearEntityMaps(); await refreshStats(); },
-      openVaultOptions: () => chrome.tabs.create({ url: `${chrome.runtime.getURL('options/options.html')}#vault-section` }),
-      setMemoryEnabled: (value) => saveAndBroadcast({ identityVaultEnabled: value }),
-      setReplacementMode: (mode) => saveAndBroadcast({ defaultReplacementMode: mode }),
-    },
-    test: {
-      testInput,
-      isRunning,
-      resultText,
-      runCount,
-      feedbackCounts,
-      runMockDetection: runDetection,
-      runDetection,
-      clearFeedback: async () => { await clearFeedbackLog(); await refreshStats(); },
-    },
-    settings: {
-      minConfidence,
-      debug,
-      clipboardInterceptEnabled,
-      nerModel,
-      nerModelChoice,
-      nerModelChoices: nerModelChoices(),
-      openOptions: () => chrome.runtime.openOptionsPage(),
-      openIssueReport: () => openExternalUrl(PUBLIC_PROJECT_LINKS.newIssue),
-      openSecurityReport: () => openExternalUrl(PUBLIC_PROJECT_LINKS.security),
-      openPrivacySupport: () => openExternalUrl(PUBLIC_PROJECT_LINKS.support),
-      openPrivacyPolicy: () => openExternalUrl(PUBLIC_PROJECT_LINKS.privacy),
-      openTermsOfUse: () => openExternalUrl(packagedTermsUrl()),
-      openImpressum: () => openExternalUrl(PUBLIC_PROJECT_LINKS.impressum),
-      setMinConfidence: (value) => saveAndBroadcast({ minConfidence: value }),
-      setDebug: async (value) => { await saveSettings({ debug: value }); debug.set(value); },
-      setClipboardInterceptEnabled: (value) => saveAndBroadcast({ clipboardInterceptEnabled: value }),
-      setNerModelChoice: async (value) => {
-        const parsed = parseNerModelChoice(value);
-        const patch: Partial<Settings> = { nerModel: runtimeNerModelKey(parsed.nerModel) };
-        if (parsed.nerWebGpuDtype) patch.nerWebGpuDtype = parsed.nerWebGpuDtype;
-        await saveAndBroadcast(patch);
-        const config = currentDetectionConfig(currentSettings, nerModel);
-        nerStatus.set(status('Loading...', 'muted'));
-        cpuFallback.set(false);
-        await warmUpNer(config).catch(() => undefined);
-        await refreshNerStatus(config);
-      },
-    },
+    protection: protection.model,
+    categories: categoriesModel.model,
+    vault: vaultModel.model,
+    test: testModel.model,
+    settings: settingsModel.model,
   };
 
   if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
     chrome.runtime.onMessage.addListener((message: Message) => {
       if (message?.type === 'NER_STATUS_CHANGED') {
-        renderNerStatus((message as NerStatusChangedBroadcast).payload);
+        protection.renderNerStatus((message as NerStatusChangedBroadcast).payload);
       }
       return false;
     });
@@ -535,7 +211,7 @@ export function createAppModels(): AppModels {
       if (changes['pg_identity_vault']) void refreshStats();
       if (changes[SYSTEM_CHECK_STORAGE_KEY]) {
         const next = changes[SYSTEM_CHECK_STORAGE_KEY].newValue as SystemCompatibilityStatus | undefined;
-        systemCompatibility.set(next ?? null);
+        protection.model.systemCompatibility.set(next ?? null);
       }
     });
   }

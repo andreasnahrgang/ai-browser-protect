@@ -1,0 +1,201 @@
+import { MAX_TEXT_LENGTH } from '../../shared/constants';
+import { byteLength } from '../../shared/text-offsets';
+import { debugLog } from '../debug';
+import {
+  alignmentCoverage,
+  alignTokensToText,
+  type TokenCharRange,
+} from '../token-offsets';
+import {
+  chunkTextForNer,
+  DEFAULT_NER_CHUNK_OVERLAP_CHARS,
+} from './char-chunking';
+import type {
+  NerChunkingOptions,
+  NerTextChunk,
+  NerTokenChunkingOptions,
+  NerTokenizerLike,
+} from './types';
+
+export {
+  chunkTextForNer,
+  DEFAULT_NER_CHUNK_OVERLAP_CHARS,
+} from './char-chunking';
+
+export const DEFAULT_NER_MAX_TOKENS_PER_CHUNK = 480;
+export const DEFAULT_NER_CHUNK_OVERLAP_TOKENS = 64;
+
+export const FALLBACK_MAX_CHUNK_CHARS = 800;
+
+/** Positions reserved for '<s>' / '</s>' (or '[CLS]' / '[SEP]'). */
+export const SPECIAL_TOKEN_BUDGET = 2;
+
+/** Below this share of placed tokens, fall back to the legacy search. */
+export const MIN_ALIGNMENT_COVERAGE = 0.8;
+
+export function safeTokenize(tokenizer: NerTokenizerLike, text: string): string[] | null {
+  try {
+    return tokenizer.tokenize(text, { add_special_tokens: true });
+  } catch (err) {
+    debugLog('[PG:ner] tokenize failed', err);
+    return null;
+  }
+}
+
+export function tokenLimitFor(tokenizer: NerTokenizerLike): number {
+  const modelMax = tokenizer.model_max_length;
+  if (typeof modelMax !== 'number' || !Number.isFinite(modelMax) || modelMax <= SPECIAL_TOKEN_BUDGET) {
+    return DEFAULT_NER_MAX_TOKENS_PER_CHUNK;
+  }
+
+  return Math.min(DEFAULT_NER_MAX_TOKENS_PER_CHUNK, modelMax - SPECIAL_TOKEN_BUDGET);
+}
+
+/**
+ * Split text on token boundaries so no chunk exceeds the encoder's position limit.
+ * Boundaries come from the aligner, so no chunk cuts a word and no character is
+ * dropped between them.
+ */
+
+/** 'index' may itself be unplaced, so scan forward for the first placed token. */
+function chunkStartChar(ranges: readonly (TokenCharRange | null)[], index: number): number {
+  for (let i = index; i < ranges.length; i += 1) {
+    const range = ranges[i];
+    if (range) return range.start;
+  }
+  return 0;
+}
+
+/**
+ * The boundary must sit on a placed token. Taking the last one at or before the
+ * budget keeps the chunk within it; only an unplaced run filling the whole window
+ * makes us step past, which costs a few positions but drops no characters.
+ */
+function chunkBoundaryIndex(
+  ranges: readonly (TokenCharRange | null)[],
+  tokenStart: number,
+  tokenEnd: number
+): number {
+  for (let i = Math.min(tokenEnd, ranges.length - 1); i > tokenStart; i -= 1) {
+    if (ranges[i]) return i;
+  }
+  for (let i = tokenEnd + 1; i < ranges.length; i += 1) {
+    if (ranges[i]) return i;
+  }
+  return ranges.length;
+}
+
+export function chunkTextByTokens(
+  text: string,
+  tokenizer: NerTokenizerLike,
+  options: NerTokenChunkingOptions = {}
+): NerTextChunk[] | null {
+  if (text.length === 0) return [];
+
+  const maxTokens = options.maxTokens ?? DEFAULT_NER_MAX_TOKENS_PER_CHUNK;
+  const overlapTokens = Math.min(options.overlapTokens ?? DEFAULT_NER_CHUNK_OVERLAP_TOKENS, maxTokens - 1);
+  if (maxTokens < 1) throw new Error('NER maxTokens must be at least 1.');
+  if (overlapTokens < 0) throw new Error('NER overlapTokens must be non-negative.');
+
+  let pieces: string[];
+  try {
+    pieces = tokenizer.tokenize(text, { add_special_tokens: false });
+  } catch {
+    return null;
+  }
+
+  const ranges = alignTokensToText(text, pieces, { addSpecialTokens: false });
+  if (!ranges.some((range) => range !== null)) return null;
+
+  if (alignmentCoverage(ranges, pieces) < MIN_ALIGNMENT_COVERAGE) return null;
+  if (pieces.length <= maxTokens) {
+    return [
+      {
+        text,
+        startChar: 0,
+        endChar: text.length,
+        startByte: 0,
+        endByte: byteLength(text),
+      },
+    ];
+  }
+
+  const chunks: NerTextChunk[] = [];
+  let tokenStart = 0;
+
+  // Budget in every piece, not just placed ones: an unplaced piece still occupies
+  // an encoder position, so counting only placed ones lets a chunk overrun.
+  while (tokenStart < pieces.length) {
+    const tokenEnd = Math.min(pieces.length, tokenStart + maxTokens);
+    // Close on the *next* chunk's first token: characters between tokens have no
+    // boundary of their own and would otherwise land in no chunk at all.
+    const boundary = tokenEnd >= pieces.length ? pieces.length : chunkBoundaryIndex(ranges, tokenStart, tokenEnd);
+    const startChar = tokenStart === 0 ? 0 : chunkStartChar(ranges, tokenStart);
+    const endChar = boundary >= pieces.length ? text.length : ranges[boundary]!.start;
+
+    chunks.push({
+      text: text.slice(startChar, endChar),
+      startChar,
+      endChar,
+      startByte: byteLength(text.slice(0, startChar)),
+      endByte: byteLength(text.slice(0, endChar)),
+    });
+
+    if (boundary >= pieces.length) break;
+    tokenStart = Math.max(tokenStart + 1, boundary - overlapTokens);
+  }
+
+  return chunks;
+}
+
+/** Retokenize the exact input: slicing and failed alignment can change its budget. */
+export function fitChunkToTokenBudget(
+  chunk: NerTextChunk,
+  tokenizer: NerTokenizerLike,
+  maxPositions: number
+): NerTextChunk[] {
+  const pieces = safeTokenize(tokenizer, chunk.text);
+  if (!pieces) throw new Error('Unable to verify the Local AI input token limit.');
+  if (pieces.length <= maxPositions) return [chunk];
+
+  const characters = Array.from(chunk.text);
+  if (characters.length < 2) {
+    throw new Error('A source character exceeds the Local AI input token limit.');
+  }
+  const middle = Math.floor(characters.length / 2);
+  const overlap = Math.min(Math.floor(DEFAULT_NER_CHUNK_OVERLAP_CHARS / 2), Math.floor(characters.length / 4));
+  const leftEnd = characters.slice(0, middle + overlap).join('').length;
+  const rightStart = characters.slice(0, middle - overlap).join('').length;
+
+  return [[0, leftEnd], [rightStart, chunk.text.length]].flatMap(([start, end]) => {
+    const part: NerTextChunk = {
+      text: chunk.text.slice(start, end),
+      startChar: chunk.startChar + start,
+      endChar: chunk.startChar + end,
+      startByte: chunk.startByte + byteLength(chunk.text.slice(0, start)),
+      endByte: chunk.startByte + byteLength(chunk.text.slice(0, end)),
+    };
+    return fitChunkToTokenBudget(part, tokenizer, maxPositions);
+  });
+}
+
+export function planChunks(
+  text: string,
+  tokenizer: NerTokenizerLike | undefined,
+  chunking: NerChunkingOptions | undefined
+): NerTextChunk[] {
+  const tokenChunks = tokenizer ? chunkTextByTokens(text, tokenizer, {
+    maxTokens: tokenLimitFor(tokenizer),
+  }) : null;
+  const chunks = tokenChunks ?? chunkTextForNer(text, {
+    ...chunking,
+    maxChunkChars: Math.min(chunking?.maxChunkChars ?? MAX_TEXT_LENGTH, FALLBACK_MAX_CHUNK_CHARS),
+  });
+  if (!tokenizer) return chunks;
+
+  // Alignment is optional for choosing boundaries, never for enforcing the
+  // encoder limit. A tokenization failure propagates as Local AI unavailable.
+  return chunks.flatMap((chunk) => fitChunkToTokenBudget(
+    chunk, tokenizer, tokenLimitFor(tokenizer) + SPECIAL_TOKEN_BUDGET
+  ));
+}

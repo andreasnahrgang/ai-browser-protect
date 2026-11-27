@@ -430,4 +430,69 @@ describe('attachDeAnonBanner', () => {
       expect(overlay?.textContent).not.toContain('[EMAIL_2]');
     });
   });
+
+  describe('reveal rendering details', () => {
+    it('applies the per-entity highlight palette to revealed spans', () => {
+      const { responseElement, revealBtn } = renderBannerFixture();
+
+      revealBtn.click();
+
+      const person = responseElement.querySelector('.pg-revealed-person') as HTMLElement;
+      expect(person.style.borderRadius).toBe('3px');
+      expect(person.style.padding).toBe('1px 3px');
+      expect(person.style.fontWeight).toBe('500');
+      expect(person.style.background).toBe('rgba(153, 27, 27, 0.85)');
+      expect(person.style.color).toBe('rgb(254, 242, 242)');
+    });
+
+    it('replaces textareas with pre blocks and inputs with spans in the overlay', () => {
+      const entityMap = new EntityMap({ '[PERSON_1]': 'Anna Schmidt' });
+      const container = document.createElement('div');
+      const responseElement = document.createElement('div');
+      responseElement.innerHTML = '<input type="text" /><textarea></textarea>';
+      (responseElement.querySelector('input') as HTMLInputElement).value =
+        'Hi [PERSON_1]';
+      (responseElement.querySelector('textarea') as HTMLTextAreaElement).value =
+        'Dear [PERSON_1],';
+      container.appendChild(responseElement);
+      document.body.appendChild(container);
+
+      attachDeAnonBanner(responseElement, resolverFor(entityMap), { readFormControls: true });
+      const revealBtn = (container.firstElementChild as HTMLElement).shadowRoot
+        ?.getElementById('pg-reveal-btn') as HTMLButtonElement;
+      revealBtn.click();
+
+      const formfields = responseElement.querySelectorAll('.pg-revealed-formfield');
+      expect(formfields).toHaveLength(2);
+      expect(formfields[0].tagName).toBe('SPAN');
+      expect(formfields[1].tagName).toBe('PRE');
+      const pre = formfields[1] as HTMLElement;
+      expect(pre.style.whiteSpace).toBe('pre-wrap');
+      expect(pre.style.fontFamily).toBe('inherit');
+      expect(pre.style.margin).toBe('0px');
+    });
+
+    it('restores a pre-existing inline style attribute after hiding originals', () => {
+      const entityMap = new EntityMap({ '[PERSON_1]': 'Anna Schmidt' });
+      const container = document.createElement('div');
+      const responseElement = document.createElement('div');
+      const para = document.createElement('p');
+      para.style.color = 'red';
+      para.textContent = 'Dear [PERSON_1]';
+      responseElement.appendChild(para);
+      container.appendChild(responseElement);
+      document.body.appendChild(container);
+
+      const expectedStyle = para.getAttribute('style');
+      attachDeAnonBanner(responseElement, resolverFor(entityMap));
+      const revealBtn = (container.firstElementChild as HTMLElement).shadowRoot
+        ?.getElementById('pg-reveal-btn') as HTMLButtonElement;
+
+      revealBtn.click();
+      expect(para.style.display).toBe('none');
+
+      revealBtn.click();
+      expect(para.getAttribute('style')).toBe(expectedStyle);
+    });
+  });
 });

@@ -4,24 +4,13 @@ import { parseBenchmarkCorpusJsonl, type BenchmarkCorpus, type BenchmarkExample 
 import {
   DEFAULT_NER_MODEL,
   DEFAULT_SETTINGS,
-  NER_DTYPE_FILE_SUFFIX,
-  NER_MODELS,
   type NerDtype,
   nerModelDefinitionFor,
-} from '../shared/constants';
-import type { DetectionOptions, NerModelKey, NerStatus, PiiSpan } from '../shared/message-types';
-import { dtypeForDevice, requiredAssetsForDtype, type NerProvider } from '../offscreen/ner-provider';
+} from '../src/shared/constants';
+import type { DetectionOptions, NerModelKey, NerStatus, PiiSpan } from '../src/shared/message-types';
+import { requiredAssetsForDtype, type NerProvider } from '../src/offscreen/ner-provider';
 import { createBenchmarkReport, formatBenchmarkReport } from './reporting';
-
-export interface BenchmarkCliOptions {
-  corpusPath: string;
-  model: NerModelKey;
-  dtype?: NerDtype;
-  regexOnly: boolean;
-  outputPath?: string;
-  rootDir: string;
-  help: boolean;
-}
+import { defaultBenchmarkDtype } from './benchmark-cli';
 
 export interface BenchmarkExampleDetectionResult {
   id: string;
@@ -63,79 +52,12 @@ export interface RunBenchmarkDetectionOptions {
   now?: () => number;
 }
 
-const DEFAULT_CORPUS_PATH = 'benchmarks/corpora/openpii-generated.jsonl';
 const REQUIRED_RUNTIME_ASSETS = [
   'ort-wasm-simd-threaded.mjs',
   'ort-wasm-simd-threaded.wasm',
   'ort-wasm-simd-threaded.asyncify.mjs',
   'ort-wasm-simd-threaded.asyncify.wasm',
 ] as const;
-
-export function benchmarkCliUsage(): string {
-  return `
-Run the OpenPII benchmark detection harness.
-
-Usage:
-  node scripts/run-openpii-benchmark.js [--corpus <path>] [--model <key> | --regex-only] [--out <path>]
-
-Options:
-  --corpus <path>     Benchmark JSONL corpus. Default: ${DEFAULT_CORPUS_PATH}
-  --model <key>       Transformer model to run: ${NER_MODELS.map((model) => model.key).join(', ')}. Default: ${DEFAULT_NER_MODEL}
-  --dtype <dtype>     ONNX artifact to load: ${Object.keys(NER_DTYPE_FILE_SUFFIX).join(', ')}. Default: the model's CPU-path artifact (${defaultBenchmarkDtype()} for ${DEFAULT_NER_MODEL}).
-  --regex-only        Disable NER and run the final WASM regex/merge path only.
-  --out <path>        Optional JSON output path for the raw detection run.
-  --help              Show this help.
-`.trim();
-}
-
-export function parseBenchmarkCliArgs(
-  argv: string[],
-  rootDir = process.cwd()
-): BenchmarkCliOptions {
-  const options: BenchmarkCliOptions = {
-    corpusPath: path.resolve(rootDir, DEFAULT_CORPUS_PATH),
-    model: DEFAULT_NER_MODEL,
-    regexOnly: false,
-    rootDir,
-    help: false,
-  };
-
-  for (let index = 0; index < argv.length; index += 1) {
-    const arg = argv[index];
-    const next = (): string => {
-      const value = argv[index + 1];
-      if (!value || value.startsWith('--')) throw new Error(`${arg} requires a value.`);
-      index += 1;
-      return value;
-    };
-
-    switch (arg) {
-      case '--corpus':
-        options.corpusPath = path.resolve(rootDir, next());
-        break;
-      case '--model':
-        options.model = parseModelKey(next());
-        break;
-      case '--dtype':
-        options.dtype = parseDtype(next());
-        break;
-      case '--regex-only':
-        options.regexOnly = true;
-        break;
-      case '--out':
-        options.outputPath = path.resolve(rootDir, next());
-        break;
-      case '--help':
-      case '-h':
-        options.help = true;
-        break;
-      default:
-        throw new Error(`Unknown option: ${arg}`);
-    }
-  }
-
-  return options;
-}
 
 export function createBenchmarkDetectionConfig(options: {
   model?: NerModelKey;
@@ -233,27 +155,6 @@ export function formatBenchmarkDetectionSummary(result: BenchmarkDetectionRunRes
   return formatBenchmarkReport(createBenchmarkReport(result));
 }
 
-function parseModelKey(value: string): NerModelKey {
-  const model = NER_MODELS.find((candidate) => candidate.key === value);
-  if (!model) {
-    throw new Error(`Unknown model "${value}". Supported models: ${NER_MODELS.map((item) => item.key).join(', ')}.`);
-  }
-  return model.key;
-}
-
-function parseDtype(value: string): NerDtype {
-  const dtypes = Object.keys(NER_DTYPE_FILE_SUFFIX) as NerDtype[];
-  const dtype = dtypes.find((candidate) => candidate === value);
-  if (!dtype) {
-    throw new Error(`Unknown dtype "${value}". Supported dtypes: ${dtypes.join(', ')}.`);
-  }
-  return dtype;
-}
-
-function defaultBenchmarkDtype(modelKey: NerModelKey = DEFAULT_NER_MODEL): NerDtype {
-  return dtypeForDevice(nerModelDefinitionFor(modelKey), 'cpu');
-}
-
 /**
  * Point the detection module at providers that work under Node:
  * onnxruntime-node has no 'wasm' execution provider, so inference runs on the
@@ -261,8 +162,8 @@ function defaultBenchmarkDtype(modelKey: NerModelKey = DEFAULT_NER_MODEL): NerDt
  * q4f16 build) to measure quantization quality.
  */
 async function configureNodeNerProviderFactory(dtype?: NerDtype): Promise<void> {
-  const detection = await import('../offscreen/detection');
-  const { createNerProvider, createTransformersNerProvider } = await import('../offscreen/ner-provider');
+  const detection = await import('../src/offscreen/detection');
+  const { createNerProvider, createTransformersNerProvider } = await import('../src/offscreen/ner-provider');
   const providerCache = new Map<string, NerProvider>();
 
   detection.setNerProviderFactoryForTests((mode, modelKey) => {
@@ -304,7 +205,7 @@ async function defaultDetector(
   text: string,
   config: DetectionOptions
 ): Promise<{ spans: PiiSpan[]; nerMs?: number }> {
-  const { detectWithExternalNer } = await import('../offscreen/detection');
+  const { detectWithExternalNer } = await import('../src/offscreen/detection');
   return detectWithExternalNer(text, config);
 }
 
@@ -321,7 +222,7 @@ function defaultProviderStatus(config: DetectionOptions): NerStatus {
   }
 
   const requireFn = eval('require') as NodeRequire;
-  const { getNerStatus } = requireFn('../offscreen/detection') as {
+  const { getNerStatus } = requireFn('../src/offscreen/detection') as {
     getNerStatus: (config?: DetectionOptions) => NerStatus;
   };
   return getNerStatus(config);
@@ -361,3 +262,6 @@ export function installNodeBenchmarkShims(rootDir: string): void {
   globalObject.chrome.runtime ??= {};
   globalObject.chrome.runtime.getURL = (assetPath: string) => resolvePackagedAsset(rootDir, assetPath);
 }
+
+export { benchmarkCliUsage, parseBenchmarkCliArgs } from './benchmark-cli';
+export type { BenchmarkCliOptions } from './benchmark-cli';

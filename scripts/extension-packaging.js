@@ -36,7 +36,7 @@ const EXCLUDED_MODEL_ASSET_GLOBS = [
 ];
 
 const ONNX_RUNTIME_ASSETS = [
-  // CPU/WASM path: ner-provider.ts pins wasmPaths to these when the
+  // CPU/WASM path: ner/environment.ts pins wasmPaths to these when the
   // selected device is 'wasm'. The non-asyncify build has the known-good
   // CPU behavior; the asyncify build was producing degraded logits on some
   // Chrome+CPU combos.

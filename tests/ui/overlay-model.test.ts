@@ -1,0 +1,118 @@
+import { get } from 'svelte/store';
+import type { PiiSpan } from '../../src/shared/message-types';
+import { OverlayModel, truncate } from '../../src/ui/overlay/overlay-model';
+
+function callbacks() {
+  return {
+    onConfirm: jest.fn(),
+    onPasteOriginal: jest.fn(),
+    onCancel: jest.fn(),
+    onFeedback: jest.fn(),
+    onAddToAllowlist: jest.fn(),
+    onEditDetails: jest.fn(),
+  };
+}
+
+const TEXT = 'Ada met Bob at <a@b.test>';
+
+const SPANS: PiiSpan[] = [
+  { start: 0, end: 3, entity_type: 'PERSON', score: 0.9, text: 'Ada', source: 'regex' },
+  { start: 8, end: 11, entity_type: 'PERSON', score: 0.4, text: 'Bob', source: 'regex' },
+  {
+    start: 15,
+    end: 25,
+    entity_type: 'EMAIL',
+    score: 0.9,
+    text: '<a@b.test>',
+    source: 'regex',
+  },
+];
+
+describe('truncate', () => {
+  it('leaves strings within the limit untouched', () => {
+    expect(truncate('short', 10)).toBe('short');
+    expect(truncate('abcdefghij', 10)).toBe('abcdefghij');
+  });
+
+  it('shortens longer strings to maxLen including the ellipsis', () => {
+    expect(truncate('abcdefghijk', 10)).toBe('abcdefgh..');
+  });
+});
+
+describe('OverlayModel text renderers', () => {
+  it('marks enabled and below-threshold spans in the highlighted HTML', () => {
+    const model = new OverlayModel(TEXT, SPANS, callbacks(), 0.5);
+    const html = get(model.highlightedHtml);
+
+    expect(html).toContain('data-pg-span-index="0"');
+    expect(html).toContain('data-pg-span-index="2"');
+    expect(html).toContain('title="PERSON (90%)"');
+    expect(html).toContain('pg-highlight pg-highlight-person pg-highlight-off');
+    expect(html).toContain('title="PERSON (40%)"');
+    expect(html).toContain('&lt;a@b.test&gt;');
+    expect(html).not.toContain('<a@b.test>');
+    expect(html.match(/class="pg-highlight/g)).toHaveLength(3);
+  });
+
+  it('escapes text outside any span', () => {
+    const model = new OverlayModel(
+      'a & b Ada',
+      [{ start: 6, end: 9, entity_type: 'PERSON', score: 0.9, text: 'Ada', source: 'regex' }],
+      callbacks(),
+      0.5,
+    );
+
+    expect(get(model.highlightedHtml)).toContain('a &amp; b');
+  });
+
+  it('includes manual spans in the highlighted HTML without a span index', () => {
+    const model = new OverlayModel(TEXT, [SPANS[0]], callbacks(), 0.5);
+    model.addManual('Bob', 'PERSON');
+
+    const html = get(model.highlightedHtml);
+    expect(html.match(/class="pg-highlight/g)).toHaveLength(2);
+    expect(html.match(/data-pg-span-index/g)).toHaveLength(1);
+  });
+
+  it('falls back to numbered tokens for enabled spans in the preview', () => {
+    const model = new OverlayModel(
+      'Ada met Bob',
+      [
+        SPANS[0],
+        { start: 8, end: 11, entity_type: 'PERSON', score: 0.9, text: 'Bob', source: 'regex' },
+      ],
+      callbacks(),
+      0.5,
+    );
+
+    const preview = get(model.previewText);
+    expect(preview).toContain('[PERSON_1]');
+    expect(preview).toContain('[PERSON_2]');
+  });
+
+  it('uses the preview resolver for enabled spans and leaves disabled ones as text', () => {
+    const model = new OverlayModel(TEXT, SPANS, callbacks(), 0.5, undefined, () => (span) =>
+      `[${span.entity_type}]`,
+    );
+
+    const preview = get(model.previewText);
+    expect(preview).toContain('[PERSON]');
+    expect(preview).toContain('[EMAIL]');
+    expect(preview).toContain('Bob');
+    expect(preview).not.toContain('<a@b.test>');
+  });
+
+  it('numbers manual spans alongside detected spans in the preview', () => {
+    const model = new OverlayModel(
+      'Ada met Bob',
+      [SPANS[0]],
+      callbacks(),
+      0.5,
+    );
+    model.addManual('Bob', 'PERSON');
+
+    const preview = get(model.previewText);
+    expect(preview).toContain('[PERSON_1]');
+    expect(preview).toContain('[PERSON_2]');
+  });
+});
