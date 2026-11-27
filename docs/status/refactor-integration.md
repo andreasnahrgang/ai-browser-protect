@@ -382,3 +382,27 @@ Verification:
 
 The background extraction is complete. Remaining deferred work is the
 content-script and options/popup extraction described in section 6.1.
+
+### Step 5 — content adapter selection and preview resolver
+
+Done:
+
+- New `src/content/page-location.ts` owns the eight adapters and
+  `normalizeConversationUrl()`.
+- Adapter matching is now exact-host for all eight bundled sites. A policy
+  custom host whose name merely contains `chatgpt.com` or `claude.ai` falls
+  back to `GenericAdapter`; it cannot inherit a vendor adapter by substring.
+- New `src/content/preview-resolver.ts` owns the preview-only replacement
+  factory and keeps the enterprise `effectiveEntityLabel()` custom-label path.
+- `content-script.ts` imports both modules and no longer carries the local
+  adapter switch or preview factory.
+- Added `tests/content/page-location.test.ts` covering all eight adapters,
+  lookalike hosts and URL normalization.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **131 suites / 1339 tests PASS** |
+| `tests/content/page-location.test.ts` | **11 / 11 PASS** |
