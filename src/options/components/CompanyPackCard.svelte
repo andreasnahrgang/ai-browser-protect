@@ -92,6 +92,14 @@
 					<dd>{signatureLabel(status.signatureState)}</dd>
 					<dt>Rules</dt>
 					<dd>{status.enabledCount} enabled of {status.ruleCount}</dd>
+					{#if status.severityCounts}
+						<dt>Severity</dt>
+						<dd>
+							{status.severityCounts.high} high ·
+							{status.severityCounts.medium} medium ·
+							{status.severityCounts.low} low
+						</dd>
+					{/if}
 					{#if status.minExtensionVersion}
 						<dt>Needs extension</dt>
 						<dd class="mono">{status.minExtensionVersion}</dd>

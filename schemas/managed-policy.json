@@ -326,6 +326,11 @@
                 "type": "string",
                 "pattern": "^[A-Z][A-Z0-9_]{1,31}$",
                 "description": "Custom label for CUSTOM_SECRET rules; excludes built-in type names."
+              },
+              "severity": {
+                "type": "string",
+                "enum": ["high", "medium", "low"],
+                "description": "Authoring metadata for triage; never used for matching."
               }
             },
             "required": [

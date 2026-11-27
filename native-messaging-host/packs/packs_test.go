@@ -410,3 +410,35 @@ func TestResolveActivePackRejectsAPathOutsideTheDirectory(t *testing.T) {
 		t.Fatal("expected an error for a pointer outside the packs directory")
 	}
 }
+
+func TestToBundleCarriesSeverity(t *testing.T) {
+	loaded := Loaded{Rules: []Rule{{
+		ID:         "rule-a",
+		Name:       "Rule A",
+		Pattern:    "PRJ-[A-Z]{3}",
+		EntityType: "PROJECT_CODE",
+		Priority:   150,
+		Enabled:    true,
+		Severity:   "high",
+	}}}
+
+	bundle := loaded.ToBundle()
+	if len(bundle.Rules) != 1 || bundle.Rules[0].Severity != "high" {
+		t.Fatalf("severity did not survive ToBundle: %+v", bundle.Rules)
+	}
+}
+
+func TestValidateRulesRejectsAnUnknownSeverity(t *testing.T) {
+	_, _, err := validateRules([]Rule{{
+		ID:         "rule-a",
+		Name:       "Rule A",
+		Pattern:    "PRJ-[A-Z]{3}",
+		EntityType: "PROJECT_CODE",
+		Priority:   150,
+		Enabled:    true,
+		Severity:   "critical",
+	}})
+	if CodeOf(err) != CodeMalformed {
+		t.Fatalf("code = %q, want %q (err %v)", CodeOf(err), CodeMalformed, err)
+	}
+}

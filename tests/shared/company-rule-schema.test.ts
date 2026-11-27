@@ -41,6 +41,27 @@ describe('company rule schema v2', () => {
     expect(bundle.rules[0].tags).toEqual(['finance', 'project']);
   });
 
+  test('preserves a known severity and rejects an unknown one', () => {
+    const bundle = normalizeCompanyRuleBundle({
+      schemaVersion: 2,
+      rules: [{ ...rule, severity: 'high' }],
+    });
+    expect(bundle.rules[0].severity).toBe('high');
+
+    expect(() => normalizeCompanyRuleBundle({
+      schemaVersion: 2,
+      rules: [{ ...rule, severity: 'critical' }],
+    })).toThrow(CompanyRuleBundleError);
+  });
+
+  test('preserves a signed pack source instead of rejecting it', () => {
+    const bundle = normalizeCompanyRuleBundle({
+      schemaVersion: 2,
+      rules: [{ ...rule, source: 'pack' }],
+    });
+    expect(bundle.rules[0].source).toBe('pack');
+  });
+
   test('rejects unknown schema versions and malformed bundles', () => {
     expect(() => normalizeCompanyRuleBundle({ schemaVersion: 3, rules: [] })).toThrow(
       CompanyRuleBundleError,

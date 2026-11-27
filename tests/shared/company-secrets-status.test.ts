@@ -89,6 +89,29 @@ describe('company pack status', () => {
     // An over-long id fails the bound, so the record is not a pack.
     expect(parsed).toBeNull();
   });
+
+  test('round-trips a severity distribution and drops an incomplete one', () => {
+    const base = {
+      packId: 'acme-pack',
+      packVersion: '1.2.0',
+      publisher: 'ACME',
+      signatureState: 'verified',
+      ruleCount: 10,
+      enabledCount: 8,
+      versionUnsupported: false,
+      receivedAt: 1,
+    };
+
+    expect(
+      parseCompanySecretsPackStatus({ ...base, severityCounts: { high: 5, medium: 2, low: 1 } })
+        ?.severityCounts,
+    ).toEqual({ high: 5, medium: 2, low: 1 });
+
+    expect(
+      parseCompanySecretsPackStatus({ ...base, severityCounts: { high: 5, medium: 2 } })
+        ?.severityCounts,
+    ).toBeUndefined();
+  });
 });
 
 describe('isVersionAtLeast', () => {

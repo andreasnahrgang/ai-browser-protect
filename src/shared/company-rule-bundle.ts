@@ -7,7 +7,7 @@
  * counted as skipped, not as errors.
  */
 
-import type { CompanySecretRule, WasmCompanyRule } from './company-secrets';
+import { isCompanySecretSeverity, type CompanySecretRule, type WasmCompanyRule } from './company-secrets';
 import { isValidCustomEntityType } from './custom-entity-types';
 import {
   MAX_COMPANY_RULE_PATTERN_LENGTH,
@@ -116,8 +116,8 @@ export function validateCompanyRuleBundle(rules: CompanySecretRule[]): CompanyRu
       result.rejectedRuleIds.push(id);
       continue;
     }
-    if (rule.source !== 'intune') {
-      result.errors.push(`rules[${index}].source must be "intune".`);
+    if (rule.source !== 'intune' && rule.source !== 'pack') {
+      result.errors.push(`rules[${index}].source must be "intune" or "pack".`);
       result.rejectedRuleIds.push(id);
       continue;
     }
@@ -157,6 +157,11 @@ export function validateCompanyRuleBundle(rules: CompanySecretRule[]): CompanyRu
         result.rejectedRuleIds.push(id);
         continue;
       }
+    }
+    if (rule.severity !== undefined && !isCompanySecretSeverity(rule.severity)) {
+      result.errors.push(`rules[${index}].severity must be high, medium, or low.`);
+      result.rejectedRuleIds.push(id);
+      continue;
     }
 
     result.wasmRules.push({

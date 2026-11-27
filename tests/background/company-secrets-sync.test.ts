@@ -409,6 +409,26 @@ describe('company secrets sync', () => {
       );
     });
 
+    test('reports the severity distribution of the applied rules', async () => {
+      answeredReply({
+        rules: [
+          rule({ severity: 'high' }),
+          rule({ id: 'second', severity: 'high' }),
+          rule({ id: 'third', severity: 'low' }),
+          rule({ id: 'disabled', enabled: false, severity: 'medium' }),
+        ],
+      });
+
+      await new CompanySecretsSync().initialize();
+
+      expect(store[COMPANY_SECRET_STORAGE_KEYS.STATUS]).toEqual(
+        expect.objectContaining({
+          enabledCount: 3,
+          severityCounts: { high: 2, medium: 0, low: 1 },
+        }),
+      );
+    });
+
     test('refuses a pack that needs a newer extension and applies nothing', async () => {
       answeredReply({ packMinExtensionVersion: '9.9.9' });
 

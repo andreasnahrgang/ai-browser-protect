@@ -5,6 +5,7 @@ import {
   type CompanySecretRule,
   type CompanySecretsConfig,
   type CompanySecretsPackStatus,
+  type CompanySecretsSeverityCounts,
   type CompanySecretsSignatureState,
   type CompanySecretsSyncResult,
   type WasmCompanyRule,
@@ -81,6 +82,14 @@ function extensionVersion(): string {
   }
 }
 
+/** Count the enabled rules per severity. Rules without a severity are ignored. */
+function countSeverity(rules: CompanySecretRule[]): CompanySecretsSeverityCounts {
+  const counts: CompanySecretsSeverityCounts = { high: 0, medium: 0, low: 0 };
+  for (const rule of rules) {
+    if (rule.enabled && rule.severity) counts[rule.severity] += 1;
+  }
+  return counts;
+}
 
 /** Read the effective company-secrets config (managed > sync > defaults). */
 export async function loadCompanySecretsConfig(): Promise<CompanySecretsConfig> {
@@ -278,7 +287,13 @@ export class CompanySecretsSync {
         source = fetched.source;
         await this.cacheRules(fetched.rules);
         packStatus = fetched.pack
-          ? this.statusFromPack(fetched.pack, result.applied, fetched.rules.length)
+          ? this.statusFromPack(
+              fetched.pack,
+              result.applied,
+              fetched.rules.length,
+              undefined,
+              countSeverity(fetched.rules),
+            )
           : null;
         console.log(`[CompanySecrets] Sync applied ${rulesApplied} rules, skipped ${rulesSkipped}`);
       }
@@ -393,6 +408,7 @@ export class CompanySecretsSync {
       CompanySecretsPackStatus,
       'rejectionCode' | 'rejectionReason' | 'versionUnsupported'
     > = { versionUnsupported: false },
+    severityCounts?: CompanySecretsSeverityCounts,
   ): CompanySecretsPackStatus {
     return {
       packId: pack.packId,
@@ -402,6 +418,7 @@ export class CompanySecretsSync {
       signatureState: pack.signatureState,
       ruleCount,
       enabledCount,
+      ...(severityCounts ? { severityCounts } : {}),
       ...(pack.minExtensionVersion ? { minExtensionVersion: pack.minExtensionVersion } : {}),
       ...extra,
       receivedAt: Date.now(),

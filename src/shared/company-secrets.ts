@@ -12,7 +12,8 @@ export interface CompanySecretRule {
   enabled: boolean;
 
   // ─── PG extensions ───
-  source: 'intune';
+  /** `intune` for managed policy or HTTPS rules, `pack` for a signed pack. */
+  source: 'intune' | 'pack';
   lastSynced: number;
   version: number;
 
@@ -21,7 +22,18 @@ export interface CompanySecretRule {
   tags?: string[];
   /** Custom label for CUSTOM_SECRET rules, e.g. EMPLOYEE_ID. */
   customEntityType?: string;
+  /** Authoring metadata for triage; never used for matching. */
+  severity?: CompanySecretSeverity;
 }
+
+export type CompanySecretSeverity = 'high' | 'medium' | 'low';
+
+export function isCompanySecretSeverity(value: unknown): value is CompanySecretSeverity {
+  return value === 'high' || value === 'medium' || value === 'low';
+}
+
+/** How the pack's enabled rules distribute across severity levels. */
+export type CompanySecretsSeverityCounts = Record<CompanySecretSeverity, number>;
 
 export type CompanySecretEntityType =
   | 'PROJECT_CODE'
@@ -110,6 +122,8 @@ export interface CompanySecretsPackStatus {
   signatureState: CompanySecretsSignatureState;
   ruleCount: number;
   enabledCount: number;
+  /** How the enabled rules distribute across severity levels, if reported. */
+  severityCounts?: CompanySecretsSeverityCounts;
   /** The minimum extension version the pack declares, if it declares one. */
   minExtensionVersion?: string;
   /**
@@ -148,6 +162,16 @@ function boundedCount(value: unknown, max: number): number | undefined {
     : undefined;
 }
 
+/** Parse a severity distribution; an incomplete record is dropped whole. */
+function parseSeverityCounts(raw: unknown): CompanySecretsSeverityCounts | undefined {
+  if (!isRecord(raw)) return undefined;
+  const high = boundedCount(raw.high, 1000);
+  const medium = boundedCount(raw.medium, 1000);
+  const low = boundedCount(raw.low, 1000);
+  if (high === undefined || medium === undefined || low === undefined) return undefined;
+  return { high, medium, low };
+}
+
 /**
  * Parse a stored pack status defensively.
  *
@@ -169,6 +193,7 @@ export function parseCompanySecretsPackStatus(raw: unknown): CompanySecretsPackS
   const rejectionReason = boundedString(raw.rejectionReason, 300);
   const minExtensionVersion = boundedString(raw.minExtensionVersion, 32);
   const tenantId = boundedString(raw.tenantId, 64);
+  const severityCounts = parseSeverityCounts(raw.severityCounts);
 
   // A rejected pack may carry no metadata at all, only the code.
   if (!rejectionCode) {
@@ -184,6 +209,7 @@ export function parseCompanySecretsPackStatus(raw: unknown): CompanySecretsPackS
     signatureState: SIGNATURE_STATES.includes(signatureState) ? signatureState : 'unknown',
     ruleCount: ruleCount ?? 0,
     enabledCount: enabledCount ?? 0,
+    ...(severityCounts ? { severityCounts } : {}),
     ...(minExtensionVersion ? { minExtensionVersion } : {}),
     versionUnsupported: raw.versionUnsupported === true,
     ...(rejectionCode ? { rejectionCode } : {}),

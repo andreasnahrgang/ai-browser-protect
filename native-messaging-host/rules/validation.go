@@ -33,6 +33,9 @@ type Rule struct {
 	Description         string   `json:"description,omitempty"`
 	Tags                []string `json:"tags,omitempty"`
 	CustomEntityType    string   `json:"customEntityType,omitempty"`
+	// Severity is authoring metadata for triage. It never takes part in
+	// matching, so an unknown value is rejected rather than guessed at.
+	Severity string `json:"severity,omitempty"`
 }
 
 // Bundle is the on-disk rule bundle. SchemaVersion 0 and 1 are treated as the
@@ -55,6 +58,7 @@ var (
 	entityTypes = map[string]bool{
 		"PROJECT_CODE": true, "TICKET_ID": true, "INTERNAL_REF": true, "CUSTOM_SECRET": true,
 	}
+	severityLevels           = map[string]bool{"high": true, "medium": true, "low": true}
 	customEntityTypePattern  = regexp.MustCompile(`^[A-Z][A-Z0-9_]{1,31}$`)
 	customEntityTypeReserved = map[string]bool{
 		"PERSON": true, "EMAIL": true, "PHONE": true, "CREDIT_CARD": true,
@@ -64,6 +68,12 @@ var (
 		"PROJECT_CODE": true, "TICKET_ID": true, "INTERNAL_REF": true, "CUSTOM_SECRET": true,
 	}
 )
+
+// ValidSeverity reports whether severity is a known level. Severity is
+// optional metadata, so the empty string is valid.
+func ValidSeverity(severity string) bool {
+	return severity == "" || severityLevels[severity]
+}
 
 // Parse decodes a bundle without validating it.
 func Parse(data []byte) (Bundle, error) {
@@ -119,6 +129,9 @@ func ValidateRule(rule Rule) error {
 		if !customEntityTypePattern.MatchString(rule.CustomEntityType) || customEntityTypeReserved[rule.CustomEntityType] {
 			return fmt.Errorf("rule %s customEntityType is invalid", rule.ID)
 		}
+	}
+	if !ValidSeverity(rule.Severity) {
+		return fmt.Errorf("rule %s severity %q is not high, medium, or low", rule.ID, rule.Severity)
 	}
 	return nil
 }

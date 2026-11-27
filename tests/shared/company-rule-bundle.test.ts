@@ -73,6 +73,22 @@ describe('company rule bundle', () => {
     expect(invalid.errors.length).toBeGreaterThanOrEqual(3);
   });
 
+  test('accepts a rule from a signed pack', () => {
+    const result = validateCompanyRuleBundle([rule({ source: 'pack' })]);
+    expect(result.valid).toBe(true);
+    expect(result.wasmRules).toHaveLength(1);
+  });
+
+  test('keeps severity as metadata and rejects an unknown level', () => {
+    const result = validateCompanyRuleBundle([rule({ severity: 'high' })]);
+    expect(result.valid).toBe(true);
+    expect(result.wasmRules[0]).not.toHaveProperty('severity');
+
+    const invalid = validateCompanyRuleBundle([rule({ severity: 'critical' as never })]);
+    expect(invalid.valid).toBe(false);
+    expect(invalid.errors[0]).toContain('severity');
+  });
+
   test('accepts a custom label on a CUSTOM_SECRET rule', () => {
     const result = validateCompanyRuleBundle([
       rule({ id: 'custom', entityType: 'CUSTOM_SECRET', customEntityType: 'EMPLOYEE_ID' }),
