@@ -179,6 +179,32 @@ function normalizeCompanySecrets(value: unknown): { config?: CompanySecretsConfi
   if (value.rules !== undefined) {
     errors.push(...validateCompanySecretRules(value.rules));
   }
+  const readUrl = (key: 'rulesUrl' | 'rulesSignatureUrl'): string | undefined => {
+    const raw = value[key];
+    if (raw === undefined) return undefined;
+    if (typeof raw !== 'string' || raw.length === 0 || raw.length > 2048) {
+      errors.push(`companySecrets.${key} must be an HTTPS URL.`);
+      return undefined;
+    }
+    try {
+      const parsed = new URL(raw);
+      if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password) {
+        errors.push(`companySecrets.${key} must be an HTTPS URL.`);
+        return undefined;
+      }
+      return raw;
+    } catch {
+      errors.push(`companySecrets.${key} must be an HTTPS URL.`);
+      return undefined;
+    }
+  };
+  const rulesUrl = readUrl('rulesUrl');
+  const rulesSignatureUrl = readUrl('rulesSignatureUrl');
+  if ((rulesUrl && !rulesSignatureUrl) || (!rulesUrl && rulesSignatureUrl)) {
+    errors.push('companySecrets.rulesUrl and rulesSignatureUrl must be configured together.');
+  }
+  if (rulesUrl) config.rulesUrl = rulesUrl;
+  if (rulesSignatureUrl) config.rulesSignatureUrl = rulesSignatureUrl;
 
   return { config: config as CompanySecretsConfig, errors };
 }

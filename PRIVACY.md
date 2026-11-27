@@ -109,7 +109,10 @@ bundle contains configuration only, stays on the device, and is not sent to DFKI
 
 **Native messaging host (NMH).** An optional local helper, installed by an administrator, provides
 signed and validated company rule bundles and can wrap the vault data key with the
-operating-system keystore (DPAPI, Keychain, or libsecret). The extension and the NMH communicate
+operating-system keystore (DPAPI, Keychain, or libsecret). If the administrator configures an HTTPS
+rules URL in managed policy, the NMH downloads the signed rule bundle and its detached signature
+from that customer-controlled endpoint. The request carries no prompts, responses, detected
+entities, vault data, or identifiers; the extension itself makes no network request for rules. The extension and the NMH communicate
 only over Chrome native messaging on the same device. The NMH does not receive prompts, responses,
 or original PII; for OS unlock it receives only the 32-byte vault data key and returns it after
 the OS keystore check.

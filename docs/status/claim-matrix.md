@@ -42,8 +42,9 @@ authoritative record of what it may say.
 | Signed policy bundles enforced by the extension | **OK** | Host verifies signature/key ID/expiry/rollback; extension validates and applies when Chrome managed policy is absent; `docs/security/signed-policy.md` |
 | Emergency kill switch | **OK** | `killSwitch` forces protection off, clears the rule matcher and alarm, and writes a critical metadata-only audit event; `docs/security/kill-switch.md` |
 | Rule lifecycle and four eyes | **OK** | Draft/review/approve/publish/retire, distinct author/reviewer/approver, hash-chained ledger; `docs/security/rule-lifecycle.md` |
+| Rule distribution and offline grace | **OK** | MDM inline, NMH local, NMH HTTPS fetch with signature; 168-hour LKG cache; `docs/security/rule-distribution.md` |
 | Release artifact signing and SBOM | **OK** | Keyless Sigstore bundles for the ZIP and SBOM, CycloneDX SBOM, SHA-256; `docs/release/verifying-artifacts.md` |
-| No network egress for detection, telemetry, or audit | **OK** | `scripts/check-privacy-boundary.js`; no network primitive in the audit path |
+| No network egress for detection, telemetry, or audit | **OK** | `scripts/check-privacy-boundary.js`; the extension has no rule/audit network primitive; the optional NMH HTTPS rules fetch sends metadata only |
 | SIEM forwarding / incident reporter | **MISSING** | ADR 0007; not implemented |
 | OS-wrapped vault key / idle auto-lock | **OK** | DPAPI/Keychain/libsecret via NMH; idle alarm in the background; #185 |
 | Typing / IME / drag-and-drop interception | **MISSING** | ADR 0003; `failClosed` covers paste only |

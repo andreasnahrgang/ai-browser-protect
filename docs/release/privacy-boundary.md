@@ -27,6 +27,8 @@ That probe is limited to local extension asset existence checks. The NER provide
 
 If a future change needs another network primitive, document the user-visible reason, prove that it cannot upload clipboard text, prompts, responses, detected entities, identity vault data, feedback logs, or model input, and extend the static check with a narrow allowlist entry.
 
+The native messaging host is outside this extension-source check. It has one optional network path: fetching a signed rule bundle and its detached signature from two administrator-configured HTTPS URLs. That request carries no user content. See `docs/security/rule-distribution.md`.
+
 ## Local Data Boundary
 
 The extension stores settings, placeholder maps, identity vault records, allow/block lists, system compatibility state, and feedback records in Chrome extension local storage or in local runtime memory. The public beta does not include telemetry, analytics, automatic remote feedback collection, automatic crash-report upload, or remote inference.

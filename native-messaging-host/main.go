@@ -223,6 +223,28 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 			PolicySignatureRequired: loaded.SignatureRequired,
 		}
 
+	case "FETCH_RULES":
+		loaded, err := fetchRemoteRules(request.URL, request.SignatureURL)
+		if err != nil {
+			logger.Warn("remote_rules_rejected", "error", err)
+			return failure("remote rules could not be loaded")
+		}
+		return Response{
+			ProtocolVersion:   protocolVersion,
+			Success:           true,
+			HostVersion:       hostVersion,
+			Rules:             loaded.Rules,
+			RulesHash:         loaded.RulesHash,
+			Signature:         loaded.Signature,
+			RulesKeyID:        loaded.SignatureKeyID,
+			SignatureValid:    loaded.SignatureValid,
+			SignatureRequired: loaded.SignatureRequired,
+			RulesLoaded:       true,
+			RulesCount:        len(loaded.Rules),
+			RulesSkipped:      loaded.Skipped,
+			SchemaVersion:     loaded.SchemaVersion,
+		}
+
 	case "PING":
 		return Response{
 			ProtocolVersion: protocolVersion,

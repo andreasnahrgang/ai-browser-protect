@@ -102,6 +102,42 @@ func validateRule(rule CompanySecretRule) error {
 	return rules.ValidateRule(rule)
 }
 
+func verifyDetachedSignature(
+	data []byte,
+	rawSignature []byte,
+	publicKeys map[string]ed25519.PublicKey,
+) (string, []byte, error) {
+	keyID, signature, err := rules.ParseSignature(rawSignature)
+	if err != nil {
+		return "", nil, err
+	}
+
+	if keyID != "" {
+		publicKey, ok := publicKeys[keyID]
+		if !ok {
+			return "", nil, fmt.Errorf("rules signature uses unknown key id %s", keyID)
+		}
+		if !ed25519.Verify(publicKey, data, signature) {
+			return "", nil, errors.New("rules signature is invalid")
+		}
+		return keyID, signature, nil
+	}
+
+	// Legacy signatures carry no key ID. Any trusted key may verify them;
+	// iterate in a stable order for a deterministic result.
+	keyIDs := make([]string, 0, len(publicKeys))
+	for id := range publicKeys {
+		keyIDs = append(keyIDs, id)
+	}
+	sort.Strings(keyIDs)
+	for _, id := range keyIDs {
+		if ed25519.Verify(publicKeys[id], data, signature) {
+			return id, signature, nil
+		}
+	}
+	return "", nil, errors.New("rules signature is invalid")
+}
+
 // loadRules reads, validates, and (when a key is embedded) verifies the rules
 // file. A tampered file or signature is rejected as a whole.
 func loadRules(path string) (LoadedRules, error) {
@@ -142,39 +178,11 @@ func loadRules(path string) (LoadedRules, error) {
 		if err != nil {
 			return loaded, fmt.Errorf("signature required but missing: %w", err)
 		}
-		keyID, signature, err := rules.ParseSignature(rawSignature)
+		keyID, signature, err := verifyDetachedSignature(data, rawSignature, publicKeys)
 		if err != nil {
 			return loaded, err
 		}
-
-		if keyID != "" {
-			publicKey, ok := publicKeys[keyID]
-			if !ok {
-				return loaded, fmt.Errorf("rules signature uses unknown key id %s", keyID)
-			}
-			if !ed25519.Verify(publicKey, data, signature) {
-				return loaded, errors.New("rules signature is invalid")
-			}
-			loaded.SignatureKeyID = keyID
-		} else {
-			// Legacy signatures carry no key ID. Any trusted key may verify
-			// them; iterate in a stable order for a deterministic response.
-			keyIDs := make([]string, 0, len(publicKeys))
-			for id := range publicKeys {
-				keyIDs = append(keyIDs, id)
-			}
-			sort.Strings(keyIDs)
-			for _, id := range keyIDs {
-				if ed25519.Verify(publicKeys[id], data, signature) {
-					loaded.SignatureKeyID = id
-					break
-				}
-			}
-			if loaded.SignatureKeyID == "" {
-				return loaded, errors.New("rules signature is invalid")
-			}
-		}
-
+		loaded.SignatureKeyID = keyID
 		loaded.SignatureValid = true
 		loaded.Signature = base64.StdEncoding.EncodeToString(signature)
 	}

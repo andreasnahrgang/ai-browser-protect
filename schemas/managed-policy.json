@@ -259,6 +259,16 @@
           "maximum": 8760,
           "title": "Max Cache Age (hours)"
         },
+        "rulesUrl": {
+          "type": "string",
+          "title": "Rules Bundle HTTPS URL",
+          "description": "Optional signed rule bundle fetched by the native host."
+        },
+        "rulesSignatureUrl": {
+          "type": "string",
+          "title": "Rules Signature HTTPS URL",
+          "description": "Detached signature for rulesUrl; required when rulesUrl is set."
+        },
         "schemaVersion": {
           "type": "integer",
           "enum": [1, 2],

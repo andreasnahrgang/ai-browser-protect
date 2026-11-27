@@ -197,6 +197,27 @@ describe('managed policy validation', () => {
     );
   });
 
+  test('accepts paired HTTPS rule URLs and rejects invalid pairs', () => {
+    expect(validateManagedPolicy({
+      companySecrets: {
+        rulesUrl: 'https://rules.example.com/company-secrets.json',
+        rulesSignatureUrl: 'https://rules.example.com/company-secrets.json.sig',
+      },
+    }).errors).toEqual([]);
+
+    expect(validateManagedPolicy({
+      companySecrets: { rulesUrl: 'http://rules.example.com/company-secrets.json' },
+    }).errors).toEqual(expect.arrayContaining([
+      expect.stringMatching(/rulesUrl must be an HTTPS URL/),
+    ]));
+
+    expect(validateManagedPolicy({
+      companySecrets: { rulesUrl: 'https://rules.example.com/company-secrets.json' },
+    }).errors).toEqual(expect.arrayContaining([
+      'companySecrets.rulesUrl and rulesSignatureUrl must be configured together.',
+    ]));
+  });
+
   test('rejects unsafe or oversized company rule patterns', () => {
     const base = {
       enabled: true,
