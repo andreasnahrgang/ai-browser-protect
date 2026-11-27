@@ -4,6 +4,7 @@ node_modules/
 
 # Build output
 dist/
+dist-admin/
 coverage/
 generated/
 .model-sources/

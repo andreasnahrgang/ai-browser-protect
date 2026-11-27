@@ -75,6 +75,7 @@ function runCiValidation(options = {}) {
   runNpm('Documentation checks', ['run', 'check:docs']);
   runNpm('Rust tests', ['run', 'test:rust']);
   runNpm('Model-free extension build', ['run', 'build:ext']);
+  runNpm('Admin CLI smoke', ['run', 'admin:smoke']);
 }
 
 function runReleaseStrictValidation(options = {}) {

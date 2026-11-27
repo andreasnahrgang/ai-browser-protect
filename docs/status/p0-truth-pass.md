@@ -38,6 +38,7 @@ or a released document, and the linked PR is merged.
 | #37 | B2 Rule validation CLI/dry-run/conflicts | Strict bundle validation, RE2 dry run, overlap classification, synthetic corpus, CI smoke; `docs/security/rule-validation.md` |
 | #39 | B4 Rule signing and key rotation | Ed25519 signatures, `PG-SIG-1` key-aware format, trusted key ring, rotation runbook, unknown/retired key rejection; `docs/security/rule-signing.md` |
 | #34 | A9 Fleet inventory/compliance report | Redacted per-user status snapshot with version/policy/sync/signature fields, `REPORT_STATUS`/`GET_STATUS`, MDM reader; `docs/security/fleet-inventory.md` |
+| #33 | A8 Admin CLI/policy simulator/diff | Validate/sign/verify/diff/simulate, redacted diff, sample tenant, CI smoke; `docs/security/policy-admin.md` |
 
 ## Partial — keep open, do not mark Done
 

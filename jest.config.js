@@ -94,6 +94,12 @@ module.exports = {
       functions: 95,
       lines: 80,
     },
+    './src/shared/admin-policy.ts': {
+      statements: 85,
+      branches: 25,
+      functions: 95,
+      lines: 85,
+    },
     './src/shared/company-rule-bundle.ts': {
       statements: 70,
       branches: 20,

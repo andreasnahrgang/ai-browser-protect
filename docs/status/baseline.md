@@ -78,7 +78,8 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #92 | Native host least privilege and optional rules service account | #202 |
 | #37 | Rule validation CLI, dry-run corpus, conflict detection | #204 |
 | #39 | Rule signing key ring and rotation | #205 |
-| #34 | Fleet inventory status and MDM reader | this PR |
+| #34 | Fleet inventory status and MDM reader | #206 |
+| #33 | Policy admin CLI, diff, simulator, sample tenant | this PR |
 | #20 | Company-secrets, policy, and NMH tests | #178 |
 | #21 | CI baseline on every PR and on `main` | #178 |
 | #24 | Exact-origin matching for curated sites | #180 |
@@ -97,11 +98,11 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #40 | Atomic company-rule apply, LKG, and rollback | #200 |
 | #36 | Company rule schema v2 and v1 migration | #201 |
 
-Current `main` after fleet inventory:
+Current `main` after policy admin CLI:
 
 | Check | Result |
 |---|---|
-| Jest | 1196 / 1196 tests, 109 suites |
+| Jest | 1203 / 1203 tests, 110 suites |
 | Rust | 92 tests |
 | Go | 77 tests |
 | `tsc --noEmit` | pass |
