@@ -728,3 +728,35 @@ Verification:
 | `tests/popup/protection-model.test.ts` | **9 / 9 PASS** |
 
 Popup model size: 531 → **355 lines**.
+
+### Step 17 — popup settings and test models
+
+Done:
+
+- Added `src/popup/models/settings-model.ts`:
+  - minConfidence/debug/clipboard stores,
+  - NER model choice and choices,
+  - options/external links,
+  - settings writes through `saveAndBroadcast`; debug writes directly.
+- Added `src/popup/models/test-model.ts`:
+  - test input/run state/result/run count/feedback counts,
+  - detection run with allowlist/threshold/NER formatting,
+  - run-mock alias,
+  - feedback clear + stats refresh.
+- `popup-model.svelte.ts` composes both models. Protection/Test receive `nerModel`
+  lazily from the settings model, avoiding a circular initialization while
+  keeping the settings model as the single NER-model owner.
+- Added `tests/popup/settings-model.test.ts` and
+  `tests/popup/test-model.test.ts`.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **149 suites / 1430 tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; branches 73.2 %, functions 84.67 %, lines 88.69 % |
+| `tests/popup/settings-model.test.ts` | **5 / 5 PASS** |
+| `tests/popup/test-model.test.ts` | **3 / 3 PASS** |
+
+Popup model size: 355 → **258 lines**. All popup domains are now extracted.

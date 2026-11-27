@@ -46,15 +46,19 @@ export type { TabDefinition, TabId, NavigationModel } from './models/navigation-
 import { createCategoriesModel, type DetectionCategory, type DetectionCategoryId } from './models/categories-model';
 import { createVaultModel, type VaultModel } from './models/vault-model';
 import { createProtectionModel, type ProtectionModel } from './models/protection-model';
+import { createTestModel, type TestModel } from './models/test-model';
+import { createSettingsModel, type SettingsModel } from './models/settings-model';
 import { currentDetectionConfig } from './models/detection-config';
 export type { DetectionCategory, DetectionCategoryId } from './models/categories-model';
 import { status, type StatusPill, type StatusTone } from './models/status-pill';
 export type { StatusPill, StatusTone } from './models/status-pill';
 export type { VaultModel } from './models/vault-model';
 export type { ProtectionModel } from './models/protection-model';
+export type { TestModel } from './models/test-model';
+export type { SettingsModel } from './models/settings-model';
+export type { FeedbackCounts } from './models/test-model';
 
 
-export type FeedbackCounts = { confirmed: number; ignored: number; pending: number };
 
 export type CategoriesModel = {
   categories: Writable<DetectionCategory[]>;
@@ -63,35 +67,6 @@ export type CategoriesModel = {
   toggleCategory: (categoryId: GroupName) => void;
   setCategoryEnabled: (categoryId: GroupName, enabled: boolean) => Promise<void>;
   restoreDefaults: () => Promise<void>;
-};
-export type TestModel = {
-  testInput: Writable<string>;
-  isRunning: Writable<boolean>;
-  resultText: Writable<string>;
-  runCount: Writable<number>;
-  feedbackCounts: Writable<FeedbackCounts>;
-  runMockDetection: () => Promise<void>;
-  runDetection: () => Promise<void>;
-  clearFeedback: () => Promise<void>;
-};
-export type SettingsModel = {
-  minConfidence: Writable<number>;
-  debug: Writable<boolean>;
-  clipboardInterceptEnabled: Writable<boolean>;
-  nerModel: Writable<NerModelKey>;
-  nerModelChoice: Writable<string>;
-  nerModelChoices: readonly NerModelChoice[];
-  openOptions: () => void;
-  openIssueReport: () => void;
-  openSecurityReport: () => void;
-  openPrivacySupport: () => void;
-  openPrivacyPolicy: () => void;
-  openTermsOfUse: () => void;
-  openImpressum: () => void;
-  setMinConfidence: (value: number) => Promise<void>;
-  setDebug: (enabled: boolean) => Promise<void>;
-  setClipboardInterceptEnabled: (enabled: boolean) => Promise<void>;
-  setNerModelChoice: (value: string) => Promise<void>;
 };
 export type AppModels = {
   navigation: NavigationModel;
@@ -132,44 +107,49 @@ export function createAppModels(): AppModels {
     refreshStats,
   });
 
+  const settingsModel = createSettingsModel({
+    getSettings: () => currentSettings,
+    saveAndBroadcast,
+    warmUpNer: (config) => protection.warmUpNer(config),
+    refreshNerStatus: (config) => protection.refreshNerStatus(config),
+    nerStatus: { set: (value: StatusPill) => protection.model.nerStatus.set(value) } as any,
+    cpuFallback: { set: (value: boolean) => protection.model.cpuFallback.set(value) } as any,
+  });
+
   const protection = createProtectionModel({
     getSettings: () => currentSettings,
-    getNerModel: () => get(nerModel),
+    getNerModel: () => get(settingsModel.model.nerModel),
     saveAndBroadcast,
     refreshStats,
     onSettingsLoaded: (settings) => { currentSettings = settings; },
   });
 
+  const testModel = createTestModel({
+    getSettings: () => currentSettings,
+    getNerModel: () => get(settingsModel.model.nerModel),
+    applySettings,
+    refreshStats,
+    fetchNerStatus: (config) => protection.fetchNerStatus(config),
+    renderNerStatus: (statusValue) => protection.renderNerStatus(statusValue),
+    nerStatus: protection.model.nerStatus,
+    cpuFallback: protection.model.cpuFallback,
+  });
+
   const managed = writable<ManagedPolicyState>(EMPTY_MANAGED_POLICY_STATE);
 
-  const testInput = writable("Hi, I'm Dana Reyes (dana@acme.io), card 4242 4242 4242 4242.");
-  const isRunning = writable(false);
-  const resultText = writable('');
-  const runCount = writable(0);
-  const feedbackCounts = writable<FeedbackCounts>({ confirmed: 0, ignored: 0, pending: 0 });
 
-  const minConfidence = writable(0.5);
-  const debug = writable(false);
-  const clipboardInterceptEnabled = writable(true);
-  const nerModel = writable<NerModelKey>('bardsai');
-  const nerModelChoice = writable<string>(nerModelChoiceValue('bardsai', undefined));
 
   function applySettings(settings: Settings): void {
     currentSettings = settings;
     protection.applySettings(settings);
+    settingsModel.applySettings(settings);
     categoriesModel.applySettings(settings);
     vaultModel.applySettings(settings);
-    minConfidence.set(settings.minConfidence);
-    debug.set(settings.debug);
-    clipboardInterceptEnabled.set(settings.clipboardInterceptEnabled);
-    const normalizedModel = runtimeNerModelKey(settings.nerModel);
-    nerModel.set(normalizedModel);
-    nerModelChoice.set(nerModelChoiceValue(normalizedModel, settings.nerWebGpuDtype));
   }
 
   async function refreshStats(): Promise<void> {
     const [feedback, vault] = await Promise.all([getFeedbackLog(), loadIdentityVaultState()]);
-    feedbackCounts.set({ confirmed: feedback.length, ignored: currentSettings?.allowlist.length ?? 0, pending: 0 });
+    testModel.setFeedbackCounts({ confirmed: feedback.length, ignored: currentSettings?.allowlist.length ?? 0, pending: 0 });
     vaultModel.setMappingCount(vault.data.records.length);
     vaultModel.setVaultLocked(vault.locked);
   }
@@ -195,91 +175,14 @@ export function createAppModels(): AppModels {
     await protection.init();
   }
 
-  async function runDetection(): Promise<void> {
-    const text = get(testInput).trim();
-    if (!text || isRunning && get(isRunning)) return;
-    isRunning.set(true);
-    resultText.set('Running detection pipeline...');
-    protection.model.nerStatus.set(status('Loading...', 'muted'));
-    protection.model.cpuFallback.set(false);
-    try {
-      const settings = await loadSettings();
-      applySettings(settings);
-      const request: DetectPiiRequest = {
-        type: 'DETECT_PII',
-        payload: {
-          text,
-          requestId: `popup_${Date.now()}`,
-          config: { ...currentDetectionConfig(settings, get(nerModel)), min_confidence: minResolvedThreshold(settings) },
-        },
-      };
-      const response: PiiResultResponse = await chrome.runtime.sendMessage(request);
-      if (response?.type !== 'PII_RESULT') {
-        resultText.set('Error: Invalid response');
-        return;
-      }
-      let spans = filterByGroup(response.payload.spans, settings.groupsEnabled);
-      spans = applyAllowlistToText(text, spans, settings.allowlist);
-      spans = spans.filter((span) => span.score >= resolveThreshold(settings, span.entity_type));
-      const ner = await protection.fetchNerStatus(currentDetectionConfig(settings, get(nerModel)));
-      if (ner) protection.renderNerStatus(ner);
-      const nerLine = ner ? formatNerStatusLine(ner) : '';
-      const body = spans.length === 0 ? formatNoPii(response.payload.timings) : formatResults(spans, response.payload.timings);
-      resultText.set(nerLine ? `${nerLine}\n\n${body}` : body);
-      runCount.update((count) => count + 1);
-    } catch (error) {
-      resultText.set(`Error: ${error}`);
-    } finally {
-      isRunning.set(false);
-      await refreshStats();
-    }
-  }
-
   const app: AppModels = {
     navigation,
     managed,
     protection: protection.model,
     categories: categoriesModel.model,
     vault: vaultModel.model,
-    test: {
-      testInput,
-      isRunning,
-      resultText,
-      runCount,
-      feedbackCounts,
-      runMockDetection: runDetection,
-      runDetection,
-      clearFeedback: async () => { await clearFeedbackLog(); await refreshStats(); },
-    },
-    settings: {
-      minConfidence,
-      debug,
-      clipboardInterceptEnabled,
-      nerModel,
-      nerModelChoice,
-      nerModelChoices: nerModelChoices(),
-      openOptions: () => chrome.runtime.openOptionsPage(),
-      openIssueReport: () => openExternalUrl(PUBLIC_PROJECT_LINKS.newIssue),
-      openSecurityReport: () => openExternalUrl(PUBLIC_PROJECT_LINKS.security),
-      openPrivacySupport: () => openExternalUrl(PUBLIC_PROJECT_LINKS.support),
-      openPrivacyPolicy: () => openExternalUrl(PUBLIC_PROJECT_LINKS.privacy),
-      openTermsOfUse: () => openExternalUrl(packagedTermsUrl()),
-      openImpressum: () => openExternalUrl(PUBLIC_PROJECT_LINKS.impressum),
-      setMinConfidence: (value) => saveAndBroadcast({ minConfidence: value }),
-      setDebug: async (value) => { await saveSettings({ debug: value }); debug.set(value); },
-      setClipboardInterceptEnabled: (value) => saveAndBroadcast({ clipboardInterceptEnabled: value }),
-      setNerModelChoice: async (value) => {
-        const parsed = parseNerModelChoice(value);
-        const patch: Partial<Settings> = { nerModel: runtimeNerModelKey(parsed.nerModel) };
-        if (parsed.nerWebGpuDtype) patch.nerWebGpuDtype = parsed.nerWebGpuDtype;
-        await saveAndBroadcast(patch);
-        const config = currentDetectionConfig(currentSettings, get(nerModel));
-        protection.model.nerStatus.set(status('Loading...', 'muted'));
-        protection.model.cpuFallback.set(false);
-        await protection.warmUpNer(config).catch(() => undefined);
-        await protection.refreshNerStatus(config);
-      },
-    },
+    test: testModel.model,
+    settings: settingsModel.model,
   };
 
   if (typeof chrome !== 'undefined' && chrome.runtime?.onMessage) {
