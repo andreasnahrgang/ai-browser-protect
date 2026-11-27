@@ -118,9 +118,15 @@ try {
     }
     Assert-Condition $rejected "broad RulesServiceAccount was not rejected"
 
+    # A status file in the current profile must be removed by uninstall.
+    $statusDir = Join-Path $env:APPDATA "PrivacyGuardrail"
+    New-Item -ItemType Directory -Path $statusDir -Force | Out-Null
+    Set-Content -Path (Join-Path $statusDir "status.json") -Value "{}" -Encoding UTF8
+
     & (Join-Path $PSScriptRoot "uninstall.ps1")
     if ($LASTEXITCODE -ne 0) { throw "uninstall.ps1 exited with $LASTEXITCODE" }
     Assert-Condition (-not (Test-Path $installDir)) "install directory still present after uninstall"
+    Assert-Condition (-not (Test-Path $statusDir)) "fleet status directory still present after uninstall"
     Assert-Condition ($null -eq [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($chromeKey)) "registry key still present"
 
     Write-Host "Windows integration test passed"

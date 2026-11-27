@@ -13,16 +13,19 @@ JSON, as required by Chrome. The host accepts protocol v1 requests (no
 
 | Request | Response |
 |---|---|
-| `{"type":"GET_RULES"}` | `rules`, `rulesHash`, `signature`, `signatureValid`, `signatureRequired`, `schemaVersion`, counts |
-| `{"type":"HEALTH"}` | host version, rules loaded, counts, signature status |
+| `{"type":"GET_RULES"}` | `rules`, `rulesHash`, `signature`, `signatureValid`, `signatureRequired`, `rulesKeyId`, `schemaVersion`, counts |
+| `{"type":"HEALTH"}` | host version, rules loaded, counts, signature status, `rulesKeyId` |
+| `{"type":"REPORT_STATUS","status":{...}}` | writes the redacted fleet snapshot; returns `statusPath` and the stored status |
+| `{"type":"GET_STATUS"}` | last stored fleet snapshot and `statusPath` |
 | `{"type":"PING"}` | success and host version |
 | `{"type":"VAULT_KEY_STATUS"}` | `provider`, `osKeystoreAvailable` |
 | `{"type":"WRAP_VAULT_KEY","keyId":"<hex>","dataKey":"<base64 32 bytes>"}` | `provider`, `keyId`, `wrappedKey` (DPAPI only) |
 | `{"type":"UNWRAP_VAULT_KEY","keyId":"<hex>","wrappedKey":"<base64 DPAPI blob>"}` | `dataKey` (base64 32 bytes) |
 | `{"type":"DELETE_VAULT_KEY","keyId":"<hex>"}` | success |
 
-Limits: 1 MiB per frame, 5000 rules, 2048 characters per pattern, 256 per
-replacement template, 32-byte vault data key, 16–64 lowercase-hex key IDs.
+Limits: 1 MiB per frame, 8 KiB fleet status, 5000 rules, 2048 characters per
+pattern, 256 per replacement template, 32-byte vault data key, 16–64
+lowercase-hex vault key IDs.
 
 `io.ReadFull` is used for both the length and the body, so short reads on the
 pipe cannot truncate a message. Oversized frames are rejected before memory is
@@ -97,6 +100,23 @@ Exit codes: 0 pass, 1 validation/conflict failure, 2 usage or I/O. It does not
 verify the Ed25519 signature; the host does that at load time. See
 `docs/security/rule-validation.md`.
 
+## Fleet status
+
+The host writes a redacted, per-user status snapshot for MDM inventory:
+
+```powershell
+# request it from the extension or a local tool
+{"type":"GET_STATUS"}
+```
+
+On Windows the file is `%APPDATA%\PrivacyGuardrail\status.json`; macOS and
+Linux use the user config directory. `REPORT_STATUS` accepts only the
+whitelisted fields, caps the payload at 8 KiB, and writes atomically with mode
+`0600`. The snapshot contains versions, policy counts/hash, rule counts,
+signature state, and sync timestamps; it has no prompts, PII, URLs, patterns, or
+vault data. `mdm/Get-PrivacyGuardrailStatus.ps1` reads all profiles for Intune.
+See `docs/security/fleet-inventory.md`.
+
 ## Build and test
 
 ```powershell
@@ -146,7 +166,7 @@ optional public key, signs the rules when a key is configured, and creates the
 - backs up an existing installation and rolls back on failure.
 
 `uninstall.ps1` is idempotent and removes the registry entries, the detection
-values, and the install directory.
+values, the install directory, and the per-user fleet status directory.
 
 ## Windows integration test
 

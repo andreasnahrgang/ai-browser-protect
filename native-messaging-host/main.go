@@ -11,12 +11,18 @@ import (
 	"os"
 	"runtime/debug"
 	"time"
+
+	fleet "privacyguardrail/native-messaging-host/fleet"
 )
 
 // hostVersion is embedded at build time:
 //
 //	go build -ldflags "-X main.hostVersion=1.2.3"
 var hostVersion = "dev"
+
+// fleetStatusPathOverride lets tests redirect the status file. Empty means the
+// per-user default.
+var fleetStatusPathOverride = ""
 
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
@@ -67,6 +73,13 @@ func main() {
 	}
 }
 
+func resolveFleetStatusPath() (string, error) {
+	if fleetStatusPathOverride != "" {
+		return fleetStatusPathOverride, nil
+	}
+	return fleet.DefaultPath()
+}
+
 // handleRequest validates the envelope and dispatches one request. A panic is
 // converted into an error response so the host keeps serving the channel.
 func handleRequest(request Request, logger *slog.Logger) (response Response) {
@@ -105,6 +118,7 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 			RulesCount:        len(loaded.Rules),
 			RulesSkipped:      loaded.Skipped,
 			SchemaVersion:     loaded.SchemaVersion,
+			HostVersion:       hostVersion,
 		}
 
 	case "HEALTH":
@@ -125,6 +139,60 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 			response.Error = err.Error()
 		}
 		return response
+
+	case "REPORT_STATUS":
+		if len(request.Status) == 0 {
+			return failure("status is required")
+		}
+		snapshot, err := fleet.Parse(request.Status)
+		if err != nil {
+			logger.Warn("fleet_status_rejected", "error", err)
+			return failure(err.Error())
+		}
+		snapshot.HostVersion = &hostVersion
+		path, err := resolveFleetStatusPath()
+		if err != nil {
+			logger.Warn("fleet_status_path_failed", "error", err)
+			return failure("fleet status path is unavailable")
+		}
+		snapshot, err = fleet.Write(snapshot, path)
+		if err != nil {
+			logger.Warn("fleet_status_write_failed", "error", err)
+			return failure("fleet status could not be written")
+		}
+		encoded, err := json.Marshal(snapshot)
+		if err != nil {
+			return failure("fleet status could not be encoded")
+		}
+		return Response{
+			ProtocolVersion: protocolVersion,
+			Success:         true,
+			HostVersion:     hostVersion,
+			StatusPath:      path,
+			Status:          encoded,
+		}
+
+	case "GET_STATUS":
+		path, err := resolveFleetStatusPath()
+		if err != nil {
+			logger.Warn("fleet_status_path_failed", "error", err)
+			return failure("fleet status path is unavailable")
+		}
+		snapshot, err := fleet.Read(path)
+		if err != nil {
+			return failure("no fleet status has been reported")
+		}
+		encoded, err := json.Marshal(snapshot)
+		if err != nil {
+			return failure("fleet status could not be encoded")
+		}
+		return Response{
+			ProtocolVersion: protocolVersion,
+			Success:         true,
+			HostVersion:     hostVersion,
+			StatusPath:      path,
+			Status:          encoded,
+		}
 
 	case "PING":
 		return Response{

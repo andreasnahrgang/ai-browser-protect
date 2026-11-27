@@ -86,6 +86,11 @@ The privacy policy describes these paths in §9.
   an HMAC checkpoint, retention, and a manual JSON export. It has no network
   egress. **SIEM forwarding is not implemented**; any future forwarding must be
   metadata-only, opt-in, and assessed before release.
+- **Fleet status** is a local metadata snapshot written by the NMH under the
+  user's application-data directory: versions, policy counts/hash, rule counts,
+  signature state, and sync timestamps. It contains no content and no user or
+  device identifiers. An administrator's MDM may read it locally; DFKI does not
+  receive it. See `docs/security/fleet-inventory.md`.
 
 ## 7. Open items before sign-off
 

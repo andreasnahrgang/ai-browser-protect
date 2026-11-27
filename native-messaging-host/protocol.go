@@ -26,12 +26,13 @@ var (
 
 // Request is the framed JSON body sent by the extension.
 type Request struct {
-	ProtocolVersion int    `json:"protocolVersion,omitempty"`
-	Type            string `json:"type"`
-	RequestID       string `json:"requestId,omitempty"`
-	KeyID           string `json:"keyId,omitempty"`
-	DataKey         string `json:"dataKey,omitempty"`
-	WrappedKey      string `json:"wrappedKey,omitempty"`
+	ProtocolVersion int             `json:"protocolVersion,omitempty"`
+	Type            string          `json:"type"`
+	RequestID       string          `json:"requestId,omitempty"`
+	KeyID           string          `json:"keyId,omitempty"`
+	DataKey         string          `json:"dataKey,omitempty"`
+	WrappedKey      string          `json:"wrappedKey,omitempty"`
+	Status          json.RawMessage `json:"status,omitempty"`
 }
 
 // Response is the framed JSON body sent back to the extension.
@@ -55,6 +56,8 @@ type Response struct {
 	WrappedKey          string              `json:"wrappedKey,omitempty"`
 	DataKey             string              `json:"dataKey,omitempty"`
 	OsKeystoreAvailable bool                `json:"osKeystoreAvailable"`
+	StatusPath          string              `json:"statusPath,omitempty"`
+	Status              json.RawMessage     `json:"status,omitempty"`
 }
 
 func failure(message string) Response {
