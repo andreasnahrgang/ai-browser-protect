@@ -27,9 +27,12 @@ The trust-root contract is
    Organization-specific identifiers belong in a tenant pack and must not enter
    this repository.
 2. Keep every rule within the contract: `id`, `name`, `pattern`, `entityType`,
-   `priority`, and `enabled`, plus optional `description`, `displayLabel`,
-   `replacementTemplate`, `severity`, `context`, `allowlist`, and `examples`.
-   Unknown fields are rejected so a typo cannot be silently ignored.
+   `priority`, and `enabled`, plus optional `description`, `replacementTemplate`,
+   `severity`, and `examples`. `displayLabel` is accepted but not rendered by
+   this build. `context` and `allowlist` are **reserved**: a pack that sets
+   either is rejected with `PACK_FEATURE_UNSUPPORTED`. Remove the field until
+   the matcher enforces it; do not ship a pack that relies on it. Unknown
+   fields are rejected so a typo cannot be silently ignored.
 3. Entity types are `PROJECT_CODE`, `TICKET_ID`, `INTERNAL_REF`, and
    `CUSTOM_SECRET`.
 4. Limits: 1,000 rules per pack, 512 characters per pattern, 4 MiB per pack file.
@@ -107,9 +110,10 @@ verifies:
   installed as `native-messaging-host/trusted-keys/<keyId>.pub`;
 - `packs/fixtures/v2-signed.sig` with `packs/fixtures/keys/fixture-1.pub`;
 - that the tampered fixture does not verify;
-- that the unsigned, legacy, malformed, and over-limit fixtures land in their
-  documented reject buckets (`PACK_SIGNATURE_MISSING`, `PACK_UNSUPPORTED`,
-  `PACK_MALFORMED`, `PACK_MALFORMED`);
+- that the unsigned, legacy, malformed, over-limit, and reserved-feature fixtures
+  land in their documented reject buckets (`PACK_SIGNATURE_MISSING`,
+  `PACK_UNSUPPORTED`, `PACK_MALFORMED`, `PACK_MALFORMED`,
+  `PACK_FEATURE_UNSUPPORTED`);
 - that each pack `keyId` equals the fingerprint of the verifying key;
 - that `revoked.json` is well-formed.
 

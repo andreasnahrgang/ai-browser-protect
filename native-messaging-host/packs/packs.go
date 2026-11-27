@@ -51,6 +51,10 @@ const (
 	CodeRevoked          = "PACK_REVOKED"
 	CodeMalformed        = "PACK_MALFORMED"
 	CodeUnsupported      = "PACK_UNSUPPORTED"
+	// CodeUnsupportedFeature means the pack uses a field the contract reserves
+	// but this build does not enforce. Rejecting it is fail-closed: applying
+	// the rule while ignoring the field would silently do the wrong thing.
+	CodeUnsupportedFeature = "PACK_FEATURE_UNSUPPORTED"
 )
 
 // SignatureState is how a pack's signature was established.
@@ -436,6 +440,15 @@ func validateRules(packRules []Rule) (int, int, error) {
 		}
 		if !rules.ValidSeverity(packRule.Severity) {
 			return 0, 0, packErr(CodeMalformed, "rule %q has an unknown severity %q", packRule.ID, packRule.Severity)
+		}
+		// context and allowlist are reserved in the pack schema, but this build
+		// does not enforce either. Serving the rule anyway would anonymise what
+		// the administrator excluded (allowlist) or fire outside the context.
+		if packRule.Context != nil {
+			return 0, 0, packErr(CodeUnsupportedFeature, "rule %q sets context, which this build does not enforce", packRule.ID)
+		}
+		if len(packRule.Allowlist) > 0 {
+			return 0, 0, packErr(CodeUnsupportedFeature, "rule %q sets allowlist, which this build does not enforce", packRule.ID)
 		}
 		if packRule.Enabled {
 			enabled++

@@ -5,7 +5,7 @@
   "publisher": "Privacy Guardrail fixtures",
   "createdAt": "2026-11-27T00:00:00Z",
   "minExtensionVersion": "0.6.0",
-  "keyId": "b960eacea4de8fa6b518643859871a26",
+  "keyId": "2969663eb753d9b310136ffe989eaf3b",
   "rules": [
     {
       "id": "project-code",
@@ -18,15 +18,6 @@
       "priority": 150,
       "enabled": true,
       "severity": "high",
-      "context": {
-        "keywords": [
-          "project"
-        ],
-        "window": 40
-      },
-      "allowlist": [
-        "PRJ-TEST"
-      ],
       "examples": {
         "positive": [
           "PRJ-ALPHA"

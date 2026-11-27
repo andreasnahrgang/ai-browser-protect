@@ -33,9 +33,11 @@ deploys, and retires. It is a single JSON file plus a detached signature file.
 1. **Schema v2.** A pack declares `schemaVersion: 2`, `packId`, `packVersion`,
    `publisher`, optional `tenantId`, `createdAt`, `minExtensionVersion`, `keyId`,
    and `rules`. Each rule has `id`, `name`, `pattern`, `entityType`, `priority`,
-   and `enabled`, and may add `description`, `displayLabel`,
-   `replacementTemplate`, `severity`, `context`, `allowlist`, and `examples`.
-   The schema is
+   and `enabled`, and may add `description`, `replacementTemplate`,
+   `severity`, and `examples`. `displayLabel` is accepted but this build does
+   not render it. `context` and `allowlist` are reserved: a pack that sets
+   either is rejected with `PACK_FEATURE_UNSUPPORTED` rather than applied with
+   the field ignored. The schema is
    [`packs/schema/company-secrets.schema.json`](../../packs/schema/company-secrets.schema.json).
 2. **The trust root is the file under
    `%ProgramData%\PrivacyGuardrail\trusted-keys\`.** It is the primary and only
@@ -80,6 +82,7 @@ deploys, and retires. It is a single JSON file plus a detached signature file.
    | `keyId` has no trusted key | `PACK_KEY_UNKNOWN` |
    | `keyId` or `packId` is in `revoked.json` | `PACK_REVOKED` |
    | `schemaVersion` is not 2, or the file is the legacy v1 shape | `PACK_UNSUPPORTED` |
+   | A rule sets reserved `context` or `allowlist` | `PACK_FEATURE_UNSUPPORTED` |
    | Unreadable JSON, schema violation, rule count or pattern or file size over limit | `PACK_MALFORMED` |
 
    The host reports the code and refuses to serve the pack instead of quietly
