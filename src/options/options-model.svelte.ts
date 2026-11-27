@@ -33,35 +33,35 @@ import {
   unlockIdentityVaultWithOs,
   updateRecord,
 } from '../shared/identity-vault';
-import { loadSettings, loadSettingsWithManaged, saveSettings } from '../shared/storage';
+import { loadSettings, saveSettings } from '../shared/storage';
+import {
+  ADAPTER_HEALTH_STORAGE_KEY,
+  type AdapterHealthReport,
+} from '../shared/adapter-health';
+import {
+  RULE_HITS_STORAGE_KEY,
+  type RuleDiagnosticsSnapshot,
+} from '../shared/rule-diagnostics';
+import { COMPANY_SECRETS_SYNC_LOG_KEY, COMPANY_SECRET_STORAGE_KEYS } from '../shared/company-secrets';
+import type { RuleTestMatch } from '../shared/rule-test-console';
+
 import { createAllowlistModel } from './allowlist-model';
 import { createLocalAiModel } from './local-ai-model';
 import { createSettingsActionsModel } from './settings-actions-model';
 import { createVaultModel } from './vault-model';
 import { createAuditModel } from './audit-model';
+import { createPolicyModel } from './policy-model';
+import { createRulesModel } from './rules-model';
 import type { DebugSystemCheckScenario } from './debug-fixtures';
 import { createBlocklistModel } from './blocklist-model';
-import { detectionOptionsFromSettings } from '../shared/detection-config';
-import { buildRuleTestMatches, type RuleTestMatch } from '../shared/rule-test-console';
-import {
-  ADAPTER_HEALTH_STORAGE_KEY,
-  parseAdapterHealth,
-  type AdapterHealthReport,
-} from '../shared/adapter-health';
 import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
 import { emitAuditEvent } from '../shared/audit/client';
 import { touchVaultActivity } from '../shared/crypto/vault-activity';
 import type { OsKeyProvider, OsWrapInfo } from '../shared/crypto/vault-crypto';
 import { getOsVaultKeyStatus } from '../shared/crypto/os-vault-key';
 import type { AuditEvent, AuditVerificationResult } from '../shared/audit/types';
-import { EMPTY_MANAGED_POLICY_STATE, type ManagedPolicyState } from '../shared/managed-policy';
-import { COMPANY_SECRETS_SYNC_LOG_KEY, COMPANY_SECRET_STORAGE_KEYS } from '../shared/company-secrets';
+import type { ManagedPolicyState } from '../shared/managed-policy';
 import type { EnforcementMode } from '../shared/message-types';
-import {
-  RULE_HITS_STORAGE_KEY,
-  buildRuleDiagnostics,
-  type RuleDiagnosticsSnapshot,
-} from '../shared/rule-diagnostics';
 export type ListError = string | null;
 
 export type OptionsModel = {
@@ -156,9 +156,6 @@ async function broadcastSettings(settings: Settings): Promise<void> {
 
 export function createOptionsModel(): OptionsModel {
   const settings = writable<Settings | null>(null);
-  const managed = writable<ManagedPolicyState>(EMPTY_MANAGED_POLICY_STATE);
-  const ruleDiagnostics = writable<RuleDiagnosticsSnapshot | null>(null);
-  const adapterHealth = writable<Record<string, AdapterHealthReport>>({});
 
   let currentSettings: Settings | null = null;
 
@@ -167,12 +164,7 @@ export function createOptionsModel(): OptionsModel {
     settings.set(next);
   }
 
-  async function refreshSettings(): Promise<Settings> {
-    const { settings: updated, managed: policy } = await loadSettingsWithManaged();
-    applySettings(updated);
-    managed.set(policy);
-    return updated;
-  }
+  const policy = createPolicyModel({ applySettings });
 
   async function saveAndBroadcast(partial: Partial<Settings>): Promise<void> {
     await saveSettings(partial);
@@ -180,7 +172,7 @@ export function createOptionsModel(): OptionsModel {
       type: 'policy.changed',
       policyKeys: Object.keys(partial).sort(),
     });
-    const updated = await refreshSettings();
+    const updated = await policy.refresh();
     await broadcastSettings(updated);
   }
 
@@ -188,7 +180,7 @@ export function createOptionsModel(): OptionsModel {
     getSettings: () => currentSettings,
     applySettings,
     saveAndBroadcast,
-    refreshSettings,
+    refreshSettings: policy.refresh,
   });
 
   const settingsActions = createSettingsActionsModel({
@@ -208,90 +200,22 @@ export function createOptionsModel(): OptionsModel {
   });
 
   const audit = createAuditModel({ saveAndBroadcast });
-
-  async function refreshRuleDiagnostics(): Promise<void> {
-    if (typeof chrome === 'undefined' || !chrome.storage?.local?.get) return;
-    try {
-      const [cacheStored, logStored, hitsStored] = await Promise.all([
-        chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.CACHE),
-        chrome.storage.local.get(COMPANY_SECRETS_SYNC_LOG_KEY),
-        chrome.storage.local.get(RULE_HITS_STORAGE_KEY),
-      ]);
-      ruleDiagnostics.set(buildRuleDiagnostics({
-        cache: cacheStored[COMPANY_SECRET_STORAGE_KEYS.CACHE],
-        log: logStored[COMPANY_SECRETS_SYNC_LOG_KEY],
-        hits: hitsStored[RULE_HITS_STORAGE_KEY],
-      }));
-    } catch {
-      // Diagnostics are optional; the card keeps its last state.
-    }
-  }
-
-  async function grantCustomSite(host: string): Promise<boolean> {
-    if (typeof chrome === 'undefined' || !chrome.permissions?.request) return false;
-    const granted = await chrome.permissions.request({ origins: [`https://${host}/*`] });
-    if (granted) {
-      await chrome.runtime.sendMessage({ type: 'SYNC_CUSTOM_SITES' }).catch(() => undefined);
-    }
-    return granted;
-  }
-
-  async function testRules(text: string): Promise<{ matches: RuleTestMatch[]; error?: string }> {
-    const settings = await loadSettings();
-    const requestId = `rule-test-${Date.now()}-${Math.random().toString(16).slice(2)}`;
-    try {
-      const response = await chrome.runtime.sendMessage({
-        type: 'DETECT_PII',
-        payload: { text, requestId, config: detectionOptionsFromSettings(settings), testConsole: true },
-      });
-      if (response?.type !== 'PII_RESULT') {
-        return { matches: [], error: 'Detection returned no result.' };
-      }
-      if (response.error) {
-        return { matches: [], error: response.error };
-      }
-      return { matches: buildRuleTestMatches(response.payload.spans, text) };
-    } catch (error) {
-      return {
-        matches: [],
-        error: error instanceof Error ? error.message : String(error),
-      };
-    }
-  }
-
-  async function refreshAdapterHealth(): Promise<void> {
-    if (typeof chrome === 'undefined' || !chrome.storage?.local?.get) return;
-    try {
-      const stored = await chrome.storage.local.get(ADAPTER_HEALTH_STORAGE_KEY);
-      adapterHealth.set(parseAdapterHealth(stored[ADAPTER_HEALTH_STORAGE_KEY]));
-    } catch {
-      // Diagnostics are optional.
-    }
-  }
-
-  async function clearRuleDiagnostics(): Promise<void> {
-    if (typeof chrome !== 'undefined' && chrome.storage?.local?.remove) {
-      await chrome.storage.local.remove(RULE_HITS_STORAGE_KEY);
-    }
-    await refreshRuleDiagnostics();
-  }
+  const rules = createRulesModel();
 
   async function init(): Promise<void> {
-    const { settings: loaded, managed: policy } = await loadSettingsWithManaged();
-    applySettings(loaded);
-    managed.set(policy);
+    await policy.refresh();
     await vault.refreshVaultState();
     await localAi.loadSystemCompatibility();
     await audit.refreshAudit();
-    await refreshRuleDiagnostics();
-    await refreshAdapterHealth();
+    await rules.refreshRuleDiagnostics();
+    await rules.refreshAdapterHealth();
     await vault.refreshOsKeyStatus();
   }
 
   if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
     chrome.storage.onChanged.addListener((changes, areaName) => {
       if (areaName === 'managed') {
-        void refreshSettings();
+        void policy.refresh();
         return;
       }
       if (areaName === 'session') {
@@ -300,20 +224,20 @@ export function createOptionsModel(): OptionsModel {
       }
       if (areaName !== 'local') return;
       if (changes['pg_settings']) {
-        void refreshSettings();
+        void policy.refresh();
       }
       if (changes['pg_identity_vault']) {
         void vault.refreshVaultState();
       }
       if (changes[ADAPTER_HEALTH_STORAGE_KEY]) {
-        void refreshAdapterHealth();
+        void rules.refreshAdapterHealth();
       }
       if (
         changes[RULE_HITS_STORAGE_KEY]
         || changes[COMPANY_SECRET_STORAGE_KEYS.CACHE]
         || changes[COMPANY_SECRETS_SYNC_LOG_KEY]
       ) {
-        void refreshRuleDiagnostics();
+        void rules.refreshRuleDiagnostics();
       }
     });
   }
@@ -322,9 +246,7 @@ export function createOptionsModel(): OptionsModel {
 
   return {
     settings,
-    managed,
-    ruleDiagnostics,
-    adapterHealth,
+    managed: policy.managed,
     groupNames: GROUP_NAMES,
 
     ...localAi.model,
@@ -337,11 +259,8 @@ export function createOptionsModel(): OptionsModel {
 
     ...audit,
 
-    refreshRuleDiagnostics,
-    refreshAdapterHealth,
-    clearRuleDiagnostics,
-    testRules,
-    grantCustomSite,
+    ...rules,
+
     setVaultAutoLockMinutes: (minutes) => saveAndBroadcast({ vaultAutoLockMinutes: minutes }),
     setEnforcementMode: (value) => saveAndBroadcast({ enforcementMode: value }),
   };

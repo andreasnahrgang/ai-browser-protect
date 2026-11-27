@@ -636,3 +636,36 @@ Verification:
 
 Options model size: 409 → **348 lines**. Managed policy remains in the parent
 model until a dedicated policy model lands.
+
+### Step 14 — options policy and rules models
+
+Done:
+
+- Added `src/options/policy-model.ts`:
+  - owns the `managed` store,
+  - `refresh()` reads `loadSettingsWithManaged()`, applies effective settings
+    and exposes the managed-policy state.
+- `options-model.svelte.ts` delegates `refreshSettings` and the managed storage
+  listener to `policy.refresh()`.
+- Added `src/options/rules-model.ts`:
+  - rule diagnostics,
+  - adapter health,
+  - clear rule hits,
+  - local rule test through the detection pipeline,
+  - custom-site permission grant and sync.
+- The storage listener still observes the rule/adapter keys and delegates to
+  the rules model.
+- Added `tests/options/policy-model.test.ts` and
+  `tests/options/rules-model.test.ts`.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **144 suites / 1406 tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; branches 72.96 %, functions 83.97 %, lines 87.94 % |
+| `tests/options/policy-model.test.ts` | **1 / 1 PASS** |
+| `tests/options/rules-model.test.ts` | **4 / 4 PASS** |
+
+Options model size: 348 → **267 lines**.
