@@ -10,9 +10,6 @@ import type {
   Settings,
   SettingsUpdatedMessage,
   SystemCompatibilityStatus,
-  AuditQueryResponse,
-  AuditVerifyResponse,
-  AuditExportResponse,
 } from '../shared/message-types';
 import { GROUP_NAMES } from '../shared/category-groups';
 import {
@@ -41,6 +38,7 @@ import { createAllowlistModel } from './allowlist-model';
 import { createLocalAiModel } from './local-ai-model';
 import { createSettingsActionsModel } from './settings-actions-model';
 import { createVaultModel } from './vault-model';
+import { createAuditModel } from './audit-model';
 import type { DebugSystemCheckScenario } from './debug-fixtures';
 import { createBlocklistModel } from './blocklist-model';
 import { detectionOptionsFromSettings } from '../shared/detection-config';
@@ -56,7 +54,6 @@ import { touchVaultActivity } from '../shared/crypto/vault-activity';
 import type { OsKeyProvider, OsWrapInfo } from '../shared/crypto/vault-crypto';
 import { getOsVaultKeyStatus } from '../shared/crypto/os-vault-key';
 import type { AuditEvent, AuditVerificationResult } from '../shared/audit/types';
-import { clearAuditLog } from '../shared/audit/audit-log';
 import { EMPTY_MANAGED_POLICY_STATE, type ManagedPolicyState } from '../shared/managed-policy';
 import { COMPANY_SECRETS_SYNC_LOG_KEY, COMPANY_SECRET_STORAGE_KEYS } from '../shared/company-secrets';
 import type { EnforcementMode } from '../shared/message-types';
@@ -160,9 +157,6 @@ async function broadcastSettings(settings: Settings): Promise<void> {
 export function createOptionsModel(): OptionsModel {
   const settings = writable<Settings | null>(null);
   const managed = writable<ManagedPolicyState>(EMPTY_MANAGED_POLICY_STATE);
-  const auditEvents = writable<AuditEvent[]>([]);
-  const auditVerification = writable<AuditVerificationResult | null>(null);
-  const auditBusy = writable(false);
   const ruleDiagnostics = writable<RuleDiagnosticsSnapshot | null>(null);
   const adapterHealth = writable<Record<string, AdapterHealthReport>>({});
 
@@ -213,20 +207,7 @@ export function createOptionsModel(): OptionsModel {
     saveAndBroadcast,
   });
 
-  async function refreshAudit(): Promise<void> {
-    if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
-    try {
-      const response = await chrome.runtime.sendMessage({
-        type: 'AUDIT_QUERY',
-        payload: { limit: 200 },
-      }) as AuditQueryResponse;
-      if (response?.type === 'AUDIT_QUERY_RESULT') {
-        auditEvents.set([...response.payload.events].reverse());
-      }
-    } catch {
-      // The background may be asleep or unavailable; the card keeps its state.
-    }
-  }
+  const audit = createAuditModel({ saveAndBroadcast });
 
   async function refreshRuleDiagnostics(): Promise<void> {
     if (typeof chrome === 'undefined' || !chrome.storage?.local?.get) return;
@@ -295,43 +276,13 @@ export function createOptionsModel(): OptionsModel {
     await refreshRuleDiagnostics();
   }
 
-  async function verifyAudit(): Promise<void> {
-    if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
-    auditBusy.set(true);
-    try {
-      const response = await chrome.runtime.sendMessage({ type: 'AUDIT_VERIFY' }) as AuditVerifyResponse;
-      if (response?.type === 'AUDIT_VERIFY_RESULT') auditVerification.set(response.payload);
-    } finally {
-      auditBusy.set(false);
-    }
-  }
-
-  async function exportAudit(): Promise<void> {
-    if (typeof chrome === 'undefined' || !chrome.runtime?.sendMessage) return;
-    auditBusy.set(true);
-    try {
-      const response = await chrome.runtime.sendMessage({ type: 'AUDIT_EXPORT' }) as AuditExportResponse;
-      if (response?.type !== 'AUDIT_EXPORT_RESULT') return;
-      const blob = new Blob([JSON.stringify(response.payload, null, 2)], { type: 'application/json' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `privacy-guardrail-audit-${new Date().toISOString().slice(0, 10)}.json`;
-      a.click();
-      URL.revokeObjectURL(url);
-      void emitAuditEvent({ type: 'audit.exported', recordCount: response.payload.events.length });
-    } finally {
-      auditBusy.set(false);
-    }
-  }
-
   async function init(): Promise<void> {
     const { settings: loaded, managed: policy } = await loadSettingsWithManaged();
     applySettings(loaded);
     managed.set(policy);
     await vault.refreshVaultState();
     await localAi.loadSystemCompatibility();
-    await refreshAudit();
+    await audit.refreshAudit();
     await refreshRuleDiagnostics();
     await refreshAdapterHealth();
     await vault.refreshOsKeyStatus();
@@ -372,9 +323,6 @@ export function createOptionsModel(): OptionsModel {
   return {
     settings,
     managed,
-    auditEvents,
-    auditVerification,
-    auditBusy,
     ruleDiagnostics,
     adapterHealth,
     groupNames: GROUP_NAMES,
@@ -387,22 +335,13 @@ export function createOptionsModel(): OptionsModel {
 
     ...vault.model,
 
-    refreshAudit,
+    ...audit,
+
     refreshRuleDiagnostics,
     refreshAdapterHealth,
     clearRuleDiagnostics,
     testRules,
     grantCustomSite,
-    verifyAudit,
-    exportAudit,
-    clearAudit: async () => {
-      await clearAuditLog();
-      auditVerification.set(null);
-      await refreshAudit();
-    },
-    setAuditEnabled: (enabled) => saveAndBroadcast({ auditEnabled: enabled }),
-    setAuditRetentionDays: (days) => saveAndBroadcast({ auditRetentionDays: days }),
-    setAuditMaxEntries: (entries) => saveAndBroadcast({ auditMaxEntries: entries }),
     setVaultAutoLockMinutes: (minutes) => saveAndBroadcast({ vaultAutoLockMinutes: minutes }),
     setEnforcementMode: (value) => saveAndBroadcast({ enforcementMode: value }),
   };

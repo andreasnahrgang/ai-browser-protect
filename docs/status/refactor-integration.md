@@ -609,3 +609,30 @@ Verification:
 | `tests/options/vault-model.test.ts` | **8 / 8 PASS** |
 
 Options model size: 582 → **409 lines**.
+
+### Step 13 — options audit model
+
+Done:
+
+- Added `src/options/audit-model.ts` with:
+  - `auditEvents`, `auditVerification`, `auditBusy`,
+  - `refreshAudit()`, `verifyAudit()`, `exportAudit()`, `clearAudit()`,
+  - `setAuditEnabled()`, `setAuditRetentionDays()`, `setAuditMaxEntries()`.
+- `options-model.svelte.ts` composes `...audit`; the local audit stores and
+  functions were removed.
+- The audit model still calls `saveAndBroadcast`, so managed locks and
+  `policy.changed` audit remain in the parent path.
+- Added `tests/options/audit-model.test.ts` covering query, verify, export,
+  clear and settings writes.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **142 suites / 1401 tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; branches 73.03 %, functions 83.93 %, lines 87.9 % |
+| `tests/options/audit-model.test.ts` | **5 / 5 PASS** |
+
+Options model size: 409 → **348 lines**. Managed policy remains in the parent
+model until a dedicated policy model lands.
