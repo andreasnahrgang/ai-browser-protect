@@ -377,8 +377,11 @@ Verification:
 | Check | Result |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **130 suites / 1328 tests PASS** |
+| `npm test -- --runInBand` | **133 suites / 1358 tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; statements 86.05 %, branches 74.38 %, functions 84.58 %, lines 88.85 % |
 | `tests/background/service-worker-wiring.test.ts` | **1 / 1 PASS** |
+| `tests/background/message-router.test.ts` | **14 / 14 PASS** |
+| `tests/background/offscreen-lifecycle.test.ts` | **5 / 5 PASS** |
 
 The background extraction is complete. Remaining deferred work is the
 content-script and options/popup extraction described in section 6.1.
