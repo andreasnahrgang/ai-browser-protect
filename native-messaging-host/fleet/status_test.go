@@ -50,6 +50,11 @@ func TestValidateAcceptsSnapshot(t *testing.T) {
 	if err := Validate(validSnapshot()); err != nil {
 		t.Fatalf("Validate: %v", err)
 	}
+	signed := validSnapshot()
+	signed.PolicySource = "signed"
+	if err := Validate(signed); err != nil {
+		t.Fatalf("signed policy source: %v", err)
+	}
 }
 
 func TestWriteAndReadRoundTrip(t *testing.T) {

@@ -54,6 +54,11 @@ import {
   reapplyCachedCompanyRules,
 } from "./company-secrets-sync";
 import { publishFleetStatus } from "./fleet-status";
+import {
+  SIGNED_POLICY_SYNC_ALARM,
+  syncSignedPolicy,
+} from "./signed-policy-sync";
+import { SIGNED_POLICY_STORAGE_KEY } from "../shared/signed-policy";
 
 let companySecretsSync: CompanySecretsSync | null = null;
 
@@ -836,6 +841,7 @@ chrome.runtime.onInstalled.addListener(async () => {
   await saveSettings(settings);
   await ensureSystemCheckResult();
   await initializeCompanySecrets();
+  await initializeSignedPolicy();
   void publishFleetStatus();
 
   await updateActiveTabIcon();
@@ -843,6 +849,7 @@ chrome.runtime.onInstalled.addListener(async () => {
 
 chrome.runtime.onStartup.addListener(async () => {
   await initializeCompanySecrets();
+  await initializeSignedPolicy();
   void publishFleetStatus();
   void updateActiveTabIcon();
 });
@@ -903,7 +910,21 @@ chrome.alarms.onAlarm.addListener((alarm: chrome.alarms.Alarm) => {
   if (alarm.name === VAULT_AUTOLOCK_ALARM) {
     void handleVaultAutoLockAlarm();
   }
+  if (alarm.name === SIGNED_POLICY_SYNC_ALARM) {
+    void syncSignedPolicy().catch((error) => {
+      console.warn('[PG:policy] Signed policy sync failed:', error);
+    });
+  }
 });
+
+async function initializeSignedPolicy(): Promise<void> {
+  chrome.alarms.create(SIGNED_POLICY_SYNC_ALARM, { periodInMinutes: 60 });
+  try {
+    await syncSignedPolicy();
+  } catch (error) {
+    console.warn('[PG:policy] Signed policy sync failed:', error);
+  }
+}
 
 /** Update icon based on active tab URL. */
 chrome.tabs.onActivated.addListener(async (activeInfo) => {
@@ -974,6 +995,10 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
         void clearVaultAutoLock();
       }
     }
+    return;
+  }
+  if (areaName === "local" && changes[SIGNED_POLICY_STORAGE_KEY]) {
+    void handleManagedPolicyChange();
     return;
   }
   if (areaName === "local" && changes[SETTINGS_KEY]) {

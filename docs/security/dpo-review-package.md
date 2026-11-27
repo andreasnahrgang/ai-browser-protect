@@ -6,7 +6,7 @@
 | Status | **Prepared for DPO/legal review; no decision recorded yet** |
 | Prepared by | Engineering, 2026-11-26 |
 | Related issue | #23 (review gate) |
-| Engineering snapshot | `86447cb` plus the policy admin CLI (#33) |
+| Engineering snapshot | `5f1dbc2` plus signed policy bundles (#30) |
 | Documents under review | `PRIVACY.md`, `docs/security/dpia-draft.md`, `docs/security/threat-model-v2.md`, ADR 0006, ADR 0007 |
 | Not a legal opinion | This package records implementation and evidence. It does not decide lawfulness or certify compliance. |
 
@@ -50,6 +50,7 @@ not a compliance product and does not guarantee detection.
 | Audit events | `chrome.storage.local` under `pg_audit_log` | Hash-chained; metadata only | 90 days and 10,000 entries by default; configurable or policy-locked | No; manual JSON export only |
 | Audit HMAC key and identity seeds | `chrome.storage.local` | No; random local values | Removed when the audit log is cleared | No |
 | Company rules | NMH rules file, delivered through Chrome native messaging | Ed25519 signature over the file; ProgramData ACL | Administrator-controlled | No |
+| Signed policy bundle | NMH policy file next to the rules | Ed25519 signature, key ID, expiry, rollback counter; ProgramData ACL | Administrator-controlled; expiry enforced | No |
 | Fleet status snapshot | Per-user application-data directory, written by the NMH | User-profile ACL; no content | Replaced on each publish; removed on uninstall | No; MDM may read it locally |
 | OS-wrapped vault key | DPAPI blob in the envelope, or Keychain/libsecret entry | OS keystore | Removed on lock removal, encryption removal, reset, or uninstall | No |
 
@@ -90,6 +91,7 @@ There is no DFKI-operated backend in any of these paths.
 | Audit tamper evidence | SHA-256 chain and HMAC checkpoint; offline verifier | `tests/shared/audit-log.test.ts`, `tests/shared/audit-cli.test.ts` | `docs/security/audit-log.md` |
 | Audit retention | Age and entry caps; configurable or policy-locked | Audit tests | `docs/security/audit-log.md` |
 | Rule integrity | Ed25519 signature with a trusted key ring; key-aware signatures and rotation; whole-bundle rejection | Go rules tests, `tests/shared/company-rule-bundle.test.ts` | `docs/security/rule-signing.md`, `docs/security/company-rule-bundles.md` |
+| Signed policy integrity | Host verifies Ed25519 signature, key ID, expiry, and rollback counter before the extension applies a bundle | Go policy tests, `tests/shared/signed-policy.test.ts`, `tests/background/signed-policy-sync.test.ts` | `docs/security/signed-policy.md` |
 | Host least privilege | ProgramData ACL; optional file-scoped rules service account; host runs as the browser user, not a service | Windows install/uninstall integration test | `docs/security/least-privilege.md` |
 | Fleet inventory snapshot | Whitelisted metadata only; host writes atomically; MDM reader script | Jest, Go, Windows MDM-reader smoke test | `docs/security/fleet-inventory.md` |
 | Message validation | Sender ID, URL context, and payload shape checked | `tests/background/message-validation.test.ts` | `docs/security/threat-model-v2.md` |
@@ -97,7 +99,7 @@ There is no DFKI-operated backend in any of these paths.
 | Fail-closed paste gate | Blocked paste when protection is degraded, if policy enables it | `docs/security/protection-status.md` tests | `docs/security/protection-status.md` |
 | Supply chain | Semgrep SAST, dependency/secret scans, Playwright DAST harness, signed release and SBOM | CI workflows, `docs/security/sast-dast.md` | `docs/release/verifying-artifacts.md` |
 
-Current test baseline: 1,203 Jest tests in 110 suites, 92 Rust tests, 77 Go
+Current test baseline: 1,230 Jest tests in 112 suites, 92 Rust tests, 88 Go
 tests, and 18 Playwright harness tests. Coverage gates: 80 % statements, 65 %
 branches, 80 % functions, 82 % lines globally, plus per-module gates.
 

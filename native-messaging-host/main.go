@@ -13,6 +13,7 @@ import (
 	"time"
 
 	fleet "privacyguardrail/native-messaging-host/fleet"
+	policy "privacyguardrail/native-messaging-host/policy"
 )
 
 // hostVersion is embedded at build time:
@@ -192,6 +193,34 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 			HostVersion:     hostVersion,
 			StatusPath:      path,
 			Status:          encoded,
+		}
+
+	case "GET_POLICY":
+		path := resolvePolicyPath()
+		loaded, err := loadPolicyBundle(path)
+		if err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				return failure("no policy bundle available")
+			}
+			logger.Warn("policy_rejected", "error", err)
+			return failure(err.Error())
+		}
+		if err := policy.ValidateRollback(loaded.Bundle, request.LastRollbackCounter); err != nil {
+			logger.Warn("policy_rollback_rejected", "error", err)
+			return failure(err.Error())
+		}
+		return Response{
+			ProtocolVersion:         protocolVersion,
+			Success:                 true,
+			HostVersion:             hostVersion,
+			Policy:                  loaded.Bundle.Policy,
+			PolicyVersion:           loaded.Bundle.PolicyVersion,
+			PolicyIssuedAt:          loaded.Bundle.IssuedAt,
+			PolicyExpiresAt:         loaded.Bundle.ExpiresAt,
+			PolicyRollbackCounter:   loaded.Bundle.RollbackCounter,
+			PolicyKeyID:             loaded.SignatureKeyID,
+			PolicySignatureValid:    loaded.SignatureValid,
+			PolicySignatureRequired: loaded.SignatureRequired,
 		}
 
 	case "PING":

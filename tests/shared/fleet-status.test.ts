@@ -47,6 +47,10 @@ describe('fleet status', () => {
     expect(Object.keys(result)).not.toContain('url');
   });
 
+  test('accepts a signed policy source', () => {
+    expect(validateFleetStatus(status({ policySource: 'signed' })).policySource).toBe('signed');
+  });
+
   test('allows null for optional host and rule fields', () => {
     expect(validateFleetStatus(status({
       hostVersion: null,

@@ -17,8 +17,10 @@ npm run admin -- simulate examples/sample-tenant/policy.json --corpus examples/s
 | Command | Purpose |
 |---|---|
 | `validate <policy.json>` | Validate every managed-policy key with `validateManagedPolicy` |
-| `sign <policy.json>` | Write `PG-SIG-1 <keyId> <signature>` to `<policy>.sig` |
-| `verify <policy.json>` | Verify a detached signature against a public key |
+| `bundle <policy.json>` | Build a signed-policy envelope with version, expiry, and counter |
+| `sign <policy.json\|bundle.json>` | Write `PG-SIG-1 <keyId> <signature>` to `<file>.sig` |
+| `verify <policy.json\|bundle.json>` | Verify a detached signature against a public key |
+| `verify-bundle <bundle.json>` | Verify envelope, policy, expiry, counter, and signature |
 | `diff <old> <new>` | Structural diff, redacted by default |
 | `simulate <policy.json>` | Effective settings plus a company-rule dry run |
 
@@ -32,6 +34,11 @@ Common flags: `--json`, `--help`. Command-specific flags:
 | `--public-key <base64>` | `verify` | Ed25519 public key; default `PG_POLICY_PUBLIC_KEY` |
 | `--corpus <path>` | `simulate` | `.txt` file or directory |
 | `--show-values` | `diff` | Include non-sensitive scalar values |
+| `--version <n>` | `bundle` | Policy version |
+| `--expires <iso\|epoch-ms>` | `bundle` | Expiry, required |
+| `--issued <iso\|epoch-ms>` | `bundle` | Issue time, default now |
+| `--counter <n>` | `bundle` | Rollback counter, required |
+| `--last-counter <n>` | `verify-bundle` | Reject a bundle below this counter |
 
 Exit codes: `0` pass, `1` validation or signature failure, `2` usage or I/O.
 
@@ -88,10 +95,13 @@ PG-SIG-1 <keyId> <base64 Ed25519 signature>
 private seed is a 32-byte base64 value. The signature covers the exact policy
 file bytes.
 
-**The extension does not verify policy signatures yet.** Signed policy bundles
-are A5 (#30) and remain a separate feature. The CLI signs and verifies so a
-bundle can already be exchanged and checked out of band; do not claim signed
-policy enforcement until A5 lands.
+Policy bundles are enforced by the extension: the native host verifies the
+signature, key ID, expiry, and rollback counter, and the extension applies the
+policy only when no Chrome managed policy is active. See
+`docs/security/signed-policy.md`.
+
+The CLI's `sign` and `verify` commands remain useful for out-of-band exchange;
+`verify-bundle` additionally checks the envelope and policy.
 
 The command uses a policy-specific key:
 
@@ -134,6 +144,7 @@ versions, and simulates against the corpus. CI runs the same command.
 
 - `tests/shared/admin-policy.test.ts` — validation, redacted diff, list length
   handling, rule field diff, simulation, invalid rules.
-- `npm run admin:smoke` — compiled CLI over the sample tenant, plus a
-  sign/verify/tamper smoke test with a test-only key.
+- `npm run admin:smoke` — compiled CLI over the sample tenant, plus
+  sign/verify/tamper and bundle/sign/verify/rollback/expiry smoke tests with a
+  test-only key.
 - CI runs the smoke command in `validate:ci`.

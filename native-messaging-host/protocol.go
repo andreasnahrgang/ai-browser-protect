@@ -26,38 +26,47 @@ var (
 
 // Request is the framed JSON body sent by the extension.
 type Request struct {
-	ProtocolVersion int             `json:"protocolVersion,omitempty"`
-	Type            string          `json:"type"`
-	RequestID       string          `json:"requestId,omitempty"`
-	KeyID           string          `json:"keyId,omitempty"`
-	DataKey         string          `json:"dataKey,omitempty"`
-	WrappedKey      string          `json:"wrappedKey,omitempty"`
-	Status          json.RawMessage `json:"status,omitempty"`
+	ProtocolVersion     int             `json:"protocolVersion,omitempty"`
+	Type                string          `json:"type"`
+	RequestID           string          `json:"requestId,omitempty"`
+	KeyID               string          `json:"keyId,omitempty"`
+	DataKey             string          `json:"dataKey,omitempty"`
+	WrappedKey          string          `json:"wrappedKey,omitempty"`
+	Status              json.RawMessage `json:"status,omitempty"`
+	LastRollbackCounter *int64          `json:"lastRollbackCounter,omitempty"`
 }
 
 // Response is the framed JSON body sent back to the extension.
 type Response struct {
-	ProtocolVersion     int                 `json:"protocolVersion"`
-	Success             bool                `json:"success"`
-	Error               string              `json:"error,omitempty"`
-	Rules               []CompanySecretRule `json:"rules,omitempty"`
-	RulesHash           string              `json:"rulesHash,omitempty"`
-	Signature           string              `json:"signature,omitempty"`
-	RulesKeyID          string              `json:"rulesKeyId,omitempty"`
-	SignatureValid      bool                `json:"signatureValid"`
-	SignatureRequired   bool                `json:"signatureRequired"`
-	RulesLoaded         bool                `json:"rulesLoaded"`
-	RulesCount          int                 `json:"rulesCount"`
-	RulesSkipped        int                 `json:"rulesSkipped"`
-	SchemaVersion       int                 `json:"schemaVersion,omitempty"`
-	HostVersion         string              `json:"hostVersion,omitempty"`
-	Provider            string              `json:"provider,omitempty"`
-	KeyID               string              `json:"keyId,omitempty"`
-	WrappedKey          string              `json:"wrappedKey,omitempty"`
-	DataKey             string              `json:"dataKey,omitempty"`
-	OsKeystoreAvailable bool                `json:"osKeystoreAvailable"`
-	StatusPath          string              `json:"statusPath,omitempty"`
-	Status              json.RawMessage     `json:"status,omitempty"`
+	ProtocolVersion         int                 `json:"protocolVersion"`
+	Success                 bool                `json:"success"`
+	Error                   string              `json:"error,omitempty"`
+	Rules                   []CompanySecretRule `json:"rules,omitempty"`
+	RulesHash               string              `json:"rulesHash,omitempty"`
+	Signature               string              `json:"signature,omitempty"`
+	RulesKeyID              string              `json:"rulesKeyId,omitempty"`
+	SignatureValid          bool                `json:"signatureValid"`
+	SignatureRequired       bool                `json:"signatureRequired"`
+	RulesLoaded             bool                `json:"rulesLoaded"`
+	RulesCount              int                 `json:"rulesCount"`
+	RulesSkipped            int                 `json:"rulesSkipped"`
+	SchemaVersion           int                 `json:"schemaVersion,omitempty"`
+	HostVersion             string              `json:"hostVersion,omitempty"`
+	Provider                string              `json:"provider,omitempty"`
+	KeyID                   string              `json:"keyId,omitempty"`
+	WrappedKey              string              `json:"wrappedKey,omitempty"`
+	DataKey                 string              `json:"dataKey,omitempty"`
+	OsKeystoreAvailable     bool                `json:"osKeystoreAvailable"`
+	StatusPath              string              `json:"statusPath,omitempty"`
+	Status                  json.RawMessage     `json:"status,omitempty"`
+	Policy                  json.RawMessage     `json:"policy,omitempty"`
+	PolicyVersion           int                 `json:"policyVersion,omitempty"`
+	PolicyIssuedAt          int64               `json:"policyIssuedAt,omitempty"`
+	PolicyExpiresAt         int64               `json:"policyExpiresAt,omitempty"`
+	PolicyRollbackCounter   int64               `json:"policyRollbackCounter,omitempty"`
+	PolicyKeyID             string              `json:"policyKeyId,omitempty"`
+	PolicySignatureValid    bool                `json:"policySignatureValid"`
+	PolicySignatureRequired bool                `json:"policySignatureRequired"`
 }
 
 func failure(message string) Response {

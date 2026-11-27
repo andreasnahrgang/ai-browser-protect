@@ -26,6 +26,8 @@ export interface ManagedPolicyState {
   policy: Partial<Settings>;
   locked: (keyof Settings)[];
   errors: string[];
+  /** Set when the state comes from a signed policy bundle. */
+  source?: 'managed' | 'signed';
 }
 
 export const EMPTY_MANAGED_POLICY_STATE: ManagedPolicyState = {

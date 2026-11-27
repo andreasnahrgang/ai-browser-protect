@@ -44,7 +44,60 @@ try {
     throw new Error('tampered policy was not rejected');
   }
 
-  console.log('Admin CLI signature smoke test passed');
+  const bundle = join(dir, 'policy.bundle.json');
+  const future = Date.now() + 86_400_000;
+  const bundled = run([
+    'bundle', policy,
+    '--version', '4',
+    '--expires', String(future),
+    '--counter', '7',
+    '--out', bundle,
+  ]);
+  if (bundled.status !== 0) {
+    throw new Error(`bundle failed: ${bundled.stderr || bundled.stdout}`);
+  }
+  const signedBundle = run(['sign', bundle], { PG_POLICY_SIGNING_KEY: TEST_SEED });
+  if (signedBundle.status !== 0) {
+    throw new Error(`bundle sign failed: ${signedBundle.stderr || signedBundle.stdout}`);
+  }
+  const validBundle = run(
+    ['verify-bundle', bundle, '--last-counter', '6'],
+    { PG_POLICY_PUBLIC_KEY: TEST_PUBLIC_KEY },
+  );
+  if (validBundle.status !== 0) {
+    throw new Error(`bundle verify failed: ${validBundle.stderr || validBundle.stdout}`);
+  }
+  const rollback = run(
+    ['verify-bundle', bundle, '--last-counter', '8'],
+    { PG_POLICY_PUBLIC_KEY: TEST_PUBLIC_KEY },
+  );
+  if (rollback.status !== 1) {
+    throw new Error('bundle rollback was not rejected');
+  }
+
+  const expired = join(dir, 'expired.bundle.json');
+  const past = Date.now() - 86_400_000;
+  const expiredBundle = run([
+    'bundle', policy,
+    '--version', '5',
+    '--issued', String(past - 86_400_000),
+    '--expires', String(past),
+    '--counter', '8',
+    '--out', expired,
+  ]);
+  if (expiredBundle.status !== 0) {
+    throw new Error(`expired bundle creation failed: ${expiredBundle.stderr || expiredBundle.stdout}`);
+  }
+  run(['sign', expired], { PG_POLICY_SIGNING_KEY: TEST_SEED });
+  const expiredVerify = run(
+    ['verify-bundle', expired],
+    { PG_POLICY_PUBLIC_KEY: TEST_PUBLIC_KEY },
+  );
+  if (expiredVerify.status !== 1) {
+    throw new Error('expired bundle was not rejected');
+  }
+
+  console.log('Admin CLI signature and bundle smoke test passed');
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

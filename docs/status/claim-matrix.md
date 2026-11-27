@@ -39,7 +39,7 @@ authoritative record of what it may say.
 | Signed company rules and key rotation | **OK** | Ed25519 detached signatures, key-aware `PG-SIG-1` format, trusted key ring, `rulesKeyId`; `docs/security/rule-signing.md` |
 | Fleet inventory for MDM | **OK** | Redacted per-user `status.json`, `REPORT_STATUS`/`GET_STATUS`, whitelist validation, Intune reader; `docs/security/fleet-inventory.md` |
 | Policy admin CLI and simulator | **OK** | `scripts/admin-cli.ts` validates with the extension validator; redacted diff; sample tenant; CI smoke; `docs/security/policy-admin.md` |
-| Signed policy bundles enforced by the extension | **MISSING** | A5 (#30); the admin CLI can sign and verify out of band only |
+| Signed policy bundles enforced by the extension | **OK** | Host verifies signature/key ID/expiry/rollback; extension validates and applies when Chrome managed policy is absent; `docs/security/signed-policy.md` |
 | Release artifact signing and SBOM | **OK** | Keyless Sigstore bundles for the ZIP and SBOM, CycloneDX SBOM, SHA-256; `docs/release/verifying-artifacts.md` |
 | No network egress for detection, telemetry, or audit | **OK** | `scripts/check-privacy-boundary.js`; no network primitive in the audit path |
 | SIEM forwarding / incident reporter | **MISSING** | ADR 0007; not implemented |

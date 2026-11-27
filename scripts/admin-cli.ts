@@ -24,9 +24,11 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 
 import {
+  createPolicyBundle,
   diffPolicies,
   simulatePolicy,
   validatePolicy,
+  validatePolicyBundle,
   type CorpusText,
 } from '../src/shared/admin-policy';
 
@@ -43,14 +45,21 @@ interface Flags {
   key?: string;
   publicKey?: string;
   corpus?: string;
+  version?: string;
+  expires?: string;
+  issued?: string;
+  counter?: string;
+  lastCounter?: string;
 }
 
 const USAGE = `Usage: admin-cli <command> [options]
 
 Commands:
   validate <policy.json>                 Validate a managed policy
-  sign <policy.json> [--out <path>]      Sign with PG_POLICY_SIGNING_KEY
-  verify <policy.json> [--sig <path>]    Verify with PG_POLICY_PUBLIC_KEY
+  bundle <policy.json>                   Build a signed-policy envelope
+  sign <policy.json|bundle.json>         Sign with PG_POLICY_SIGNING_KEY
+  verify <policy.json|bundle.json>       Verify with PG_POLICY_PUBLIC_KEY
+  verify-bundle <bundle.json>            Verify envelope, expiry, counter, signature
   diff <old.json> <new.json>             Redacted structural diff
   simulate <policy.json> [--corpus dir]  Effective settings and rule dry run
 
@@ -62,6 +71,11 @@ Options:
   --key <base64>  Ed25519 seed (default PG_POLICY_SIGNING_KEY)
   --public-key <base64>  Ed25519 public key (default PG_POLICY_PUBLIC_KEY)
   --corpus <path> .txt file or directory for the simulator
+  --version <n>   Policy version for bundle
+  --expires <iso|epoch-ms>  Bundle expiry
+  --issued <iso|epoch-ms>   Bundle issue time (default now)
+  --counter <n>   Rollback counter for bundle
+  --last-counter <n>  Reject a bundle below this counter
   --help          Show this help`;
 
 function parseArgs(argv: string[]): { command: string; positionals: string[]; flags: Flags } {
@@ -111,6 +125,21 @@ function parseArgs(argv: string[]): { command: string; positionals: string[]; fl
         break;
       case 'corpus':
         flags.corpus = takeValue();
+        break;
+      case 'version':
+        flags.version = takeValue();
+        break;
+      case 'expires':
+        flags.expires = takeValue();
+        break;
+      case 'issued':
+        flags.issued = takeValue();
+        break;
+      case 'counter':
+        flags.counter = takeValue();
+        break;
+      case 'last-counter':
+        flags.lastCounter = takeValue();
         break;
       default:
         throw new Error(`Unknown option --${name}`);
@@ -291,18 +320,91 @@ function runSign(path: string, flags: Flags): number {
   return 0;
 }
 
-function runVerify(path: string, flags: Flags): number {
+function parseInteger(value: string, name: string): number {
+  if (!/^\d+$/.test(value)) throw new Error(`--${name} must be a non-negative integer`);
+  return Number(value);
+}
+
+function parseWhen(value: string, name: string): number {
+  if (/^\d+$/.test(value)) return Number(value);
+  const parsed = Date.parse(value);
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    throw new Error(`--${name} must be an ISO timestamp or epoch milliseconds`);
+  }
+  return parsed;
+}
+
+function requirePublicKey(flags: Flags): { publicRaw: Buffer; id: string } {
   const publicKeyBase64 = flags.publicKey ?? process.env.PG_POLICY_PUBLIC_KEY ?? '';
   if (!publicKeyBase64) throw new Error('--public-key or PG_POLICY_PUBLIC_KEY is required');
   const publicRaw = decodePublicKey(publicKeyBase64);
-  const expectedId = keyId(publicRaw);
+  return { publicRaw, id: keyId(publicRaw) };
+}
+
+function verifyDetached(path: string, flags: Flags): { valid: boolean; keyId: string } {
+  const { publicRaw, id } = requirePublicKey(flags);
   const parsed = parseSignature(readFileSync(flags.sig ?? `${path}.sig`, 'utf8'));
-  if (parsed.keyId && parsed.keyId !== expectedId) {
-    throw new Error(`signature uses key id ${parsed.keyId}, expected ${expectedId}`);
+  if (parsed.keyId && parsed.keyId !== id) {
+    throw new Error(`signature uses key id ${parsed.keyId}, expected ${id}`);
   }
   const valid = verifyBytes(null, readFileSync(path), publicKeyFromRaw(publicRaw), parsed.signature);
-  if (flags.json) printJson({ policy: path, valid, keyId: expectedId });
-  else console.log(valid ? `Valid signature (keyId ${expectedId})` : 'Invalid signature');
+  return { valid, keyId: id };
+}
+
+function runVerify(path: string, flags: Flags): number {
+  const result = verifyDetached(path, flags);
+  if (flags.json) printJson({ policy: path, valid: result.valid, keyId: result.keyId });
+  else console.log(result.valid ? `Valid signature (keyId ${result.keyId})` : 'Invalid signature');
+  return result.valid ? 0 : 1;
+}
+
+function runBundle(path: string, flags: Flags): number {
+  if (!flags.version || !flags.expires || !flags.counter) {
+    throw new Error('bundle requires --version, --expires, and --counter');
+  }
+  const issuedAt = flags.issued ? parseWhen(flags.issued, 'issued') : Date.now();
+  const bundle = createPolicyBundle(readJson(path), {
+    policyVersion: parseInteger(flags.version, 'version'),
+    issuedAt,
+    expiresAt: parseWhen(flags.expires, 'expires'),
+    rollbackCounter: parseInteger(flags.counter, 'counter'),
+  });
+  const output = flags.out ?? path.replace(/\.json$/i, '') + '.bundle.json';
+  writeFileSync(output, `${JSON.stringify(bundle, null, 2)}\n`, { mode: 0o600 });
+
+  if (flags.json) printJson({ input: path, bundlePath: output, ...bundle });
+  else console.log(`Bundled ${path} -> ${output} (version ${bundle.policyVersion}, counter ${bundle.rollbackCounter})`);
+  return 0;
+}
+
+function runVerifyBundle(path: string, flags: Flags): number {
+  const lastCounter = flags.lastCounter ? parseInteger(flags.lastCounter, 'last-counter') : null;
+  const validation = validatePolicyBundle(readJson(path), Date.now(), lastCounter);
+  if (!validation.valid) {
+    if (flags.json) printJson({ bundle: path, valid: false, errors: validation.errors });
+    else for (const error of validation.errors) console.log(`  ERROR ${error}`);
+    return 1;
+  }
+
+  const signature = verifyDetached(path, flags);
+  const valid = signature.valid;
+  if (flags.json) {
+    printJson({
+      bundle: path,
+      valid,
+      keyId: signature.keyId,
+      policyVersion: validation.bundle?.policyVersion,
+      rollbackCounter: validation.bundle?.rollbackCounter,
+      expiresAt: validation.bundle?.expiresAt,
+    });
+  } else if (valid) {
+    console.log(
+      `Valid bundle (keyId ${signature.keyId}, version ${validation.bundle?.policyVersion}, `
+      + `counter ${validation.bundle?.rollbackCounter})`,
+    );
+  } else {
+    console.log('Invalid signature');
+  }
   return valid ? 0 : 1;
 }
 
@@ -328,6 +430,12 @@ export function main(argv: string[]): number {
       case 'verify':
         if (positionals.length !== 1) throw new Error('verify requires one policy file');
         return runVerify(positionals[0], flags);
+      case 'bundle':
+        if (positionals.length !== 1) throw new Error('bundle requires one policy file');
+        return runBundle(positionals[0], flags);
+      case 'verify-bundle':
+        if (positionals.length !== 1) throw new Error('verify-bundle requires one bundle file');
+        return runVerifyBundle(positionals[0], flags);
       default:
         console.error(USAGE);
         return 2;
