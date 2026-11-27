@@ -39,6 +39,7 @@ const ERROR_CODES = Object.freeze({
   REVOKED: 'PACK_REVOKED',
   UNSUPPORTED: 'PACK_UNSUPPORTED',
   MALFORMED: 'PACK_MALFORMED',
+  FEATURE: 'PACK_FEATURE_UNSUPPORTED',
 });
 
 function isRecord(value) {
@@ -243,6 +244,21 @@ function classifyPack(packBytes, signatureText, { trustedKeys = {}, revoked = {}
 
   const errors = validatePack(pack, { bytes: packBytes });
   if (errors.length > 0) return rejection(ERROR_CODES.MALFORMED, errors[0]);
+
+  // context and allowlist stay in the schema as reserved fields, but this
+  // build does not enforce either. Reject the pack instead of silently
+  // applying a rule whose exclusion or context is ignored.
+  for (const [index, rule] of (pack.rules ?? []).entries()) {
+    if (!isRecord(rule)) continue;
+    for (const field of ['context', 'allowlist']) {
+      if (field in rule) {
+        return rejection(
+          ERROR_CODES.FEATURE,
+          `rules[${index}].${field} is reserved; this build does not enforce it`,
+        );
+      }
+    }
+  }
 
   if ((revoked.keyIds ?? []).includes(pack.keyId)) {
     return rejection(ERROR_CODES.REVOKED, `key id ${pack.keyId} is revoked`);
@@ -456,6 +472,15 @@ function main() {
       trustedKeys: fixtureTrustedKeys(),
     });
     return expectBucket('over-limit.json', result, ERROR_CODES.MALFORMED);
+  });
+
+  step('reserved-feature fixture is rejected', () => {
+    const result = classifyPack(
+      readFixture('unsupported-feature.json'),
+      readFixture('unsupported-feature.sig').toString('utf8'),
+      { trustedKeys: fixtureTrustedKeys() },
+    );
+    return expectBucket('unsupported-feature.json', result, ERROR_CODES.FEATURE);
   });
 
   let executed = 0;

@@ -174,6 +174,7 @@ under that name, so the two are already in step:
 | `PACK_KEY_UNKNOWN` | `keyId` has no trusted key | Install `<fingerprint>.pub` in the trust root |
 | `PACK_REVOKED` | Key id or pack id is in `revoked.json` | Deploy a pack signed by a non-revoked key |
 | `PACK_UNSUPPORTED` | Schema version is not 2, or legacy v1 shape | Migrate the pack to schema v2 and sign it |
+| `PACK_FEATURE_UNSUPPORTED` | A rule sets reserved `context` or `allowlist` | Remove the field until the matcher enforces it |
 | `PACK_MALFORMED` | Bad JSON, schema violation, or limit breach | Re-run the checker and fix the reported rule |
 
 ## Manual or CLI steps still missing

@@ -65,6 +65,10 @@ describe('company-secrets pack validation', () => {
     expect(errors.some((error) => error.includes('pattern') && error.includes('512'))).toBe(true);
   });
 
+  test('accepts reserved fields structurally so the feature check can reject them', () => {
+    expect(validatePack(makePack({ rules: [makeRule({ allowlist: ['PRJ-TEST'] })] }))).toEqual([]);
+  });
+
   test('enforces the rule-count limit', () => {
     const rules = Array.from({ length: LIMITS.rules + 1 }, (_, index) =>
       makeRule({ id: `rule-${index}` }),
@@ -110,6 +114,23 @@ describe('company-secrets signature verification', () => {
 
     expect(result.status).toBe('reject');
     expect(result.code).toBe(ERROR_CODES.INVALID);
+  });
+
+  test('rejects a signed pack that uses a reserved feature', () => {
+    const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+    const publicKeyPem = publicKey.export({ type: 'spki', format: 'pem' });
+    const keyId = fingerprintOfPem(publicKeyPem);
+    const pack = makePack({
+      keyId,
+      rules: [makeRule({ context: { keywords: ['project'], window: 40 } })],
+    });
+    const bytes = Buffer.from(`${JSON.stringify(pack, null, 2)}\n`);
+    const signatureText = `PG-SIG-1 ${keyId} ${crypto.sign(null, bytes, privateKey).toString('base64')}\n`;
+
+    const result = classifyPack(bytes, signatureText, { trustedKeys: { [keyId]: publicKeyPem } });
+
+    expect(result.status).toBe('reject');
+    expect(result.code).toBe(ERROR_CODES.FEATURE);
   });
 
   test('rejects the bare base64 signature format', () => {

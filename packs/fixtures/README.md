@@ -12,6 +12,7 @@ instead of a demo.
 | `tampered.json` | reject | `PACK_SIGNATURE_INVALID`: valid JSON, but the bytes changed after signing |
 | `malformed.json` | reject | `PACK_MALFORMED`: not parseable JSON |
 | `over-limit.json` | reject | `PACK_MALFORMED`: one pattern is 600 characters, over the 512 limit |
+| `unsupported-feature.json` + `unsupported-feature.sig` | reject | `PACK_FEATURE_UNSUPPORTED`: the pack is signed, but a rule uses reserved `context`/`allowlist` |
 | `legacy.json` | reject | `PACK_UNSUPPORTED`: the v1 `{ "rules": [...] }` shape has no pack metadata and cannot carry a key id |
 | `keys/fixture-1.pub` | key | Test-only Ed25519 public key (PEM SPKI) for the signed fixture |
 
@@ -57,6 +58,8 @@ NODE
 ```
 
 Regenerating the key invalidates every committed fixture that references it;
-commit the pack, signature, public key, and the derived `tampered.json` and
-`v2-unsigned.json` copies together. Never reuse this key outside the test
-suite.
+commit the pack, signature, public key, and the derived `tampered.json`,
+`v2-unsigned.json`, and `unsupported-feature.json` (plus its signature) in the
+same change. `unsupported-feature.json` is the accept fixture with `context`
+and `allowlist` re-added to one rule, signed with the same key. Never reuse
+this key outside the test suite.

@@ -1,0 +1,48 @@
+{
+  "schemaVersion": 2,
+  "packId": "fixture-pack-reserved",
+  "packVersion": "1.0.0",
+  "publisher": "Privacy Guardrail fixtures",
+  "createdAt": "2026-11-27T00:00:00Z",
+  "minExtensionVersion": "0.6.0",
+  "keyId": "2969663eb753d9b310136ffe989eaf3b",
+  "rules": [
+    {
+      "id": "project-code",
+      "name": "Project code",
+      "description": "Fixture rule for contract tests.",
+      "pattern": "\\bPRJ-[A-Z0-9]{2,10}\\b",
+      "entityType": "PROJECT_CODE",
+      "displayLabel": "Project",
+      "replacementTemplate": "PROJECT",
+      "priority": 150,
+      "enabled": true,
+      "severity": "high",
+      "examples": {
+        "positive": [
+          "PRJ-ALPHA"
+        ],
+        "negative": [
+          "PRJ-"
+        ]
+      },
+      "context": {
+        "keywords": [
+          "project"
+        ],
+        "window": 40
+      },
+      "allowlist": [
+        "PRJ-TEST"
+      ]
+    },
+    {
+      "id": "ticket-id",
+      "name": "Ticket ID",
+      "pattern": "\\bINC-\\d{4,10}\\b",
+      "entityType": "TICKET_ID",
+      "priority": 150,
+      "enabled": true
+    }
+  ]
+}

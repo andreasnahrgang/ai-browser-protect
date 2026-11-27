@@ -442,3 +442,75 @@ func TestValidateRulesRejectsAnUnknownSeverity(t *testing.T) {
 		t.Fatalf("code = %q, want %q (err %v)", CodeOf(err), CodeMalformed, err)
 	}
 }
+
+func TestValidateRulesRejectsReservedFeatures(t *testing.T) {
+	base := Rule{
+		ID:         "rule-a",
+		Name:       "Rule A",
+		Pattern:    "PRJ-[A-Z]{3}",
+		EntityType: "PROJECT_CODE",
+		Priority:   150,
+		Enabled:    true,
+	}
+
+	withContext := base
+	withContext.Context = &RuleContext{Keywords: []string{"project"}, Window: 40}
+	if _, _, err := validateRules([]Rule{withContext}); CodeOf(err) != CodeUnsupportedFeature {
+		t.Fatalf("context: code = %q, want %q (err %v)", CodeOf(err), CodeUnsupportedFeature, err)
+	}
+
+	withAllowlist := base
+	withAllowlist.Allowlist = []string{"PRJ-TEST"}
+	if _, _, err := validateRules([]Rule{withAllowlist}); CodeOf(err) != CodeUnsupportedFeature {
+		t.Fatalf("allowlist: code = %q, want %q (err %v)", CodeOf(err), CodeUnsupportedFeature, err)
+	}
+}
+
+func TestLoadRejectsAReservedFeatureInAVerifiedPack(t *testing.T) {
+	dir := t.TempDir()
+	trustRoot := filepath.Join(dir, "trusted-keys")
+	if err := os.MkdirAll(trustRoot, 0o755); err != nil {
+		t.Fatalf("mkdir: %v", err)
+	}
+	keyID, private := testKey(t, trustRoot)
+
+	pack := Pack{
+		SchemaVersion:       SchemaVersion,
+		PackID:              "reserved-pack",
+		PackVersion:         "1.0.0",
+		Publisher:           "Test Publisher",
+		CreatedAt:           "2026-11-27T00:00:00Z",
+		MinExtensionVersion: "0.5.0",
+		KeyID:               keyID,
+		Rules: []Rule{{
+			ID:         "rule-a",
+			Name:       "Rule A",
+			Pattern:    "PRJ-[A-Z]{3}",
+			EntityType: "PROJECT_CODE",
+			Priority:   150,
+			Enabled:    true,
+			Allowlist:  []string{"PRJ-TEST"},
+		}},
+	}
+	raw, err := json.MarshalIndent(pack, "", "  ")
+	if err != nil {
+		t.Fatalf("marshal pack: %v", err)
+	}
+	raw = append(raw, '\n')
+	path := filepath.Join(dir, "reserved.json")
+	if err := os.WriteFile(path, raw, 0o644); err != nil {
+		t.Fatalf("write pack: %v", err)
+	}
+	signature := []byte(rules.FormatSignature(keyID, ed25519.Sign(private, raw)))
+	if err := os.WriteFile(path+".sig", signature, 0o644); err != nil {
+		t.Fatalf("write signature: %v", err)
+	}
+
+	keys, err := LoadTrustRoot(trustRoot)
+	if err != nil {
+		t.Fatalf("load trust root: %v", err)
+	}
+	if _, err := Load(path, keys, Revocations{}); CodeOf(err) != CodeUnsupportedFeature {
+		t.Fatalf("code = %q, want %q (err %v)", CodeOf(err), CodeUnsupportedFeature, err)
+	}
+}
