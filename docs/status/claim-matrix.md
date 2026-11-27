@@ -41,6 +41,7 @@ authoritative record of what it may say.
 | Policy admin CLI and simulator | **OK** | `scripts/admin-cli.ts` validates with the extension validator; redacted diff; sample tenant; CI smoke; `docs/security/policy-admin.md` |
 | Signed policy bundles enforced by the extension | **OK** | Host verifies signature/key ID/expiry/rollback; extension validates and applies when Chrome managed policy is absent; `docs/security/signed-policy.md` |
 | Emergency kill switch | **OK** | `killSwitch` forces protection off, clears the rule matcher and alarm, and writes a critical metadata-only audit event; `docs/security/kill-switch.md` |
+| Rule lifecycle and four eyes | **OK** | Draft/review/approve/publish/retire, distinct author/reviewer/approver, hash-chained ledger; `docs/security/rule-lifecycle.md` |
 | Release artifact signing and SBOM | **OK** | Keyless Sigstore bundles for the ZIP and SBOM, CycloneDX SBOM, SHA-256; `docs/release/verifying-artifacts.md` |
 | No network egress for detection, telemetry, or audit | **OK** | `scripts/check-privacy-boundary.js`; no network primitive in the audit path |
 | SIEM forwarding / incident reporter | **MISSING** | ADR 0007; not implemented |

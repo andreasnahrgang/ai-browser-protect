@@ -94,6 +94,12 @@ module.exports = {
       functions: 95,
       lines: 80,
     },
+    './src/shared/rule-lifecycle.ts': {
+      statements: 85,
+      branches: 25,
+      functions: 95,
+      lines: 85,
+    },
     './src/shared/signed-policy.ts': {
       statements: 90,
       branches: 35,

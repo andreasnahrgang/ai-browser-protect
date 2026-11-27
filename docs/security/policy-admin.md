@@ -23,6 +23,7 @@ npm run admin -- simulate examples/sample-tenant/policy.json --corpus examples/s
 | `verify-bundle <bundle.json>` | Verify envelope, policy, expiry, counter, and signature |
 | `diff <old> <new>` | Structural diff, redacted by default |
 | `simulate <policy.json>` | Effective settings plus a company-rule dry run |
+| `rules <action> <bundle>` | draft/review/approve/publish/retire, or status/verify-ledger |
 
 Common flags: `--json`, `--help`. Command-specific flags:
 
@@ -39,6 +40,8 @@ Common flags: `--json`, `--help`. Command-specific flags:
 | `--issued <iso\|epoch-ms>` | `bundle` | Issue time, default now |
 | `--counter <n>` | `bundle` | Rollback counter, required |
 | `--last-counter <n>` | `verify-bundle` | Reject a bundle below this counter |
+| `--actor <name>` | `rules` transitions | Actor identity (or `PG_ACTOR`) |
+| `--ledger <path>` | `rules` | Lifecycle ledger, default `<bundle>.lifecycle.json` |
 
 Exit codes: `0` pass, `1` validation or signature failure, `2` usage or I/O.
 
@@ -116,6 +119,21 @@ npm run admin -- verify policy.json
 Key IDs and seeds are not written to the repository. Rotate policy keys with the
 same overlap pattern as rule keys: trust old and new, re-sign, then remove the
 old key from the verification configuration.
+
+## Rule lifecycle
+
+The `rules` subcommands enforce `draft → review → approve → publish → retire`
+with a hash-chained ledger and four eyes. See
+`docs/security/rule-lifecycle.md` for the state machine, actor rules, and
+limits.
+
+```bash
+npm run admin -- rules draft examples/sample-tenant/rules.json --actor alice
+npm run admin -- rules review examples/sample-tenant/rules.json --actor bob
+npm run admin -- rules approve examples/sample-tenant/rules.json --actor carol
+npm run admin -- rules publish examples/sample-tenant/rules.json --actor dave
+npm run admin -- rules verify-ledger examples/sample-tenant/rules.json
+```
 
 ## Sample tenant
 
