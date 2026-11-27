@@ -52,6 +52,7 @@ import { createVaultModel } from './vault-model';
 import { createAuditModel } from './audit-model';
 import { createPolicyModel } from './policy-model';
 import { createRulesModel } from './rules-model';
+import { createEnforcementModel } from './enforcement-model';
 import type { DebugSystemCheckScenario } from './debug-fixtures';
 import { createBlocklistModel } from './blocklist-model';
 import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
@@ -201,6 +202,7 @@ export function createOptionsModel(): OptionsModel {
 
   const audit = createAuditModel({ saveAndBroadcast });
   const rules = createRulesModel();
+  const enforcement = createEnforcementModel({ saveAndBroadcast });
 
   async function init(): Promise<void> {
     await policy.refresh();
@@ -262,6 +264,6 @@ export function createOptionsModel(): OptionsModel {
     ...rules,
 
     setVaultAutoLockMinutes: (minutes) => saveAndBroadcast({ vaultAutoLockMinutes: minutes }),
-    setEnforcementMode: (value) => saveAndBroadcast({ enforcementMode: value }),
+    ...enforcement,
   };
 }

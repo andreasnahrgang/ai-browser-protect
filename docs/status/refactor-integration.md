@@ -669,3 +669,29 @@ Verification:
 | `tests/options/rules-model.test.ts` | **4 / 4 PASS** |
 
 Options model size: 348 → **267 lines**.
+
+### Step 15 — options enforcement and popup navigation/categories
+
+Done:
+
+- Added `src/options/enforcement-model.ts` for `setEnforcementMode()` through
+  the shared `saveAndBroadcast` path.
+- Added `src/popup/models/navigation-model.ts`,
+  `src/popup/models/status-pill.ts` and
+  `src/popup/models/categories-model.ts`.
+- `popup-model.svelte.ts` now composes navigation and categories, re-exports
+  the shared types (`TabId`, `TabDefinition`, `StatusPill`, `StatusTone`,
+  `DetectionCategory`, `DetectionCategoryId`) and delegates category
+  apply/toggle/set/restore to the model.
+- Added `tests/popup/navigation-categories-model.test.ts`.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **145 suites / 1410 tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; branches 73.02 %, functions 84.28 %, lines 88.03 % |
+| `tests/popup/navigation-categories-model.test.ts` | **4 / 4 PASS** |
+
+Popup model size: 582 → **531 lines**.
