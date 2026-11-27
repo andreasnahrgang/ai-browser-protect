@@ -44,10 +44,6 @@ extension does not send prompts, responses, detected entities, vault data, or au
 - `https://chat.openai.com`
 - `https://claude.ai`
 - `https://gemini.google.com`
-- `https://copilot.microsoft.com`
-- `https://www.perplexity.ai`
-- `https://chat.mistral.ai`
-- `https://chat.deepseek.com`
 
 Managed policy can list up to 20 extra hosts; an administrator grants each
 origin once in the options page. See [site coverage](docs/security/site-coverage.md).
@@ -185,6 +181,7 @@ The managed policy schema is the source of truth for available keys. Frequently 
 | [Rule test console](docs/security/rule-test-console.md) | Local synthetic sample, matches, no upload |
 | [Site coverage](docs/security/site-coverage.md) | Eight bundled hosts, policy custom domains, access grants |
 | [Adapter health](docs/security/adapter-health.md) | Local selector canaries and stale-report view |
+| [Browser/OS matrix](docs/status/browser-os-matrix.md) | Chrome/Edge/Chromium and three OS in CI, limits |
 | [Native host least privilege](docs/security/least-privilege.md) | ProgramData ACL, optional rules service account |
 | [DPIA draft](docs/security/dpia-draft.md) | Data-protection impact assessment draft |
 | [DPO review package](docs/security/dpo-review-package.md) | Evidence map, residual risks, decisions requested |
@@ -232,6 +229,7 @@ summarizes the current state. The claim matrix is authoritative.
 | Rule test console | Implemented | Local WASM sample, rule matches/placeholders, no upload or audit; `docs/security/rule-test-console.md` |
 | Additional sites and custom domains | Implemented (grant per origin) | Four new adapters, policy `customSites`, dynamic registration after user grant; `docs/security/site-coverage.md` |
 | Adapter health canary | Implemented | Local per-host reports, missing-input audit, options view; `docs/security/adapter-health.md` |
+| Browser/OS matrix | Implemented for Chromium across Windows/macOS/Linux; Chrome/Edge manual | CI matrix; branded Chrome/Edge and Firefox ESR not automated; `docs/status/browser-os-matrix.md` |
 | Native-host least privilege | Implemented | Installer ACLs, optional rules service account, `docs/security/least-privilege.md` |
 | Release artifacts and SBOM | Implemented (Sigstore keyless + CycloneDX) | `docs/release/verifying-artifacts.md` |
 | OS-wrapped vault key | Implemented in the enterprise build via the NMH (DPAPI/Keychain/libsecret) | ADR 0006, `native-messaging-host/` |

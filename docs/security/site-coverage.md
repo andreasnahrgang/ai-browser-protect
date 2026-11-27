@@ -1,7 +1,8 @@
 # Site coverage and custom domains
 
-Privacy Guardrail ships adapters for eight chat hosts. Managed policy can add
-up to 20 custom hosts; Chrome requires the user to grant each origin once.
+Privacy Guardrail ships adapters for four chat hosts across three providers
+(ChatGPT, Claude, Gemini). Managed policy can add up to 20 custom hosts;
+Chrome requires the user to grant each origin once.
 
 ## Bundled sites
 
@@ -10,12 +11,8 @@ up to 20 custom hosts; Chrome requires the user to grant each origin once.
 | ChatGPT | `chatgpt.com`, `chat.openai.com` | site-specific |
 | Claude | `claude.ai` | site-specific |
 | Gemini | `gemini.google.com` | site-specific |
-| Microsoft Copilot | `copilot.microsoft.com` | selector adapter |
-| Perplexity | `www.perplexity.ai` | selector adapter |
-| Mistral Le Chat | `chat.mistral.ai` | selector adapter |
-| DeepSeek | `chat.deepseek.com` | selector adapter |
 
-All eight are declared in `host_permissions`, both content-script entries, and
+All four are declared in `host_permissions`, both content-script entries, and
 the web-accessible-resource matches. Exact-origin matching is unchanged:
 `evil-chatgpt.com` and `sub.chatgpt.com` are not covered.
 
@@ -60,8 +57,8 @@ scripts at the next sync.
 - `scripting` permission for dynamic registration.
 - `optional_host_permissions: ["https://*/*"]` so the user can grant a custom
   origin.
-- Static host permissions and content-script matches for the eight bundled
-  sites.
+- Static host permissions and content-script matches for the four bundled
+  hosts.
 
 The optional wildcard is not an automatic grant. Chrome still asks per origin,
 and the extension only registers scripts for exact hosts listed by policy and
@@ -83,7 +80,7 @@ granted by the user.
 
 ## Tests
 
-- `tests/content/new-site-adapters.test.ts` — each new adapter finds its
+- `tests/content/chatgpt-adapter.test.ts` — the ChatGPT adapter finds its
   composer and response container from a fixture.
 - `tests/background/custom-sites.test.ts` — granted hosts register, ungranted
   hosts do not, stale registrations are removed, built-in hosts are skipped.

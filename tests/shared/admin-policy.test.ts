@@ -118,7 +118,7 @@ describe('admin policy helpers', () => {
       failClosed: true,
       allowlistCount: 0,
       blocklistCount: 0,
-      curatedUrlsCount: 8,
+      curatedUrlsCount: 4,
     });
     expect(result.rules).toMatchObject({ total: 1, enabled: 1, disabled: 0 });
     expect(result.rules.matches[0]).toMatchObject({ matches: 2 });

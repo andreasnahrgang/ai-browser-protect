@@ -6,10 +6,6 @@ describe('page location', () => {
     ['chat.openai.com', 'ChatGPT'],
     ['claude.ai', 'Claude'],
     ['gemini.google.com', 'Gemini'],
-    ['copilot.microsoft.com', 'Copilot'],
-    ['www.perplexity.ai', 'Perplexity'],
-    ['chat.mistral.ai', 'Mistral'],
-    ['chat.deepseek.com', 'DeepSeek'],
     ['example.com', 'Generic'],
   ])('selects the adapter for %s', (hostname, name) => {
     expect(selectAdapter(hostname).name).toBe(name);

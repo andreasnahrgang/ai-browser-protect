@@ -208,10 +208,6 @@ The extension supports use alongside third-party AI chat services, currently:
 - ChatGPT (`chatgpt.com`, `chat.openai.com`)
 - Claude (`claude.ai`)
 - Gemini (`gemini.google.com`)
-- Microsoft Copilot (`copilot.microsoft.com`)
-- Perplexity (`www.perplexity.ai`)
-- Mistral Le Chat (`chat.mistral.ai`)
-- DeepSeek (`chat.deepseek.com`)
 - Custom hosts listed by managed policy after you grant access in the options page
 
 Transmission of text to one of these providers happens **only when you yourself send** the

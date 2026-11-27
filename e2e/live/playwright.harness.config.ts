@@ -1,5 +1,9 @@
 import { defineConfig } from '@playwright/test';
 
+const requested = process.env.PG_BROWSER;
+const browserName = requested === 'firefox' ? 'firefox' : 'chromium';
+const channel = requested === 'chrome' || requested === 'msedge' ? requested : undefined;
+
 export default defineConfig({
   testDir: __dirname,
   testMatch: /(?:local|extension)-harness\.spec\.ts/,
@@ -9,7 +13,8 @@ export default defineConfig({
   timeout: 60_000,
   reporter: [['list']],
   use: {
-    browserName: 'chromium',
+    browserName,
+    ...(channel ? { channel } : {}),
     headless: true,
     viewport: { width: 1200, height: 800 },
     trace: 'off',
