@@ -31,6 +31,19 @@ import {
   validatePolicyBundle,
   type CorpusText,
 } from '../src/shared/admin-policy';
+import {
+  applyRuleTransition,
+  currentRuleState,
+  RuleLifecycleError,
+  parseRuleLedger,
+  verifyRuleLedger,
+  RULE_LIFECYCLE_GENESIS,
+  RULE_LIFECYCLE_SCHEMA_VERSION,
+  type RuleLifecycleAction,
+  type RuleLifecycleLedger,
+} from '../src/shared/rule-lifecycle';
+import { validateCompanyRuleBundle } from '../src/shared/company-rule-bundle';
+import { normalizeCompanyRuleBundle } from '../src/shared/company-rule-schema';
 
 const PKCS8_ED25519_PREFIX = Buffer.from('302e020100300506032b657004220420', 'hex');
 const SPKI_ED25519_PREFIX = Buffer.from('302a300506032b6570032100', 'hex');
@@ -50,6 +63,8 @@ interface Flags {
   issued?: string;
   counter?: string;
   lastCounter?: string;
+  actor?: string;
+  ledger?: string;
 }
 
 const USAGE = `Usage: admin-cli <command> [options]
@@ -62,6 +77,9 @@ Commands:
   verify-bundle <bundle.json>            Verify envelope, expiry, counter, signature
   diff <old.json> <new.json>             Redacted structural diff
   simulate <policy.json> [--corpus dir]  Effective settings and rule dry run
+  rules <action> <bundle.json>           draft/review/approve/publish/retire
+  rules status <bundle.json>             Current lifecycle state
+  rules verify-ledger <bundle.json>      Verify the hash chain
 
 Options:
   --json          Machine-readable output
@@ -76,6 +94,8 @@ Options:
   --issued <iso|epoch-ms>   Bundle issue time (default now)
   --counter <n>   Rollback counter for bundle
   --last-counter <n>  Reject a bundle below this counter
+  --actor <name>  Actor for a rule-lifecycle transition (or PG_ACTOR)
+  --ledger <path> Lifecycle ledger (default <bundle>.lifecycle.json)
   --help          Show this help`;
 
 function parseArgs(argv: string[]): { command: string; positionals: string[]; flags: Flags } {
@@ -140,6 +160,12 @@ function parseArgs(argv: string[]): { command: string; positionals: string[]; fl
         break;
       case 'last-counter':
         flags.lastCounter = takeValue();
+        break;
+      case 'actor':
+        flags.actor = takeValue();
+        break;
+      case 'ledger':
+        flags.ledger = takeValue();
         break;
       default:
         throw new Error(`Unknown option --${name}`);
@@ -408,7 +434,100 @@ function runVerifyBundle(path: string, flags: Flags): number {
   return valid ? 0 : 1;
 }
 
-export function main(argv: string[]): number {
+function readLedger(path: string): RuleLifecycleLedger {
+  try {
+    return parseRuleLedger(readJson(path));
+  } catch (error) {
+    if (error instanceof Error && /readFileSync|ENOENT/.test(error.message)) {
+      return { schemaVersion: RULE_LIFECYCLE_SCHEMA_VERSION, records: [] };
+    }
+    throw error;
+  }
+}
+
+function writeLedger(path: string, ledger: RuleLifecycleLedger): void {
+  writeFileSync(path, `${JSON.stringify(ledger, null, 2)}\n`, { mode: 0o600 });
+}
+
+function ruleBundleInfo(path: string): { ruleIds: string[]; bundleHash: string } {
+  const raw = readJson(path);
+  const bundle = normalizeCompanyRuleBundle(raw);
+  const validation = validateCompanyRuleBundle(bundle.rules);
+  if (!validation.valid) {
+    throw new Error(`rule bundle is invalid: ${validation.errors[0] ?? 'unknown error'}`);
+  }
+  return {
+    ruleIds: bundle.rules.map((rule) => rule.id),
+    bundleHash: createHash('sha256').update(readFileSync(path)).digest('hex'),
+  };
+}
+
+async function runRules(positionals: string[], flags: Flags): Promise<number> {
+  const [subcommand, bundlePath] = positionals;
+  if (!subcommand || !bundlePath) {
+    throw new Error('rules requires <action> <bundle.json>');
+  }
+  const info = ruleBundleInfo(bundlePath);
+  const ledgerPath = flags.ledger ?? `${bundlePath}.lifecycle.json`;
+
+  if (subcommand === 'status') {
+    let ledger: RuleLifecycleLedger;
+    try {
+      ledger = readLedger(ledgerPath);
+    } catch {
+      ledger = { schemaVersion: RULE_LIFECYCLE_SCHEMA_VERSION, records: [] };
+    }
+    const current = currentRuleState(ledger, info.bundleHash);
+    if (flags.json) {
+      printJson({ bundle: bundlePath, bundleHash: info.bundleHash, state: current });
+    } else if (!current) {
+      console.log(`State: none (${info.bundleHash.slice(0, 12)}…)`);
+    } else {
+      console.log(
+        `State: ${current.state} (actor ${current.actor}, ${new Date(current.at).toISOString()})`,
+      );
+    }
+    return 0;
+  }
+
+  if (subcommand === 'verify-ledger') {
+    const ledger = readLedger(ledgerPath);
+    const errors = await verifyRuleLedger(ledger);
+    if (flags.json) printJson({ ledger: ledgerPath, valid: errors.length === 0, errors });
+    else if (errors.length === 0) console.log(`Ledger valid (${ledger.records.length} records)`);
+    else for (const error of errors) console.log(`  ERROR ${error}`);
+    return errors.length === 0 ? 0 : 1;
+  }
+
+  const actions: readonly RuleLifecycleAction[] = ['draft', 'review', 'approve', 'publish', 'retire'];
+  if (!actions.includes(subcommand as RuleLifecycleAction)) {
+    throw new Error(`unknown rule action ${subcommand}`);
+  }
+  const actor = flags.actor ?? process.env.PG_ACTOR ?? '';
+  if (!actor) throw new Error('--actor or PG_ACTOR is required');
+  if (info.ruleIds.length === 0) throw new Error('rule bundle contains no rules');
+
+  const ledger = readLedger(ledgerPath);
+  const result = await applyRuleTransition(ledger, {
+    bundleHash: info.bundleHash,
+    ruleIds: info.ruleIds,
+    action: subcommand as RuleLifecycleAction,
+    actor,
+  });
+  writeLedger(ledgerPath, result.ledger);
+
+  if (flags.json) {
+    printJson({ bundle: bundlePath, ledger: ledgerPath, record: result.record });
+  } else {
+    console.log(
+      `${result.record.action} -> ${result.record.state} by ${result.record.actor} `
+      + `(${result.record.ruleIds.length} rules, ${result.record.hash.slice(0, 12)}…)`,
+    );
+  }
+  return 0;
+}
+
+export async function main(argv: string[]): Promise<number> {
   try {
     const { command, positionals, flags } = parseArgs(argv);
     switch (command) {
@@ -436,16 +555,23 @@ export function main(argv: string[]): number {
       case 'verify-bundle':
         if (positionals.length !== 1) throw new Error('verify-bundle requires one bundle file');
         return runVerifyBundle(positionals[0], flags);
+      case 'rules':
+        return await runRules(positionals, flags);
       default:
         console.error(USAGE);
         return 2;
     }
   } catch (error) {
     console.error(`Error: ${error instanceof Error ? error.message : String(error)}`);
-    return 2;
+    return error instanceof RuleLifecycleError ? 1 : 2;
   }
 }
 
 if (require.main === module) {
-  process.exitCode = main(process.argv.slice(2));
+  void main(process.argv.slice(2)).then((code) => {
+    process.exitCode = code;
+  }).catch((error) => {
+    console.error(`Error: ${error instanceof Error ? error.message : String(error)}`);
+    process.exitCode = 2;
+  });
 }

@@ -169,6 +169,7 @@ The managed policy schema is the source of truth for available keys. Frequently 
 | [Policy admin CLI](docs/security/policy-admin.md) | Validate, sign, diff, simulate, sample tenant |
 | [Signed policy bundles](docs/security/signed-policy.md) | Signature, key ID, expiry, rollback counter |
 | [Emergency kill switch](docs/security/kill-switch.md) | Disable detection and clear rules within one policy sync |
+| [Rule lifecycle](docs/security/rule-lifecycle.md) | Draft/review/approve/publish/retire, four eyes, hash-chained ledger |
 | [Native host least privilege](docs/security/least-privilege.md) | ProgramData ACL, optional rules service account |
 | [DPIA draft](docs/security/dpia-draft.md) | Data-protection impact assessment draft |
 | [DPO review package](docs/security/dpo-review-package.md) | Evidence map, residual risks, decisions requested |
@@ -207,6 +208,7 @@ summarizes the current state. The claim matrix is authoritative.
 | Policy admin CLI and simulator | Implemented | `scripts/admin-cli.ts`, sample tenant, redacted diff, signature tools; `docs/security/policy-admin.md` |
 | Signed policy bundles | Implemented | Host-verified Ed25519 bundle with key ID, expiry, rollback counter; `docs/security/signed-policy.md` |
 | Emergency kill switch | Implemented | `killSwitch` policy disables detection, clears rules, writes a critical audit event; `docs/security/kill-switch.md` |
+| Rule lifecycle and four eyes | Implemented | `rules` lifecycle CLI, hash-chained ledger, self-approval rejection; `docs/security/rule-lifecycle.md` |
 | Native-host least privilege | Implemented | Installer ACLs, optional rules service account, `docs/security/least-privilege.md` |
 | Release artifacts and SBOM | Implemented (Sigstore keyless + CycloneDX) | `docs/release/verifying-artifacts.md` |
 | OS-wrapped vault key | Implemented in the enterprise build via the NMH (DPAPI/Keychain/libsecret) | ADR 0006, `native-messaging-host/` |
