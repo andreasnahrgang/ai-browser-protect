@@ -523,3 +523,29 @@ Verification:
 | `tests/content/status-chip-controller.test.ts` | **6 / 6 PASS** |
 
 Content script size: 1,023 → **846 lines**.
+
+### Step 10 — options allowlist/blocklist models
+
+Done:
+
+- Added `src/options/allowlist-model.ts`, `src/options/blocklist-model.ts`
+  and `src/options/list-error.ts`.
+- `options-model.svelte.ts` now composes both models through the existing
+  enterprise `saveAndBroadcast` path. Managed-policy precedence and audit
+  emission stay in `saveAndBroadcast`; the models only produce setting patches.
+- Removed the local allowlist/blocklist stores and methods from the model.
+- Added `tests/options/allowlist-blocklist.test.ts` covering cross-list
+  conflicts, add/remove, and category updates.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **138 suites / 1381 tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; statements 85.43 %, branches 73.89 %, functions 83.74 %, lines 88.24 % |
+| `tests/options/allowlist-blocklist.test.ts` | **4 / 4 PASS** |
+
+Options model size: 852 → **814 lines**. Remaining options/popup domains need
+the same treatment, with the enterprise stores kept in the parent model until
+their own modules exist.
