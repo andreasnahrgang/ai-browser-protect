@@ -7,11 +7,10 @@ import type {
   NerStatusResponse,
   OpenOptionsPageRequest,
   PiiResultResponse,
-  SettingsUpdatedMessage,
   SystemCompatibilityStatusResponse,
   SystemSignalsResponse,
 } from "../shared/message-types";
-import { loadSettings, loadSettingsWithManaged, saveSettings, logFeedback } from "../shared/storage";
+import { loadSettings, saveSettings, logFeedback } from "../shared/storage";
 import {
   buildAuditExport,
   loadAuditEvents,
@@ -20,17 +19,14 @@ import {
 import { categoryCounts } from "../shared/audit/client";
 import type { AuditEventInput, AuditSource } from "../shared/audit/types";
 import { appendConfiguredAuditEvent } from "../shared/audit/background";
-import { VAULT_SESSION_KEY } from "../shared/crypto/vault-key-store";
 import {
   VAULT_AUTOLOCK_ALARM,
-  clearVaultAutoLock,
   handleVaultAutoLockAlarm,
-  scheduleVaultAutoLockFromSettings,
   touchVaultAutoLock,
 } from "./vault-autolock";
 import { detectionOptionsFromSettings, fallbackNerStatus } from "../shared/detection-config";
 import { senderContext, validateBackgroundMessage } from "./message-validation";
-import { DEFAULT_SETTINGS, MAX_DETECTION_TEXT_LENGTH } from "../shared/constants";
+import { MAX_DETECTION_TEXT_LENGTH } from "../shared/constants";
 import { persistWarmupOutcome, recordSupportedPageActivity } from "./local-ai-warmup";
 import { updateActiveTabIcon, updateIcon } from "./icon-manager";
 import {
@@ -70,11 +66,11 @@ import {
   type SystemCheckResult,
 } from "../shared/system-check-storage";
 import {
-  applyCompanyRules,
-  CompanySecretsSync,
-  COMPANY_SECRETS_SYNC_ALARM,
-  reapplyCachedCompanyRules,
-} from "./company-secrets-sync";
+  initializeCompanySecrets,
+  runCompanySecretsSync,
+} from "./company-secrets-lifecycle";
+import { COMPANY_SECRETS_SYNC_ALARM } from "./company-secrets-sync";
+import { registerSettingsReaction } from "./settings-reaction";
 import { publishFleetStatus } from "./fleet-status";
 import { syncCustomSites } from "./custom-sites";
 import { ADAPTER_HEALTH_STORAGE_KEY, parseAdapterHealth } from "../shared/adapter-health";
@@ -82,11 +78,7 @@ import {
   SIGNED_POLICY_SYNC_ALARM,
   syncSignedPolicy,
 } from "./signed-policy-sync";
-import { SIGNED_POLICY_STORAGE_KEY } from "../shared/signed-policy";
 
-let companySecretsSync: CompanySecretsSync | null = null;
-
-const SETTINGS_KEY = "pg_settings";
 
 async function persistResolvedNerModel(config: DetectPiiRequest["payload"]["config"]): Promise<void> {
   if (config?.ner_provider !== "transformers" || !config.ner_model) return;
@@ -534,6 +526,8 @@ function allowContentScriptSessionStorage(): void {
 
 allowContentScriptSessionStorage();
 
+registerSettingsReaction();
+
 /** Initialize default settings on install. */
 chrome.runtime.onInstalled.addListener(async () => {
   const settings = await loadSettings();
@@ -554,60 +548,6 @@ chrome.runtime.onStartup.addListener(async () => {
   void publishFleetStatus();
   void updateActiveTabIcon();
 });
-
-async function disableCompanyRules(): Promise<void> {
-  await chrome.alarms.clear(COMPANY_SECRETS_SYNC_ALARM);
-  companySecretsSync = null;
-  if (await (chrome.offscreen as any).hasDocument()) {
-    await applyCompanyRules([]);
-  }
-}
-
-async function initializeCompanySecrets(): Promise<void> {
-  try {
-    const settings = await loadSettings();
-    if (!settings.enabled || settings.killSwitch === true || !settings.companySecrets?.enabled) {
-      await disableCompanyRules();
-      return;
-    }
-
-    // Ensure the offscreen document exists before the first sync. A recreated
-    // document re-applies cached rules inside ensureOffscreen().
-    await ensureOffscreen();
-    companySecretsSync = new CompanySecretsSync();
-    await companySecretsSync.initialize();
-  } catch (e) {
-    console.warn('[PG:background] Company secrets initialization failed:', e);
-  }
-}
-
-/**
- * Run one sync from the alarm. After a service-worker restart the instance is
- * null, so initialize lazily instead of silently doing nothing.
- */
-async function runCompanySecretsSync(): Promise<void> {
-  try {
-    const settings = await loadSettings();
-    if (!settings.enabled || settings.killSwitch === true || !settings.companySecrets?.enabled) {
-      await disableCompanyRules();
-      void publishFleetStatus();
-      return;
-    }
-
-    await ensureOffscreen();
-    if (!companySecretsSync) {
-      companySecretsSync = new CompanySecretsSync();
-      await companySecretsSync.initialize();
-      void publishFleetStatus();
-      return;
-    }
-
-    await companySecretsSync.sync();
-    void publishFleetStatus();
-  } catch (e) {
-    console.warn('[PG:background] Company secrets sync failed:', e);
-  }
-}
 
 // Alarm listener for periodic company secrets sync
 chrome.alarms.onAlarm.addListener((alarm: chrome.alarms.Alarm) => {
@@ -656,94 +596,4 @@ chrome.tabs.onUpdated.addListener(async (_tabId, _changeInfo, tab) => {
     }
   }
   await updateIcon(tab);
-});
-
-async function broadcastSettingsToTabs(settings: Awaited<ReturnType<typeof loadSettings>>): Promise<void> {
-  const message: SettingsUpdatedMessage = { type: "SETTINGS_UPDATED", payload: settings };
-  const tabs = await chrome.tabs.query({});
-  await Promise.all(
-    tabs.map((tab) =>
-      typeof tab.id === "number"
-        ? chrome.tabs.sendMessage(tab.id, message).catch(() => undefined)
-        : undefined
-    )
-  );
-}
-
-/**
- * Enterprise policy changed underneath us. Reload the merged settings,
- * propagate them to open pages, and re-evaluate the runtime the same way a
- * local settings write would.
- */
-async function handleManagedPolicyChange(): Promise<void> {
-  const { settings, managed } = await loadSettingsWithManaged();
-  if (managed.active) {
-    // Audit must not delay the settings broadcast or the kill switch.
-    void appendConfiguredAuditEvent({
-      type: "policy.changed",
-      severity: settings.killSwitch ? "critical" : "info",
-      source: "background",
-      policyKeys: [...managed.locked].sort(),
-      reasonCode: settings.killSwitch ? "kill-switch" : "policy-updated",
-    }).catch(() => undefined);
-  }
-  await broadcastSettingsToTabs(settings);
-  await updateActiveTabIcon();
-
-  if (settings.nerProvider === "off" || settings.enabled === false) {
-    void closeOffscreenBestEffort();
-  } else {
-    void scheduleOffscreenIdleUnload();
-  }
-
-  void initializeCompanySecrets();
-}
-
-chrome.storage.onChanged.addListener((changes, areaName) => {
-  if (areaName === "managed") {
-    void handleManagedPolicyChange();
-    void syncCustomSites();
-    return;
-  }
-  if (areaName === "session") {
-    if (VAULT_SESSION_KEY in changes) {
-      if (changes[VAULT_SESSION_KEY].newValue) {
-        void scheduleVaultAutoLockFromSettings();
-      } else {
-        void clearVaultAutoLock();
-      }
-    }
-    return;
-  }
-  if (areaName === "local" && changes[SIGNED_POLICY_STORAGE_KEY]) {
-    void handleManagedPolicyChange();
-    return;
-  }
-  if (areaName === "local" && changes[SETTINGS_KEY]) {
-    const previousSettings = changes[SETTINGS_KEY].oldValue;
-    const nextSettings = changes[SETTINGS_KEY].newValue;
-    // Normalize against the default so the one-time migration that stamps the
-    // dtype onto previously-stored settings does not tear down the runtime.
-    const previousWebGpuDtype = previousSettings?.nerWebGpuDtype ?? DEFAULT_SETTINGS.nerWebGpuDtype;
-    const nextWebGpuDtype = nextSettings?.nerWebGpuDtype ?? DEFAULT_SETTINGS.nerWebGpuDtype;
-    if (nextSettings?.nerProvider === "off") {
-      void closeOffscreenBestEffort();
-    } else if (previousSettings?.enabled !== false && nextSettings?.enabled === false) {
-      // The global toggle stops all detection, so keeping the NER model in
-      // memory only burns RAM. Tear it down on the off-transition; leaving it
-      // alone on other writes while disabled avoids needless churn.
-      void closeOffscreenBestEffort();
-    } else if (previousWebGpuDtype !== nextWebGpuDtype) {
-      // A loaded pipeline pins its ONNX artifact (and its GPU/wasm memory).
-      // Closing the offscreen document frees it; the next detection recreates
-      // the document and loads the newly selected artifact.
-      void closeOffscreenBestEffort();
-    } else {
-      void scheduleOffscreenIdleUnload();
-    }
-    if (previousSettings?.vaultAutoLockMinutes !== nextSettings?.vaultAutoLockMinutes) {
-      void touchVaultAutoLock();
-    }
-    void updateActiveTabIcon();
-  }
 });

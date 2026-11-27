@@ -324,3 +324,32 @@ Verification:
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
 | `npm test -- --runInBand` | **129 suites / 1327 tests PASS** |
 | `tests/background` + `tests/system-check` | **12 suites / 96 tests PASS** |
+
+### Step 3 — company-secrets lifecycle and settings reaction
+
+Done:
+
+- New `src/background/company-secrets-lifecycle.ts` owns the
+  `CompanySecretsSync` instance, the disable path, initialization, lazy sync
+  after a worker restart, and the fleet-status publication.
+- The service worker keeps one shared `chrome.alarms.onAlarm` listener and
+  delegates the `company-secrets-sync` branch to
+  `runCompanySecretsSync()`. This preserves the existing single-listener
+  contract and the recovery test.
+- New `src/background/settings-reaction.ts` owns:
+  - managed-policy changes (`policy.changed` audit, broadcast, runtime
+    re-evaluation),
+  - signed-policy changes,
+  - vault session-key changes (auto-lock schedule/clear),
+  - local settings changes (offscreen teardown tiers, vault auto-lock touch,
+    active-tab icon).
+- Removed the duplicate storage listener, the local broadcast/merge helpers and
+  the now-unused imports from `service-worker.ts`.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **129 suites / 1327 tests PASS** |
+| `tests/background` + `tests/system-check` | **12 suites / 96 tests PASS** |
