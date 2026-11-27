@@ -91,7 +91,8 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #45 | Rule test console | #216 |
 | #58 | Additional sites and policy custom domains | #217 |
 | #62 | Adapter health canary and diagnostics | #218 |
-| #60/#61 | Browser and OS coverage matrix | this PR |
+| #61 | OS coverage matrix | this PR |
+| #60 | Chromium browser matrix (Chrome/Edge manual) | this PR, partial |
 | #20 | Company-secrets, policy, and NMH tests | #178 |
 | #21 | CI baseline on every PR and on `main` | #178 |
 | #24 | Exact-origin matching for curated sites | #180 |

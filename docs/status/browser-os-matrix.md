@@ -8,14 +8,16 @@ manual.
 
 | Browser | OS | Status | Evidence |
 |---|---|---|---|
-| Chromium (Playwright bundled) | Ubuntu, macOS | CI | `DAST smoke` matrix, `PG_BROWSER=chromium` |
-| Google Chrome (channel) | Ubuntu, Windows | CI | `DAST smoke` matrix, `PG_BROWSER=chrome` |
-| Microsoft Edge (channel) | Windows | CI | `DAST smoke` matrix, `PG_BROWSER=msedge` |
-| Chrome/Edge | Windows | Installer | `Build Company Secrets` Windows workflow |
+| Chromium / Chrome for Testing (Playwright) | Ubuntu, Windows, macOS | CI | `DAST smoke` matrix, `PG_BROWSER=chromium` |
+| Google Chrome (branded) | Windows/macOS/Linux | **Manual/pilot** | Packaged install; branded builds block `--load-extension` |
+| Microsoft Edge (branded) | Windows | **Manual/pilot** | Packaged install/Edge Add-ons |
 | Firefox ESR | — | **Not supported/not validated** | Optional in D6; see limits |
 
-The harness launches the unpacked build with the extension loaded. It is a
-smoke of the built artifact, not the Chrome Web Store or Edge Add-ons listing.
+The automated harness launches an unpacked build in Chromium (Chrome for
+Testing). Google Chrome and Edge branded builds no longer accept
+`--load-extension`, so those browsers need the packaged extension from the
+store, an enterprise policy, or a manual developer-mode install. They remain a
+manual pilot smoke, not a CI claim.
 
 ## OS matrix
 
@@ -41,8 +43,8 @@ npm run build:ext
 npm run test:e2e:harness
 
 # channel browsers
-PG_BROWSER=chrome npm run test:e2e:harness
-PG_BROWSER=msedge npm run test:e2e:harness
+PG_BROWSER=chrome npm run test:e2e:harness   # only where the branded build allows loading
+PG_BROWSER=msedge npm run test:e2e:harness   # only where the branded build allows loading
 ```
 
 Playwright installs the requested channel with
@@ -50,6 +52,9 @@ Playwright installs the requested channel with
 
 ## Limits
 
+- **Branded Chrome/Edge are not automated in CI.** Recent branded builds
+  disable `--load-extension`; the CI harness uses Chromium/Chrome for Testing.
+  A real Chrome/Edge packaged-install smoke remains manual.
 - **Firefox ESR is not claimed.** The extension uses Chrome MV3 APIs, native
   messaging paths, and Playwright's Chromium extension loading. A Firefox port
   needs a separate packaging and test track.

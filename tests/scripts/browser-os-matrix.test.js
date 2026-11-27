@@ -10,11 +10,11 @@ describe('browser and OS matrix', () => {
     'utf8',
   );
 
-  test('runs the browser harness on Chrome, Edge, and Chromium', () => {
-    for (const browser of ['chromium', 'chrome', 'msedge']) {
-      expect(workflow).toContain(`browser: ${browser}`);
-    }
+  test('runs the browser harness on Chromium across the OS matrix', () => {
+    expect(workflow).toContain('browser: chromium');
+    expect(workflow).toContain('os: windows-latest');
     expect(workflow).toContain('PG_BROWSER: ${{ matrix.browser }}');
+    expect(workflow).toContain('branded Chrome/Edge remain a manual smoke');
   });
 
   test('runs Go tests on Windows, macOS, and Linux', () => {

@@ -50,12 +50,13 @@ or a released document, and the linked PR is merged.
 | #45 | B10 Rule test console | Local synthetic sample, matches/placeholders, no upload/audit; `docs/security/rule-test-console.md` |
 | #58 | D4 Additional sites/custom domains | Four new adapters, policy customSites, per-origin grant and dynamic registration; `docs/security/site-coverage.md` |
 | #62 | D8 Adapter health/canary | Local per-host input checks, missing-input audit, options view; `docs/security/adapter-health.md` |
-| #60/#61 | D6/D7 Browser and OS coverage | CI Chrome/Edge/Chromium on Windows/macOS/Linux, Windows installer; `docs/status/browser-os-matrix.md` |
+| #61 | D7 OS coverage | CI Chromium + Go on Windows/macOS/Linux, Windows installer; `docs/status/browser-os-matrix.md` |
 
 ## Partial — keep open, do not mark Done
 
 | Issue | Feature | What is missing |
 |---|---|---|
+| #60 | D6 Browser coverage | Chromium automated on three OS; branded Chrome/Edge need a manual packaged-install smoke; Firefox ESR optional/not validated |
 | #23 | E1/E5 vault encryption and privacy boundary | Engineering work is done and the DPO/legal review package is prepared (`docs/security/dpo-review-package.md`); sign-off is pending |
 | ISO27-1…12 | ISO 27001 P0 work packages | Governance, risk register, SoA, audit, management review, certification are not started |
 

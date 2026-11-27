@@ -108,7 +108,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.22'
+          go-version: '1.23'
           cache: false
 
       - name: Go vet
@@ -191,14 +191,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
+          # Branded Chrome/Edge builds no longer allow --load-extension for
+          # unpacked extensions. The automated extension harness uses Chromium
+          # (Chrome for Testing); branded Chrome/Edge remain a manual smoke.
           - os: ubuntu-latest
             browser: chromium
-          - os: ubuntu-latest
-            browser: chrome
           - os: windows-latest
-            browser: chrome
-          - os: windows-latest
-            browser: msedge
+            browser: chromium
           - os: macos-latest
             browser: chromium
     steps:

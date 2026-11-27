@@ -233,7 +233,7 @@ summarizes the current state. The claim matrix is authoritative.
 | Rule test console | Implemented | Local WASM sample, rule matches/placeholders, no upload or audit; `docs/security/rule-test-console.md` |
 | Additional sites and custom domains | Implemented (grant per origin) | Four new adapters, policy `customSites`, dynamic registration after user grant; `docs/security/site-coverage.md` |
 | Adapter health canary | Implemented | Local per-host reports, missing-input audit, options view; `docs/security/adapter-health.md` |
-| Browser/OS matrix | Implemented (Chrome/Edge/Chromium, Windows/macOS/Linux) | CI matrix; Firefox ESR not validated; `docs/status/browser-os-matrix.md` |
+| Browser/OS matrix | Implemented for Chromium across Windows/macOS/Linux; Chrome/Edge manual | CI matrix; branded Chrome/Edge and Firefox ESR not automated; `docs/status/browser-os-matrix.md` |
 | Native-host least privilege | Implemented | Installer ACLs, optional rules service account, `docs/security/least-privilege.md` |
 | Release artifacts and SBOM | Implemented (Sigstore keyless + CycloneDX) | `docs/release/verifying-artifacts.md` |
 | OS-wrapped vault key | Implemented in the enterprise build via the NMH (DPAPI/Keychain/libsecret) | ADR 0006, `native-messaging-host/` |
