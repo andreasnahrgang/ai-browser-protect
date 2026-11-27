@@ -40,6 +40,8 @@ Measured on `b2b/main` at `7cc85cd`:
 | 2 | `8809ee9` | `9fd9f7d` | split storage, constants, vault and system-check | 4 files | TypeScript PASS; 122 suites / 1287 tests PASS |
 | 3 | `c17e25f` | `094a0db` | extract reveal, render and style modules | 2 files | TypeScript PASS; 11 UI suites / 90 tests PASS |
 | 4 | `ce69525` | `9498d3e` | split service-worker and content-script monoliths | 5 files, partially deferred | TypeScript PASS; 123 suites / 1298 tests PASS |
+| 5 | `2bcd596` | `7f99911` | split offscreen span/label/chunk/detection modules | 1 file (`paste-interceptor`, deferred) | TypeScript PASS; 125 suites / 1315 tests PASS |
+| 6 | `f64d3ba` | `85d1973` | split model conversion, release and benchmark modules | 3 scripts | 22 script suites / 113 tests PASS |
 
 Skipped deliberately:
 
@@ -111,17 +113,46 @@ create duplicate listeners.
 The new modules are present and type-checked, but not yet wired. They must not
 be treated as active until the dedicated background/content extraction follows.
 
-## 5. Verification after step 4
+### 4.5 `2bcd596` — offscreen split
+
+- Offscreen modules (`ner/spans`, `label-maps`, `span-merge`, `chunk-detection`,
+  `fallback-spans`, `text-fold`) were accepted.
+- `src/content/paste-interceptor.ts` was kept on the B2B version because the
+  refactor moved `composedTarget`/`editableHostOf`/`saveSelection` into
+  `paste-target.ts` and `paste-selection.ts`, while B2B’s interceptor contains
+  enforcement, fail-closed, drop and IME handling. The extracted helper files
+  are present but not wired yet.
+
+### 4.6 `f64d3ba` — scripts/benchmark split
+
+- The refactor wrappers were accepted; the moved implementations now live in
+  `fp16-model-conversion.js`, `ner-model-preparation.js`,
+  `onnx-external-data-conversion.js`, `q4f16-python.js`,
+  `release-contents.js` and `terms-template.js`.
+- The three B2B nosemgrep annotations for `spawnSync` were carried into the new
+  modules (`fp16-model-conversion.js`, `ner-model-preparation.js`,
+  `onnx-external-data-conversion.js`).
+- Benchmark imports were updated to the new `benchmark/` path by the refactor
+  move; no `src/benchmark` references remain.
+
+## 5. Verification after step 6
 
 | Check | Command | Result |
 |---|---|---|
 | TypeScript | `npx tsc --noEmit -p tsconfig.json` | PASS (exit 0) |
-| Jest suites | `npm test -- --runInBand` | **123 / 123 passed** |
-| Jest tests | `npm test -- --runInBand` | **1298 / 1298 passed** |
-| UI suites | `npx jest --runInBand tests/ui` | **11 / 11 passed** |
+| Jest suites | `npm test -- --runInBand` | **128 / 128 passed** |
+| Jest tests | `npm test -- --runInBand` | **1324 / 1324 passed** |
+| Coverage | `npm run test:coverage -- --runInBand` | PASS; statements 84.27 %, branches 72.83 %, functions 83.63 %, lines 86.99 % |
+| Documentation gate | `npm run check:docs` | PASS (81 Markdown files) |
+| Permission audit | `npm run check:permissions` | PASS (public and enterprise) |
+| Privacy boundary | `npm run check:privacy-boundary` | PASS |
 
 Added tests from the refactor: `tests/shared/storage-feedback.test.ts`,
-`tests/ui/overlay-model.test.ts`, `tests/ui/de-anon-banner.test.ts`.
+`tests/ui/overlay-model.test.ts`, `tests/ui/de-anon-banner.test.ts`,
+`tests/offscreen/chunk-planning.test.ts`, `tests/offscreen/ner-span-merging.test.ts`,
+`tests/scripts/convert-onnx-external-data.test.js`,
+`tests/scripts/openpii-corpus-sampling.test.js`,
+`tests/scripts/openpii-download-client.test.js`.
 
 ## 6. Remaining commits
 
@@ -144,9 +175,63 @@ they are listed here so nothing is forgotten.
 | 13 | `ad2fdf2` | extract paste flow controller | on hold; drop/IME/fail-closed |
 | 14 | `142f018` | extract settings sync and storage listeners | on hold; managed-policy refresh |
 | 15 | `5e6bdd4` | drop unused imports | on hold |
-| 16 | `2bcd596` | split offscreen modules | next; keep rule hit recorder and custom labels |
-| 17 | `f64d3ba` | split scripts/model/release modules | next; keep SBOM/signing/release gates |
+| 16 | `2bcd596` | split offscreen modules | **done** (`7f99911`); paste-interceptor deferred |
+| 17 | `f64d3ba` | split scripts/model/release modules | **done** (`85d1973`) |
 | 18 | `3fcf75c` | split background router/secrets/activity | on hold; company-rule schema v2, signatures, LKG |
+
+## 6.1 Deferred work package (must be a separate branch/PR)
+
+The following work is intentionally not part of this branch. It needs a
+function-level extraction, not a file-level cherry-pick, because the enterprise
+line added behaviour to the same functions the refactor extracted.
+
+**Background (`service-worker.ts`, 1,107 lines)**
+
+1. Extract the message switch into `message-router.ts` or a new
+   `enterprise-message-router.ts`.
+2. Move the local `initializeCompanySecrets`/`runCompanySecretsSync`/alarm
+   handling into `company-secrets-lifecycle.ts`.
+3. Move the storage-change reaction into `settings-reaction.ts`.
+4. Move `isSupportedPageUrl`, `recordSupportedPageActivity`,
+   `clearSupportedPageActivity` into `supported-page-activity.ts`.
+5. Move `persistWarmupOutcome`/`warmUpLocalAiFromActivity` into
+   `local-ai-warmup.ts`.
+6. Keep exactly one `chrome.runtime.onMessage`, `onInstalled`, `onStartup`,
+   `onAlarm`, `tabs.onActivated`, `tabs.onUpdated` and `storage.onChanged`
+   registration.
+7. Add a test that asserts listener registration count and that
+   `registerBackgroundMessageRouter()` is called once.
+
+**Content (`content-script.ts`, 1,379 lines)**
+
+1. Adopt `page-location.ts` for the eight adapters and `preview-resolver.ts`.
+2. Adopt `review-overlay-controller.ts` and thread the enforcement callbacks
+   (`blocksOriginalPaste`, `requiresPasteConfirmation`, audit reasons) through
+   the controller.
+3. Adopt `paste-flow.ts` and keep drop/IME/fail-closed handling in
+   `paste-interceptor.ts`; delete the duplicate `new PasteInterceptor` wiring.
+4. Adopt `settings-sync.ts` and keep the managed-policy refresh path.
+5. Add a test that asserts exactly one `paste`, `drop` and `beforeinput`
+   listener and that a settings message applies theme to the status chip.
+
+**Options/Popup**
+
+1. Distribute the enterprise stores/actions from `options-model.svelte.ts` into
+   the refactor per-domain models (`policy`, `audit`, `enforcement`, `vault`,
+   `rules`, `adapter-health`).
+2. Extend `popup/models/protection-model.ts` with `managed`, `composerMatch`,
+   `pageProtection` and vault-lock state.
+3. Update `AuditCard`, `EnforcementCard`, `ManagedPolicyNotice`,
+   `AdapterHealthCard`, `RuleDiagnosticsCard` and `RuleTestCard` to consume the
+   split models.
+4. Keep managed-policy locks visible and enforced; do not expose a local-only
+   write path.
+
+**Why deferred**
+
+A file-level cherry-pick of these commits either deletes enterprise controls or
+creates duplicate listeners/interceptors. The safe path is the function-level
+extraction above, with the invariant tests added first.
 
 ## 7. Invariants that every step must preserve
 
