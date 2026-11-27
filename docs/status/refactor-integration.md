@@ -353,3 +353,32 @@ Verification:
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
 | `npm test -- --runInBand` | **129 suites / 1327 tests PASS** |
 | `tests/background` + `tests/system-check` | **12 suites / 96 tests PASS** |
+
+### Step 4 — message router
+
+Done:
+
+- `src/background/message-router.ts` now owns the complete enterprise message
+  switch: sender validation, detection, cancellation, NER status, warm-up,
+  feedback, adapter health, custom sites, system check, audit query/verify/
+  export, vault activity and the `PII_RESULT` handshake.
+- The old base router's `canceledDetectionIds` set was removed; the router uses
+  `rememberCanceledDetection()` / `consumeCanceledDetection()` from
+  `offscreen-lifecycle.ts`.
+- `persistResolvedNerModel()` moved into the router.
+- `service-worker.ts` is now 128 lines: registration only plus install/startup,
+  alarm, tab and session-storage-access wiring.
+- Added `tests/background/service-worker-wiring.test.ts`, which asserts exactly
+  one `onMessage`, `onInstalled`, `onStartup`, `onAlarm` and
+  `storage.onChanged` registration.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **130 suites / 1328 tests PASS** |
+| `tests/background/service-worker-wiring.test.ts` | **1 / 1 PASS** |
+
+The background extraction is complete. Remaining deferred work is the
+content-script and options/popup extraction described in section 6.1.
