@@ -295,3 +295,32 @@ Remaining in this extraction:
 3. Move the settings storage-change reaction into `settings-reaction.ts`.
 4. Split the message switch into a router and add listener-count invariant
    tests.
+
+### Step 2 — offscreen lifecycle and system-check orchestration
+
+Done:
+
+- `offscreen-lifecycle.ts` is now the single owner of creation promise,
+  handshake promise, busy count, idle timer, last-activity timestamp and the
+  canceled-request set.
+- Added `rememberCanceledDetection()` / `consumeCanceledDetection()` to that
+  module so the cancellation marker no longer lives in the service worker.
+- `service-worker.ts` now imports `withOffscreenOperation()`,
+  `ensureOffscreen()`, `closeOffscreenBestEffort()`,
+  `scheduleOffscreenIdleUnload()`, `cancelOffscreenBestEffort()`,
+  `canceledResponse()` and the cancellation helpers.
+- Removed the duplicate offscreen functions and state from `service-worker.ts`.
+- Reused `system-check-orchestrator.ts` for `collectPassiveSignals()`,
+  `ensureSystemCheckResult()` and `reconcileSystemCheckWithSettings()` instead
+  of keeping a second copy in the service worker.
+- `persistResolvedNerModel()` remains in the service worker because it is an
+  enterprise-only model-resolution side effect, not part of the lifecycle
+  module.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **129 suites / 1327 tests PASS** |
+| `tests/background` + `tests/system-check` | **12 suites / 96 tests PASS** |

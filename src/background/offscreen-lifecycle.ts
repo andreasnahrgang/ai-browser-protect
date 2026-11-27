@@ -26,6 +26,18 @@ let offscreenReady: Promise<void> | null = null;
 let offscreenBusyCount = 0;
 let offscreenIdleTimer: ReturnType<typeof setTimeout> | null = null;
 let lastOffscreenActivityAt = 0;
+const canceledDetectionIds = new Set<string>();
+
+/** Remember a canceled request so a late offscreen rejection maps to a cancel. */
+export function rememberCanceledDetection(requestId: string): void {
+  canceledDetectionIds.add(requestId);
+  setTimeout(() => canceledDetectionIds.delete(requestId), 300_000);
+}
+
+/** Consume a cancellation marker; true when this request was canceled. */
+export function consumeCanceledDetection(requestId: string): boolean {
+  return canceledDetectionIds.delete(requestId);
+}
 
 function invalidateOffscreenReady(): void {
   offscreenReady = null;

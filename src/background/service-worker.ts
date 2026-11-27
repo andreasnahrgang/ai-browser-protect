@@ -41,6 +41,21 @@ import {
   resetSupportedPageActivity,
 } from "./supported-page-activity";
 import {
+  cancelOffscreenBestEffort,
+  canceledResponse,
+  closeOffscreenBestEffort,
+  consumeCanceledDetection,
+  ensureOffscreen,
+  rememberCanceledDetection,
+  scheduleOffscreenIdleUnload,
+  withOffscreenOperation,
+} from "./offscreen-lifecycle";
+import {
+  collectPassiveSignals,
+  ensureSystemCheckResult,
+  reconcileSystemCheckWithSettings,
+} from "./system-check-orchestrator";
+import {
   buildSystemCheckResult,
   loadSystemCheckResult,
   markCriticalModalDismissed,
@@ -71,194 +86,7 @@ import { SIGNED_POLICY_STORAGE_KEY } from "../shared/signed-policy";
 
 let companySecretsSync: CompanySecretsSync | null = null;
 
-const OFFSCREEN_URL = "offscreen/offscreen.html";
-const SYSTEM_CHECK_OFFSCREEN_URL = "system-check/system-check-offscreen.html";
 const SETTINGS_KEY = "pg_settings";
-let offscreenCreating: Promise<void> | null = null;
-/**
- * Cached handshake confirming the current offscreen document's onMessage
- * listener is attached. Cleared when the offscreen is closed so the next
- * ensureOffscreen re-handshakes the freshly created document.
- */
-let offscreenReady: Promise<void> | null = null;
-const canceledDetectionIds = new Set<string>();
-let offscreenBusyCount = 0;
-let offscreenIdleTimer: ReturnType<typeof setTimeout> | null = null;
-let lastOffscreenActivityAt = 0;
-
-function invalidateOffscreenReady(): void {
-  offscreenReady = null;
-}
-
-function clearOffscreenIdleTimer(): void {
-  if (!offscreenIdleTimer) return;
-  clearTimeout(offscreenIdleTimer);
-  offscreenIdleTimer = null;
-}
-
-function canceledResponse(requestId: string): DetectionCanceledResponse {
-  return {
-    type: "DETECTION_CANCELED",
-    payload: { requestId },
-  };
-}
-
-function rememberCanceledDetection(requestId: string): void {
-  canceledDetectionIds.add(requestId);
-  setTimeout(() => canceledDetectionIds.delete(requestId), 300000);
-}
-
-function timeout(ms: number): Promise<never> {
-  return new Promise((_, reject) => {
-    setTimeout(() => reject(new Error("Timed out waiting for offscreen cancellation")), ms);
-  });
-}
-
-async function closeOffscreenBestEffort(): Promise<void> {
-  clearOffscreenIdleTimer();
-  try {
-    const existing = await (chrome.offscreen as any).hasDocument();
-    if (existing) {
-      await (chrome.offscreen as any).closeDocument();
-    }
-  } catch {
-    // Best effort: Chrome may already have torn down the document.
-  } finally {
-    invalidateOffscreenReady();
-  }
-}
-
-async function scheduleOffscreenIdleUnload(): Promise<void> {
-  clearOffscreenIdleTimer();
-  if (offscreenBusyCount > 0) return;
-
-  const settings = await loadSettings();
-  if (settings.localAiUnloadTimeoutMs === null) return;
-
-  const existing = await (chrome.offscreen as any).hasDocument();
-  if (!existing) return;
-
-  const activePageActivityAt = await recentForegroundSupportedPageActivityAt(settings);
-  const lastRelevantActivityAt = Math.max(lastOffscreenActivityAt, activePageActivityAt ?? 0);
-  const elapsedMs = Date.now() - lastRelevantActivityAt;
-  const remainingMs = Math.max(0, settings.localAiUnloadTimeoutMs - elapsedMs);
-
-  if (remainingMs === 0) {
-    await closeOffscreenBestEffort();
-    return;
-  }
-
-  offscreenIdleTimer = setTimeout(() => {
-    void scheduleOffscreenIdleUnload();
-  }, remainingMs);
-}
-
-async function withOffscreenOperation<T>(operation: () => Promise<T>): Promise<T> {
-  clearOffscreenIdleTimer();
-  offscreenBusyCount += 1;
-  try {
-    await ensureOffscreen();
-    return await operation();
-  } finally {
-    offscreenBusyCount = Math.max(0, offscreenBusyCount - 1);
-    lastOffscreenActivityAt = Date.now();
-    void scheduleOffscreenIdleUnload();
-  }
-}
-
-async function applyCriticalLocalAiRecommendation(result: SystemCheckResult): Promise<SystemCheckResult> {
-  if (result.recommendation !== "auto-disable-local-ai" || result.lowMemoryOverride) {
-    return result;
-  }
-
-  const settings = await loadSettings();
-  if (settings.nerProvider === "transformers") {
-    await saveSettings({ nerProvider: "off" });
-    await closeOffscreenBestEffort();
-    return recordLowMemoryAutoDisable(result);
-  }
-
-  if (settings.nerProvider === "off" && result.localAiState === "enabled") {
-    return recordUserLocalAiOff(result);
-  }
-
-  return result;
-}
-
-async function collectPassiveSignals(): Promise<SystemSignalsResponse["payload"]> {
-  await closeOffscreenBestEffort();
-  try {
-    await (chrome.offscreen as any).createDocument({
-      url: SYSTEM_CHECK_OFFSCREEN_URL,
-      reasons: ["WORKERS"],
-      justification: "Passive browser memory and WebGPU compatibility check",
-    });
-    const signalsResponse: SystemSignalsResponse = await chrome.runtime.sendMessage({ type: "COLLECT_SYSTEM_SIGNALS" });
-    return signalsResponse.payload;
-  } finally {
-    await closeOffscreenBestEffort();
-  }
-}
-
-async function runPassiveSystemCheck(): Promise<SystemCompatibilityStatusResponse> {
-  const previous = await loadSystemCheckResult();
-  if (previous) {
-    return { type: "SYSTEM_COMPATIBILITY_STATUS", payload: await reconcileSystemCheckWithSettings(previous) };
-  }
-
-  const signals = await collectPassiveSignals();
-  const result = await applyCriticalLocalAiRecommendation(buildSystemCheckResult(signals));
-  await saveSystemCheckResult(result);
-  return { type: "SYSTEM_COMPATIBILITY_STATUS", payload: result };
-}
-
-async function ensureSystemCheckResult(): Promise<SystemCompatibilityStatusResponse> {
-  const existing = await loadSystemCheckResult();
-  if (existing) {
-    return { type: "SYSTEM_COMPATIBILITY_STATUS", payload: await reconcileSystemCheckWithSettings(existing) };
-  }
-  return runPassiveSystemCheck();
-}
-
-async function reconcileSystemCheckWithSettings(result: SystemCheckResult): Promise<SystemCheckResult> {
-  if (result.localAiState !== "off-low-memory-auto" || result.tier === "critical") {
-    return result;
-  }
-
-  const settings = await loadSettings();
-  if (settings.nerProvider !== "off") return result;
-
-  const next: SystemCheckResult = {
-    ...result,
-    localAiState: "enabled",
-    criticalModal: "none",
-    lowMemoryOverride: false,
-    recommendationDeclinedAt: undefined,
-    loadFailure: undefined,
-  };
-  await saveSettings({ nerProvider: "transformers" });
-  await saveSystemCheckResult(next);
-  return next;
-}
-
-async function cancelOffscreenBestEffort(requestId: string): Promise<void> {
-  try {
-    await ensureOffscreen();
-    const request: CancelDetectionRequest = {
-      type: "CANCEL_DETECTION",
-      payload: { requestId },
-    };
-    await Promise.race([
-      chrome.runtime.sendMessage(request),
-      timeout(500),
-    ]);
-  } catch {
-    // If the offscreen document is busy in a long model/WASM call, it may not
-    // process CANCEL_DETECTION promptly. Tear it down so extension UI (popup,
-    // options) remains responsive; the next detection recreates it.
-    await closeOffscreenBestEffort();
-  }
-}
 
 async function persistResolvedNerModel(config: DetectPiiRequest["payload"]["config"]): Promise<void> {
   if (config?.ner_provider !== "transformers" || !config.ner_model) return;
@@ -279,71 +107,6 @@ async function persistResolvedNerModel(config: DetectPiiRequest["payload"]["conf
   }
 }
 
-/**
- * Wait until the offscreen document's `onMessage` listener is attached. After
- * `chrome.offscreen.createDocument` resolves the page exists, but its bundle
- * loads asynchronously, so forwarded messages can throw "Receiving end does
- * not exist" until the listener registers. Ping with a short backoff until we
- * get a pong (or give up after ~1s — at which point any forwarded call will
- * surface its own error).
- */
-async function waitForOffscreenReady(attempts = 20, delayMs = 50): Promise<void> {
-  for (let i = 0; i < attempts; i++) {
-    try {
-      const pong = await chrome.runtime.sendMessage({ type: "OFFSCREEN_PING" });
-      if ((pong as { type?: string } | undefined)?.type === "OFFSCREEN_PONG") return;
-    } catch (err) {
-      const message = err instanceof Error ? err.message : String(err);
-      if (!/Receiving end does not exist|message channel closed/i.test(message)) {
-        return;
-      }
-    }
-    await new Promise((resolve) => setTimeout(resolve, delayMs));
-  }
-}
-
-/**
- * Ensure the offscreen document exists AND its message listener is attached.
- * Concurrent callers serialise on a single creation promise and a single
- * handshake promise so a second caller can't slip through with hasDocument
- * returning true before the listener has registered.
- */
-async function ensureOffscreen(): Promise<void> {
-  const existing = await (chrome.offscreen as any).hasDocument();
-  let created = false;
-  if (!existing) {
-    invalidateOffscreenReady();
-    if (offscreenCreating) {
-      await offscreenCreating;
-    } else {
-      created = true;
-      offscreenCreating = (chrome.offscreen as any).createDocument({
-        url: OFFSCREEN_URL,
-        reasons: ["WORKERS"],
-        justification: "WASM PII detection pipeline",
-      });
-      try {
-        await offscreenCreating;
-      } finally {
-        offscreenCreating = null;
-      }
-    }
-  }
-
-  if (!offscreenReady) {
-    offscreenReady = waitForOffscreenReady();
-  }
-  await offscreenReady;
-
-  if (created) {
-    // The WASM module keeps company rules in process memory, so a recreated
-    // offscreen document starts without them. Re-apply the last known good
-    // cache before any detection runs against the new document.
-    await reapplyCachedCompanyRules();
-  }
-}
-
-/** Handle messages from content scripts and popup. */
 chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) => {
   const validation = validateBackgroundMessage(message, sender);
   if (!validation.ok) {
@@ -463,7 +226,7 @@ async function handleMessage(
         }
         sendResponse(response);
       } catch (err) {
-        if (canceledDetectionIds.delete(message.payload.requestId)) {
+        if (consumeCanceledDetection(message.payload.requestId)) {
           sendResponse(canceledResponse(message.payload.requestId));
           break;
         }
