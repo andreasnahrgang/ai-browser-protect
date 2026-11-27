@@ -409,3 +409,33 @@ Verification:
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
 | `npm test -- --runInBand` | **131 suites / 1339 tests PASS** |
 | `tests/content/page-location.test.ts` | **11 / 11 PASS** |
+
+### Step 6 — content settings sync
+
+Done:
+
+- New `src/content/settings-sync.ts` owns the unified `applySettings()` path,
+  the `SETTINGS_UPDATED` / `GET_PAGE_PROTECTION_STATE` message handling and the
+  `chrome.storage.onChanged` listener.
+- The storage listener re-reads through `loadSettings()` (managed policy on
+  top) instead of applying the raw local `newValue`; a local write cannot
+  override enterprise policy in the tab.
+- Vault and session-key changes use `reloadVaultFromStorage()` with the
+  encrypted vault state, not the old raw-record path.
+- `content-script.ts` now wires `createSettingsSync({...})` and keeps only the
+  page-specific callbacks (interceptor, clipboard, chip, activity, vault
+  reload, composer match).
+- Added `tests/content/settings-sync.test.ts` covering apply, message
+  handling, managed re-read, vault/session reload and system-check chip
+  updates.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **134 suites / 1364 tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; statements 86.1 %, branches 74.44 %, functions 84.68 %, lines 88.94 % |
+| `tests/content/settings-sync.test.ts` | **6 / 6 PASS** |
+
+Content script size: 1,379 → **1,233 lines**.

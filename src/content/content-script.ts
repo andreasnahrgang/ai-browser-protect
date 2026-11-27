@@ -8,6 +8,7 @@
  */
 
 import { normalizeConversationUrl, selectAdapter } from './page-location';
+import { createSettingsSync } from './settings-sync';
 import { makePreviewResolverFactory } from './preview-resolver';
 import { PasteInterceptor, type ComposerMatch } from './paste-interceptor';
 import { sendRuntimeMessageBestEffort } from './runtime-messaging';
@@ -33,7 +34,6 @@ import {
 import { CriticalLocalAiModal } from '../ui/critical-local-ai-modal/critical-local-ai-modal';
 import { PageStatusChip } from '../ui/page-status-chip/page-status-chip';
 import { derivePageProtectionStatus, shouldSuppressPageChip } from '../shared/page-protection-status';
-import { SYSTEM_CHECK_STORAGE_KEY } from '../shared/system-check-storage';
 import { attachDeAnonBanner, type AttachedBanner } from '../ui/banner/de-anon-banner';
 import { anonymize, anonymizeWithVault } from '../shared/anonymizer';
 import { EntityMap } from '../shared/entity-map';
@@ -64,7 +64,6 @@ import {
   loadIdentityVaultState,
   saveIdentityVault,
 } from '../shared/identity-vault';
-import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
 import {
 } from '../shared/synthetic-pool';
 import {
@@ -693,6 +692,17 @@ async function reloadVaultAndScope(): Promise<void> {
   scanPage();
 }
 
+/** Reload the encrypted vault after a storage/session-key change. */
+async function reloadVaultFromStorage(): Promise<void> {
+  const state = await loadIdentityVaultState();
+  identityVault = state.data;
+  identityVaultLocked = state.locked;
+  rebuildScope();
+  if (settings?.debug) {
+    console.log('[PG:content] Vault reloaded from storage event');
+  }
+}
+
 /**
  * Watch the whole page rather than the adapter's reply elements.
  *
@@ -1098,51 +1108,25 @@ const clipboardInterceptor = new ClipboardInterceptor({
 
 // --- Settings listener ---
 
-/**
- * Apply a fully resolved settings object. Callers must pass the managed
- * policy already merged; raw `chrome.storage.local` values would bypass
- * enterprise precedence.
- */
-function applySettings(next: Settings): void {
-  const vaultToggled = settings?.identityVaultEnabled !== next.identityVaultEnabled;
-  settings = next;
-  interceptor.setEnabled(settings.enabled);
-  interceptor.setFailClosed(settings.failClosed);
-  interceptor.setEnforcementMode(resolveEnforcementMode(window.location.href, settings));
-  if (vaultToggled) void reloadVaultAndScope();
-  clipboardInterceptor.setTheme(settings.theme);
-  clipboardInterceptor.setEnabled(
-    settings.enabled && settings.clipboardInterceptEnabled,
-  );
-  pageStatusChip?.setTheme(settings.theme);
-  refreshPageStatusChip();
-  if (!settings.enabled || settings.nerProvider === 'off') {
-    reportSupportedPageActivity(false, true);
-  } else {
-    reportVisibility();
-  }
-}
+// --- Settings sync ---
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse): undefined => {
-  if (message.type === 'GET_PAGE_PROTECTION_STATE') {
-    // Answered synchronously: the popup asks the active tab when it opens,
-    // and a page that has not been pasted into yet answers `null` rather than
-    // claiming anything about a lookup that never happened.
-    sendResponse({
-      type: 'PAGE_PROTECTION_STATE',
-      payload: { composerMatch },
-    });
-    return undefined;
-  }
-
-  if (message.type === 'SETTINGS_UPDATED') {
-    applySettings(message.payload);
-    if (settings.debug) {
-      console.log('[PG:content] Settings updated:', settings);
-    }
-  }
-  return undefined;
+const settingsSync = createSettingsSync({
+  getSettings: () => settings,
+  setSettings: (next) => { settings = next; },
+  interceptor,
+  clipboardInterceptor,
+  getPageStatusChip: () => pageStatusChip,
+  refreshPageStatusChip,
+  reportSupportedPageActivity,
+  reportVisibility,
+  reloadVaultAndScope,
+  reloadVaultFromStorage,
+  setSystemStatus: (status) => { lastSystemStatus = status; },
+  loadManagedSettings: () => loadSettings(),
+  getComposerMatch: () => composerMatch,
 });
+
+settingsSync.registerMessageListener();
 
 // --- Initialize ---
 
@@ -1200,56 +1184,7 @@ async function init(): Promise<void> {
   releasePasteInterceptor?.();
   releasePasteInterceptor = null;
 
-  // React to vault edits made elsewhere (options page, other tabs).
-  // Without this, a user editing the synthetic value of "John Doe" in the
-  // options page would still see the old value applied to subsequent
-  // pastes in this tab until reload.
-  if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
-    chrome.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName === 'session') {
-        // The options page unlock/lock writes or clears the session key.
-        // Reload so this tab can view or emit vault records without a reload.
-        if (VAULT_SESSION_KEY in changes) {
-          void loadIdentityVaultState().then((state) => {
-            identityVault = state.data;
-            identityVaultLocked = state.locked;
-            rebuildScope();
-          });
-        }
-        return;
-      }
-      if (areaName !== 'local') return;
-      if (changes['pg_identity_vault']) {
-        void loadIdentityVaultState().then((state) => {
-          identityVault = state.data;
-          identityVaultLocked = state.locked;
-          rebuildScope();
-          if (settings.debug) {
-            console.log('[PG:content] Vault reloaded from storage event');
-          }
-        });
-      }
-      if (changes['pg_settings']) {
-        // Re-read through loadSettings so managed policy stays on top of any
-        // local write. Applying newValue here would use raw local settings and
-        // let a background write override an enterprise policy in this tab.
-        void loadSettings().then((next) => {
-          applySettings(next);
-          if (settings.debug) {
-            console.log('[PG:content] Settings reloaded from storage event');
-          }
-        });
-      }
-      if (changes[SYSTEM_CHECK_STORAGE_KEY]) {
-        // System-check storage updates carry the freshest tier, localAiState,
-        // and modal pending/dismissed flags. Re-derive the chip without
-        // sending another message to the background.
-        const next = changes[SYSTEM_CHECK_STORAGE_KEY].newValue as SystemCompatibilityStatus | undefined;
-        lastSystemStatus = next ?? null;
-        refreshPageStatusChip();
-      }
-    });
-  }
+  settingsSync.startStorageListener();
 
   // Start observation and clipboard restoration after the DOM is available.
   startSupportedPageActivityHeartbeat();
