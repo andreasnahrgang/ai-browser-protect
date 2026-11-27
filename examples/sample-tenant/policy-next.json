@@ -1,0 +1,71 @@
+{
+  "enabled": true,
+  "failClosed": true,
+  "minConfidence": 0.75,
+  "defaultReplacementMode": "placeholder",
+  "identityVaultEnabled": true,
+  "auditEnabled": true,
+  "allowlist": [
+    { "pattern": "intranet.example.com" },
+    { "pattern": "wiki.example.com" }
+  ],
+  "companySecrets": {
+    "enabled": true,
+    "syncIntervalMinutes": 30,
+    "fallbackToCache": true,
+    "maxCacheAgeHours": 168,
+    "schemaVersion": 2,
+    "rules": [
+      {
+        "id": "550e8400-e29b-41d4-a716-446655440000",
+        "pattern": "PRJ-[A-Z]{3}-\\d{4}",
+        "entityType": "PROJECT_CODE",
+        "replacementTemplate": "ANON_PROJECT_CODE_$1",
+        "priority": 160,
+        "enabled": true,
+        "source": "intune",
+        "version": 2
+      },
+      {
+        "id": "550e8400-e29b-41d4-a716-446655440001",
+        "pattern": "INC\\d{7}|RQ\\d{6}|CHG\\d{5}",
+        "entityType": "TICKET_ID",
+        "replacementTemplate": "ANON_TICKET_ID_$1",
+        "priority": 150,
+        "enabled": true,
+        "source": "intune",
+        "version": 1
+      },
+      {
+        "id": "550e8400-e29b-41d4-a716-446655440002",
+        "pattern": "CUST-\\d{8}|CNT-\\d{10}",
+        "entityType": "INTERNAL_REF",
+        "replacementTemplate": "ANON_INTERNAL_REF_$1",
+        "priority": 150,
+        "enabled": true,
+        "source": "intune",
+        "version": 1
+      },
+      {
+        "id": "550e8400-e29b-41d4-a716-446655440003",
+        "pattern": "EMP-\\d{6}",
+        "entityType": "CUSTOM_SECRET",
+        "replacementTemplate": "ANON_CUSTOM_SECRET_$1",
+        "priority": 150,
+        "enabled": false,
+        "source": "intune",
+        "version": 2
+      },
+      {
+        "id": "550e8400-e29b-41d4-a716-446655440004",
+        "pattern": "SUP-\\d{5}",
+        "entityType": "CUSTOM_SECRET",
+        "replacementTemplate": "ANON_SUPPORT_$1",
+        "priority": 150,
+        "enabled": true,
+        "source": "intune",
+        "version": 1
+      }
+    ]
+  }
+}

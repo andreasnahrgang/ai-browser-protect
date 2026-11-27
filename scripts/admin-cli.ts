@@ -1,0 +1,343 @@
+#!/usr/bin/env node
+/**
+ * Privacy Guardrail admin CLI.
+ *
+ * Commands:
+ *   validate <policy.json>                 validate a managed policy
+ *   sign <policy.json> [--out <path>]      detached Ed25519 signature
+ *   verify <policy.json> [--sig <path>]    verify a detached signature
+ *   diff <old.json> <new.json>             redacted structural diff
+ *   simulate <policy.json> [--corpus dir]  effective settings and rule dry run
+ *
+ * Exit codes: 0 pass, 1 validation failure, 2 usage or I/O.
+ */
+
+import {
+  createHash,
+  createPrivateKey,
+  createPublicKey,
+  sign as signBytes,
+  verify as verifyBytes,
+  type KeyObject,
+} from 'node:crypto';
+import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+
+import {
+  diffPolicies,
+  simulatePolicy,
+  validatePolicy,
+  type CorpusText,
+} from '../src/shared/admin-policy';
+
+const PKCS8_ED25519_PREFIX = Buffer.from('302e020100300506032b657004220420', 'hex');
+const SPKI_ED25519_PREFIX = Buffer.from('302a300506032b6570032100', 'hex');
+const SIGNATURE_HEADER = 'PG-SIG-1';
+const MAX_CORPUS_BYTES = 1_000_000;
+
+interface Flags {
+  json: boolean;
+  showValues: boolean;
+  out?: string;
+  sig?: string;
+  key?: string;
+  publicKey?: string;
+  corpus?: string;
+}
+
+const USAGE = `Usage: admin-cli <command> [options]
+
+Commands:
+  validate <policy.json>                 Validate a managed policy
+  sign <policy.json> [--out <path>]      Sign with PG_POLICY_SIGNING_KEY
+  verify <policy.json> [--sig <path>]    Verify with PG_POLICY_PUBLIC_KEY
+  diff <old.json> <new.json>             Redacted structural diff
+  simulate <policy.json> [--corpus dir]  Effective settings and rule dry run
+
+Options:
+  --json          Machine-readable output
+  --show-values   Include non-sensitive scalar values in a diff
+  --out <path>    Signature output path (default <policy>.sig)
+  --sig <path>    Signature input path (default <policy>.sig)
+  --key <base64>  Ed25519 seed (default PG_POLICY_SIGNING_KEY)
+  --public-key <base64>  Ed25519 public key (default PG_POLICY_PUBLIC_KEY)
+  --corpus <path> .txt file or directory for the simulator
+  --help          Show this help`;
+
+function parseArgs(argv: string[]): { command: string; positionals: string[]; flags: Flags } {
+  const flags: Flags = { json: false, showValues: false };
+  const positionals: string[] = [];
+  let command = '';
+
+  for (let index = 0; index < argv.length; index += 1) {
+    const arg = argv[index];
+    if (arg === '--help' || arg === '-h') {
+      command = 'help';
+      continue;
+    }
+    if (!arg.startsWith('--')) {
+      if (!command) command = arg;
+      else positionals.push(arg);
+      continue;
+    }
+
+    const [name, inline] = arg.slice(2).split('=', 2);
+    const takeValue = (): string => {
+      if (inline !== undefined) return inline;
+      const value = argv[index + 1];
+      if (!value || value.startsWith('--')) throw new Error(`--${name} requires a value`);
+      index += 1;
+      return value;
+    };
+
+    switch (name) {
+      case 'json':
+        flags.json = true;
+        break;
+      case 'show-values':
+        flags.showValues = true;
+        break;
+      case 'out':
+        flags.out = takeValue();
+        break;
+      case 'sig':
+        flags.sig = takeValue();
+        break;
+      case 'key':
+        flags.key = takeValue();
+        break;
+      case 'public-key':
+        flags.publicKey = takeValue();
+        break;
+      case 'corpus':
+        flags.corpus = takeValue();
+        break;
+      default:
+        throw new Error(`Unknown option --${name}`);
+    }
+  }
+
+  return { command, positionals, flags };
+}
+
+function readJson(path: string): unknown {
+  return JSON.parse(readFileSync(path, 'utf8')) as unknown;
+}
+
+function printJson(value: unknown): void {
+  process.stdout.write(`${JSON.stringify(value, null, 2)}\n`);
+}
+
+function seedToKey(seedBase64: string): { privateKey: KeyObject; publicRaw: Buffer } {
+  const seed = Buffer.from(seedBase64, 'base64');
+  if (seed.length !== 32) {
+    throw new Error(`key has ${seed.length} bytes, expected 32`);
+  }
+  const privateKey = createPrivateKey({
+    key: Buffer.concat([PKCS8_ED25519_PREFIX, seed]),
+    format: 'der',
+    type: 'pkcs8',
+  });
+  const spki = createPublicKey(privateKey).export({ type: 'spki', format: 'der' });
+  return { privateKey, publicRaw: Buffer.from(spki.subarray(spki.length - 32)) };
+}
+
+function keyId(publicRaw: Buffer): string {
+  return createHash('sha256').update(publicRaw).digest().subarray(0, 16).toString('hex');
+}
+
+function parseSignature(raw: string): { keyId: string | null; signature: Buffer } {
+  const trimmed = raw.trim();
+  if (!trimmed) throw new Error('signature file is empty');
+  if (trimmed.startsWith(SIGNATURE_HEADER)) {
+    const fields = trimmed.split(/\s+/);
+    if (fields.length !== 3 || fields[0] !== SIGNATURE_HEADER) {
+      throw new Error(`signature header must be "${SIGNATURE_HEADER} <keyId> <base64 signature>"`);
+    }
+    if (!/^[0-9a-f]{32}$/.test(fields[1])) {
+      throw new Error('signature key id must be 32 hex characters');
+    }
+    return { keyId: fields[1], signature: decodeSignature(fields[2]) };
+  }
+  return { keyId: null, signature: decodeSignature(trimmed) };
+}
+
+function decodeSignature(value: string): Buffer {
+  const signature = Buffer.from(value, 'base64');
+  if (signature.length !== 64) {
+    throw new Error(`signature has ${signature.length} bytes, expected 64`);
+  }
+  return signature;
+}
+
+function formatSignature(id: string, signature: Buffer): string {
+  return `${SIGNATURE_HEADER} ${id} ${signature.toString('base64')}\n`;
+}
+
+function publicKeyFromRaw(publicRaw: Buffer): KeyObject {
+  return createPublicKey({
+    key: Buffer.concat([SPKI_ED25519_PREFIX, publicRaw]),
+    format: 'der',
+    type: 'spki',
+  });
+}
+
+function decodePublicKey(value: string): Buffer {
+  const raw = Buffer.from(value, 'base64');
+  if (raw.length !== 32) {
+    throw new Error(`public key has ${raw.length} bytes, expected 32`);
+  }
+  return raw;
+}
+
+function loadCorpus(path: string): CorpusText[] {
+  const info = statSync(path);
+  const files = info.isDirectory()
+    ? readdirSync(path)
+      .filter((name) => name.toLowerCase().endsWith('.txt'))
+      .sort()
+      .map((name) => join(path, name))
+    : [path];
+
+  const corpus: CorpusText[] = [];
+  for (const file of files) {
+    const data = readFileSync(file);
+    if (data.length > MAX_CORPUS_BYTES) {
+      throw new Error(`${file} exceeds ${MAX_CORPUS_BYTES} bytes`);
+    }
+    corpus.push({ name: file.split(/[\\/]/).pop() ?? file, text: data.toString('utf8') });
+  }
+  if (corpus.length === 0) throw new Error('corpus contains no .txt files');
+  return corpus;
+}
+
+function runValidate(path: string, flags: Flags): number {
+  const result = validatePolicy(readJson(path));
+  if (flags.json) {
+    printJson({ policy: path, ...result });
+  } else {
+    console.log(`Policy: ${path}`);
+    console.log(`Status: ${result.valid ? 'valid' : 'invalid'}`);
+    console.log(`Locked fields: ${result.locked.length ? result.locked.join(', ') : '(none)'}`);
+    for (const error of result.errors) console.log(`  ERROR ${error}`);
+  }
+  return result.valid ? 0 : 1;
+}
+
+function runDiff(oldPath: string, newPath: string, flags: Flags): number {
+  const entries = diffPolicies(readJson(oldPath), readJson(newPath), {
+    showValues: flags.showValues,
+  });
+  if (flags.json) {
+    printJson({ old: oldPath, new: newPath, changes: entries });
+  } else {
+    console.log(`Diff: ${oldPath} -> ${newPath}`);
+    if (entries.length === 0) console.log('No changes.');
+    for (const entry of entries) {
+      const marker = entry.change === 'added' ? '+' : entry.change === 'removed' ? '-' : '~';
+      console.log(`${marker} ${entry.path}`);
+    }
+  }
+  return 0;
+}
+
+function runSimulate(path: string, flags: Flags): number {
+  const corpus = flags.corpus ? loadCorpus(flags.corpus) : [];
+  const result = simulatePolicy(readJson(path), corpus);
+  if (flags.json) {
+    printJson({ policy: path, ...result });
+  } else {
+    console.log(`Policy: ${path}`);
+    console.log(`Status: ${result.valid ? 'valid' : 'invalid'}`);
+    console.log(
+      `Effective: protection=${result.effective.enabled ? 'on' : 'off'} `
+      + `failClosed=${result.effective.failClosed ? 'on' : 'off'} `
+      + `rules=${result.effective.enabled ? 'on' : 'off'} `
+      + `replacement=${result.effective.defaultReplacementMode}`,
+    );
+    console.log(
+      `Lists: allow=${result.effective.allowlistCount} `
+      + `block=${result.effective.blocklistCount} `
+      + `curated=${result.effective.curatedUrlsCount}`,
+    );
+    console.log(`Groups enabled: ${result.effective.groupsEnabled.join(', ') || '(none)'}`);
+    console.log(
+      `Rules: ${result.rules.total} total, ${result.rules.enabled} enabled, `
+      + `${result.rules.disabled} disabled`,
+    );
+    if (flags.corpus) {
+      console.log(`Corpus: ${result.corpus.texts} texts, ${result.corpus.matches} matches`);
+      for (const match of result.rules.matches) {
+        console.log(`  ${match.ruleId}: ${match.matches}`);
+      }
+    }
+    for (const error of result.errors) console.log(`  ERROR ${error}`);
+  }
+  return result.valid ? 0 : 1;
+}
+
+function runSign(path: string, flags: Flags): number {
+  const seed = flags.key ?? process.env.PG_POLICY_SIGNING_KEY ?? '';
+  if (!seed) throw new Error('--key or PG_POLICY_SIGNING_KEY is required');
+  const { privateKey, publicRaw } = seedToKey(seed);
+  const id = keyId(publicRaw);
+  const data = readFileSync(path);
+  const signature = signBytes(null, data, privateKey);
+  const output = flags.out ?? `${path}.sig`;
+  writeFileSync(output, formatSignature(id, signature), { mode: 0o600 });
+
+  if (flags.json) printJson({ policy: path, signature: output, keyId: id });
+  else console.log(`Signed ${path} -> ${output} (keyId ${id})`);
+  return 0;
+}
+
+function runVerify(path: string, flags: Flags): number {
+  const publicKeyBase64 = flags.publicKey ?? process.env.PG_POLICY_PUBLIC_KEY ?? '';
+  if (!publicKeyBase64) throw new Error('--public-key or PG_POLICY_PUBLIC_KEY is required');
+  const publicRaw = decodePublicKey(publicKeyBase64);
+  const expectedId = keyId(publicRaw);
+  const parsed = parseSignature(readFileSync(flags.sig ?? `${path}.sig`, 'utf8'));
+  if (parsed.keyId && parsed.keyId !== expectedId) {
+    throw new Error(`signature uses key id ${parsed.keyId}, expected ${expectedId}`);
+  }
+  const valid = verifyBytes(null, readFileSync(path), publicKeyFromRaw(publicRaw), parsed.signature);
+  if (flags.json) printJson({ policy: path, valid, keyId: expectedId });
+  else console.log(valid ? `Valid signature (keyId ${expectedId})` : 'Invalid signature');
+  return valid ? 0 : 1;
+}
+
+export function main(argv: string[]): number {
+  try {
+    const { command, positionals, flags } = parseArgs(argv);
+    switch (command) {
+      case 'help':
+        console.log(USAGE);
+        return 0;
+      case 'validate':
+        if (positionals.length !== 1) throw new Error('validate requires one policy file');
+        return runValidate(positionals[0], flags);
+      case 'diff':
+        if (positionals.length !== 2) throw new Error('diff requires old and new policy files');
+        return runDiff(positionals[0], positionals[1], flags);
+      case 'simulate':
+        if (positionals.length !== 1) throw new Error('simulate requires one policy file');
+        return runSimulate(positionals[0], flags);
+      case 'sign':
+        if (positionals.length !== 1) throw new Error('sign requires one policy file');
+        return runSign(positionals[0], flags);
+      case 'verify':
+        if (positionals.length !== 1) throw new Error('verify requires one policy file');
+        return runVerify(positionals[0], flags);
+      default:
+        console.error(USAGE);
+        return 2;
+    }
+  } catch (error) {
+    console.error(`Error: ${error instanceof Error ? error.message : String(error)}`);
+    return 2;
+  }
+}
+
+if (require.main === module) {
+  process.exitCode = main(process.argv.slice(2));
+}

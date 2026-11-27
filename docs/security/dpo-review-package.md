@@ -6,7 +6,7 @@
 | Status | **Prepared for DPO/legal review; no decision recorded yet** |
 | Prepared by | Engineering, 2026-11-26 |
 | Related issue | #23 (review gate) |
-| Engineering snapshot | `b86b2d0` plus the fleet inventory (#34) |
+| Engineering snapshot | `86447cb` plus the policy admin CLI (#33) |
 | Documents under review | `PRIVACY.md`, `docs/security/dpia-draft.md`, `docs/security/threat-model-v2.md`, ADR 0006, ADR 0007 |
 | Not a legal opinion | This package records implementation and evidence. It does not decide lawfulness or certify compliance. |
 
@@ -97,7 +97,7 @@ There is no DFKI-operated backend in any of these paths.
 | Fail-closed paste gate | Blocked paste when protection is degraded, if policy enables it | `docs/security/protection-status.md` tests | `docs/security/protection-status.md` |
 | Supply chain | Semgrep SAST, dependency/secret scans, Playwright DAST harness, signed release and SBOM | CI workflows, `docs/security/sast-dast.md` | `docs/release/verifying-artifacts.md` |
 
-Current test baseline: 1,196 Jest tests in 109 suites, 92 Rust tests, 77 Go
+Current test baseline: 1,203 Jest tests in 110 suites, 92 Rust tests, 77 Go
 tests, and 18 Playwright harness tests. Coverage gates: 80 % statements, 65 %
 branches, 80 % functions, 82 % lines globally, plus per-module gates.
 
