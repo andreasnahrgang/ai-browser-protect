@@ -24,12 +24,13 @@ export class GenericAdapter implements SiteAdapter {
   }
 
   insertText(element: HTMLElement, text: string): void {
-    if (element instanceof HTMLTextAreaElement) {
-      element.value = text;
-      element.dispatchEvent(new Event('input', { bubbles: true }));
-    } else {
-      insertTextCompat(element, text);
-    }
+    // Delegate unconditionally: insertTextCompat routes textareas/inputs
+    // through insertIntoFormControl, which splices the text in at the
+    // caret and keeps the field's existing content. The previous special
+    // case here assigned `element.value = text`, which wiped whatever the
+    // user had already typed in the textarea instead of pasting at the
+    // caret.
+    insertTextCompat(element, text);
   }
 
   observeResponses(_callback: (element: HTMLElement) => void): MutationObserver {
