@@ -695,3 +695,36 @@ Verification:
 | `tests/popup/navigation-categories-model.test.ts` | **4 / 4 PASS** |
 
 Popup model size: 582 → **531 lines**.
+
+### Step 16 — popup vault and protection models
+
+Done:
+
+- Added `src/popup/models/vault-model.ts` (extended from the base refactor
+  with `vaultLocked`).
+- Added `src/popup/models/protection-model.ts`,
+  `src/popup/models/ner-status-model.ts` and
+  `src/popup/models/detection-config.ts`.
+- `popup-model.svelte.ts` now composes both models:
+  - vault lock/count and memory/replacement settings,
+  - enabled/WASM/NER/system/composer state,
+  - NER warm-up/refresh/render and page-protection lookup.
+- Managed policy remains in the parent model and is set during `init()` before
+  the protection model is initialized. The protection model uses the
+  already-loaded settings (`getSettings()`), so it cannot bypass managed
+  precedence.
+- Added `tests/popup/vault-model.test.ts` and
+  `tests/popup/protection-model.test.ts` (the latter reused from the refactor
+  branch and still passes against the B2B model).
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **147 suites / 1422 tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; branches 73.23 %, functions 84.62 %, lines 88.2 % |
+| `tests/popup/vault-model.test.ts` | **3 / 3 PASS** |
+| `tests/popup/protection-model.test.ts` | **9 / 9 PASS** |
+
+Popup model size: 531 → **355 lines**.
