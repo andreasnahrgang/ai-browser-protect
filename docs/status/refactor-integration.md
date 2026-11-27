@@ -249,3 +249,163 @@ extraction above, with the invariant tests added first.
 - Company-rule bundles keep schema v2/v1 migration, signature verification,
   last-known-good rollback and ReDoS limits.
 - SBOM, Sigstore signing and release packaging remain functional.
+
+---
+
+## 8. Monolith extraction progress
+
+Branch: `refactor/enterprise-monolith-split` (from the integration branch).
+
+### Step 1 — supported page activity, icon and warm-up
+
+Done:
+
+- New `src/background/supported-page-activity.ts` owns the exact-origin
+  `isSupportedPageUrl()` and the last-foreground-supported-tab state.
+- `offscreen-lifecycle.ts` no longer keeps a second copy of that state; it
+  re-exports the supported-page helpers for existing callers and uses
+  `recentForegroundSupportedPageActivityAt()` for idle scheduling.
+- `icon-manager.ts` now uses the exact-origin check instead of
+  `curatedUrls.some(startsWith)`.
+- `service-worker.ts` imports `recordSupportedPageActivity()` and
+  `persistWarmupOutcome()` from `local-ai-warmup.ts`, and
+  `updateActiveTabIcon()`/`updateIcon()` from `icon-manager.ts`.
+- Removed the duplicate local state (`lastSupportedPageActivityAt`,
+  `lastSupportedPageActivityTabId`, `activityWarmupInFlight`) and the local
+  `isSupportedPageUrl`, `hasRecentForegroundSupportedPageActivity`,
+  `persistWarmupOutcome`, `warmUpLocalAiFromActivity`,
+  `recordSupportedPageActivity`, `updateActiveTabIcon` and `updateIcon`.
+- Added `tests/background/supported-page-activity.test.ts` covering exact
+  origin matching and activity state.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **129 suites / 1327 tests PASS** |
+| `tests/background/supported-page-activity.test.ts` | **3 / 3 PASS** |
+
+Remaining in this extraction:
+
+1. Move the offscreen lifecycle state and functions into
+   `offscreen-lifecycle.ts` (single `offscreenBusyCount`/idle timer).
+2. Move company-secrets initialization, sync and alarm handling into
+   `company-secrets-lifecycle.ts`.
+3. Move the settings storage-change reaction into `settings-reaction.ts`.
+4. Split the message switch into a router and add listener-count invariant
+   tests.
+
+### Step 2 — offscreen lifecycle and system-check orchestration
+
+Done:
+
+- `offscreen-lifecycle.ts` is now the single owner of creation promise,
+  handshake promise, busy count, idle timer, last-activity timestamp and the
+  canceled-request set.
+- Added `rememberCanceledDetection()` / `consumeCanceledDetection()` to that
+  module so the cancellation marker no longer lives in the service worker.
+- `service-worker.ts` now imports `withOffscreenOperation()`,
+  `ensureOffscreen()`, `closeOffscreenBestEffort()`,
+  `scheduleOffscreenIdleUnload()`, `cancelOffscreenBestEffort()`,
+  `canceledResponse()` and the cancellation helpers.
+- Removed the duplicate offscreen functions and state from `service-worker.ts`.
+- Reused `system-check-orchestrator.ts` for `collectPassiveSignals()`,
+  `ensureSystemCheckResult()` and `reconcileSystemCheckWithSettings()` instead
+  of keeping a second copy in the service worker.
+- `persistResolvedNerModel()` remains in the service worker because it is an
+  enterprise-only model-resolution side effect, not part of the lifecycle
+  module.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **129 suites / 1327 tests PASS** |
+| `tests/background` + `tests/system-check` | **12 suites / 96 tests PASS** |
+
+### Step 3 — company-secrets lifecycle and settings reaction
+
+Done:
+
+- New `src/background/company-secrets-lifecycle.ts` owns the
+  `CompanySecretsSync` instance, the disable path, initialization, lazy sync
+  after a worker restart, and the fleet-status publication.
+- The service worker keeps one shared `chrome.alarms.onAlarm` listener and
+  delegates the `company-secrets-sync` branch to
+  `runCompanySecretsSync()`. This preserves the existing single-listener
+  contract and the recovery test.
+- New `src/background/settings-reaction.ts` owns:
+  - managed-policy changes (`policy.changed` audit, broadcast, runtime
+    re-evaluation),
+  - signed-policy changes,
+  - vault session-key changes (auto-lock schedule/clear),
+  - local settings changes (offscreen teardown tiers, vault auto-lock touch,
+    active-tab icon).
+- Removed the duplicate storage listener, the local broadcast/merge helpers and
+  the now-unused imports from `service-worker.ts`.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **129 suites / 1327 tests PASS** |
+| `tests/background` + `tests/system-check` | **12 suites / 96 tests PASS** |
+
+### Step 4 — message router
+
+Done:
+
+- `src/background/message-router.ts` now owns the complete enterprise message
+  switch: sender validation, detection, cancellation, NER status, warm-up,
+  feedback, adapter health, custom sites, system check, audit query/verify/
+  export, vault activity and the `PII_RESULT` handshake.
+- The old base router's `canceledDetectionIds` set was removed; the router uses
+  `rememberCanceledDetection()` / `consumeCanceledDetection()` from
+  `offscreen-lifecycle.ts`.
+- `persistResolvedNerModel()` moved into the router.
+- `service-worker.ts` is now 128 lines: registration only plus install/startup,
+  alarm, tab and session-storage-access wiring.
+- Added `tests/background/service-worker-wiring.test.ts`, which asserts exactly
+  one `onMessage`, `onInstalled`, `onStartup`, `onAlarm` and
+  `storage.onChanged` registration.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **133 suites / 1358 tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; statements 86.05 %, branches 74.38 %, functions 84.58 %, lines 88.85 % |
+| `tests/background/service-worker-wiring.test.ts` | **1 / 1 PASS** |
+| `tests/background/message-router.test.ts` | **14 / 14 PASS** |
+| `tests/background/offscreen-lifecycle.test.ts` | **5 / 5 PASS** |
+
+The background extraction is complete. Remaining deferred work is the
+content-script and options/popup extraction described in section 6.1.
+
+### Step 5 — content adapter selection and preview resolver
+
+Done:
+
+- New `src/content/page-location.ts` owns the eight adapters and
+  `normalizeConversationUrl()`.
+- Adapter matching is now exact-host for all eight bundled sites. A policy
+  custom host whose name merely contains `chatgpt.com` or `claude.ai` falls
+  back to `GenericAdapter`; it cannot inherit a vendor adapter by substring.
+- New `src/content/preview-resolver.ts` owns the preview-only replacement
+  factory and keeps the enterprise `effectiveEntityLabel()` custom-label path.
+- `content-script.ts` imports both modules and no longer carries the local
+  adapter switch or preview factory.
+- Added `tests/content/page-location.test.ts` covering all eight adapters,
+  lookalike hosts and URL normalization.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **131 suites / 1339 tests PASS** |
+| `tests/content/page-location.test.ts` | **11 / 11 PASS** |

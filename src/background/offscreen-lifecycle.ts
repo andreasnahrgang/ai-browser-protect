@@ -3,8 +3,16 @@ import type {
   DetectionCanceledResponse,
   Settings,
 } from "../shared/message-types";
-import { LOCAL_AI_ACTIVITY_WINDOW_MS } from "../shared/constants";
 import { loadSettings } from "../shared/storage";
+import { recentForegroundSupportedPageActivityAt } from "./supported-page-activity";
+
+export {
+  clearSupportedPageActivity,
+  isLastSupportedPageTab,
+  isSupportedPageUrl,
+  noteSupportedPageActivity,
+  resetSupportedPageActivity,
+} from "./supported-page-activity";
 
 const OFFSCREEN_URL = "offscreen/offscreen.html";
 
@@ -18,8 +26,18 @@ let offscreenReady: Promise<void> | null = null;
 let offscreenBusyCount = 0;
 let offscreenIdleTimer: ReturnType<typeof setTimeout> | null = null;
 let lastOffscreenActivityAt = 0;
-let lastSupportedPageActivityAt = 0;
-let lastSupportedPageActivityTabId: number | null = null;
+const canceledDetectionIds = new Set<string>();
+
+/** Remember a canceled request so a late offscreen rejection maps to a cancel. */
+export function rememberCanceledDetection(requestId: string): void {
+  canceledDetectionIds.add(requestId);
+  setTimeout(() => canceledDetectionIds.delete(requestId), 300_000);
+}
+
+/** Consume a cancellation marker; true when this request was canceled. */
+export function consumeCanceledDetection(requestId: string): boolean {
+  return canceledDetectionIds.delete(requestId);
+}
 
 function invalidateOffscreenReady(): void {
   offscreenReady = null;
@@ -29,43 +47,6 @@ function clearOffscreenIdleTimer(): void {
   if (!offscreenIdleTimer) return;
   clearTimeout(offscreenIdleTimer);
   offscreenIdleTimer = null;
-}
-
-export function isSupportedPageUrl(url: string | undefined, settings: Settings): boolean {
-  return Boolean(url && settings.curatedUrls.some((curatedUrl) => url.startsWith(curatedUrl)));
-}
-
-/** Record the tab that most recently showed a supported page in the foreground. */
-export function noteSupportedPageActivity(tabId: number): void {
-  lastSupportedPageActivityAt = Date.now();
-  lastSupportedPageActivityTabId = tabId;
-}
-
-export function clearSupportedPageActivity(tabId: number): void {
-  if (lastSupportedPageActivityTabId === tabId) {
-    lastSupportedPageActivityTabId = null;
-  }
-}
-
-/** Untracked tab switched to the foreground: forget the previous supported tab. */
-export function resetSupportedPageActivity(): void {
-  lastSupportedPageActivityTabId = null;
-}
-
-export function isLastSupportedPageTab(tabId: number): boolean {
-  return lastSupportedPageActivityTabId === tabId;
-}
-
-async function hasRecentForegroundSupportedPageActivity(settings: Settings): Promise<boolean> {
-  if (!settings.keepLocalAiLoadedWhileActive) return false;
-  if (!lastSupportedPageActivityTabId) return false;
-  if (Date.now() - lastSupportedPageActivityAt > LOCAL_AI_ACTIVITY_WINDOW_MS) return false;
-
-  const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  return Boolean(
-    activeTab?.id === lastSupportedPageActivityTabId
-    && isSupportedPageUrl(activeTab.url, settings),
-  );
 }
 
 export async function scheduleOffscreenIdleUnload(): Promise<void> {
@@ -78,11 +59,8 @@ export async function scheduleOffscreenIdleUnload(): Promise<void> {
   const existing = await (chrome.offscreen as any).hasDocument();
   if (!existing) return;
 
-  const activePageKeepsRuntime = await hasRecentForegroundSupportedPageActivity(settings);
-  const lastRelevantActivityAt = Math.max(
-    lastOffscreenActivityAt,
-    activePageKeepsRuntime ? lastSupportedPageActivityAt : 0,
-  );
+  const activePageActivityAt = await recentForegroundSupportedPageActivityAt(settings);
+  const lastRelevantActivityAt = Math.max(lastOffscreenActivityAt, activePageActivityAt ?? 0);
   const elapsedMs = Date.now() - lastRelevantActivityAt;
   const remainingMs = Math.max(0, settings.localAiUnloadTimeoutMs - elapsedMs);
 

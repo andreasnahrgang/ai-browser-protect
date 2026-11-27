@@ -1,14 +1,40 @@
 import type {
+  CancelDetectionRequest,
   DetectPiiRequest,
+  DetectionCanceledResponse,
   GetNerStatusRequest,
   Message,
   NerStatusResponse,
   OpenOptionsPageRequest,
   PiiResultResponse,
   SystemCompatibilityStatusResponse,
+  SystemSignalsResponse,
 } from "../shared/message-types";
+import { loadSettings, saveSettings, logFeedback } from "../shared/storage";
+import {
+  buildAuditExport,
+  loadAuditEvents,
+  verifyAuditChain,
+} from "../shared/audit/audit-log";
+import { categoryCounts } from "../shared/audit/client";
+import type { AuditEventInput, AuditSource } from "../shared/audit/types";
+import { appendConfiguredAuditEvent } from "../shared/audit/background";
 import { detectionOptionsFromSettings, fallbackNerStatus } from "../shared/detection-config";
-import { loadSettings, logFeedback, saveSettings } from "../shared/storage";
+import { MAX_DETECTION_TEXT_LENGTH } from "../shared/constants";
+import { senderContext, validateBackgroundMessage } from "./message-validation";
+import { ADAPTER_HEALTH_STORAGE_KEY, parseAdapterHealth } from "../shared/adapter-health";
+import { syncCustomSites } from "./custom-sites";
+import { touchVaultAutoLock } from "./vault-autolock";
+import { persistWarmupOutcome, recordSupportedPageActivity } from "./local-ai-warmup";
+import {
+  cancelOffscreenBestEffort,
+  canceledResponse,
+  closeOffscreenBestEffort,
+  consumeCanceledDetection,
+  rememberCanceledDetection,
+  withOffscreenOperation,
+} from "./offscreen-lifecycle";
+import { collectPassiveSignals, ensureSystemCheckResult } from "./system-check-orchestrator";
 import {
   buildSystemCheckResult,
   loadSystemCheckResult,
@@ -20,21 +46,6 @@ import {
   recordUserLocalAiOff,
   saveSystemCheckResult,
 } from "../shared/system-check-storage";
-import {
-  cancelOffscreenBestEffort,
-  canceledResponse,
-  closeOffscreenBestEffort,
-  withOffscreenOperation,
-} from "./offscreen-lifecycle";
-import { collectPassiveSignals, ensureSystemCheckResult } from "./system-check-orchestrator";
-import { persistWarmupOutcome, recordSupportedPageActivity } from "./local-ai-warmup";
-
-const canceledDetectionIds = new Set<string>();
-
-function rememberCanceledDetection(requestId: string): void {
-  canceledDetectionIds.add(requestId);
-  setTimeout(() => canceledDetectionIds.delete(requestId), 300000);
-}
 
 async function persistResolvedNerModel(config: DetectPiiRequest["payload"]["config"]): Promise<void> {
   if (config?.ner_provider !== "transformers" || !config.ner_model) return;
@@ -55,10 +66,17 @@ async function persistResolvedNerModel(config: DetectPiiRequest["payload"]["conf
   }
 }
 
-/** Handle messages from content scripts and popup. */
 export function registerBackgroundMessageRouter(): void {
   chrome.runtime.onMessage.addListener((message: Message, sender, sendResponse) => {
-    if (!isBackgroundRequest(message)) {
+    const validation = validateBackgroundMessage(message, sender);
+    if (!validation.ok) {
+      if (validation.reason !== 'unknown-type') {
+        console.warn(
+          '[PG:background] rejected message',
+          validation.reason ?? 'invalid',
+          validation.type ?? '(unknown)',
+        );
+      }
       return false;
     }
 
@@ -80,20 +98,38 @@ export function registerBackgroundMessageRouter(): void {
   });
 }
 
-function isBackgroundRequest(message: Message): boolean {
-  return message.type === "DETECT_PII"
-    || message.type === "CANCEL_DETECTION"
-    || message.type === "GET_NER_STATUS"
-    || message.type === "LOG_FEEDBACK"
-    || message.type === "OPEN_OPTIONS_PAGE"
-    || message.type === "GET_SYSTEM_COMPATIBILITY_STATUS"
-    || message.type === "SET_LOCAL_AI_DETECTION"
-    || message.type === "WARM_UP_LOCAL_AI"
-    || message.type === "SUPPORTED_PAGE_ACTIVITY"
-    || message.type === "DISMISS_CRITICAL_LOCAL_AI_MODAL"
-    || message.type === "RE_RUN_SYSTEM_CHECK"
-    || message.type === "APPLY_CRITICAL_RECOMMENDATION";
+function auditSourceFromSender(sender: chrome.runtime.MessageSender): AuditSource {
+  const context = senderContext(sender);
+  return context === "unknown" ? "background" : context;
 }
+
+/** Append an audit event without letting a failure affect the user flow. */
+async function recordAudit(input: AuditEventInput): Promise<void> {
+  try {
+    await appendConfiguredAuditEvent(input);
+  } catch (error) {
+    // Never log the event payload or error message: both could contain data
+    // outside the audit schema's guarantees.
+    console.warn("[PG:audit] append failed:", error instanceof Error ? error.name : "unknown");
+  }
+}
+
+async function recordDetectionAudit(
+  outcome: "completed" | "failed",
+  spans: readonly { entity_type: string }[],
+  durationMs: number,
+): Promise<void> {
+  await recordAudit({
+    type: outcome === "completed" ? "detection.completed" : "detection.failed",
+    severity: outcome === "completed" ? "info" : "warning",
+    source: "background",
+    spanCount: spans.length,
+    categories: categoryCounts(spans),
+    durationMs,
+    ...(outcome === "failed" ? { errorCode: "detection-forward-failed" } : {}),
+  });
+}
+
 
 async function handleMessage(
   message: Message,
@@ -102,6 +138,28 @@ async function handleMessage(
 ): Promise<void> {
   switch (message.type) {
     case "DETECT_PII": {
+      if (message.payload.text.length > MAX_DETECTION_TEXT_LENGTH) {
+        if (message.payload.testConsole !== true) {
+          await recordAudit({
+            type: "detection.failed",
+            severity: "warning",
+            source: "background",
+            spanCount: 0,
+            durationMs: 0,
+            errorCode: "text-too-long",
+          });
+        }
+        sendResponse({
+          type: "PII_RESULT",
+          payload: {
+            requestId: message.payload.requestId,
+            spans: [],
+            timings: { totalMs: 0 },
+          },
+          error: "text-too-long",
+        } satisfies PiiResultResponse);
+        break;
+      }
       const settings = await loadSettings();
       const config = detectionOptionsFromSettings(settings, message.payload.config);
       const request: DetectPiiRequest = {
@@ -119,11 +177,22 @@ async function handleMessage(
           }
           return forwardedResponse;
         });
+        const result = response as PiiResultResponse | DetectionCanceledResponse | undefined;
+        if (
+          message.payload.testConsole !== true
+          && result?.type === "PII_RESULT"
+          && !("error" in result && result.error)
+        ) {
+          await recordDetectionAudit("completed", result.payload.spans, result.payload.timings?.totalMs ?? 0);
+        }
         sendResponse(response);
       } catch (err) {
-        if (canceledDetectionIds.delete(message.payload.requestId)) {
+        if (consumeCanceledDetection(message.payload.requestId)) {
           sendResponse(canceledResponse(message.payload.requestId));
           break;
+        }
+        if (message.payload.testConsole !== true) {
+          await recordDetectionAudit("failed", [], 0);
         }
         sendResponse({
           type: "PII_RESULT",
@@ -139,6 +208,35 @@ async function handleMessage(
       rememberCanceledDetection(requestId);
       sendResponse(canceledResponse(requestId));
       void cancelOffscreenBestEffort(requestId);
+      break;
+    }
+
+    case "ADAPTER_HEALTH": {
+      const stored = await chrome.storage.local.get(ADAPTER_HEALTH_STORAGE_KEY);
+      const reports = parseAdapterHealth(stored[ADAPTER_HEALTH_STORAGE_KEY]);
+      const previous = reports[message.payload.host];
+      reports[message.payload.host] = message.payload;
+      const trimmed = Object.fromEntries(
+        Object.entries(reports)
+          .sort((a, b) => b[1].checkedAt - a[1].checkedAt)
+          .slice(0, 50),
+      );
+      await chrome.storage.local.set({ [ADAPTER_HEALTH_STORAGE_KEY]: trimmed });
+      if (!message.payload.inputFound && previous?.inputFound !== false) {
+        void appendConfiguredAuditEvent({
+          type: "error",
+          severity: "warning",
+          source: "content",
+          errorCode: "adapter-input-missing",
+        }).catch(() => undefined);
+      }
+      sendResponse({ success: true });
+      break;
+    }
+
+    case "SYNC_CUSTOM_SITES": {
+      const registered = await syncCustomSites();
+      sendResponse({ success: true, registered });
       break;
     }
 
@@ -305,6 +403,62 @@ async function handleMessage(
         const updated = current ? await recordUserLocalAiOff(current) : response.payload;
         sendResponse({ type: "SYSTEM_COMPATIBILITY_STATUS", payload: updated } satisfies SystemCompatibilityStatusResponse);
       }
+      break;
+    }
+
+    case "AUDIT_APPEND": {
+      try {
+        const event = await appendConfiguredAuditEvent({
+          ...message.payload,
+          source: auditSourceFromSender(sender),
+        });
+        sendResponse({
+          type: "AUDIT_APPEND_RESULT",
+          payload: event ? { accepted: true, sequence: event.sequence } : { accepted: true },
+        });
+      } catch {
+        // Rejecting an invalid or out-of-sequence append must not break the
+        // caller. The result is explicit so a test can assert it.
+        sendResponse({
+          type: "AUDIT_APPEND_RESULT",
+          payload: { accepted: false },
+        });
+      }
+      break;
+    }
+
+    case "AUDIT_QUERY": {
+      const requested = message.payload?.limit ?? 200;
+      const limit = Number.isFinite(requested)
+        ? Math.min(1_000, Math.max(1, Math.floor(requested)))
+        : 200;
+      const events = await loadAuditEvents();
+      sendResponse({
+        type: "AUDIT_QUERY_RESULT",
+        payload: { events: events.slice(-limit) },
+      });
+      break;
+    }
+
+    case "AUDIT_VERIFY": {
+      sendResponse({
+        type: "AUDIT_VERIFY_RESULT",
+        payload: await verifyAuditChain(),
+      });
+      break;
+    }
+
+    case "AUDIT_EXPORT": {
+      sendResponse({
+        type: "AUDIT_EXPORT_RESULT",
+        payload: await buildAuditExport(),
+      });
+      break;
+    }
+
+    case "VAULT_ACTIVITY": {
+      await touchVaultAutoLock();
+      sendResponse({ ok: true });
       break;
     }
 
