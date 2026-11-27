@@ -34,7 +34,9 @@ param(
 
     [string]$RulesServiceAccount = "",
 
-    [string]$InstallDir = (Join-Path $env:ProgramData "PrivacyGuardrail")
+    [string]$InstallDir = (Join-Path $env:ProgramData "PrivacyGuardrail"),
+
+    [string]$TrustedKeysPath = (Join-Path $PSScriptRoot "trusted-keys")
 )
 
 $ErrorActionPreference = "Stop"
@@ -47,12 +49,109 @@ $backupDir = "$installDir.bak"
 $manifestPath = Join-Path $installDir "$hostName.json"
 $hostExePath = Join-Path $installDir "CompanySecretsHost.exe"
 $installedRulesPath = Join-Path $installDir "company-secrets.json"
+$installedTrustRoot = Join-Path $installDir "trusted-keys"
 
 function Assert-Administrator {
     $identity = [Security.Principal.WindowsIdentity]::GetCurrent()
     $principal = New-Object Security.Principal.WindowsPrincipal($identity)
     if (-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
         throw "This installer must run elevated (Run as administrator)."
+    }
+}
+
+function Test-Ed25519PublicKey {
+    # A public key file is a PEM SubjectPublicKeyInfo holding an Ed25519 key.
+    # Windows PowerShell has no Ed25519 API, so the shape is checked on the
+    # DER: the AlgorithmIdentifier of an Ed25519 key is the fixed prefix
+    # 30 2a 30 05 06 03 2b 65 70, and the whole structure is 44 bytes.
+    param([string]$Path)
+
+    $lines = Get-Content -Path $Path
+    $body = ($lines | Where-Object { $_ -notmatch '^-----' }) -join ""
+    if ([string]::IsNullOrWhiteSpace($body)) {
+        throw "Trusted key $Path has no key body."
+    }
+
+    try {
+        $der = [Convert]::FromBase64String($body)
+    }
+    catch {
+        throw "Trusted key $Path is not valid base64."
+    }
+
+    if ($der.Length -ne 44) {
+        throw "Trusted key $Path is $($der.Length) bytes, an Ed25519 SubjectPublicKeyInfo is 44."
+    }
+
+    $expected = [byte[]](0x30, 0x2a, 0x30, 0x05, 0x06, 0x03, 0x2b, 0x65, 0x70)
+    for ($index = 0; $index -lt $expected.Length; $index++) {
+        if ($der[$index] -ne $expected[$index]) {
+            throw "Trusted key $Path is not an Ed25519 key."
+        }
+    }
+}
+
+function Install-TrustedKeys {
+    # The trust root holds the keys the host will accept. Key files belong to
+    # the operator: a key already present is kept, so an upgrade of the host
+    # never drops the key the tenant signed its packs with.
+    #
+    # The revocation list is the opposite: it ships with the package and must
+    # be replaceable, or a revoked key stays trusted after an upgrade.
+    param(
+        [string]$SourceDir,
+        [string]$TargetDir,
+        [string]$ServiceAccountSid
+    )
+
+    if (-not (Test-Path $SourceDir)) {
+        Write-Warning "No trusted keys directory at $SourceDir. The host accepts no signed pack until one is installed."
+        return
+    }
+
+    if (-not (Test-Path $TargetDir)) {
+        New-Item -ItemType Directory -Path $TargetDir -Force | Out-Null
+    }
+
+    $installed = 0
+    foreach ($keyFile in Get-ChildItem -Path $SourceDir -Filter "*.pub" -File) {
+        Test-Ed25519PublicKey -Path $keyFile.FullName
+        $target = Join-Path $TargetDir $keyFile.Name
+        if (Test-Path $target) {
+            Write-Host "Kept the existing trusted key $($keyFile.Name)."
+            continue
+        }
+        Copy-Item -Path $keyFile.FullName -Destination $target -Force
+        $installed++
+    }
+
+    $revocationSource = Join-Path $SourceDir "revoked.json"
+    if (Test-Path $revocationSource) {
+        Copy-Item -Path $revocationSource -Destination (Join-Path $TargetDir "revoked.json") -Force
+        Write-Host "Installed the revocation list."
+    }
+
+    if ($installed -gt 0) {
+        Write-Host "Installed $installed trusted key(s)."
+    }
+
+    # The trust root is read by the host, never written by it. Administrators
+    # and SYSTEM keep full control; the publisher reads it.
+    $trustAclArgs = @($TargetDir, "/inheritance:r", "/grant:r") + @(
+        "*S-1-5-32-544:(OI)(CI)F",
+        "*S-1-5-18:(OI)(CI)F",
+        "*S-1-5-32-545:(OI)(CI)RX"
+    )
+    & icacls.exe @trustAclArgs | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "icacls failed on the trusted keys directory (exit $LASTEXITCODE)"
+    }
+
+    if ($ServiceAccountSid) {
+        & icacls.exe $TargetDir "/grant:r" "*${ServiceAccountSid}:(OI)(CI)RX" | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "icacls failed to grant service-account read access to the trusted keys (exit $LASTEXITCODE)"
+        }
     }
 }
 
@@ -184,6 +283,9 @@ try {
     } else {
         Write-Warning "No signature file found at $signatureSource. Signed builds reject these rules."
     }
+
+    Install-TrustedKeys -SourceDir $TrustedKeysPath -TargetDir $installedTrustRoot `
+        -ServiceAccountSid $rulesServiceAccountSid
 
     $allowedOrigins = @("chrome-extension://$ExtensionId/")
     if ($EdgeExtensionId -and $EdgeExtensionId -ne $ExtensionId) {

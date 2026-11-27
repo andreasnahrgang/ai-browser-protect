@@ -1,0 +1,5 @@
+# Signatures are byte-exact. A Windows checkout that converts LF to CRLF
+# changes every pack file and makes every detached signature fail, so pack and
+# signature files are marked binary and never line-ending-normalized.
+packs/** -text
+*.sig -text

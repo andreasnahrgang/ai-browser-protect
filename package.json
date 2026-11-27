@@ -40,6 +40,7 @@
     "sbom": "node scripts/generate-sbom.js",
     "check:privacy-boundary": "node scripts/check-privacy-boundary.js",
     "check:docs": "node scripts/check-docs.js",
+    "check:company-packs": "node scripts/checks/check-company-packs.js",
     "test:report": "node scripts/generate-test-report.js",
     "test:test6": "bash tools/test6/run.sh",
     "rules:validate": "cd native-messaging-host && go run ./cmd/validate-rules",

@@ -69,6 +69,12 @@ type Response struct {
 	PolicyKeyID             string              `json:"policyKeyId,omitempty"`
 	PolicySignatureValid    bool                `json:"policySignatureValid"`
 	PolicySignatureRequired bool                `json:"policySignatureRequired"`
+	PackID                  string              `json:"packId,omitempty"`
+	PackVersion             string              `json:"packVersion,omitempty"`
+	PackPublisher           string              `json:"packPublisher,omitempty"`
+	PackTenantID            string              `json:"packTenantId,omitempty"`
+	PackSignatureState      string              `json:"packSignatureState,omitempty"`
+	PackMinExtensionVersion string              `json:"packMinExtensionVersion,omitempty"`
 }
 
 func failure(message string) Response {
