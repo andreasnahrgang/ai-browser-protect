@@ -11,11 +11,15 @@ const SUPPORTED_HOST_PERMISSIONS = [
   'https://chatgpt.com/*',
   'https://claude.ai/*',
   'https://gemini.google.com/*',
+  'https://copilot.microsoft.com/*',
+  'https://www.perplexity.ai/*',
+  'https://chat.mistral.ai/*',
+  'https://chat.deepseek.com/*',
 ];
 
 // `alarms` is required because the service worker registers an alarm listener
 // at top level. Without the permission Chrome throws while loading the worker.
-const REQUIRED_PERMISSIONS = ['storage', 'offscreen', 'tabs', 'alarms'];
+const REQUIRED_PERMISSIONS = ['storage', 'offscreen', 'tabs', 'alarms', 'scripting'];
 
 // Only the enterprise build talks to the native messaging host.
 const ENTERPRISE_PERMISSIONS = [...REQUIRED_PERMISSIONS, 'nativeMessaging'];
@@ -73,6 +77,10 @@ function checkExtensionPermissions(manifest) {
 
   if (!sameStringSet(manifest.host_permissions, SUPPORTED_HOST_PERMISSIONS)) {
     errors.push(describeMismatch('host_permissions', manifest.host_permissions, SUPPORTED_HOST_PERMISSIONS));
+  }
+
+  if (!sameStringSet(manifest.optional_host_permissions, ['https://*/*'])) {
+    errors.push(describeMismatch('optional_host_permissions', manifest.optional_host_permissions, ['https://*/*']));
   }
 
   for (const [index, entry] of (manifest.content_scripts || []).entries()) {
@@ -152,6 +160,10 @@ function checkEnterpriseManifest(manifest, { rootDir = process.cwd() } = {}) {
 
   if (!sameStringSet(manifest.host_permissions, SUPPORTED_HOST_PERMISSIONS)) {
     errors.push(describeMismatch('host_permissions', manifest.host_permissions, SUPPORTED_HOST_PERMISSIONS));
+  }
+
+  if (!sameStringSet(manifest.optional_host_permissions, ['https://*/*'])) {
+    errors.push(describeMismatch('optional_host_permissions', manifest.optional_host_permissions, ['https://*/*']));
   }
 
   errors.push(...checkMinimumChromeVersion(manifest));

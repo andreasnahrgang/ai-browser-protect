@@ -48,6 +48,7 @@ or a released document, and the linked PR is merged.
 | #32 | A7 Enforcement modes/per-site policy | assistive/warn/block, exact-host policy map, locks, audit; `docs/security/enforcement-modes.md` |
 | #56 | D2 Bypass resistance | Paste/drop/IME/context-menu interception, warn/block, fail-closed, audit; `docs/security/bypass-resistance.md` |
 | #45 | B10 Rule test console | Local synthetic sample, matches/placeholders, no upload/audit; `docs/security/rule-test-console.md` |
+| #58 | D4 Additional sites/custom domains | Four new adapters, policy customSites, per-origin grant and dynamic registration; `docs/security/site-coverage.md` |
 
 ## Partial — keep open, do not mark Done
 

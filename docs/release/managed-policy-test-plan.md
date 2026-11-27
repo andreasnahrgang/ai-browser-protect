@@ -281,6 +281,7 @@ await chrome.storage.managed.get(null)
 | `companySecrets.rules[].customEntityType` | Optionales Label für `CUSTOM_SECRET`; Platzhalter und Diagnose zeigen es |
 | `enforcementMode` / `siteEnforcement` | Default- und Host-Modus; `block` verhindert Original-Paste, `warn` verlangt Bestätigung |
 | Bypass-Pfade | Paste/Drop/IME/Kontextmenü werden geprüft; Tippen bleibt außerhalb des Scopes |
+| `customSites` | Zusätzliche Hosts; pro Origin einmalige Freigabe in den Options, dann dynamische Registrierung |
 | `auditEnabled` / `auditRetentionDays` / `auditMaxEntries` | Audit-Card; Policy kann Log, Aufbewahrung und Obergrenze sperren |
 | `vaultAutoLockMinutes` | Vault-Card; Policy kann den Idle-Auto-Lock sperren |
 | `cancelDetectionBehavior` | Auswahl |

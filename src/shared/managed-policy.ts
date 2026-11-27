@@ -247,6 +247,11 @@ const FIELD_VALIDATORS: Record<keyof Settings, Validator> = {
   siteEnforcement: (value) =>
     isPlainObject(value)
     && Object.entries(value).every(([site, mode]) => isValidSiteKey(site) && isEnforcementMode(mode)),
+  customSites: (value) =>
+    Array.isArray(value)
+    && value.length <= 20
+    && new Set(value).size === value.length
+    && value.every((site) => isValidSiteKey(site)),
   killSwitch: isBoolean,
   auditEnabled: isBoolean,
   auditRetentionDays: (value) => isFiniteNumber(value) && Number.isInteger(value) && value >= 0 && value <= 3650,
@@ -355,6 +360,14 @@ export function applyManagedPolicy(local: Settings, state: ManagedPolicyState): 
   }
   // The kill switch is authoritative even if a bundle also sets enabled.
   if (merged.killSwitch === true) merged.enabled = false;
+  if (merged.customSites.length > 0) {
+    merged.curatedUrls = [
+      ...new Set([
+        ...merged.curatedUrls,
+        ...merged.customSites.map((host) => `https://${host}`),
+      ]),
+    ];
+  }
   return merged;
 }
 

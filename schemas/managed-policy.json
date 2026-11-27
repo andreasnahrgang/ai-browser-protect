@@ -196,6 +196,12 @@
         "enum": ["assistive", "warn", "block"]
       }
     },
+    "customSites": {
+      "type": "array",
+      "title": "Custom Chat Sites",
+      "description": "Extra lowercase hostnames. Access is granted per origin in the options page.",
+      "items": { "type": "string" }
+    },
     "killSwitch": {
       "type": "boolean",
       "title": "Emergency Kill Switch",

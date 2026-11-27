@@ -400,6 +400,8 @@ export interface Settings {
   enforcementMode: EnforcementMode;
   /** Per-host overrides, e.g. { "chatgpt.com": "block" }. */
   siteEnforcement: Record<string, EnforcementMode>;
+  /** Policy-provided extra hosts, registered after the user grants access. */
+  customSites: string[];
   /** Emergency policy switch: disable detection and clear company rules. */
   killSwitch: boolean;
   /** Keep a local, content-free audit log. */
@@ -499,6 +501,10 @@ export interface VaultActivityRequest {
   type: 'VAULT_ACTIVITY';
 }
 
+export interface SyncCustomSitesRequest {
+  type: 'SYNC_CUSTOM_SITES';
+}
+
 export type Message =
   | DetectPiiRequest
   | CancelDetectionRequest
@@ -530,6 +536,7 @@ export type Message =
   | AuditQueryRequest
   | AuditQueryResponse
   | AuditVerifyRequest
+  | SyncCustomSitesRequest
   | AuditVerifyResponse
   | AuditExportRequest
   | AuditExportResponse

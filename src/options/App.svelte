@@ -10,6 +10,7 @@ import AuditCard from './components/AuditCard.svelte';
 	import BlocklistCard from './components/BlocklistCard.svelte';
 	import CancelDetectionCard from './components/CancelDetectionCard.svelte';
 	import EnforcementCard from './components/EnforcementCard.svelte';
+	import CustomSitesCard from './components/CustomSitesCard.svelte';
 	import CodeBlocksCard from './components/CodeBlocksCard.svelte';
 	import DebugSystemCheckCard from './components/DebugSystemCheckCard.svelte';
 	import ManagedPolicyNotice from './components/ManagedPolicyNotice.svelte';
@@ -156,6 +157,8 @@ import AuditCard from './components/AuditCard.svelte';
 		/>
 
 		<RuleTestCard testRules={model.testRules} />
+
+		<CustomSitesCard settings={model.settings} grant={model.grantCustomSite} />
 
 		<EnforcementCard
 			settings={model.settings}

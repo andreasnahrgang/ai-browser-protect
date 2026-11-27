@@ -44,6 +44,13 @@ extension does not send prompts, responses, detected entities, vault data, or au
 - `https://chat.openai.com`
 - `https://claude.ai`
 - `https://gemini.google.com`
+- `https://copilot.microsoft.com`
+- `https://www.perplexity.ai`
+- `https://chat.mistral.ai`
+- `https://chat.deepseek.com`
+
+Managed policy can list up to 20 extra hosts; an administrator grants each
+origin once in the options page. See [site coverage](docs/security/site-coverage.md).
 
 The exact-origin matching rule is documented in
 [docs/security/url-matching.md](docs/security/url-matching.md).
@@ -176,6 +183,7 @@ The managed policy schema is the source of truth for available keys. Frequently 
 | [Enforcement modes](docs/security/enforcement-modes.md) | assistive/warn/block, per-site policy, locks |
 | [Bypass resistance](docs/security/bypass-resistance.md) | Paste, drop, IME, context menu coverage and limits |
 | [Rule test console](docs/security/rule-test-console.md) | Local synthetic sample, matches, no upload |
+| [Site coverage](docs/security/site-coverage.md) | Eight bundled hosts, policy custom domains, access grants |
 | [Native host least privilege](docs/security/least-privilege.md) | ProgramData ACL, optional rules service account |
 | [DPIA draft](docs/security/dpia-draft.md) | Data-protection impact assessment draft |
 | [DPO review package](docs/security/dpo-review-package.md) | Evidence map, residual risks, decisions requested |
@@ -221,6 +229,7 @@ summarizes the current state. The claim matrix is authoritative.
 | Enforcement modes and per-site policy | Implemented | assistive/warn/block, exact-host overrides, policy locks, audit; `docs/security/enforcement-modes.md` |
 | Bypass resistance | Implemented (paste/drop/IME/context menu) | Capture-phase interception, warn/block, fail-closed, audit; typing remains out of scope; `docs/security/bypass-resistance.md` |
 | Rule test console | Implemented | Local WASM sample, rule matches/placeholders, no upload or audit; `docs/security/rule-test-console.md` |
+| Additional sites and custom domains | Implemented (grant per origin) | Four new adapters, policy `customSites`, dynamic registration after user grant; `docs/security/site-coverage.md` |
 | Native-host least privilege | Implemented | Installer ACLs, optional rules service account, `docs/security/least-privilege.md` |
 | Release artifacts and SBOM | Implemented (Sigstore keyless + CycloneDX) | `docs/release/verifying-artifacts.md` |
 | OS-wrapped vault key | Implemented in the enterprise build via the NMH (DPAPI/Keychain/libsecret) | ADR 0006, `native-messaging-host/` |

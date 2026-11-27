@@ -10,6 +10,7 @@
 
 import { DEFAULT_SETTINGS } from '../shared/constants';
 import { isUrlOnCuratedSite } from '../shared/url-matching';
+import { isCustomContentHost } from './custom-sites';
 
 export type SenderContext = 'content' | 'options' | 'popup' | 'offscreen' | 'unknown';
 
@@ -31,6 +32,7 @@ const ALLOWED_CONTEXTS: Record<string, readonly SenderContext[]> = {
   AUDIT_VERIFY: ['options'],
   AUDIT_EXPORT: ['options'],
   VAULT_ACTIVITY: ['content', 'options', 'popup'],
+  SYNC_CUSTOM_SITES: ['options'],
 };
 
 export interface MessageValidationResult {
@@ -54,7 +56,17 @@ export function senderContext(
   if (url.startsWith(`${extensionPrefix}options/`)) return 'options';
   if (url.startsWith(`${extensionPrefix}popup/`)) return 'popup';
   if (url.startsWith(`${extensionPrefix}offscreen/`)) return 'offscreen';
-  if (sender.tab && isUrlOnCuratedSite(url, DEFAULT_SETTINGS.curatedUrls)) return 'content';
+  if (sender.tab) {
+    let hostname = '';
+    try {
+      hostname = new URL(url).hostname;
+    } catch {
+      // A tab sender without a parseable URL is not a content-script sender.
+    }
+    if (isUrlOnCuratedSite(url, DEFAULT_SETTINGS.curatedUrls) || isCustomContentHost(hostname)) {
+      return 'content';
+    }
+  }
   return 'unknown';
 }
 

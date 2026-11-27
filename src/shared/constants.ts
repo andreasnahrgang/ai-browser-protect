@@ -7,6 +7,10 @@ export const DEFAULT_CURATED_URLS = [
   'https://chatgpt.com',
   'https://claude.ai',
   'https://gemini.google.com',
+  'https://copilot.microsoft.com',
+  'https://www.perplexity.ai',
+  'https://chat.mistral.ai',
+  'https://chat.deepseek.com',
 ];
 
 /** Minimum text length to trigger PII analysis on paste. */
@@ -288,6 +292,7 @@ export const DEFAULT_SETTINGS: Settings = {
   failClosed: false,
   enforcementMode: 'assistive',
   siteEnforcement: {},
+  customSites: [],
   killSwitch: false,
   auditEnabled: true,
   auditRetentionDays: 90,
