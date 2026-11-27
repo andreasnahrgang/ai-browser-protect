@@ -492,3 +492,34 @@ Verification:
 | `npm test -- --runInBand` | **136 suites / 1371 tests PASS** |
 
 Content script size: 1,060 → see current line count in the branch.
+
+### Step 9 — status chip controller
+
+Done:
+
+- New `src/content/status-chip-controller.ts` owns:
+  - `PageStatusChip` creation and refresh,
+  - `derivePageProtectionStatus` inputs (`composerMatch`, system status,
+    NER status, paste-blocked),
+  - composer lookup reporting and `probeComposer()`,
+  - critical Local AI modal,
+  - background system-status read and safe NER probe,
+  - fail-closed paste-blocked state.
+- `content-script.ts` wires `createStatusChipController({ getSettings, hasAdapterInput })`
+  and uses it from settings sync, paste flow, init and the init-failure path.
+- `settings-sync` now receives `statusChip.chip`, `statusChip.refresh`,
+  `statusChip.setSystemStatus` and `statusChip.composerMatch`.
+- The local DOM `showIndicator` implementation was replaced by the shared
+  `page-indicator` with a theme-aware wrapper.
+- Added `tests/content/status-chip-controller.test.ts` (6 cases).
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **137 suites / 1377 tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; statements 85.55 %, branches 73.97 %, functions 83.93 %, lines 88.31 % |
+| `tests/content/status-chip-controller.test.ts` | **6 / 6 PASS** |
+
+Content script size: 1,023 → **846 lines**.
