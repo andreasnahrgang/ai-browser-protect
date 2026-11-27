@@ -43,6 +43,7 @@ or a released document, and the linked PR is merged.
 | #31 | A6 Kill switch/emergency revoke | `killSwitch` policy disables protection, clears rules/alarm, critical audit event; `docs/security/kill-switch.md` |
 | #41 | B6 Rule lifecycle/four eyes | Draft/review/approve/publish/retire, hash-chained ledger, self-approval rejection; `docs/security/rule-lifecycle.md` |
 | #42 | B7 Distribution/offline grace | MDM inline, NMH local, NMH HTTPS fetch with signature; 168h LKG; `docs/security/rule-distribution.md` |
+| #43 | B8 Rule status/diagnostics/hit counters | Per-rule counters, last sync/error count, local options card; `docs/security/rule-diagnostics.md` |
 
 ## Partial — keep open, do not mark Done
 

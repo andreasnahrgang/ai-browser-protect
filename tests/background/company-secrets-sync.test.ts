@@ -98,6 +98,7 @@ describe('company secrets sync', () => {
       payload: {
         rules: [
           {
+            id: '550e8400-e29b-41d4-a716-446655440000',
             pattern: 'PRJ-[A-Z]{3}',
             entity_type: 'PROJECT_CODE',
             replacement: 'ANON_PROJECT_$1',

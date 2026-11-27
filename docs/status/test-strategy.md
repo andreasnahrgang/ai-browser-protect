@@ -2,7 +2,7 @@
 
 ## Layers
 
-Current measured baseline: **1,244 Jest tests in 113 suites**, **92 Rust tests**, **92 Go tests**, and **18 Playwright harness tests**. `TEST_REPORT.md` is the generated record.
+Current measured baseline: **1,251 Jest tests in 115 suites**, **92 Rust tests**, **93 Go tests**, and **18 Playwright harness tests**. `TEST_REPORT.md` is the generated record.
 
 | Layer | What it covers | Command | CI job | Blocking |
 |---|---|---|---|---|
@@ -44,6 +44,8 @@ Jest measures `src/**/*.ts` (tests themselves excluded) whenever it runs with `-
 | `shared/regex-safety.ts` | 95 | 95 | 95 | 95 |
 | `shared/url-matching.ts` | 85 | 45 | 95 | 90 |
 | `shared/audit/audit-log.ts` | 80 | 20 | 95 | 80 |
+| `shared/rule-diagnostics.ts` | 95 | 14 | 100 | 95 |
+| `offscreen/rule-hit-recorder.ts` | 95 | 90 | 100 | 95 |
 | `shared/rule-lifecycle.ts` | 85 | 25 | 95 | 85 |
 | `shared/signed-policy.ts` | 90 | 35 | 85 | 90 |
 | `background/signed-policy-sync.ts` | 90 | 30 | 95 | 90 |

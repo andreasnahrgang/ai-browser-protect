@@ -94,6 +94,18 @@ module.exports = {
       functions: 95,
       lines: 80,
     },
+    './src/shared/rule-diagnostics.ts': {
+      statements: 95,
+      branches: 14,
+      functions: 100,
+      lines: 95,
+    },
+    './src/offscreen/rule-hit-recorder.ts': {
+      statements: 95,
+      branches: 90,
+      functions: 100,
+      lines: 95,
+    },
     './src/shared/rule-lifecycle.ts': {
       statements: 85,
       branches: 25,

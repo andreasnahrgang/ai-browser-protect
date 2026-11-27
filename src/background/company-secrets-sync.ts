@@ -1,5 +1,6 @@
 import {
   COMPANY_SECRET_STORAGE_KEYS,
+  COMPANY_SECRETS_SYNC_LOG_KEY,
   type CompanySecretRule,
   type CompanySecretsConfig,
   type CompanySecretsSyncResult,
@@ -21,7 +22,7 @@ const DEFAULT_CONFIG: CompanySecretsConfig = {
   maxCacheAgeHours: 168,
 };
 
-export const COMPANY_SECRETS_SYNC_LOG_KEY = 'companySecretsSyncLog';
+export { COMPANY_SECRETS_SYNC_LOG_KEY };
 
 /** Read the effective company-secrets config (managed > sync > defaults). */
 export async function loadCompanySecretsConfig(): Promise<CompanySecretsConfig> {

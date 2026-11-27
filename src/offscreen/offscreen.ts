@@ -12,6 +12,7 @@ import { debugLog, initDebugFlag } from './debug';
 import { detectWithExternalNer, getNerStatus } from './detection';
 import type { WasmCompanyRule } from '../shared/company-secrets';
 import { updateCompanyRules as wasmUpdateCompanyRules } from './wasm-bridge';
+import { recordHitsFromSpans } from './rule-hit-recorder';
 
 initDebugFlag();
 
@@ -97,6 +98,7 @@ chrome.runtime.onMessage.addListener(
     detectWithExternalNer(text, config, abortController.signal)
       .then(({ spans, nerMs }) => {
         activeDetections.delete(requestId);
+        void recordHitsFromSpans(spans);
         const totalMs = Math.round(performance.now() - startTime);
         const response: PiiResultResponse = {
           type: 'PII_RESULT',

@@ -50,6 +50,12 @@ import { getOsVaultKeyStatus } from '../shared/crypto/os-vault-key';
 import type { AuditEvent, AuditVerificationResult } from '../shared/audit/types';
 import { clearAuditLog } from '../shared/audit/audit-log';
 import { EMPTY_MANAGED_POLICY_STATE, type ManagedPolicyState } from '../shared/managed-policy';
+import { COMPANY_SECRETS_SYNC_LOG_KEY, COMPANY_SECRET_STORAGE_KEYS } from '../shared/company-secrets';
+import {
+  RULE_HITS_STORAGE_KEY,
+  buildRuleDiagnostics,
+  type RuleDiagnosticsSnapshot,
+} from '../shared/rule-diagnostics';
 import {
   buildSystemCheckResult,
   loadSystemCheckResult,
@@ -72,6 +78,7 @@ export type OptionsModel = {
   auditEvents: Writable<AuditEvent[]>;
   auditVerification: Writable<AuditVerificationResult | null>;
   auditBusy: Writable<boolean>;
+  ruleDiagnostics: Writable<RuleDiagnosticsSnapshot | null>;
   allowlistError: Writable<ListError>;
   blocklistError: Writable<ListError>;
   systemCompatibility: Writable<SystemCompatibilityStatus | null>;
@@ -115,6 +122,8 @@ export type OptionsModel = {
   removeVaultEncryption: (passphrase: string) => Promise<void>;
   resetVault: () => Promise<void>;
   refreshAudit: () => Promise<void>;
+  refreshRuleDiagnostics: () => Promise<void>;
+  clearRuleDiagnostics: () => Promise<void>;
   verifyAudit: () => Promise<void>;
   exportAudit: () => Promise<void>;
   clearAudit: () => Promise<void>;
@@ -162,6 +171,7 @@ export function createOptionsModel(): OptionsModel {
   const auditEvents = writable<AuditEvent[]>([]);
   const auditVerification = writable<AuditVerificationResult | null>(null);
   const auditBusy = writable(false);
+  const ruleDiagnostics = writable<RuleDiagnosticsSnapshot | null>(null);
   const allowlistError = writable<ListError>(null);
   const blocklistError = writable<ListError>(null);
   const systemCompatibility = writable<SystemCompatibilityStatus | null>(null);
@@ -250,6 +260,31 @@ export function createOptionsModel(): OptionsModel {
     } catch {
       // The background may be asleep or unavailable; the card keeps its state.
     }
+  }
+
+  async function refreshRuleDiagnostics(): Promise<void> {
+    if (typeof chrome === 'undefined' || !chrome.storage?.local?.get) return;
+    try {
+      const [cacheStored, logStored, hitsStored] = await Promise.all([
+        chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.CACHE),
+        chrome.storage.local.get(COMPANY_SECRETS_SYNC_LOG_KEY),
+        chrome.storage.local.get(RULE_HITS_STORAGE_KEY),
+      ]);
+      ruleDiagnostics.set(buildRuleDiagnostics({
+        cache: cacheStored[COMPANY_SECRET_STORAGE_KEYS.CACHE],
+        log: logStored[COMPANY_SECRETS_SYNC_LOG_KEY],
+        hits: hitsStored[RULE_HITS_STORAGE_KEY],
+      }));
+    } catch {
+      // Diagnostics are optional; the card keeps its last state.
+    }
+  }
+
+  async function clearRuleDiagnostics(): Promise<void> {
+    if (typeof chrome !== 'undefined' && chrome.storage?.local?.remove) {
+      await chrome.storage.local.remove(RULE_HITS_STORAGE_KEY);
+    }
+    await refreshRuleDiagnostics();
   }
 
   async function verifyAudit(): Promise<void> {
@@ -387,6 +422,7 @@ export function createOptionsModel(): OptionsModel {
     await refreshVaultState();
     await loadSystemCompatibility();
     await refreshAudit();
+    await refreshRuleDiagnostics();
     await refreshOsKeyStatus();
   }
 
@@ -407,6 +443,13 @@ export function createOptionsModel(): OptionsModel {
       if (changes['pg_identity_vault']) {
         void refreshVaultState();
       }
+      if (
+        changes[RULE_HITS_STORAGE_KEY]
+        || changes[COMPANY_SECRET_STORAGE_KEYS.CACHE]
+        || changes[COMPANY_SECRETS_SYNC_LOG_KEY]
+      ) {
+        void refreshRuleDiagnostics();
+      }
     });
   }
 
@@ -424,6 +467,7 @@ export function createOptionsModel(): OptionsModel {
     auditEvents,
     auditVerification,
     auditBusy,
+    ruleDiagnostics,
     allowlistError,
     blocklistError,
     systemCompatibility,
@@ -550,6 +594,8 @@ export function createOptionsModel(): OptionsModel {
       void emitAuditEvent({ type: 'vault.reset', severity: 'warning' });
     },
     refreshAudit,
+    refreshRuleDiagnostics,
+    clearRuleDiagnostics,
     verifyAudit,
     exportAudit,
     clearAudit: async () => {

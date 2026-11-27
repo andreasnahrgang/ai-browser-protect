@@ -242,6 +242,7 @@ you use:
 | `pg_audit_key` | Random HMAC key used to pseudonymize identifiers and protect the audit checkpoint | To detect audit-log tampering and keep identifiers pseudonymous |
 | `pg_audit_identity` | Random local actor/device seeds that are HMAC'd into audit events | To give audit events stable pseudonymous identifiers without storing raw IDs |
 | `pg_fleet_status` | Redacted version/policy/rule-sync/signature metadata for local diagnostics and the MDM snapshot | To keep local status available without user content |
+| `pg_rule_hits` | Company-rule IDs and integer hit counts, plus an update timestamp | To show local rule diagnostics without storing matched text or patterns |
 
 **Where it is stored:** locally in your browser profile, on your device. It is **not** collected
 by DFKI.

@@ -54,6 +54,7 @@ export interface CompanySecretsSyncResult {
 }
 
 export interface WasmCompanyRule {
+  id: string;
   pattern: string;
   entity_type: string;
   replacement: string;
@@ -67,6 +68,8 @@ export const COMPANY_SECRET_DEFAULTS: CompanySecretsConfig = {
   fallbackToCache: true,
   maxCacheAgeHours: 168,
 };
+
+export const COMPANY_SECRETS_SYNC_LOG_KEY = 'companySecretsSyncLog';
 
 export const COMPANY_SECRET_STORAGE_KEYS = {
   CONFIG: 'companySecretsConfig',

@@ -40,6 +40,7 @@ struct Recognizer {
 /// Company secret rule provided at runtime via WASM bridge.
 #[derive(Debug, Clone, serde::Deserialize)]
 pub struct WasmCompanyRule {
+    pub id: String,
     pub pattern: String,
     pub entity_type: String,
     pub replacement: String,
@@ -48,6 +49,7 @@ pub struct WasmCompanyRule {
 }
 
 struct CompiledCompanyRule {
+    id: String,
     regex: Regex,
     entity_type: EntityType,
     replacement: String,
@@ -84,6 +86,7 @@ pub fn update_company_rules(rules: Vec<WasmCompanyRule>) -> Result<usize, Vec<St
         };
         match Regex::new(&rule.pattern) {
             Ok(regex) => compiled.push(CompiledCompanyRule {
+                id: rule.id,
                 regex,
                 entity_type,
                 replacement: rule.replacement,
@@ -136,14 +139,16 @@ pub fn detect_company_secrets(text: &str) -> Vec<PiiSpan> {
             if matches % 64 == 0 && now_ms() - started > COMPANY_RULE_TIME_BUDGET_MS {
                 break 'rules;
             }
-            spans.push(PiiSpan::new(
+            let mut span = PiiSpan::new(
                 mat.start(),
                 mat.end(),
                 rule.entity_type.clone(),
                 0.99, // Company secrets = high confidence (exact regex)
                 mat.as_str().to_string(),
                 DetectionSource::Regex,
-            ));
+            );
+            span.rule_id = Some(rule.id.clone());
+            spans.push(span);
         }
         if now_ms() - started > COMPANY_RULE_TIME_BUDGET_MS {
             break;
@@ -499,12 +504,35 @@ mod tests {
     }
 
     #[test]
+    fn company_span_carries_rule_id() {
+        use crate::regex_recognizers::detect_company_secrets;
+        use crate::regex_recognizers::update_company_rules;
+
+        let rule = WasmCompanyRule {
+            id: "550e8400-e29b-41d4-a716-446655440000".to_string(),
+            pattern: "PRJ-[A-Z]{3}".to_string(),
+            entity_type: "PROJECT_CODE".to_string(),
+            replacement: "ANON".to_string(),
+            priority: 150,
+            source: "company-secret".to_string(),
+        };
+        assert!(update_company_rules(vec![rule]).is_ok());
+        let spans = detect_company_secrets("PRJ-ABC");
+        assert_eq!(
+            spans[0].rule_id.as_deref(),
+            Some("550e8400-e29b-41d4-a716-446655440000")
+        );
+        let _ = update_company_rules(Vec::new());
+    }
+
+    #[test]
     fn invalid_bundle_does_not_replace_last_good_rules() {
         use crate::regex_recognizers::update_company_rules;
         use crate::regex_recognizers::detect_company_secrets;
         use crate::types::EntityType;
 
         let valid = WasmCompanyRule {
+            id: "550e8400-e29b-41d4-a716-446655440000".to_string(),
             pattern: "PRJ-[A-Z]{3}".to_string(),
             entity_type: "PROJECT_CODE".to_string(),
             replacement: "ANON".to_string(),
@@ -515,6 +543,7 @@ mod tests {
         assert!(detect_company_secrets("PRJ-ABC").iter().any(|span| span.entity_type == EntityType::ProjectCode));
 
         let invalid = WasmCompanyRule {
+            id: "550e8400-e29b-41d4-a716-446655440001".to_string(),
             pattern: "(?=a)".to_string(),
             entity_type: "PROJECT_CODE".to_string(),
             replacement: "ANON".to_string(),

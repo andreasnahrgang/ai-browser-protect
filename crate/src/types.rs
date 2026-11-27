@@ -77,6 +77,9 @@ pub struct PiiSpan {
     pub text: String,
     /// Which detection stage produced this span.
     pub source: DetectionSource,
+    /// Company-rule ID that produced the span, when applicable.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub rule_id: Option<String>,
 }
 
 impl PiiSpan {
@@ -95,6 +98,7 @@ impl PiiSpan {
             score,
             text,
             source,
+            rule_id: None,
         }
     }
 
