@@ -40,22 +40,17 @@ import { minResolvedThreshold, resolveThreshold } from '../shared/sensitivity-re
 import { SYSTEM_CHECK_STORAGE_KEY } from '../shared/system-check-storage';
 import { clearEntityMaps, clearFeedback as clearFeedbackLog, getFeedbackLog, loadSettings, loadSettingsWithManaged, saveSettings } from '../shared/storage';
 import { EMPTY_MANAGED_POLICY_STATE, type ManagedPolicyState } from '../shared/managed-policy';
+import { createNavigationModel, type NavigationModel } from './models/navigation-model';
+export { tabs } from './models/navigation-model';
+export type { TabDefinition, TabId, NavigationModel } from './models/navigation-model';
+import { createCategoriesModel, type DetectionCategory, type DetectionCategoryId } from './models/categories-model';
+export type { DetectionCategory, DetectionCategoryId } from './models/categories-model';
+import { status, type StatusPill, type StatusTone } from './models/status-pill';
+export type { StatusPill, StatusTone } from './models/status-pill';
 
-export type TabId = 'protect' | 'detect' | 'test' | 'settings';
-export type TabDefinition = { id: TabId; label: string };
-export type DetectionCategoryId = GroupName;
-export type DetectionCategory = {
-  id: GroupName;
-  label: string;
-  description: string;
-  enabled: boolean;
-  defaultEnabled: boolean;
-};
+
 export type FeedbackCounts = { confirmed: number; ignored: number; pending: number };
-export type StatusTone = 'ok' | 'danger' | 'muted';
-export type StatusPill = { label: string; tone: StatusTone; title?: string };
 
-export type NavigationModel = { activeTab: Writable<TabId>; setActiveTab: (tab: TabId) => void };
 export type ProtectionModel = {
   enabled: Writable<boolean>;
   wasmStatus: Writable<StatusPill>;
@@ -127,34 +122,6 @@ export type AppModels = {
   settings: SettingsModel;
 };
 
-export const tabs: TabDefinition[] = [
-  { id: 'protect', label: 'Protect' },
-  { id: 'detect', label: 'Detect' },
-  { id: 'test', label: 'Test' },
-  { id: 'settings', label: 'Settings' },
-];
-
-const CATEGORY_DESCRIPTIONS: Record<GroupName, string> = {
-  Identity: 'Names, usernames',
-  Contact: 'Email, phone, address',
-  Financial: 'Cards, IBAN, accounts',
-  Network: 'IP addresses',
-  Location: 'Places and regions',
-  Password: 'Secrets and keys',
-  Organization: 'Companies and orgs',
-  'Low-signal': 'URLs, dates, misc',
-};
-
-function categoriesFromSettings(settings: Settings): DetectionCategory[] {
-  return GROUP_NAMES.map((group) => ({
-    id: group,
-    label: group,
-    description: CATEGORY_DESCRIPTIONS[group],
-    enabled: settings.groupsEnabled[group],
-    defaultEnabled: GROUP_DEFAULT_ON[group],
-  }));
-}
-
 async function broadcastSettings(settings: Settings): Promise<void> {
   const message: SettingsUpdatedMessage = { type: 'SETTINGS_UPDATED', payload: settings };
   const tabs = await chrome.tabs.query({});
@@ -165,9 +132,6 @@ function modelLabelFor(key: NerModelKey): string {
   return ACTIVE_NER_MODELS.find((model) => model.key === key)?.label ?? key;
 }
 
-function status(label: string, tone: StatusTone, title?: string): StatusPill {
-  return { label, tone, title };
-}
 
 function currentDetectionConfig(settings: Settings | null, nerModel: Writable<NerModelKey>): DetectionOptions {
   const provider = settings?.nerProvider ?? 'transformers';
@@ -182,7 +146,12 @@ export function createAppModels(): AppModels {
   let currentSettings: Settings | null = null;
   let lastNerStatus: NerStatus | null = null;
 
-  const activeTab = writable<TabId>('protect');
+  const navigation = createNavigationModel();
+  const categoriesModel = createCategoriesModel({
+    getSettings: () => currentSettings,
+    saveAndBroadcast,
+  });
+
   const enabled = writable(true);
   const wasmStatus = writable<StatusPill>(status('Loading...', 'muted'));
   const nerStatus = writable<StatusPill>(status('Loading...', 'muted'));
@@ -199,9 +168,6 @@ export function createAppModels(): AppModels {
     ([$settings, $status, $ner]) => deriveResourceSummary($settings, $status, $ner),
   );
 
-  const categories = writable<DetectionCategory[]>([]);
-  const enabledCount = derived(categories, ($categories) => $categories.filter((category) => category.enabled).length);
-  const sensitivityMode = writable<Settings['sensitivityMode']>('global');
 
   const memoryEnabled = writable(true);
   const consistentReplacementMode = writable(true);
@@ -224,8 +190,7 @@ export function createAppModels(): AppModels {
     currentSettings = settings;
     settingsStore.set(settings);
     enabled.set(settings.enabled);
-    categories.set(categoriesFromSettings(settings));
-    sensitivityMode.set(settings.sensitivityMode);
+    categoriesModel.applySettings(settings);
     memoryEnabled.set(settings.identityVaultEnabled);
     consistentReplacementMode.set(settings.defaultReplacementMode === 'placeholder');
     minConfidence.set(settings.minConfidence);
@@ -385,15 +350,6 @@ export function createAppModels(): AppModels {
     await refreshNerStatus(config);
   }
 
-  function updateCategoryLocal(categoryId: GroupName, value: boolean): Record<GroupName, boolean> {
-    const base = currentSettings?.groupsEnabled ?? Object.fromEntries(GROUP_NAMES.map((group) => [group, GROUP_DEFAULT_ON[group]])) as Record<GroupName, boolean>;
-    return { ...base, [categoryId]: value };
-  }
-
-  async function setCategoryEnabled(categoryId: GroupName, value: boolean): Promise<void> {
-    await saveAndBroadcast({ groupsEnabled: updateCategoryLocal(categoryId, value) });
-  }
-
   async function runDetection(): Promise<void> {
     const text = get(testInput).trim();
     if (!text || isRunning && get(isRunning)) return;
@@ -435,7 +391,7 @@ export function createAppModels(): AppModels {
   }
 
   const app: AppModels = {
-    navigation: { activeTab, setActiveTab: activeTab.set },
+    navigation,
     managed,
     protection: {
       enabled,
@@ -450,14 +406,7 @@ export function createAppModels(): AppModels {
       toggle: () => void saveAndBroadcast({ enabled: !get(enabled) }),
       setEnabled: (value) => saveAndBroadcast({ enabled: value }),
     },
-    categories: {
-      categories,
-      enabledCount,
-      sensitivityMode,
-      toggleCategory: (categoryId) => void setCategoryEnabled(categoryId, !(get(categories).find((category) => category.id === categoryId)?.enabled ?? false)),
-      setCategoryEnabled,
-      restoreDefaults: () => saveAndBroadcast({ groupsEnabled: { ...GROUP_DEFAULT_ON } }),
-    },
+    categories: categoriesModel.model,
     vault: {
       memoryEnabled,
       consistentReplacementMode,
