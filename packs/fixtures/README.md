@@ -1,0 +1,62 @@
+# Company Secrets pack fixtures
+
+Golden inputs for the pack contract and the signature verifier. Every fixture
+belongs to exactly one accept or reject bucket, and `npm run check:company-packs`
+asserts the bucket, so a change that silently accepts a bad pack fails a gate
+instead of a demo.
+
+| File | Bucket | Expected outcome |
+|------|--------|------------------|
+| `v2-signed.json` + `v2-signed.sig` | accept | Signature verifies with `keys/fixture-1.pub` and the pack `keyId` is that key's fingerprint |
+| `v2-unsigned.json` | reject | `PACK_SIGNATURE_MISSING`: a v2 pack has no `.sig` |
+| `tampered.json` | reject | `PACK_SIGNATURE_INVALID`: valid JSON, but the bytes changed after signing |
+| `malformed.json` | reject | `PACK_MALFORMED`: not parseable JSON |
+| `over-limit.json` | reject | `PACK_MALFORMED`: one pattern is 600 characters, over the 512 limit |
+| `legacy.json` | reject | `PACK_UNSUPPORTED`: the v1 `{ "rules": [...] }` shape has no pack metadata and cannot carry a key id |
+| `keys/fixture-1.pub` | key | Test-only Ed25519 public key (PEM SPKI) for the signed fixture |
+
+The rule-count limit (1,000) and the pack-size limit (4 MiB) are asserted as
+unit tests instead of committing 1,001-rule or multi-megabyte files.
+
+## Signature format
+
+The `.sig` file is exactly what `scripts/company-secrets/sign-pack.js` writes:
+
+```
+PG-SIG-1 <keyId> <base64 Ed25519 signature>
+```
+
+`keyId` is the public key fingerprint — the first 16 bytes of SHA-256 over the
+raw 32-byte Ed25519 key, lowercase hex — and the signature covers the exact
+bytes of the pack file. `keys/fixture-1.pub` keeps a friendly file name because
+it is a fixture, not a trust root; deployed keys are named `<fingerprint>.pub`.
+
+## Regenerating the fixture key
+
+The fixture private key is deliberately **not** committed. It is a test key,
+not a trust root. To regenerate the pair and signature:
+
+```bash
+node - <<'NODE'
+const fs = require('fs');
+const { generateKeyPairSync, sign, createHash, createPublicKey } = require('crypto');
+const { publicKey, privateKey } = generateKeyPairSync('ed25519');
+const pem = publicKey.export({ type: 'spki', format: 'pem' });
+const der = publicKey.export({ type: 'spki', format: 'der' });
+const keyId = createHash('sha256').update(der.subarray(-32)).digest('hex').slice(0, 32);
+const pack = JSON.parse(fs.readFileSync('packs/fixtures/v2-signed.json', 'utf8'));
+pack.keyId = keyId;
+const bytes = Buffer.from(`${JSON.stringify(pack, null, 2)}\n`);
+fs.writeFileSync('packs/fixtures/v2-signed.json', bytes);
+fs.writeFileSync('packs/fixtures/keys/fixture-1.pub', pem);
+fs.writeFileSync(
+  'packs/fixtures/v2-signed.sig',
+  `PG-SIG-1 ${keyId} ${sign(null, bytes, privateKey).toString('base64')}\n`,
+);
+NODE
+```
+
+Regenerating the key invalidates every committed fixture that references it;
+commit the pack, signature, public key, and the derived `tampered.json` and
+`v2-unsigned.json` copies together. Never reuse this key outside the test
+suite.

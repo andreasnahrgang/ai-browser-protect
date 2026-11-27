@@ -73,6 +73,7 @@ function runCiValidation(options = {}) {
   runNpm('Extension ID check', ['run', 'check:extension-id']);
   runNpm('Privacy boundary check', ['run', 'check:privacy-boundary']);
   runNpm('Documentation checks', ['run', 'check:docs']);
+  runNpm('Company Secrets pack checks', ['run', 'check:company-packs']);
   runNpm('Rust tests', ['run', 'test:rust']);
   runNpm('Model-free extension build', ['run', 'build:ext']);
   runNpm('Admin CLI smoke', ['run', 'admin:smoke']);
@@ -85,6 +86,7 @@ function runReleaseStrictValidation(options = {}) {
   runNpm('Extension ID check', ['run', 'check:extension-id']);
   runNpm('Privacy boundary check', ['run', 'check:privacy-boundary']);
   runNpm('Documentation checks', ['run', 'check:docs']);
+  runNpm('Company Secrets pack checks', ['run', 'check:company-packs']);
   runNpm('Unit tests', ['test']);
   runNpm('Svelte and TypeScript component checks', ['run', 'check:svelte']);
   runNpm('Rust tests', ['run', 'test:rust']);

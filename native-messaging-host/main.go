@@ -100,8 +100,20 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 
 	switch request.Type {
 	case "GET_RULES":
+		// A signed tenant pack takes precedence over the legacy rules file.
+		// If a pack is active but does not verify, the host says so instead of
+		// quietly serving something the tenant did not sign.
+		loaded, packPath, err := loadActivePack()
+		if err != nil {
+			logger.Warn("pack_rejected", "path", packPath, "error", err)
+			return failure(packFailure(err))
+		}
+		if packPath != "" {
+			return packResponse(loaded)
+		}
+
 		path := resolveRulesPath()
-		loaded, err := loadRules(path)
+		loadedRules, err := loadRules(path)
 		if err != nil {
 			logger.Warn("rules_rejected", "error", err)
 			return failure(err.Error())
@@ -109,16 +121,16 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 		return Response{
 			ProtocolVersion:   protocolVersion,
 			Success:           true,
-			Rules:             loaded.Rules,
-			RulesHash:         loaded.RulesHash,
-			Signature:         loaded.Signature,
-			RulesKeyID:        loaded.SignatureKeyID,
-			SignatureValid:    loaded.SignatureValid,
-			SignatureRequired: loaded.SignatureRequired,
+			Rules:             loadedRules.Rules,
+			RulesHash:         loadedRules.RulesHash,
+			Signature:         loadedRules.Signature,
+			RulesKeyID:        loadedRules.SignatureKeyID,
+			SignatureValid:    loadedRules.SignatureValid,
+			SignatureRequired: loadedRules.SignatureRequired,
 			RulesLoaded:       true,
-			RulesCount:        len(loaded.Rules),
-			RulesSkipped:      loaded.Skipped,
-			SchemaVersion:     loaded.SchemaVersion,
+			RulesCount:        len(loadedRules.Rules),
+			RulesSkipped:      loadedRules.Skipped,
+			SchemaVersion:     loadedRules.SchemaVersion,
 			HostVersion:       hostVersion,
 		}
 

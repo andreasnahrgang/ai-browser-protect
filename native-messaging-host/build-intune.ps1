@@ -14,7 +14,8 @@ param(
     [string]$Version = "1.1.0",
     [string]$RulesPath = (Join-Path $PSScriptRoot "company-secrets.json"),
     [string]$OutputDir = (Join-Path $PSScriptRoot "dist\intune"),
-    [switch]$SkipIntunePackage
+    [switch]$SkipIntunePackage,
+    [string]$TrustedKeysPath = (Join-Path $PSScriptRoot "trusted-keys")
 )
 
 $ErrorActionPreference = "Stop"
@@ -93,6 +94,19 @@ Copy-Item $RulesPath (Join-Path $packageDir "company-secrets.json")
 if (Test-Path $signaturePath) {
     Copy-Item $signaturePath (Join-Path $packageDir "company-secrets.json.sig")
 }
+
+# The trust root travels with the package: the installer copies it into
+# %ProgramData%\PrivacyGuardrail\trusted-keys\.
+if (Test-Path $TrustedKeysPath) {
+    $packagedTrustRoot = Join-Path $packageDir "trusted-keys"
+    New-Item -ItemType Directory -Path $packagedTrustRoot -Force | Out-Null
+    Copy-Item (Join-Path $TrustedKeysPath "*") $packagedTrustRoot -Recurse -Force
+    Write-Host "Staged the trusted keys from $TrustedKeysPath."
+}
+else {
+    Write-Warning "No trusted keys at $TrustedKeysPath. The package accepts no signed pack until an operator installs a key."
+}
+
 Copy-Item "install.ps1" $packageDir
 Copy-Item "uninstall.ps1" $packageDir
 Copy-Item "detection.ps1" $packageDir
