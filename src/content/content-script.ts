@@ -62,6 +62,7 @@ import {
   type ConversationRecord,
 } from '../shared/storage';
 import { findConflictingPattern } from '../shared/list-conflicts';
+import { checkAdapterHealth } from '../shared/adapter-health';
 import {
   type IdentityVaultData,
   type ReplacementMode,
@@ -1226,6 +1227,17 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse): undefined
 
 // --- Initialize ---
 
+function reportAdapterHealth(): void {
+  try {
+    sendRuntimeMessageBestEffort({
+      type: 'ADAPTER_HEALTH',
+      payload: checkAdapterHealth(adapter, window.location.hostname),
+    });
+  } catch {
+    // Health reporting must never break the page.
+  }
+}
+
 async function init(): Promise<void> {
   // Load settings and adaptive thresholds
   settings = await loadSettings();
@@ -1237,6 +1249,8 @@ async function init(): Promise<void> {
   // The status chip is always mounted, including when the extension is
   // disabled: a user pasting into an unprotected page must see that.
   pageStatusChip = new PageStatusChip(settings.theme);
+  window.setTimeout(reportAdapterHealth, 2_000);
+  window.setInterval(reportAdapterHealth, 60_000);
 
   if (!settings.enabled) {
     releasePasteInterceptor?.();

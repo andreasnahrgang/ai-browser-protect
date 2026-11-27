@@ -40,6 +40,21 @@ describe('background message validation', () => {
     }, popupSender)).toMatchObject({ ok: true, context: 'popup' });
   });
 
+  test('accepts an adapter health report from a content script', () => {
+    expect(validate({
+      type: 'ADAPTER_HEALTH',
+      payload: {
+        host: 'chatgpt.com',
+        adapter: 'ChatGPT',
+        status: 'ok',
+        inputFound: true,
+        responseCount: 1,
+        userMessageCount: 0,
+        checkedAt: 1000,
+      },
+    }, contentSender)).toMatchObject({ ok: true, context: 'content' });
+  });
+
   test('accepts a content sender from a granted custom host', () => {
     setCustomContentHostsForTests(['chat.example.com']);
     const customUrl = 'https://chat.example.com/c/1';

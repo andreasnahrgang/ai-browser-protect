@@ -94,6 +94,12 @@ module.exports = {
       functions: 95,
       lines: 80,
     },
+    './src/shared/adapter-health.ts': {
+      statements: 90,
+      branches: 18,
+      functions: 100,
+      lines: 90,
+    },
     './src/background/custom-sites.ts': {
       statements: 95,
       branches: 70,

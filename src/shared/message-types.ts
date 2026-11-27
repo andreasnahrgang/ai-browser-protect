@@ -501,6 +501,13 @@ export interface VaultActivityRequest {
   type: 'VAULT_ACTIVITY';
 }
 
+import type { AdapterHealthReport } from './adapter-health';
+
+export interface AdapterHealthMessage {
+  type: 'ADAPTER_HEALTH';
+  payload: AdapterHealthReport;
+}
+
 export interface SyncCustomSitesRequest {
   type: 'SYNC_CUSTOM_SITES';
 }
@@ -537,6 +544,7 @@ export type Message =
   | AuditQueryResponse
   | AuditVerifyRequest
   | SyncCustomSitesRequest
+  | AdapterHealthMessage
   | AuditVerifyResponse
   | AuditExportRequest
   | AuditExportResponse
