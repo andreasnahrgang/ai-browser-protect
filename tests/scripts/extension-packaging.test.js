@@ -154,10 +154,6 @@ describe('extension NER asset packaging', () => {
       'https://chatgpt.com/*',
       'https://claude.ai/*',
       'https://gemini.google.com/*',
-      'https://copilot.microsoft.com/*',
-      'https://www.perplexity.ai/*',
-      'https://chat.mistral.ai/*',
-      'https://chat.deepseek.com/*',
     ];
 
     expect(manifest.web_accessible_resources).toEqual(
@@ -178,10 +174,6 @@ describe('extension NER asset packaging', () => {
       'https://chatgpt.com/*',
       'https://claude.ai/*',
       'https://gemini.google.com/*',
-      'https://copilot.microsoft.com/*',
-      'https://www.perplexity.ai/*',
-      'https://chat.mistral.ai/*',
-      'https://chat.deepseek.com/*',
     ];
     const isolatedScript = manifest.content_scripts.find((entry) =>
       entry.js.includes('content/content-script.js')

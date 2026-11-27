@@ -11,10 +11,6 @@ const SUPPORTED_HOST_PERMISSIONS = [
   'https://chatgpt.com/*',
   'https://claude.ai/*',
   'https://gemini.google.com/*',
-  'https://copilot.microsoft.com/*',
-  'https://www.perplexity.ai/*',
-  'https://chat.mistral.ai/*',
-  'https://chat.deepseek.com/*',
 ];
 
 // `alarms` is required because the service worker registers an alarm listener

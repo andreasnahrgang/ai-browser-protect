@@ -10,7 +10,7 @@ fail-closed path.
 | Field | Meaning |
 |---|---|
 | `host` | Lowercase hostname |
-| `adapter` | Adapter name (`ChatGPT`, `Copilot`, `Generic`, …) |
+| `adapter` | Adapter name (`ChatGPT`, `Claude`, `Gemini`, `Generic`, …) |
 | `status` | `ok` or `missing-input` |
 | `inputFound` | Whether `getInputElement()` returned a composer |
 | `responseCount` | Response containers currently found |
