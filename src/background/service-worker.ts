@@ -54,6 +54,7 @@ import {
   reapplyCachedCompanyRules,
 } from "./company-secrets-sync";
 import { publishFleetStatus } from "./fleet-status";
+import { syncCustomSites } from "./custom-sites";
 import {
   SIGNED_POLICY_SYNC_ALARM,
   syncSignedPolicy,
@@ -588,6 +589,12 @@ async function handleMessage(
       break;
     }
 
+    case "SYNC_CUSTOM_SITES": {
+      const registered = await syncCustomSites();
+      sendResponse({ success: true, registered });
+      break;
+    }
+
     case "GET_NER_STATUS": {
       const settings = await loadSettings();
       const config = detectionOptionsFromSettings(settings, message.payload?.config);
@@ -850,6 +857,7 @@ chrome.runtime.onInstalled.addListener(async () => {
   await ensureSystemCheckResult();
   await initializeCompanySecrets();
   await initializeSignedPolicy();
+  void syncCustomSites();
   void publishFleetStatus();
 
   await updateActiveTabIcon();
@@ -858,6 +866,7 @@ chrome.runtime.onInstalled.addListener(async () => {
 chrome.runtime.onStartup.addListener(async () => {
   await initializeCompanySecrets();
   await initializeSignedPolicy();
+  void syncCustomSites();
   void publishFleetStatus();
   void updateActiveTabIcon();
 });
@@ -1009,6 +1018,7 @@ async function handleManagedPolicyChange(): Promise<void> {
 chrome.storage.onChanged.addListener((changes, areaName) => {
   if (areaName === "managed") {
     void handleManagedPolicyChange();
+    void syncCustomSites();
     return;
   }
   if (areaName === "session") {

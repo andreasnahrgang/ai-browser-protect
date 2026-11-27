@@ -128,6 +128,7 @@ export type OptionsModel = {
   refreshRuleDiagnostics: () => Promise<void>;
   clearRuleDiagnostics: () => Promise<void>;
   testRules: (text: string) => Promise<{ matches: RuleTestMatch[]; error?: string }>;
+  grantCustomSite: (host: string) => Promise<boolean>;
   verifyAudit: () => Promise<void>;
   exportAudit: () => Promise<void>;
   clearAudit: () => Promise<void>;
@@ -283,6 +284,15 @@ export function createOptionsModel(): OptionsModel {
     } catch {
       // Diagnostics are optional; the card keeps its last state.
     }
+  }
+
+  async function grantCustomSite(host: string): Promise<boolean> {
+    if (typeof chrome === 'undefined' || !chrome.permissions?.request) return false;
+    const granted = await chrome.permissions.request({ origins: [`https://${host}/*`] });
+    if (granted) {
+      await chrome.runtime.sendMessage({ type: 'SYNC_CUSTOM_SITES' }).catch(() => undefined);
+    }
+    return granted;
   }
 
   async function testRules(text: string): Promise<{ matches: RuleTestMatch[]; error?: string }> {
@@ -625,6 +635,7 @@ export function createOptionsModel(): OptionsModel {
     refreshRuleDiagnostics,
     clearRuleDiagnostics,
     testRules,
+    grantCustomSite,
     verifyAudit,
     exportAudit,
     clearAudit: async () => {

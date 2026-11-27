@@ -18,6 +18,7 @@ function validManifest(overrides = {}) {
     manifest_version: 3,
     minimum_chrome_version: '111',
     permissions: [...REQUIRED_PERMISSIONS],
+    optional_host_permissions: ['https://*/*'],
     host_permissions: [...SUPPORTED_HOST_PERMISSIONS],
     content_scripts: [
       { matches: [...SUPPORTED_HOST_PERMISSIONS], js: ['content/content-script.js'] },

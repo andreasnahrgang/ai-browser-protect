@@ -94,6 +94,12 @@ module.exports = {
       functions: 95,
       lines: 80,
     },
+    './src/background/custom-sites.ts': {
+      statements: 95,
+      branches: 70,
+      functions: 100,
+      lines: 95,
+    },
     './src/shared/rule-test-console.ts': {
       statements: 95,
       branches: 40,

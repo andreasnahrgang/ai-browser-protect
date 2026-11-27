@@ -1,4 +1,5 @@
 import { validateBackgroundMessage } from '../../src/background/message-validation';
+import { setCustomContentHostsForTests } from '../../src/background/custom-sites';
 
 const RUNTIME_ID = 'test-extension-id';
 const CONTENT_URL = 'https://chatgpt.com/c/123';
@@ -37,6 +38,19 @@ describe('background message validation', () => {
       type: 'DETECT_PII',
       payload: { text: 'warmup', requestId: 'warmup-1' },
     }, popupSender)).toMatchObject({ ok: true, context: 'popup' });
+  });
+
+  test('accepts a content sender from a granted custom host', () => {
+    setCustomContentHostsForTests(['chat.example.com']);
+    const customUrl = 'https://chat.example.com/c/1';
+    expect(validate({
+      type: 'DETECT_PII',
+      payload: { text: 'Synthetic text', requestId: 'custom-1' },
+    }, sender({ url: customUrl, tab: { id: 2, url: customUrl } as chrome.tabs.Tab }))).toMatchObject({
+      ok: true,
+      context: 'content',
+    });
+    setCustomContentHostsForTests([]);
   });
 
   test('accepts a detection request from the options rule test console', () => {

@@ -214,6 +214,19 @@ describe('managed policy validation', () => {
     }).errors).toEqual(['Invalid value for policy key "siteEnforcement".']);
   });
 
+  test('validates policy-provided custom sites', () => {
+    expect(validateManagedPolicy({ customSites: ['chat.example.com', 'ai.example.org'] }).errors).toEqual([]);
+    expect(validateManagedPolicy({ customSites: ['https://chat.example.com'] }).errors).toEqual([
+      'Invalid value for policy key "customSites".',
+    ]);
+    expect(validateManagedPolicy({ customSites: ['chat.example.com', 'chat.example.com'] }).errors).toEqual([
+      'Invalid value for policy key "customSites".',
+    ]);
+    expect(validateManagedPolicy({ customSites: Array.from({ length: 21 }, (_, i) => `site${i}.example.com`) }).errors).toEqual([
+      'Invalid value for policy key "customSites".',
+    ]);
+  });
+
   test('validates custom entity labels on company rules', () => {
     const base = {
       id: '550e8400-e29b-41d4-a716-446655440000',

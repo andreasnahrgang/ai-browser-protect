@@ -48,6 +48,7 @@ authoritative record of what it may say.
 | Enforcement modes and per-site policy | **OK** | assistive/warn/block, exact-host managed overrides, policy locks, audit reasons; `docs/security/enforcement-modes.md` |
 | Bypass resistance (paste/drop/IME/context menu) | **OK (these paths only)** | Capture-phase paste/drop/beforeinput, warn/block, fail-closed; typing and direct DOM insertion remain out of scope; `docs/security/bypass-resistance.md` |
 | Rule test console | **OK** | Local synthetic sample through the WASM matcher, no storage/upload/audit; `docs/security/rule-test-console.md` |
+| Additional sites and policy custom domains | **OK (grant per origin)** | Four new adapters, `customSites`, dynamic registration after user grant; `docs/security/site-coverage.md` |
 | Release artifact signing and SBOM | **OK** | Keyless Sigstore bundles for the ZIP and SBOM, CycloneDX SBOM, SHA-256; `docs/release/verifying-artifacts.md` |
 | No network egress for detection, telemetry, or audit | **OK** | `scripts/check-privacy-boundary.js`; the extension has no rule/audit network primitive; the optional NMH HTTPS rules fetch sends metadata only |
 | SIEM forwarding / incident reporter | **MISSING** | ADR 0007; not implemented |
