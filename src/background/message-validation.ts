@@ -14,7 +14,7 @@ import { isUrlOnCuratedSite } from '../shared/url-matching';
 export type SenderContext = 'content' | 'options' | 'popup' | 'offscreen' | 'unknown';
 
 const ALLOWED_CONTEXTS: Record<string, readonly SenderContext[]> = {
-  DETECT_PII: ['content', 'popup'],
+  DETECT_PII: ['content', 'popup', 'options'],
   CANCEL_DETECTION: ['content'],
   GET_NER_STATUS: ['content', 'popup', 'options'],
   LOG_FEEDBACK: ['content'],

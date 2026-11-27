@@ -6,6 +6,7 @@
 	import AllowlistCard from './components/AllowlistCard.svelte';
 import AuditCard from './components/AuditCard.svelte';
 	import RuleDiagnosticsCard from './components/RuleDiagnosticsCard.svelte';
+	import RuleTestCard from './components/RuleTestCard.svelte';
 	import BlocklistCard from './components/BlocklistCard.svelte';
 	import CancelDetectionCard from './components/CancelDetectionCard.svelte';
 	import EnforcementCard from './components/EnforcementCard.svelte';
@@ -153,6 +154,8 @@ import AuditCard from './components/AuditCard.svelte';
 			refresh={model.refreshRuleDiagnostics}
 			clear={model.clearRuleDiagnostics}
 		/>
+
+		<RuleTestCard testRules={model.testRules} />
 
 		<EnforcementCard
 			settings={model.settings}

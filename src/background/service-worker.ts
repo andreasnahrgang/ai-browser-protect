@@ -516,14 +516,16 @@ async function handleMessage(
   switch (message.type) {
     case "DETECT_PII": {
       if (message.payload.text.length > MAX_DETECTION_TEXT_LENGTH) {
-        await recordAudit({
-          type: "detection.failed",
-          severity: "warning",
-          source: "background",
-          spanCount: 0,
-          durationMs: 0,
-          errorCode: "text-too-long",
-        });
+        if (message.payload.testConsole !== true) {
+          await recordAudit({
+            type: "detection.failed",
+            severity: "warning",
+            source: "background",
+            spanCount: 0,
+            durationMs: 0,
+            errorCode: "text-too-long",
+          });
+        }
         sendResponse({
           type: "PII_RESULT",
           payload: {
@@ -553,7 +555,11 @@ async function handleMessage(
           return forwardedResponse;
         });
         const result = response as PiiResultResponse | DetectionCanceledResponse | undefined;
-        if (result?.type === "PII_RESULT" && !("error" in result && result.error)) {
+        if (
+          message.payload.testConsole !== true
+          && result?.type === "PII_RESULT"
+          && !("error" in result && result.error)
+        ) {
           await recordDetectionAudit("completed", result.payload.spans, result.payload.timings?.totalMs ?? 0);
         }
         sendResponse(response);
@@ -562,7 +568,9 @@ async function handleMessage(
           sendResponse(canceledResponse(message.payload.requestId));
           break;
         }
-        await recordDetectionAudit("failed", [], 0);
+        if (message.payload.testConsole !== true) {
+          await recordDetectionAudit("failed", [], 0);
+        }
         sendResponse({
           type: "PII_RESULT",
           payload: { requestId: message.payload.requestId, spans: [], timings: { totalMs: 0 } },

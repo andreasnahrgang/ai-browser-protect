@@ -41,7 +41,9 @@ import {
   updateRecord,
 } from '../shared/identity-vault';
 import { parseNerModelChoice, runtimeNerModelKey } from '../shared/constants';
-import { loadSettingsWithManaged, saveSettings } from '../shared/storage';
+import { loadSettings, loadSettingsWithManaged, saveSettings } from '../shared/storage';
+import { detectionOptionsFromSettings } from '../shared/detection-config';
+import { buildRuleTestMatches, type RuleTestMatch } from '../shared/rule-test-console';
 import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
 import { emitAuditEvent } from '../shared/audit/client';
 import { touchVaultActivity } from '../shared/crypto/vault-activity';
@@ -125,6 +127,7 @@ export type OptionsModel = {
   refreshAudit: () => Promise<void>;
   refreshRuleDiagnostics: () => Promise<void>;
   clearRuleDiagnostics: () => Promise<void>;
+  testRules: (text: string) => Promise<{ matches: RuleTestMatch[]; error?: string }>;
   verifyAudit: () => Promise<void>;
   exportAudit: () => Promise<void>;
   clearAudit: () => Promise<void>;
@@ -279,6 +282,29 @@ export function createOptionsModel(): OptionsModel {
       }));
     } catch {
       // Diagnostics are optional; the card keeps its last state.
+    }
+  }
+
+  async function testRules(text: string): Promise<{ matches: RuleTestMatch[]; error?: string }> {
+    const settings = await loadSettings();
+    const requestId = `rule-test-${Date.now()}-${Math.random().toString(16).slice(2)}`;
+    try {
+      const response = await chrome.runtime.sendMessage({
+        type: 'DETECT_PII',
+        payload: { text, requestId, config: detectionOptionsFromSettings(settings), testConsole: true },
+      });
+      if (response?.type !== 'PII_RESULT') {
+        return { matches: [], error: 'Detection returned no result.' };
+      }
+      if (response.error) {
+        return { matches: [], error: response.error };
+      }
+      return { matches: buildRuleTestMatches(response.payload.spans, text) };
+    } catch (error) {
+      return {
+        matches: [],
+        error: error instanceof Error ? error.message : String(error),
+      };
     }
   }
 
@@ -598,6 +624,7 @@ export function createOptionsModel(): OptionsModel {
     refreshAudit,
     refreshRuleDiagnostics,
     clearRuleDiagnostics,
+    testRules,
     verifyAudit,
     exportAudit,
     clearAudit: async () => {
