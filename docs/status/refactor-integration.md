@@ -409,3 +409,86 @@ Verification:
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
 | `npm test -- --runInBand` | **131 suites / 1339 tests PASS** |
 | `tests/content/page-location.test.ts` | **11 / 11 PASS** |
+
+### Step 6 — content settings sync
+
+Done:
+
+- New `src/content/settings-sync.ts` owns the unified `applySettings()` path,
+  the `SETTINGS_UPDATED` / `GET_PAGE_PROTECTION_STATE` message handling and the
+  `chrome.storage.onChanged` listener.
+- The storage listener re-reads through `loadSettings()` (managed policy on
+  top) instead of applying the raw local `newValue`; a local write cannot
+  override enterprise policy in the tab.
+- Vault and session-key changes use `reloadVaultFromStorage()` with the
+  encrypted vault state, not the old raw-record path.
+- `content-script.ts` now wires `createSettingsSync({...})` and keeps only the
+  page-specific callbacks (interceptor, clipboard, chip, activity, vault
+  reload, composer match).
+- Added `tests/content/settings-sync.test.ts` covering apply, message
+  handling, managed re-read, vault/session reload and system-check chip
+  updates.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **134 suites / 1364 tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; statements 86.1 %, branches 74.44 %, functions 84.68 %, lines 88.94 % |
+| `tests/content/settings-sync.test.ts` | **6 / 6 PASS** |
+
+Content script size: 1,379 → **1,233 lines**.
+
+### Step 7 — review overlay and paste flow
+
+Done:
+
+- New `src/content/review-overlay-controller.ts` owns the complete overlay
+  lifecycle: filtered spans, vault vs. legacy anonymization, vault persistence
+  and `VaultLockedError` handling, placeholder emission, feedback, allowlist
+  conflict handling and the options deep link.
+- Enterprise enforcement is preserved through deps:
+  `pasteOriginal(text, reasonCode)` for the enforced path and
+  `pasteOriginalDirect(text)` for the cancel path that has already enforced
+  policy. The controller cannot accidentally double-audit a cancel.
+- New `src/content/paste-flow.ts` owns `PasteInterceptor` construction,
+  scanning indicator lifecycle and the bypass/fail-closed callbacks. The
+  content script keeps the audit and policy decisions in its deps.
+- `content-script.ts` now wires both controllers and no longer contains the
+  local `new PasteInterceptor(...)` block or `showReviewOverlay()`.
+- Added `tests/content/review-overlay-controller.test.ts` (4 cases) and
+  `tests/content/paste-flow.test.ts` (3 cases).
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **136 suites / 1371 tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; statements 85.73 %, branches 74.2 %, functions 83.98 %, lines 88.5 % |
+| `tests/content/review-overlay-controller.test.ts` | **4 / 4 PASS** |
+| `tests/content/paste-flow.test.ts` | **3 / 3 PASS** |
+
+Content script size: 1,233 → **1,060 lines**.
+
+### Step 8 — activity reporter
+
+Done:
+
+- `src/content/activity-reporter.ts` now owns the supported-page activity
+  heartbeat, the visibility/blur/pagehide transitions and the throttle state.
+- `content-script.ts` uses `createActivityReporter(() => Boolean(settings?.enabled))`
+  for the settings-sync deps and for `init()`.
+- Removed the local `activityListenersStarted`, `lastActivityHeartbeatAt`,
+  `reportSupportedPageActivity`, `reportUserActivity`, `reportVisibility` and
+  `startSupportedPageActivityHeartbeat`.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **136 suites / 1371 tests PASS** |
+
+Content script size: 1,060 → see current line count in the branch.

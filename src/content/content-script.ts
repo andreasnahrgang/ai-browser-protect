@@ -8,8 +8,11 @@
  */
 
 import { normalizeConversationUrl, selectAdapter } from './page-location';
-import { makePreviewResolverFactory } from './preview-resolver';
-import { PasteInterceptor, type ComposerMatch } from './paste-interceptor';
+import { createSettingsSync } from './settings-sync';
+import { createPasteFlow } from './paste-flow';
+import { createActivityReporter } from './activity-reporter';
+import { createReviewOverlayController } from './review-overlay-controller';
+import type { ComposerMatch } from './paste-interceptor';
 import { sendRuntimeMessageBestEffort } from './runtime-messaging';
 import { shouldShowCriticalLocalAiModal } from './critical-local-ai-modal-status';
 import { ResponseObserver } from './response-observer';
@@ -22,8 +25,6 @@ import {
 } from './transcript-scan';
 import { isInEditableRegion } from '../ui/shared/editable-region';
 import { ClipboardInterceptor } from './clipboard-interceptor';
-import { ReviewOverlay } from '../ui/overlay/overlay';
-import { ScanningIndicator } from '../ui/scanning-indicator/scanning-indicator';
 import { CancelDecisionDialog } from '../ui/cancel-decision-dialog/cancel-decision-dialog';
 import {
   blocksOriginalPaste,
@@ -33,9 +34,7 @@ import {
 import { CriticalLocalAiModal } from '../ui/critical-local-ai-modal/critical-local-ai-modal';
 import { PageStatusChip } from '../ui/page-status-chip/page-status-chip';
 import { derivePageProtectionStatus, shouldSuppressPageChip } from '../shared/page-protection-status';
-import { SYSTEM_CHECK_STORAGE_KEY } from '../shared/system-check-storage';
 import { attachDeAnonBanner, type AttachedBanner } from '../ui/banner/de-anon-banner';
-import { anonymize, anonymizeWithVault } from '../shared/anonymizer';
 import { EntityMap } from '../shared/entity-map';
 import {
   buildConversationScope,
@@ -64,17 +63,15 @@ import {
   loadIdentityVaultState,
   saveIdentityVault,
 } from '../shared/identity-vault';
-import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
 import {
 } from '../shared/synthetic-pool';
 import {
   computeAdaptiveThresholds,
 } from '../shared/feedback';
-import { prepareReviewSpans } from './review-spans';
 import { emitAuditEvent } from '../shared/audit/client';
 import { touchVaultActivity } from '../shared/crypto/vault-activity';
 import { resolveThreshold } from '../shared/sensitivity-resolver';
-import { CONVERSATION_URL_POLL_MS, LOCAL_AI_ACTIVITY_HEARTBEAT_MS, NO_PII_INDICATOR_MS, RESPONSE_DEBOUNCE_MS, CHIP_FADE_MS } from '../shared/constants';
+import { CONVERSATION_URL_POLL_MS, NO_PII_INDICATOR_MS, RESPONSE_DEBOUNCE_MS } from '../shared/constants';
 import type { PiiSpan, FeedbackEntry, Settings, AllowlistEntry, CancelDetectionBehavior, NerStatus, NerStatusResponse, SystemCompatibilityStatus, SystemCompatibilityStatusResponse } from '../shared/message-types';
 
 // --- State ---
@@ -82,6 +79,7 @@ import type { PiiSpan, FeedbackEntry, Settings, AllowlistEntry, CancelDetectionB
 const adapter = selectAdapter(window.location.hostname);
 let entityMap = new EntityMap();
 let settings: Settings;
+const activityReporter = createActivityReporter(() => Boolean(settings?.enabled));
 let adaptiveThresholds: Record<string, number> = {};
 /**
  * Storage key for the conversation on screen.
@@ -127,7 +125,6 @@ const attachedBanners: Array<{ banner: AttachedBanner; loose: boolean }> = [];
 /** Tokens already reported as present but unresolvable; reported once each. */
 const unresolvableReported = new Set<string>();
 
-let scanningIndicator: ScanningIndicator | null = null;
 let pageStatusChip: PageStatusChip | null = null;
 let lastSystemStatus: SystemCompatibilityStatus | null = null;
 let lastNerStatus: NerStatus | null = null;
@@ -138,8 +135,6 @@ let lastNerStatus: NerStatus | null = null;
  */
 let composerMatch: ComposerMatch | null = null;
 let pasteBlocked = false;
-let activityListenersStarted = false;
-let lastActivityHeartbeatAt = 0;
 let releasePasteInterceptor: (() => void) | null = null;
 const pasteInterceptorReady = new Promise<void>((resolve) => {
   releasePasteInterceptor = resolve;
@@ -152,43 +147,6 @@ const pasteInterceptorReady = new Promise<void>((resolve) => {
 let identityVault: IdentityVaultData = emptyVaultData();
 /** True when the stored vault is encrypted and no session key is available. */
 let identityVaultLocked = false;
-
-function reportSupportedPageActivity(visible: boolean, force = false): void {
-  if (visible && !settings?.enabled) return;
-  const now = Date.now();
-  if (visible && !force && now - lastActivityHeartbeatAt < LOCAL_AI_ACTIVITY_HEARTBEAT_MS) return;
-  lastActivityHeartbeatAt = now;
-  sendRuntimeMessageBestEffort({
-    type: 'SUPPORTED_PAGE_ACTIVITY',
-    payload: { visible },
-  });
-}
-
-function reportUserActivity(): void {
-  if (document.visibilityState !== 'visible') return;
-  reportSupportedPageActivity(true);
-}
-
-function reportVisibility(): void {
-  reportSupportedPageActivity(document.visibilityState === 'visible', true);
-}
-
-function startSupportedPageActivityHeartbeat(): void {
-  if (activityListenersStarted) return;
-  activityListenersStarted = true;
-  const options: AddEventListenerOptions = { passive: true };
-  window.addEventListener('pointermove', reportUserActivity, options);
-  window.addEventListener('pointerdown', reportUserActivity, options);
-  window.addEventListener('keydown', reportUserActivity, options);
-  window.addEventListener('scroll', reportUserActivity, options);
-  window.addEventListener('touchstart', reportUserActivity, options);
-  window.addEventListener('paste', reportUserActivity, options);
-  window.addEventListener('focus', reportVisibility, options);
-  window.addEventListener('blur', () => reportSupportedPageActivity(false, true), options);
-  window.addEventListener('pagehide', () => reportSupportedPageActivity(false, true), options);
-  document.addEventListener('visibilitychange', reportVisibility);
-  reportVisibility();
-}
 
 // --- UI indicator ---
 
@@ -693,6 +651,17 @@ async function reloadVaultAndScope(): Promise<void> {
   scanPage();
 }
 
+/** Reload the encrypted vault after a storage/session-key change. */
+async function reloadVaultFromStorage(): Promise<void> {
+  const state = await loadIdentityVaultState();
+  identityVault = state.data;
+  identityVaultLocked = state.locked;
+  rebuildScope();
+  if (settings?.debug) {
+    console.log('[PG:content] Vault reloaded from storage event');
+  }
+}
+
 /**
  * Watch the whole page rather than the adapter's reply elements.
  *
@@ -770,162 +739,6 @@ async function pasteOriginalWithEnforcement(
   return true;
 }
 
-function showReviewOverlay(
-  originalText: string,
-  rawSpans: PiiSpan[],
-  timings?: { totalMs: number },
-): void {
-  const spans = prepareReviewSpans(originalText, rawSpans, settings, adaptiveThresholds);
-
-  if (spans.length === 0) {
-    // After filtering, nothing left — paste original
-    showIndicator('\u2713 No actionable personal data found', NO_PII_INDICATOR_MS);
-    interceptor.pasteOriginal(originalText);
-    return;
-  }
-
-  const overlay = new ReviewOverlay(
-    originalText,
-    spans,
-    {
-      onConfirm: (approvedSpans: PiiSpan[]) => {
-        if (approvedSpans.length === 0) {
-          void pasteOriginalWithEnforcement(originalText, 'review-empty-confirm');
-          return;
-        }
-
-        let anonymizedText: string;
-
-        if (settings.identityVaultEnabled && !identityVaultLocked) {
-          // Vault path — looks up existing identities, creates new
-          // records for first-time PII, writes back to storage so
-          // subsequent pastes (in any provider, any session) see the
-          // same canonical replacements.
-          const result = anonymizeWithVault(
-            originalText,
-            approvedSpans,
-            identityVault,
-            settings.defaultReplacementMode,
-            entityMap,
-          );
-          entityMap = result.entityMap;
-          anonymizedText = result.text;
-          identityVault = result.vaultData;
-          // Persist vault asynchronously — paste should not block on it.
-          saveIdentityVault(identityVault)
-            .then(() => {
-              void touchVaultActivity();
-            })
-            .catch((err) => {
-              if (
-                err instanceof VaultLockedError
-                || (err as Error | undefined)?.name === 'VaultLockedError'
-              ) {
-                identityVaultLocked = true;
-                showIndicator(
-                  '🔒 Identity vault locked — this replacement was not saved',
-                  NO_PII_INDICATOR_MS,
-                );
-                return;
-              }
-              console.error('[PG:content] vault save failed', err);
-            });
-        } else {
-          // Legacy path: per-conversation EntityMap only.
-          const result = anonymize(originalText, approvedSpans, entityMap);
-          entityMap = result.entityMap;
-          anonymizedText = result.text;
-        }
-
-        interceptor.pasteAnonymized(anonymizedText);
-
-        // Record what this session put into the page. The map may also hold
-        // entries restored from storage — on the shared "new chat" key those
-        // can belong to another tab's draft — and those are not ours to
-        // persist or file.
-        for (const [replacement] of entityMap.entries()) {
-          if (anonymizedText.includes(replacement)) {
-            sessionPlaceholders.add(replacement);
-          }
-        }
-
-        // The ledger just grew, so what may be resolved on this page grew
-        // with it — before anything has been written anywhere.
-        rebuildScope();
-        void recordEmittedTokens();
-
-        showIndicator(
-          `\u{1F512} ${approvedSpans.length} item(s) replaced`,
-          CHIP_FADE_MS,
-        );
-
-        if (settings.debug && timings) {
-          console.log(`[PG:content] Detection: ${timings.totalMs}ms, anonymized ${approvedSpans.length} spans`);
-        }
-      },
-
-      onPasteOriginal: () => pasteOriginalWithEnforcement(originalText, 'review-paste-original'),
-
-      onCancel: () => {
-        void chooseAfterExplicitScanCancel().then((decision) => {
-          if (decision === 'paste-original') {
-            interceptor.pasteOriginal(originalText);
-          }
-          if (settings.debug) {
-            console.log(`[PG:content] Overlay cancelled, ${decision === 'paste-original' ? 'original pasted' : 'nothing pasted'}`);
-          }
-        });
-      },
-
-      onFeedback: (entry: FeedbackEntry) => {
-        logFeedback(entry);
-        // Recompute adaptive thresholds in background
-        computeAdaptiveThresholds(settings.minConfidence).then((t) => {
-          adaptiveThresholds = t;
-        });
-
-        if (settings.debug) {
-          console.log('[PG:content] Feedback logged:', entry.correctedType, entry.text);
-        }
-      },
-
-      onAddToAllowlist: (text: string) => {
-        const conflict = findConflictingPattern(text, settings.blocklist);
-        if (conflict) {
-          showIndicator(
-            `\u26A0 "${conflict}" is on the blocklist. Remove it there before allowlisting.`,
-            3000,
-          );
-          return;
-        }
-
-        const entry: AllowlistEntry = {
-          pattern: text,
-          scope: 'any',
-          addedAt: Date.now(),
-          source: 'detection',
-        };
-        const updated = [...settings.allowlist, entry];
-        settings = { ...settings, allowlist: updated };
-        saveSettings({ allowlist: updated });
-      },
-
-      onEditDetails: (text: string) => {
-        const url = chrome.runtime.getURL(`options/options.html?allowlist=${encodeURIComponent(text)}`);
-        sendRuntimeMessageBestEffort({ type: 'OPEN_OPTIONS_PAGE', payload: { url } });
-      },
-    },
-    (span: PiiSpan) => resolveThreshold(settings, span.entity_type),
-    timings,
-    settings.theme,
-    settings.identityVaultEnabled
-      ? makePreviewResolverFactory(identityVault, settings.defaultReplacementMode)
-      : undefined,
-  );
-
-  overlay.show();
-}
-
 // --- Paste interceptor ---
 
 async function chooseAfterExplicitScanCancel(): Promise<'paste-original' | 'drop'> {
@@ -985,42 +798,12 @@ async function chooseAfterExplicitScanCancel(): Promise<'paste-original' | 'drop
   return result.decision;
 }
 
-const interceptor = new PasteInterceptor(adapter, {
-  onAnalyzing: () => {
-    scanningIndicator?.stop();
-    scanningIndicator = new ScanningIndicator(settings.theme, () => {
-      interceptor.cancelActiveDetection();
-    });
-    scanningIndicator.start();
-  },
-
-  onNoPii: (text) => {
-    scanningIndicator?.stop();
-    scanningIndicator = null;
-    showIndicator('\u2713 No personal data found', NO_PII_INDICATOR_MS);
-    interceptor.pasteOriginal(text);
-  },
-
-  onPiiDetected: (text, spans, timings) => {
-    scanningIndicator?.stop();
-    scanningIndicator = null;
-    showReviewOverlay(text, spans, timings);
-  },
-
-  onError: (error) => {
-    scanningIndicator?.stop();
-    scanningIndicator = null;
-    showIndicator(`\u26A0 Privacy Guardrail error: ${error}`, 3000);
-  },
-
-  onCanceled: (explicitUserCancel) => {
-    scanningIndicator?.stop();
-    scanningIndicator = null;
-    if (!explicitUserCancel) {
-      showIndicator('Detection canceled', NO_PII_INDICATOR_MS);
-    }
-  },
-
+const { interceptor } = createPasteFlow({
+  adapter,
+  getSettings: () => settings,
+  onPiiDetected: (text, spans, timings) => reviewOverlay.show(text, spans, timings),
+  onComposerLookup: reportComposerLookup,
+  waitForReady: () => pasteInterceptorReady,
   onBypassBlocked: (kind) => {
     void emitAuditEvent({
       type: 'override',
@@ -1035,7 +818,6 @@ const interceptor = new PasteInterceptor(adapter, {
       NO_PII_INDICATOR_MS,
     );
   },
-
   onBypassWarned: (kind) => {
     void emitAuditEvent({
       type: 'override',
@@ -1047,22 +829,40 @@ const interceptor = new PasteInterceptor(adapter, {
       showIndicator('⚠ IME input is not reviewed by Privacy Guardrail', NO_PII_INDICATOR_MS);
     }
   },
-
-  onExplicitCancelDecision: async () => chooseAfterExplicitScanCancel(),
-
-  onComposerLookup: reportComposerLookup,
-
   onFailClosedBlocked: () => {
     pasteBlocked = true;
     refreshPageStatusChip();
   },
-}, {
-  waitForReady: () => pasteInterceptorReady,
+  onExplicitCancelDecision: async () => chooseAfterExplicitScanCancel(),
 });
 
 // Register synchronously at document_start so page scripts cannot win the
 // capture-phase race while this content script restores local state.
 interceptor.start();
+
+// --- Review overlay ---
+
+const reviewOverlay = createReviewOverlayController({
+  getSettings: () => settings,
+  setSettings: (next) => { settings = next; },
+  getAdaptiveThresholds: () => adaptiveThresholds,
+  setAdaptiveThresholds: (thresholds) => { adaptiveThresholds = thresholds; },
+  getEntityMap: () => entityMap,
+  setEntityMap: (map) => { entityMap = map; },
+  getIdentityVault: () => identityVault,
+  setIdentityVault: (vault) => { identityVault = vault; },
+  getIdentityVaultLocked: () => identityVaultLocked,
+  setIdentityVaultLocked: (locked) => { identityVaultLocked = locked; },
+  getSessionPlaceholders: () => sessionPlaceholders,
+  pasteOriginal: (text, reasonCode) => pasteOriginalWithEnforcement(text, reasonCode),
+  pasteOriginalDirect: (text) => interceptor.pasteOriginal(text),
+  pasteAnonymized: (text) => interceptor.pasteAnonymized(text),
+  onTokensEmitted: () => {
+    rebuildScope();
+    void recordEmittedTokens();
+  },
+  onCancel: () => chooseAfterExplicitScanCancel(),
+});
 
 // --- Response observer with de-anonymization banners ---
 
@@ -1098,51 +898,25 @@ const clipboardInterceptor = new ClipboardInterceptor({
 
 // --- Settings listener ---
 
-/**
- * Apply a fully resolved settings object. Callers must pass the managed
- * policy already merged; raw `chrome.storage.local` values would bypass
- * enterprise precedence.
- */
-function applySettings(next: Settings): void {
-  const vaultToggled = settings?.identityVaultEnabled !== next.identityVaultEnabled;
-  settings = next;
-  interceptor.setEnabled(settings.enabled);
-  interceptor.setFailClosed(settings.failClosed);
-  interceptor.setEnforcementMode(resolveEnforcementMode(window.location.href, settings));
-  if (vaultToggled) void reloadVaultAndScope();
-  clipboardInterceptor.setTheme(settings.theme);
-  clipboardInterceptor.setEnabled(
-    settings.enabled && settings.clipboardInterceptEnabled,
-  );
-  pageStatusChip?.setTheme(settings.theme);
-  refreshPageStatusChip();
-  if (!settings.enabled || settings.nerProvider === 'off') {
-    reportSupportedPageActivity(false, true);
-  } else {
-    reportVisibility();
-  }
-}
+// --- Settings sync ---
 
-chrome.runtime.onMessage.addListener((message, _sender, sendResponse): undefined => {
-  if (message.type === 'GET_PAGE_PROTECTION_STATE') {
-    // Answered synchronously: the popup asks the active tab when it opens,
-    // and a page that has not been pasted into yet answers `null` rather than
-    // claiming anything about a lookup that never happened.
-    sendResponse({
-      type: 'PAGE_PROTECTION_STATE',
-      payload: { composerMatch },
-    });
-    return undefined;
-  }
-
-  if (message.type === 'SETTINGS_UPDATED') {
-    applySettings(message.payload);
-    if (settings.debug) {
-      console.log('[PG:content] Settings updated:', settings);
-    }
-  }
-  return undefined;
+const settingsSync = createSettingsSync({
+  getSettings: () => settings,
+  setSettings: (next) => { settings = next; },
+  interceptor,
+  clipboardInterceptor,
+  getPageStatusChip: () => pageStatusChip,
+  refreshPageStatusChip,
+  reportSupportedPageActivity: activityReporter.report,
+  reportVisibility: activityReporter.reportVisibility,
+  reloadVaultAndScope,
+  reloadVaultFromStorage,
+  setSystemStatus: (status) => { lastSystemStatus = status; },
+  loadManagedSettings: () => loadSettings(),
+  getComposerMatch: () => composerMatch,
 });
+
+settingsSync.registerMessageListener();
 
 // --- Initialize ---
 
@@ -1200,59 +974,10 @@ async function init(): Promise<void> {
   releasePasteInterceptor?.();
   releasePasteInterceptor = null;
 
-  // React to vault edits made elsewhere (options page, other tabs).
-  // Without this, a user editing the synthetic value of "John Doe" in the
-  // options page would still see the old value applied to subsequent
-  // pastes in this tab until reload.
-  if (typeof chrome !== 'undefined' && chrome.storage?.onChanged) {
-    chrome.storage.onChanged.addListener((changes, areaName) => {
-      if (areaName === 'session') {
-        // The options page unlock/lock writes or clears the session key.
-        // Reload so this tab can view or emit vault records without a reload.
-        if (VAULT_SESSION_KEY in changes) {
-          void loadIdentityVaultState().then((state) => {
-            identityVault = state.data;
-            identityVaultLocked = state.locked;
-            rebuildScope();
-          });
-        }
-        return;
-      }
-      if (areaName !== 'local') return;
-      if (changes['pg_identity_vault']) {
-        void loadIdentityVaultState().then((state) => {
-          identityVault = state.data;
-          identityVaultLocked = state.locked;
-          rebuildScope();
-          if (settings.debug) {
-            console.log('[PG:content] Vault reloaded from storage event');
-          }
-        });
-      }
-      if (changes['pg_settings']) {
-        // Re-read through loadSettings so managed policy stays on top of any
-        // local write. Applying newValue here would use raw local settings and
-        // let a background write override an enterprise policy in this tab.
-        void loadSettings().then((next) => {
-          applySettings(next);
-          if (settings.debug) {
-            console.log('[PG:content] Settings reloaded from storage event');
-          }
-        });
-      }
-      if (changes[SYSTEM_CHECK_STORAGE_KEY]) {
-        // System-check storage updates carry the freshest tier, localAiState,
-        // and modal pending/dismissed flags. Re-derive the chip without
-        // sending another message to the background.
-        const next = changes[SYSTEM_CHECK_STORAGE_KEY].newValue as SystemCompatibilityStatus | undefined;
-        lastSystemStatus = next ?? null;
-        refreshPageStatusChip();
-      }
-    });
-  }
+  settingsSync.startStorageListener();
 
   // Start observation and clipboard restoration after the DOM is available.
-  startSupportedPageActivityHeartbeat();
+  activityReporter.startHeartbeat();
   watchConversationUrl();
   watchTranscript();
   responseObserver.start();
