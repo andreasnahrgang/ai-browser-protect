@@ -97,7 +97,7 @@ fn confidence_threshold_for(span: &PiiSpan, config: &PipelineConfig) -> f64 {
 }
 
 // Per-type NER confidence thresholds. MUST stay in sync with the TS-side
-// `NER_THRESHOLD_BY_ENTITY_TYPE` in `src/offscreen/ner-provider.ts`. The TS
+// `NER_THRESHOLD_BY_ENTITY_TYPE` in `src/offscreen/ner/labels.ts`. The TS
 // gate filters spans before they cross the WASM boundary; this gate is the
 // authoritative final filter the PRD assigns to the Rust pipeline. Lower the
 // values together when tuning, or detections passing the TS gate will silently
