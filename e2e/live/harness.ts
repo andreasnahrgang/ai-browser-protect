@@ -2,6 +2,11 @@ import { mkdtemp, rm } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { chromium, type BrowserContext, type Page, type Worker } from '@playwright/test';
+
+const REQUESTED_BROWSER = process.env.PG_BROWSER;
+const BROWSER_CHANNEL = REQUESTED_BROWSER === 'chrome' || REQUESTED_BROWSER === 'msedge'
+  ? REQUESTED_BROWSER
+  : 'chromium';
 import { LiveE2EError } from './classifier';
 import type { Settings } from '../../src/shared/message-types';
 
@@ -30,7 +35,7 @@ export class ExtensionHarness {
     let context: BrowserContext | null = null;
     try {
       context = await chromium.launchPersistentContext(profileDir, {
-        channel: 'chromium',
+        channel: BROWSER_CHANNEL,
         headless: options.headless,
         viewport: options.viewport,
         locale: options.locale,

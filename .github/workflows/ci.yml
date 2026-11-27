@@ -91,9 +91,13 @@ jobs:
           retention-days: 7
 
   go:
-    name: Go native messaging host
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    name: Go native messaging host (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
     defaults:
       run:
         working-directory: native-messaging-host
@@ -104,7 +108,7 @@ jobs:
       - name: Setup Go
         uses: actions/setup-go@v5
         with:
-          go-version: '1.22'
+          go-version: '1.23'
           cache: false
 
       - name: Go vet
@@ -180,9 +184,22 @@ jobs:
           retention-days: 14
 
   dast:
-    name: DAST smoke (extension harness)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
+    name: DAST smoke (${{ matrix.os }} / ${{ matrix.browser }})
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # Branded Chrome/Edge builds no longer allow --load-extension for
+          # unpacked extensions. The automated extension harness uses Chromium
+          # (Chrome for Testing); branded Chrome/Edge remain a manual smoke.
+          - os: ubuntu-latest
+            browser: chromium
+          - os: windows-latest
+            browser: chromium
+          - os: macos-latest
+            browser: chromium
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -196,13 +213,20 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
-      - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
+      - name: Install Playwright browser (Linux)
+        if: runner.os == 'Linux'
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Install Playwright browser (Windows/macOS)
+        if: runner.os != 'Linux'
+        run: npx playwright install ${{ matrix.browser }}
 
       - name: Build extension
         run: npm run build:ext
 
       - name: Run extension harness
+        env:
+          PG_BROWSER: ${{ matrix.browser }}
         run: npm run test:e2e:harness
 
   package:

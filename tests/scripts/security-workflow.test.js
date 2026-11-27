@@ -15,8 +15,8 @@ describe('security workflow', () => {
   });
 
   test('runs the extension harness dynamically', () => {
-    expect(workflow).toContain('name: DAST smoke (extension harness)');
-    expect(workflow).toContain('npx playwright install --with-deps chromium');
+    expect(workflow).toContain('name: DAST smoke (${{ matrix.os }} / ${{ matrix.browser }})');
+    expect(workflow).toContain('npx playwright install --with-deps ${{ matrix.browser }}');
     expect(workflow).toContain('npm run test:e2e:harness');
   });
 
