@@ -1,5 +1,5 @@
 import { DEFAULT_CURATED_URLS, DEFAULT_SETTINGS } from '../../src/shared/constants';
-import { loadSettings, saveSettings } from '../../src/shared/storage';
+import { loadSettings, loadSettingsWithManaged, saveSettings } from '../../src/shared/storage';
 
 describe('settings storage', () => {
   beforeEach(() => {
@@ -334,6 +334,18 @@ describe('signed policy storage', () => {
     await expect(loadSettings()).resolves.toEqual(
       expect.objectContaining({ enabled: true }),
     );
+  });
+
+  test('applies the kill switch and locks the master switch', async () => {
+    (chrome.storage.local.get as jest.Mock)
+      .mockResolvedValueOnce({ pg_settings: { ...DEFAULT_SETTINGS, enabled: true } })
+      .mockResolvedValueOnce({ [SIGNED]: signedPolicy({ policy: { killSwitch: true } }) });
+    (chrome.storage.managed.get as jest.Mock).mockResolvedValueOnce({});
+
+    const { settings, managed } = await loadSettingsWithManaged();
+
+    expect(settings).toEqual(expect.objectContaining({ enabled: false, killSwitch: true }));
+    expect(managed.locked).toEqual(expect.arrayContaining(['enabled', 'killSwitch']));
   });
 
   test('does not write local changes to signed-policy-locked fields', async () => {

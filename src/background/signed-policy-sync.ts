@@ -33,6 +33,7 @@ interface NativePolicyResponse {
 
 export type SignedPolicySyncStatus =
   | 'applied'
+  | 'unchanged'
   | 'none'
   | 'rejected'
   | 'unavailable';
@@ -125,6 +126,17 @@ export async function syncSignedPolicy(): Promise<SignedPolicySyncResult> {
     verifiedAt: Date.now(),
     signatureRequired: response.signatureRequired === true,
   };
+
+  if (
+    stored
+    && stored.policyVersion === verified.policyVersion
+    && stored.rollbackCounter === verified.rollbackCounter
+    && stored.expiresAt === verified.expiresAt
+    && JSON.stringify(stored.policy) === JSON.stringify(verified.policy)
+    && stored.keyId === verified.keyId
+  ) {
+    return { status: 'unchanged', bundle: stored };
+  }
 
   await chrome.storage.local.set({ [SIGNED_POLICY_STORAGE_KEY]: verified });
   return { status: 'applied', bundle: verified };

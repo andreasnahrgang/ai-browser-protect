@@ -209,6 +209,7 @@ const FIELD_VALIDATORS: Record<keyof Settings, Validator> = {
   clipboardInterceptEnabled: isBoolean,
   skipCodeBlocks: isBoolean,
   failClosed: isBoolean,
+  killSwitch: isBoolean,
   auditEnabled: isBoolean,
   auditRetentionDays: (value) => isFiniteNumber(value) && Number.isInteger(value) && value >= 0 && value <= 3650,
   auditMaxEntries: (value) => isFiniteNumber(value) && Number.isInteger(value) && value >= 100 && value <= 100_000,
@@ -314,6 +315,8 @@ export function applyManagedPolicy(local: Settings, state: ManagedPolicyState): 
   if (state.policy.companySecrets) {
     merged.companySecrets = { ...local.companySecrets, ...state.policy.companySecrets };
   }
+  // The kill switch is authoritative even if a bundle also sets enabled.
+  if (merged.killSwitch === true) merged.enabled = false;
   return merged;
 }
 
@@ -326,6 +329,12 @@ export function stripLockedSettings(
   const allowed: Partial<Settings> = { ...patch };
   for (const key of locked) delete allowed[key];
   return allowed;
+}
+
+/** Lock the master switch when the kill switch is active. */
+export function applyKillSwitchLock(state: ManagedPolicyState): ManagedPolicyState {
+  if (state.policy.killSwitch !== true || state.locked.includes('enabled')) return state;
+  return { ...state, locked: [...state.locked, 'enabled'] };
 }
 
 /** Whether a setting is controlled by the managed policy. */

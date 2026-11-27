@@ -149,6 +149,12 @@ describe('admin policy helpers', () => {
     })).toThrow(/policy is invalid/);
   });
 
+  test('kill switch disables effective protection', () => {
+    const result = simulatePolicy({ enabled: true, killSwitch: true });
+    expect(result.valid).toBe(true);
+    expect(result.effective).toMatchObject({ enabled: false, failClosed: false });
+  });
+
   test('simulation rejects invalid rules without throwing', () => {
     const result = simulatePolicy({
       companySecrets: { rules: [rule(1, { priority: 5 })] },

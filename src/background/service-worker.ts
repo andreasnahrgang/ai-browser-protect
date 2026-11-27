@@ -11,7 +11,7 @@ import type {
   SystemCompatibilityStatusResponse,
   SystemSignalsResponse,
 } from "../shared/message-types";
-import { loadSettings, saveSettings, logFeedback } from "../shared/storage";
+import { loadSettings, loadSettingsWithManaged, saveSettings, logFeedback } from "../shared/storage";
 import {
   buildAuditExport,
   loadAuditEvents,
@@ -854,14 +854,19 @@ chrome.runtime.onStartup.addListener(async () => {
   void updateActiveTabIcon();
 });
 
+async function disableCompanyRules(): Promise<void> {
+  await chrome.alarms.clear(COMPANY_SECRETS_SYNC_ALARM);
+  companySecretsSync = null;
+  if (await (chrome.offscreen as any).hasDocument()) {
+    await applyCompanyRules([]);
+  }
+}
+
 async function initializeCompanySecrets(): Promise<void> {
   try {
     const settings = await loadSettings();
-    if (!settings.companySecrets?.enabled) {
-      await chrome.alarms.clear(COMPANY_SECRETS_SYNC_ALARM);
-      if (await (chrome.offscreen as any).hasDocument()) {
-        await applyCompanyRules([]);
-      }
+    if (!settings.enabled || settings.killSwitch === true || !settings.companySecrets?.enabled) {
+      await disableCompanyRules();
       return;
     }
 
@@ -882,7 +887,8 @@ async function initializeCompanySecrets(): Promise<void> {
 async function runCompanySecretsSync(): Promise<void> {
   try {
     const settings = await loadSettings();
-    if (!settings.companySecrets?.enabled) {
+    if (!settings.enabled || settings.killSwitch === true || !settings.companySecrets?.enabled) {
+      await disableCompanyRules();
       void publishFleetStatus();
       return;
     }
@@ -969,7 +975,17 @@ async function broadcastSettingsToTabs(settings: Awaited<ReturnType<typeof loadS
  * local settings write would.
  */
 async function handleManagedPolicyChange(): Promise<void> {
-  const settings = await loadSettings();
+  const { settings, managed } = await loadSettingsWithManaged();
+  if (managed.active) {
+    // Audit must not delay the settings broadcast or the kill switch.
+    void appendConfiguredAuditEvent({
+      type: "policy.changed",
+      severity: settings.killSwitch ? "critical" : "info",
+      source: "background",
+      policyKeys: [...managed.locked].sort(),
+      reasonCode: settings.killSwitch ? "kill-switch" : "policy-updated",
+    }).catch(() => undefined);
+  }
   await broadcastSettingsToTabs(settings);
   await updateActiveTabIcon();
 

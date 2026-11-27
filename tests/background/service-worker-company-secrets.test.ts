@@ -1,4 +1,5 @@
 import { COMPANY_SECRET_STORAGE_KEYS, type CompanySecretRule } from '../../src/shared/company-secrets';
+import { AUDIT_STORAGE_KEY } from '../../src/shared/audit/audit-log';
 
 const COMPANY_OFFSCREEN_URL = 'offscreen/offscreen.html';
 
@@ -168,6 +169,39 @@ describe('background company secrets recovery', () => {
         type: 'UPDATE_COMPANY_RULES',
         payload: expect.objectContaining({ rules: expect.any(Array) }),
       })
+    );
+  });
+
+  test('clears the alarm and company rules when the kill switch is active', async () => {
+    store[COMPANY_SECRET_STORAGE_KEYS.CACHE] = {
+      rules: [rule()],
+      lastSuccessfulSync: Date.now(),
+      configVersion: 0,
+    };
+    managed.killSwitch = true;
+
+    await importWorker();
+    (chrome.offscreen as unknown as { hasDocument: jest.Mock }).hasDocument.mockResolvedValue(true);
+    storageChangedListener?.({}, 'managed');
+    await flushAsyncWork();
+
+    expect(alarmsClear).toHaveBeenCalledWith('company-secrets-sync');
+    expect(sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'UPDATE_COMPANY_RULES',
+        payload: { rules: [] },
+      })
+    );
+
+    const audit = store[AUDIT_STORAGE_KEY] as { events?: Array<Record<string, unknown>> };
+    expect(audit?.events ?? []).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          type: 'policy.changed',
+          severity: 'critical',
+          reasonCode: 'kill-switch',
+        }),
+      ])
     );
   });
 

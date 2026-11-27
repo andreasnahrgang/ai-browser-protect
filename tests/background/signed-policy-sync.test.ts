@@ -79,6 +79,24 @@ describe('signed policy sync', () => {
     });
   });
 
+  test('reports an unchanged bundle without writing it again', async () => {
+    const stored = storedPolicy({
+      policyVersion: 4,
+      rollbackCounter: 4,
+      expiresAt: NOW + 86_400_000,
+    });
+    const { store } = installChrome({
+      store: { [SIGNED_POLICY_STORAGE_KEY]: stored },
+      native: response(),
+    });
+
+    const result = await syncSignedPolicy();
+
+    expect(result.status).toBe('unchanged');
+    expect(store[SIGNED_POLICY_STORAGE_KEY]).toBe(stored);
+    expect((globalThis as any).chrome.storage.local.set).not.toHaveBeenCalled();
+  });
+
   test('rejects a bundle below the stored rollback counter', async () => {
     const { store } = installChrome({
       store: { [SIGNED_POLICY_STORAGE_KEY]: storedPolicy({ rollbackCounter: 5 }) },
