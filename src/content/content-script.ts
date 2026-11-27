@@ -10,6 +10,7 @@
 import { normalizeConversationUrl, selectAdapter } from './page-location';
 import { createSettingsSync } from './settings-sync';
 import { createPasteFlow } from './paste-flow';
+import { createActivityReporter } from './activity-reporter';
 import { createReviewOverlayController } from './review-overlay-controller';
 import type { ComposerMatch } from './paste-interceptor';
 import { sendRuntimeMessageBestEffort } from './runtime-messaging';
@@ -70,7 +71,7 @@ import {
 import { emitAuditEvent } from '../shared/audit/client';
 import { touchVaultActivity } from '../shared/crypto/vault-activity';
 import { resolveThreshold } from '../shared/sensitivity-resolver';
-import { CONVERSATION_URL_POLL_MS, LOCAL_AI_ACTIVITY_HEARTBEAT_MS, NO_PII_INDICATOR_MS, RESPONSE_DEBOUNCE_MS, CHIP_FADE_MS } from '../shared/constants';
+import { CONVERSATION_URL_POLL_MS, NO_PII_INDICATOR_MS, RESPONSE_DEBOUNCE_MS } from '../shared/constants';
 import type { PiiSpan, FeedbackEntry, Settings, AllowlistEntry, CancelDetectionBehavior, NerStatus, NerStatusResponse, SystemCompatibilityStatus, SystemCompatibilityStatusResponse } from '../shared/message-types';
 
 // --- State ---
@@ -78,6 +79,7 @@ import type { PiiSpan, FeedbackEntry, Settings, AllowlistEntry, CancelDetectionB
 const adapter = selectAdapter(window.location.hostname);
 let entityMap = new EntityMap();
 let settings: Settings;
+const activityReporter = createActivityReporter(() => Boolean(settings?.enabled));
 let adaptiveThresholds: Record<string, number> = {};
 /**
  * Storage key for the conversation on screen.
@@ -133,8 +135,6 @@ let lastNerStatus: NerStatus | null = null;
  */
 let composerMatch: ComposerMatch | null = null;
 let pasteBlocked = false;
-let activityListenersStarted = false;
-let lastActivityHeartbeatAt = 0;
 let releasePasteInterceptor: (() => void) | null = null;
 const pasteInterceptorReady = new Promise<void>((resolve) => {
   releasePasteInterceptor = resolve;
@@ -147,43 +147,6 @@ const pasteInterceptorReady = new Promise<void>((resolve) => {
 let identityVault: IdentityVaultData = emptyVaultData();
 /** True when the stored vault is encrypted and no session key is available. */
 let identityVaultLocked = false;
-
-function reportSupportedPageActivity(visible: boolean, force = false): void {
-  if (visible && !settings?.enabled) return;
-  const now = Date.now();
-  if (visible && !force && now - lastActivityHeartbeatAt < LOCAL_AI_ACTIVITY_HEARTBEAT_MS) return;
-  lastActivityHeartbeatAt = now;
-  sendRuntimeMessageBestEffort({
-    type: 'SUPPORTED_PAGE_ACTIVITY',
-    payload: { visible },
-  });
-}
-
-function reportUserActivity(): void {
-  if (document.visibilityState !== 'visible') return;
-  reportSupportedPageActivity(true);
-}
-
-function reportVisibility(): void {
-  reportSupportedPageActivity(document.visibilityState === 'visible', true);
-}
-
-function startSupportedPageActivityHeartbeat(): void {
-  if (activityListenersStarted) return;
-  activityListenersStarted = true;
-  const options: AddEventListenerOptions = { passive: true };
-  window.addEventListener('pointermove', reportUserActivity, options);
-  window.addEventListener('pointerdown', reportUserActivity, options);
-  window.addEventListener('keydown', reportUserActivity, options);
-  window.addEventListener('scroll', reportUserActivity, options);
-  window.addEventListener('touchstart', reportUserActivity, options);
-  window.addEventListener('paste', reportUserActivity, options);
-  window.addEventListener('focus', reportVisibility, options);
-  window.addEventListener('blur', () => reportSupportedPageActivity(false, true), options);
-  window.addEventListener('pagehide', () => reportSupportedPageActivity(false, true), options);
-  document.addEventListener('visibilitychange', reportVisibility);
-  reportVisibility();
-}
 
 // --- UI indicator ---
 
@@ -944,8 +907,8 @@ const settingsSync = createSettingsSync({
   clipboardInterceptor,
   getPageStatusChip: () => pageStatusChip,
   refreshPageStatusChip,
-  reportSupportedPageActivity,
-  reportVisibility,
+  reportSupportedPageActivity: activityReporter.report,
+  reportVisibility: activityReporter.reportVisibility,
   reloadVaultAndScope,
   reloadVaultFromStorage,
   setSystemStatus: (status) => { lastSystemStatus = status; },
@@ -1014,7 +977,7 @@ async function init(): Promise<void> {
   settingsSync.startStorageListener();
 
   // Start observation and clipboard restoration after the DOM is available.
-  startSupportedPageActivityHeartbeat();
+  activityReporter.startHeartbeat();
   watchConversationUrl();
   watchTranscript();
   responseObserver.start();

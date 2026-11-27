@@ -471,3 +471,24 @@ Verification:
 | `tests/content/paste-flow.test.ts` | **3 / 3 PASS** |
 
 Content script size: 1,233 → **1,060 lines**.
+
+### Step 8 — activity reporter
+
+Done:
+
+- `src/content/activity-reporter.ts` now owns the supported-page activity
+  heartbeat, the visibility/blur/pagehide transitions and the throttle state.
+- `content-script.ts` uses `createActivityReporter(() => Boolean(settings?.enabled))`
+  for the settings-sync deps and for `init()`.
+- Removed the local `activityListenersStarted`, `lastActivityHeartbeatAt`,
+  `reportSupportedPageActivity`, `reportUserActivity`, `reportVisibility` and
+  `startSupportedPageActivityHeartbeat`.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **136 suites / 1371 tests PASS** |
+
+Content script size: 1,060 → see current line count in the branch.
