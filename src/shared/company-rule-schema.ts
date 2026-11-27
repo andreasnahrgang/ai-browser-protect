@@ -12,6 +12,7 @@
  */
 
 import type { CompanySecretRule } from './company-secrets';
+import { isValidCustomEntityType } from './custom-entity-types';
 import {
   CompanyRuleBundleError,
   validateCompanyRuleBundle,
@@ -114,6 +115,14 @@ export function normalizeCompanyRuleBundle(input: unknown): CompanyRuleBundleV2 
     ) {
       throw new CompanyRuleBundleError([`rules[${index}].tags must be an array of strings.`], []);
     }
+    if (raw.customEntityType !== undefined && !isValidCustomEntityType(raw.customEntityType)) {
+      throw new CompanyRuleBundleError([`rules[${index}].customEntityType is invalid.`], []);
+    }
+    if (raw.customEntityType !== undefined && raw.entityType !== 'CUSTOM_SECRET') {
+      throw new CompanyRuleBundleError([
+        `rules[${index}].customEntityType requires entityType CUSTOM_SECRET.`,
+      ], []);
+    }
 
     return {
       id: raw.id,
@@ -127,6 +136,7 @@ export function normalizeCompanyRuleBundle(input: unknown): CompanyRuleBundleV2 
       version: typeof raw.version === 'number' ? raw.version : 1,
       ...(typeof raw.description === 'string' ? { description: raw.description } : {}),
       ...(Array.isArray(raw.tags) ? { tags: raw.tags as string[] } : {}),
+      ...(typeof raw.customEntityType === 'string' ? { customEntityType: raw.customEntityType } : {}),
     };
   });
 

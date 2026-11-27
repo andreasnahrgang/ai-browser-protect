@@ -44,6 +44,7 @@ authoritative record of what it may say.
 | Rule lifecycle and four eyes | **OK** | Draft/review/approve/publish/retire, distinct author/reviewer/approver, hash-chained ledger; `docs/security/rule-lifecycle.md` |
 | Rule distribution and offline grace | **OK** | MDM inline, NMH local, NMH HTTPS fetch with signature; 168-hour LKG cache; `docs/security/rule-distribution.md` |
 | Rule diagnostics and privacy-safe hit counters | **OK** | Per-rule IDs and integer counts, last sync/error count, local options card; `docs/security/rule-diagnostics.md` |
+| Custom entity labels for company rules | **OK** | Custom label validated end-to-end through Rust, placeholders, overlay, diagnostics; `docs/security/custom-entity-types.md` |
 | Release artifact signing and SBOM | **OK** | Keyless Sigstore bundles for the ZIP and SBOM, CycloneDX SBOM, SHA-256; `docs/release/verifying-artifacts.md` |
 | No network egress for detection, telemetry, or audit | **OK** | `scripts/check-privacy-boundary.js`; the extension has no rule/audit network primitive; the optional NMH HTTPS rules fetch sends metadata only |
 | SIEM forwarding / incident reporter | **MISSING** | ADR 0007; not implemented |

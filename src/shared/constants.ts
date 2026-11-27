@@ -310,4 +310,4 @@ export function placeholder(type: string, index: number): string {
 }
 
 /** Regex to match placeholders in text (e.g., [PERSON_1], [EMAIL_2]). */
-export const PLACEHOLDER_REGEX = /\[([A-Z_]+)_(\d+)\]/g;
+export const PLACEHOLDER_REGEX = /\[([A-Z][A-Z0-9_]*)_(\d+)\]/g;

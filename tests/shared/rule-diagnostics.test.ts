@@ -40,7 +40,11 @@ describe('rule diagnostics', () => {
     const snapshot = buildRuleDiagnostics({
       cache: {
         lastSuccessfulSync: 200,
-        rules: [rule('a'), rule('b', { enabled: false }), rule('c')],
+        rules: [
+          rule('a'),
+          rule('b', { enabled: false }),
+          rule('c', { customEntityType: 'EMPLOYEE_ID' }),
+        ],
       },
       log: [{
         success: false,
@@ -69,7 +73,7 @@ describe('rule diagnostics', () => {
     expect(snapshot.rules).toEqual([
       expect.objectContaining({ id: 'a', hits: 5, enabled: true }),
       expect.objectContaining({ id: 'b', hits: 0, enabled: false }),
-      expect.objectContaining({ id: 'c', hits: 1, enabled: true }),
+      expect.objectContaining({ id: 'c', hits: 1, enabled: true, customEntityType: 'EMPLOYEE_ID' }),
     ]);
     expect(JSON.stringify(snapshot)).not.toContain('PRJ-[A-Z]{3}');
     expect(JSON.stringify(snapshot)).not.toContain('ANON_$1');

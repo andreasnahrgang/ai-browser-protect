@@ -2,7 +2,7 @@
 
 ## Layers
 
-Current measured baseline: **1,251 Jest tests in 115 suites**, **92 Rust tests**, **93 Go tests**, and **18 Playwright harness tests**. `TEST_REPORT.md` is the generated record.
+Current measured baseline: **1,256 Jest tests in 116 suites**, **93 Rust tests**, **93 Go tests**, and **18 Playwright harness tests**. `TEST_REPORT.md` is the generated record.
 
 | Layer | What it covers | Command | CI job | Blocking |
 |---|---|---|---|---|

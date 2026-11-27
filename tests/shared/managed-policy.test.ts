@@ -197,6 +197,30 @@ describe('managed policy validation', () => {
     );
   });
 
+  test('validates custom entity labels on company rules', () => {
+    const base = {
+      id: '550e8400-e29b-41d4-a716-446655440000',
+      pattern: 'EMP-\\d{6}',
+      entityType: 'CUSTOM_SECRET',
+      replacementTemplate: 'ANON_$1',
+      priority: 150,
+      enabled: true,
+      source: 'intune',
+      version: 1,
+    };
+    expect(validateManagedPolicy({ companySecrets: { rules: [
+      { ...base, customEntityType: 'EMPLOYEE_ID' },
+    ] } }).errors).toEqual([]);
+
+    expect(validateManagedPolicy({ companySecrets: { rules: [
+      { ...base, customEntityType: 'PERSON' },
+    ] } }).errors.join(' ')).toMatch(/customEntityType is invalid/);
+
+    expect(validateManagedPolicy({ companySecrets: { rules: [
+      { ...base, entityType: 'PROJECT_CODE', customEntityType: 'EMPLOYEE_ID' },
+    ] } }).errors.join(' ')).toMatch(/requires entityType CUSTOM_SECRET/);
+  });
+
   test('accepts paired HTTPS rule URLs and rejects invalid pairs', () => {
     expect(validateManagedPolicy({
       companySecrets: {

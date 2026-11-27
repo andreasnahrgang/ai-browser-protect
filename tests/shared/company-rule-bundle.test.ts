@@ -73,6 +73,25 @@ describe('company rule bundle', () => {
     expect(invalid.errors.length).toBeGreaterThanOrEqual(3);
   });
 
+  test('accepts a custom label on a CUSTOM_SECRET rule', () => {
+    const result = validateCompanyRuleBundle([
+      rule({ id: 'custom', entityType: 'CUSTOM_SECRET', customEntityType: 'EMPLOYEE_ID' }),
+    ]);
+
+    expect(result.valid).toBe(true);
+    expect(result.wasmRules[0]).toMatchObject({ custom_entity_type: 'EMPLOYEE_ID' });
+  });
+
+  test('rejects invalid custom labels and non-CUSTOM_SECRET use', () => {
+    for (const candidate of [
+      rule({ id: 'lower', entityType: 'CUSTOM_SECRET', customEntityType: 'employee_id' }),
+      rule({ id: 'builtin', entityType: 'CUSTOM_SECRET', customEntityType: 'PERSON' }),
+      rule({ id: 'wrong-entity', entityType: 'PROJECT_CODE', customEntityType: 'EMPLOYEE_ID' }),
+    ]) {
+      expect(validateCompanyRuleBundle([candidate]).valid).toBe(false);
+    }
+  });
+
   test('rejects a bundle over the rule limit', () => {
     const rules = Array.from({ length: MAX_COMPANY_RULES + 1 }, (_, index) =>
       rule({ id: `rule-${index}` }),

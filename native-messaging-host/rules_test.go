@@ -437,3 +437,31 @@ func TestHandleRequestGetRulesReportsSigningKeyID(t *testing.T) {
 		t.Fatalf("rulesKeyId=%s, want %s", response.RulesKeyID, rules.KeyID(publicKey))
 	}
 }
+
+func TestValidateRuleCustomEntityType(t *testing.T) {
+	rule := CompanySecretRule{
+		ID:                  "550e8400-e29b-41d4-a716-446655440010",
+		Pattern:             "EMP-\\d{6}",
+		EntityType:          "CUSTOM_SECRET",
+		ReplacementTemplate: "ANON_$1",
+		Priority:            150,
+		Enabled:             true,
+		Source:              "intune",
+		Version:             1,
+		CustomEntityType:    "EMPLOYEE_ID",
+	}
+	if err := validateRule(rule); err != nil {
+		t.Fatalf("valid custom type rejected: %v", err)
+	}
+
+	rule.CustomEntityType = "PERSON"
+	if err := validateRule(rule); err == nil {
+		t.Fatal("built-in name accepted as custom type")
+	}
+
+	rule.CustomEntityType = "EMPLOYEE_ID"
+	rule.EntityType = "PROJECT_CODE"
+	if err := validateRule(rule); err == nil {
+		t.Fatal("custom type accepted on a non-CUSTOM_SECRET rule")
+	}
+}

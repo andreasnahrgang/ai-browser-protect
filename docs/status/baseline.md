@@ -84,7 +84,8 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #31 | Emergency kill switch and revocation audit | #209 |
 | #41 | Rule lifecycle, four eyes, hash-chained ledger | #210 |
 | #42 | Rule distribution channels and 7-day offline grace | #211 |
-| #43 | Rule diagnostics and privacy-safe hit counters | this PR |
+| #43 | Rule diagnostics and privacy-safe hit counters | #212 |
+| #44 | Custom entity labels end-to-end | this PR |
 | #20 | Company-secrets, policy, and NMH tests | #178 |
 | #21 | CI baseline on every PR and on `main` | #178 |
 | #24 | Exact-origin matching for curated sites | #180 |
@@ -103,13 +104,13 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #40 | Atomic company-rule apply, LKG, and rollback | #200 |
 | #36 | Company rule schema v2 and v1 migration | #201 |
 
-Current `main` after rule diagnostics:
+Current `main` after custom entity labels:
 
 | Check | Result |
 |---|---|
-| Jest | 1251 / 1251 tests, 115 suites |
+| Jest | 1256 / 1256 tests, 116 suites |
 | Rust | 93 tests |
-| Go | 92 tests |
+| Go | 93 tests |
 | `tsc --noEmit` | pass |
 | `check:svelte` | 0 errors, 0 warnings |
 | `check:docs` | pass (links, claims, generated report) |

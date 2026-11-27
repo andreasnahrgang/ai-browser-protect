@@ -80,6 +80,9 @@ pub struct PiiSpan {
     /// Company-rule ID that produced the span, when applicable.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub rule_id: Option<String>,
+    /// Optional custom label for a CUSTOM_SECRET rule.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub custom_entity_type: Option<String>,
 }
 
 impl PiiSpan {
@@ -99,6 +102,7 @@ impl PiiSpan {
             text,
             source,
             rule_id: None,
+            custom_entity_type: None,
         }
     }
 

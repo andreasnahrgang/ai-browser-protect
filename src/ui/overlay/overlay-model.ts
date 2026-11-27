@@ -10,6 +10,7 @@
 
 import { derived, get, writable, type Readable, type Writable } from 'svelte/store';
 import type { EntityType, FeedbackEntry, PiiSpan } from '../../shared/message-types';
+import { effectiveEntityLabel } from '../../shared/custom-entity-types';
 import {
   byteOffsetToStringIndex,
   stringIndexToByteOffset,
@@ -30,6 +31,14 @@ export interface SpanState {
   entityType: EntityType;
   manualOverride: boolean;
   whitelisted: boolean;
+}
+
+function withEffectiveLabel(span: PiiSpan, entityType: EntityType): PiiSpan {
+  return {
+    ...span,
+    entity_type: entityType,
+    custom_entity_type: entityType === 'CUSTOM_SECRET' ? span.custom_entity_type : undefined,
+  };
 }
 
 export interface DismissMenuState {
@@ -284,7 +293,7 @@ export class OverlayModel {
     const manuals = get(this.manualSpans);
     const approved = states
       .filter((s) => s.enabled)
-      .map((s) => ({ ...s.span, entity_type: s.entityType }));
+      .map((s) => withEffectiveLabel(s.span, s.entityType));
     const all = [...approved, ...manuals];
     this.callbacks.onConfirm(all);
     return all;
@@ -372,7 +381,7 @@ function buildPreview(
 ): string {
   const enabled = states
     .filter((s) => s.enabled)
-    .map((s) => ({ ...s.span, entity_type: s.entityType }));
+    .map((s) => withEffectiveLabel(s.span, s.entityType));
   const all = [...enabled, ...manuals].sort((a, b) => a.start - b.start);
   const counters: Record<string, number> = {};
   let result = '';
@@ -382,13 +391,14 @@ function buildPreview(
     const end = byteOffsetToStringIndex(originalText, span.end);
     if (start < cursor) continue;
     result += escapeHtml(originalText.slice(cursor, start));
-    counters[span.entity_type] = (counters[span.entity_type] || 0) + 1;
+    const label = effectiveEntityLabel(span);
+    counters[label] = (counters[label] || 0) + 1;
     const token = resolver
       ? resolver(span)
-      : `[${span.entity_type}_${counters[span.entity_type]}]`;
+      : `[${label}_${counters[label]}]`;
     result +=
       `<span class="pg-highlight pg-highlight-${span.entity_type.toLowerCase()}" ` +
-      `title="${span.entity_type} (${(span.score * 100).toFixed(0)}%)">` +
+      `title="${label} (${(span.score * 100).toFixed(0)}%)">` +
       `${escapeHtml(token)}</span>`;
     cursor = end;
   }

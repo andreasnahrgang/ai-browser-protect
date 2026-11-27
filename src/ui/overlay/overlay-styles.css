@@ -344,6 +344,17 @@
   min-width: 0;
 }
 
+.pg-custom-type {
+  flex: 0 0 auto;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--color-accent-soft);
+  color: var(--color-muted);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  white-space: nowrap;
+}
+
 .pg-entity-type {
   appearance: none;
   -webkit-appearance: none;
