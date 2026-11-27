@@ -47,6 +47,7 @@ or a released document, and the linked PR is merged.
 | #44 | B9 Custom entity types end-to-end | Custom label through Rust, placeholders, overlay, diagnostics; `docs/security/custom-entity-types.md` |
 | #32 | A7 Enforcement modes/per-site policy | assistive/warn/block, exact-host policy map, locks, audit; `docs/security/enforcement-modes.md` |
 | #56 | D2 Bypass resistance | Paste/drop/IME/context-menu interception, warn/block, fail-closed, audit; `docs/security/bypass-resistance.md` |
+| #45 | B10 Rule test console | Local synthetic sample, matches/placeholders, no upload/audit; `docs/security/rule-test-console.md` |
 
 ## Partial — keep open, do not mark Done
 

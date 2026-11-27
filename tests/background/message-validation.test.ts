@@ -39,6 +39,13 @@ describe('background message validation', () => {
     }, popupSender)).toMatchObject({ ok: true, context: 'popup' });
   });
 
+  test('accepts a detection request from the options rule test console', () => {
+    expect(validate({
+      type: 'DETECT_PII',
+      payload: { text: 'Synthetic sample', requestId: 'rule-test-1' },
+    }, optionsSender)).toMatchObject({ ok: true, context: 'options' });
+  });
+
   test('rejects a sender with the wrong extension id', () => {
     const result = validate(
       { type: 'GET_SYSTEM_COMPATIBILITY_STATUS' },

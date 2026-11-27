@@ -154,6 +154,8 @@ export interface DetectPiiRequest {
     text: string;
     requestId: string;
     config?: DetectionOptions;
+    /** Local rule test console: do not write a detection audit event. */
+    testConsole?: boolean;
   };
 }
 
