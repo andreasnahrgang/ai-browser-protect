@@ -18,7 +18,6 @@ import type {
   AuditExportResponse,
 } from '../shared/message-types';
 import { GROUP_NAMES } from '../shared/category-groups';
-import { findConflictingPattern } from '../shared/list-conflicts';
 import {
   type IdentityRecord,
   type IdentityVaultData,
@@ -42,6 +41,8 @@ import {
 } from '../shared/identity-vault';
 import { parseNerModelChoice, runtimeNerModelKey } from '../shared/constants';
 import { loadSettings, loadSettingsWithManaged, saveSettings } from '../shared/storage';
+import { createAllowlistModel } from './allowlist-model';
+import { createBlocklistModel } from './blocklist-model';
 import { detectionOptionsFromSettings } from '../shared/detection-config';
 import { buildRuleTestMatches, type RuleTestMatch } from '../shared/rule-test-console';
 import {
@@ -186,8 +187,6 @@ export function createOptionsModel(): OptionsModel {
   const auditBusy = writable(false);
   const ruleDiagnostics = writable<RuleDiagnosticsSnapshot | null>(null);
   const adapterHealth = writable<Record<string, AdapterHealthReport>>({});
-  const allowlistError = writable<ListError>(null);
-  const blocklistError = writable<ListError>(null);
   const systemCompatibility = writable<SystemCompatibilityStatus | null>(null);
   const localAiWarmupState = writable<'idle' | 'loading' | 'ready' | 'failed'>('idle');
 
@@ -239,6 +238,15 @@ export function createOptionsModel(): OptionsModel {
     const updated = await refreshSettings();
     await broadcastSettings(updated);
   }
+
+  const allowlist = createAllowlistModel({
+    getSettings: () => currentSettings,
+    saveAndBroadcast,
+  });
+  const blocklist = createBlocklistModel({
+    getSettings: () => currentSettings,
+    saveAndBroadcast,
+  });
 
   async function refreshOsKeyStatus(): Promise<void> {
     if (typeof chrome === 'undefined' || !chrome.runtime?.sendNativeMessage) {
@@ -529,8 +537,6 @@ export function createOptionsModel(): OptionsModel {
     auditBusy,
     ruleDiagnostics,
     adapterHealth,
-    allowlistError,
-    blocklistError,
     systemCompatibility,
     localAiWarmupState,
     groupNames: GROUP_NAMES,
@@ -557,52 +563,8 @@ export function createOptionsModel(): OptionsModel {
       await saveAndBroadcast({ groupThresholds: { ...base, [group]: value } });
     },
 
-    addAllowlistEntry: async (raw) => {
-      const pattern = raw.trim();
-      if (!pattern || !currentSettings) return false;
-      const conflict = findConflictingPattern(pattern, currentSettings.blocklist);
-      if (conflict) {
-        allowlistError.set(`"${conflict}" is already on the blocklist. Remove it there before adding it to the allowlist.`);
-        return false;
-      }
-      const entry: AllowlistEntry = { pattern, scope: 'any', addedAt: Date.now(), source: 'manual' };
-      await saveAndBroadcast({ allowlist: [...currentSettings.allowlist, entry] });
-      allowlistError.set(null);
-      return true;
-    },
-    removeAllowlistEntry: async (index) => {
-      if (!currentSettings) return;
-      const next = currentSettings.allowlist.filter((_, i) => i !== index);
-      await saveAndBroadcast({ allowlist: next });
-    },
-    clearAllowlistError: () => allowlistError.set(null),
-
-    addBlocklistEntry: async (raw, scope) => {
-      const pattern = raw.trim();
-      if (!pattern || !currentSettings) return false;
-      const conflict = findConflictingPattern(pattern, currentSettings.allowlist);
-      if (conflict) {
-        blocklistError.set(`"${conflict}" is already on the allowlist. Remove it there before adding it to the blocklist.`);
-        return false;
-      }
-      const entry: BlocklistEntry = { pattern, scope, addedAt: Date.now(), source: 'manual' };
-      await saveAndBroadcast({ blocklist: [...currentSettings.blocklist, entry] });
-      blocklistError.set(null);
-      return true;
-    },
-    removeBlocklistEntry: async (index) => {
-      if (!currentSettings) return;
-      const next = currentSettings.blocklist.filter((_, i) => i !== index);
-      await saveAndBroadcast({ blocklist: next });
-    },
-    updateBlocklistCategory: async (index, scope) => {
-      if (!currentSettings) return;
-      const next = currentSettings.blocklist.map((entry, i) =>
-        i === index ? { ...entry, scope } : entry,
-      );
-      await saveAndBroadcast({ blocklist: next });
-    },
-    clearBlocklistError: () => blocklistError.set(null),
+    ...allowlist,
+    ...blocklist,
 
     setVaultEnabled: (enabled) => saveAndBroadcast({ identityVaultEnabled: enabled }),
     setDefaultReplacementMode: (mode) => saveAndBroadcast({ defaultReplacementMode: mode }),
