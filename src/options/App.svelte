@@ -5,6 +5,7 @@
 	import { createOptionsModel } from './options-model.svelte';
 	import AllowlistCard from './components/AllowlistCard.svelte';
 import AuditCard from './components/AuditCard.svelte';
+	import RuleDiagnosticsCard from './components/RuleDiagnosticsCard.svelte';
 	import BlocklistCard from './components/BlocklistCard.svelte';
 	import CancelDetectionCard from './components/CancelDetectionCard.svelte';
 	import CodeBlocksCard from './components/CodeBlocksCard.svelte';
@@ -144,6 +145,12 @@ import AuditCard from './components/AuditCard.svelte';
 			exportLog={model.exportAudit}
 			clearLog={model.clearAudit}
 			locked={$managed.locked}
+		/>
+
+		<RuleDiagnosticsCard
+			diagnostics={model.ruleDiagnostics}
+			refresh={model.refreshRuleDiagnostics}
+			clear={model.clearRuleDiagnostics}
 		/>
 
 		<CancelDetectionCard

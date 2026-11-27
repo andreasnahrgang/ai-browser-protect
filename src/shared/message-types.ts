@@ -77,6 +77,8 @@ export interface PiiSpan {
   inCodeBlock?: boolean;
   /** For NER-sourced spans: the raw model label before it was mapped to entity_type. Debug aid only. */
   nerRawLabel?: string;
+  /** Company-rule ID that produced the span. Never a pattern. */
+  rule_id?: string;
 }
 
 /** Pipeline configuration sent to the WASM module. */

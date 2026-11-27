@@ -147,6 +147,7 @@ export function validateCompanyRuleBundle(rules: CompanySecretRule[]): CompanyRu
     }
 
     result.wasmRules.push({
+      id,
       pattern: rule.pattern,
       entity_type: rule.entityType,
       replacement: rule.replacementTemplate,
