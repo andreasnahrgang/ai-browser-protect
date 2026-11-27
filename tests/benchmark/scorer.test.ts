@@ -1,5 +1,5 @@
-import type { BenchmarkExample, BenchmarkGoldSpan } from '../../src/benchmark/contracts';
-import { scoreBenchmarkDetections, scoreExample } from '../../src/benchmark/scorer';
+import type { BenchmarkExample, BenchmarkGoldSpan } from '../../benchmark/contracts';
+import { scoreBenchmarkDetections, scoreExample } from '../../benchmark/scorer';
 import type { EntityType, PiiSpan } from '../../src/shared/message-types';
 
 function gold(start: number, end: number, entityType: EntityType = 'PERSON', text = 'value'): BenchmarkGoldSpan {

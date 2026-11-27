@@ -1,6 +1,6 @@
-import type { BenchmarkDetectionRunResult } from '../../src/benchmark/detection-harness';
-import type { BenchmarkCorpusMetadata, BenchmarkExample, BenchmarkGoldSpan } from '../../src/benchmark/contracts';
-import { createBenchmarkReport, formatBenchmarkReport } from '../../src/benchmark/reporting';
+import type { BenchmarkDetectionRunResult } from '../../benchmark/detection-harness';
+import type { BenchmarkCorpusMetadata, BenchmarkExample, BenchmarkGoldSpan } from '../../benchmark/contracts';
+import { createBenchmarkReport, formatBenchmarkReport } from '../../benchmark/reporting';
 import type { EntityType, PiiSpan } from '../../src/shared/message-types';
 
 function metadata(): BenchmarkCorpusMetadata {

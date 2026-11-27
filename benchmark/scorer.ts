@@ -6,7 +6,7 @@ import type {
   BenchmarkLengthBucket,
 } from './contracts';
 import { BENCHMARK_ENTITY_TYPES, BENCHMARK_LANGUAGES, BENCHMARK_LENGTH_BUCKETS } from './contracts';
-import type { PiiSpan } from '../shared/message-types';
+import type { PiiSpan } from '../src/shared/message-types';
 
 export interface BenchmarkScorerOptions {
   boundaryToleranceBytes?: number;

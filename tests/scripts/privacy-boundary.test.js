@@ -17,11 +17,14 @@ function makeTempRepo(files) {
   return root;
 }
 
-const LOCAL_ONLY_NER_PROVIDER = `
+const ASSET_PROBE_FIXTURE = `
 async function defaultAssetExists(url) {
   const response = await fetch(url, { method: 'HEAD' });
   return response.ok;
 }
+`;
+
+const ENV_CONFIG_FIXTURE = `
 function configureTransformersEnvironment(transformers, getExtensionUrl) {
   transformers.env.allowRemoteModels = false;
   transformers.env.allowLocalModels = true;
@@ -30,6 +33,14 @@ function configureTransformersEnvironment(transformers, getExtensionUrl) {
   transformers.env.useFSCache = false;
 }
 `;
+
+function localOnlyNerProviderRepo(files) {
+  return {
+    'src/offscreen/ner/assets.ts': ASSET_PROBE_FIXTURE,
+    'src/offscreen/ner/environment.ts': ENV_CONFIG_FIXTURE,
+    ...files,
+  };
+}
 
 describe('privacy boundary check', () => {
   test('accepts the current repository privacy boundary', () => {
@@ -41,7 +52,7 @@ describe('privacy boundary check', () => {
 
     expect(result.allowedRuntimeFindings).toEqual([
       expect.objectContaining({
-        file: 'src/offscreen/ner-provider.ts',
+        file: 'src/offscreen/ner/assets.ts',
         id: 'fetch',
         reason: expect.stringContaining('packaged model/runtime files'),
       }),
@@ -49,11 +60,10 @@ describe('privacy boundary check', () => {
   });
 
   test('rejects unapproved runtime network primitives', () => {
-    const root = makeTempRepo({
+    const root = makeTempRepo(localOnlyNerProviderRepo({
       'package.json': JSON.stringify({ dependencies: {} }),
-      'src/offscreen/ner-provider.ts': LOCAL_ONLY_NER_PROVIDER,
       'src/background/service-worker.ts': 'navigator.sendBeacon("https://telemetry.example", "{}");',
-    });
+    }));
 
     expect(checkPrivacyBoundary(root).errors).toEqual([
       expect.stringContaining('src/background/service-worker.ts:1 uses sendBeacon'),
@@ -71,13 +81,13 @@ describe('privacy boundary check', () => {
   });
 
   test('rejects remote model configuration changes', () => {
-    const root = makeTempRepo({
+    const root = makeTempRepo(localOnlyNerProviderRepo({
       'package.json': JSON.stringify({ dependencies: {} }),
-      'src/offscreen/ner-provider.ts': LOCAL_ONLY_NER_PROVIDER.replace(
+      'src/offscreen/ner/environment.ts': ENV_CONFIG_FIXTURE.replace(
         'transformers.env.allowRemoteModels = false',
         'transformers.env.allowRemoteModels = true'
       ),
-    });
+    }));
 
     expect(checkPrivacyBoundary(root).errors).toEqual([
       expect.stringContaining('Transformers.js must keep remote model loading disabled.'),
@@ -86,12 +96,12 @@ describe('privacy boundary check', () => {
 
   test('runtime scanner reports raw findings before approval filtering', () => {
     const root = makeTempRepo({
-      'src/offscreen/ner-provider.ts': LOCAL_ONLY_NER_PROVIDER,
+      'src/offscreen/ner/assets.ts': ASSET_PROBE_FIXTURE,
     });
 
     expect(scanRuntimeNetworkPrimitives(root)).toEqual([
       expect.objectContaining({
-        file: 'src/offscreen/ner-provider.ts',
+        file: 'src/offscreen/ner/assets.ts',
         line: 3,
         id: 'fetch',
       }),

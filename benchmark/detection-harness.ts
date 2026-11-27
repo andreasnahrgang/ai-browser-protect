@@ -8,9 +8,9 @@ import {
   NER_MODELS,
   type NerDtype,
   nerModelDefinitionFor,
-} from '../shared/constants';
-import type { DetectionOptions, NerModelKey, NerStatus, PiiSpan } from '../shared/message-types';
-import { dtypeForDevice, requiredAssetsForDtype, type NerProvider } from '../offscreen/ner-provider';
+} from '../src/shared/constants';
+import type { DetectionOptions, NerModelKey, NerStatus, PiiSpan } from '../src/shared/message-types';
+import { dtypeForDevice, requiredAssetsForDtype, type NerProvider } from '../src/offscreen/ner-provider';
 import { createBenchmarkReport, formatBenchmarkReport } from './reporting';
 
 export interface BenchmarkCliOptions {
@@ -261,8 +261,8 @@ function defaultBenchmarkDtype(modelKey: NerModelKey = DEFAULT_NER_MODEL): NerDt
  * q4f16 build) to measure quantization quality.
  */
 async function configureNodeNerProviderFactory(dtype?: NerDtype): Promise<void> {
-  const detection = await import('../offscreen/detection');
-  const { createNerProvider, createTransformersNerProvider } = await import('../offscreen/ner-provider');
+  const detection = await import('../src/offscreen/detection');
+  const { createNerProvider, createTransformersNerProvider } = await import('../src/offscreen/ner-provider');
   const providerCache = new Map<string, NerProvider>();
 
   detection.setNerProviderFactoryForTests((mode, modelKey) => {
@@ -304,7 +304,7 @@ async function defaultDetector(
   text: string,
   config: DetectionOptions
 ): Promise<{ spans: PiiSpan[]; nerMs?: number }> {
-  const { detectWithExternalNer } = await import('../offscreen/detection');
+  const { detectWithExternalNer } = await import('../src/offscreen/detection');
   return detectWithExternalNer(text, config);
 }
 
@@ -321,7 +321,7 @@ function defaultProviderStatus(config: DetectionOptions): NerStatus {
   }
 
   const requireFn = eval('require') as NodeRequire;
-  const { getNerStatus } = requireFn('../offscreen/detection') as {
+  const { getNerStatus } = requireFn('../src/offscreen/detection') as {
     getNerStatus: (config?: DetectionOptions) => NerStatus;
   };
   return getNerStatus(config);

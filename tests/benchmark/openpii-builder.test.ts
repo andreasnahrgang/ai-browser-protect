@@ -1,10 +1,10 @@
-import { parseBenchmarkCorpusJsonl } from '../../src/benchmark/contracts';
+import { parseBenchmarkCorpusJsonl } from '../../benchmark/contracts';
 import {
   OPENPII_DATASET_ID,
   buildOpenPiiBenchmarkCorpus,
   openPiiRecordToBenchmarkExample,
   sampleOpenPiiExamples,
-} from '../../src/benchmark/openpii-builder';
+} from '../../benchmark/openpii-builder';
 import { stringIndexToByteOffset } from '../../src/shared/text-offsets';
 
 const { mkdtempSync, readFileSync, writeFileSync } = require('fs');

@@ -159,8 +159,8 @@ async function main() {
     OPENPII_DATASET_URL,
     createOpenPiiMetadata,
     openPiiRecordToBenchmarkExample,
-  } = require('../src/benchmark/openpii-builder.ts');
-  const { parseBenchmarkCorpusJsonl } = require('../src/benchmark/contracts.ts');
+  } = require('../benchmark/openpii-builder.ts');
+  const { parseBenchmarkCorpusJsonl } = require('../benchmark/contracts.ts');
   const manifest = loadManifest(options.cacheDir);
   const inputs = options.inputs.length > 0 ? options.inputs : inputsFromManifest(manifest);
   if (inputs.length === 0) {

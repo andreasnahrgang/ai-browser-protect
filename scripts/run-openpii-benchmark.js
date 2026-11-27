@@ -28,7 +28,7 @@ async function main() {
     formatBenchmarkDetectionSummary,
     parseBenchmarkCliArgs,
     runBenchmarkDetection,
-  } = require('../src/benchmark/detection-harness.ts');
+  } = require('../benchmark/detection-harness.ts');
 
   const options = parseBenchmarkCliArgs(process.argv.slice(2));
   if (options.help) {

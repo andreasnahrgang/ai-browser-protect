@@ -6,8 +6,8 @@ import {
   parseBenchmarkCliArgs,
   runBenchmarkDetection,
   validateBenchmarkModelAssets,
-} from '../../src/benchmark/detection-harness';
-import type { BenchmarkCorpusMetadata, BenchmarkExample } from '../../src/benchmark/contracts';
+} from '../../benchmark/detection-harness';
+import type { BenchmarkCorpusMetadata, BenchmarkExample } from '../../benchmark/contracts';
 import { stringIndexToByteOffset } from '../../src/shared/text-offsets';
 
 function metadata(): BenchmarkCorpusMetadata {

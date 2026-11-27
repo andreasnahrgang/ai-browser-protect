@@ -16,7 +16,7 @@ The check is CI-safe and does not require prepared model assets. It verifies tha
 
 ## Approved Runtime Network Primitive
 
-The only approved runtime network primitive is the `fetch(url, { method: 'HEAD' })` probe in `src/offscreen/ner-provider.ts`.
+The only approved runtime network primitive is the `fetch(url, { method: 'HEAD' })` probe in `src/offscreen/ner/assets.ts`.
 
 That probe is limited to local extension asset existence checks. The NER provider builds the checked URLs with `chrome.runtime.getURL(...)`, and Transformers.js is configured with:
 

@@ -15,7 +15,7 @@ const FORBIDDEN_RUNTIME_PATTERNS = [
 
 const ALLOWED_RUNTIME_FINDINGS = [
   {
-    file: 'src/offscreen/ner-provider.ts',
+    file: 'src/offscreen/ner/assets.ts',
     id: 'fetch',
     snippet: "fetch(url, { method: 'HEAD' })",
     reason: 'local extension asset existence check for packaged model/runtime files',
@@ -114,7 +114,7 @@ function scanPackageNames(packageJson) {
 }
 
 function checkTransformersLocalOnlyConfig(rootDir) {
-  const file = 'src/offscreen/ner-provider.ts';
+  const file = 'src/offscreen/ner/environment.ts';
   const text = fs.readFileSync(path.join(rootDir, file), 'utf8');
   const requirements = [
     {

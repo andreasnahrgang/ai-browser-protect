@@ -11,7 +11,7 @@ import {
   type BenchmarkLanguage,
   type BenchmarkLengthBucket,
 } from './contracts';
-import { stringIndexToByteOffset } from '../shared/text-offsets';
+import { stringIndexToByteOffset } from '../src/shared/text-offsets';
 
 export const OPENPII_DATASET_ID = 'ai4privacy/pii-masking-openpii-1m';
 export const OPENPII_DATASET_URL = `https://huggingface.co/datasets/${OPENPII_DATASET_ID}`;

@@ -1,4 +1,4 @@
-import { ENTITY_TYPES, type EntityType } from '../shared/message-types';
+import { ENTITY_TYPES, type EntityType } from '../src/shared/message-types';
 
 export const BENCHMARK_LANGUAGES = ['en', 'de'] as const;
 export type BenchmarkLanguage = (typeof BENCHMARK_LANGUAGES)[number];

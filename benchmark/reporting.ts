@@ -9,7 +9,7 @@ import {
   type BenchmarkTypeAccuracy,
 } from './scorer';
 import type { BenchmarkDetectionRunResult } from './detection-harness';
-import type { EntityType, PiiSpan } from '../shared/message-types';
+import type { EntityType, PiiSpan } from '../src/shared/message-types';
 
 export interface BenchmarkLatencySummary {
   totalWallMs: number;
