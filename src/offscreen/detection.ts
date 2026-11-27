@@ -1,15 +1,21 @@
 import type {
   DetectionOptions,
   NerProviderMode,
-  NerStatus,
-  NerStatusChangedBroadcast,
   NerWebGpuDtype,
   PiiSpan,
 } from '../shared/message-types';
-import { ACTIVE_NER_MODELS, DEFAULT_NER_MODEL, nerModelDefinitionFor, runtimeNerModelKey } from '../shared/constants';
+import { ACTIVE_NER_MODELS, nerModelDefinitionFor, runtimeNerModelKey } from '../shared/constants';
 import { debugLog } from './debug';
 import { detectPii } from './wasm-bridge';
 import { createNerProvider, resetNerProviderCachesForTests, type NerProvider } from './ner-provider';
+import {
+  providerMode,
+  providerModel,
+  resetNerStatusForTests,
+  setNerStatus,
+} from './ner-status';
+
+export { getNerStatus } from './ner-status';
 
 type NerProviderFactory = (
   mode: NerProviderMode,
@@ -23,50 +29,7 @@ function throwIfAborted(signal?: AbortSignal): void {
   throw new DOMException('Detection canceled', 'AbortError');
 }
 
-function initialTransformersStatus(model = DEFAULT_NER_MODEL): NerStatus {
-  const definition = nerModelDefinitionFor(runtimeNerModelKey(model));
-  return {
-    mode: 'transformers',
-    state: 'idle',
-    model: definition.key,
-    modelLabel: definition.label,
-    message: `${definition.label} will load on first detection.`,
-  };
-}
-
 let providerFactory: NerProviderFactory = createNerProvider;
-let status: NerStatus = initialTransformersStatus();
-
-function providerMode(config?: DetectionOptions): NerProviderMode {
-  return config?.ner_provider ?? 'transformers';
-}
-
-function providerModel(config?: DetectionOptions): NonNullable<DetectionOptions['ner_model']> {
-  return runtimeNerModelKey(config?.ner_model);
-}
-
-function nerStatusEqual(a: NerStatus, b: NerStatus): boolean {
-  return a.mode === b.mode
-    && a.state === b.state
-    && a.model === b.model
-    && a.modelLabel === b.modelLabel
-    && a.device === b.device
-    && a.message === b.message;
-}
-
-function setNerStatus(next: NerStatus): void {
-  if (nerStatusEqual(status, next)) {
-    status = next;
-    return;
-  }
-  status = next;
-  const broadcast: NerStatusChangedBroadcast = { type: 'NER_STATUS_CHANGED', payload: next };
-  try {
-    void chrome.runtime.sendMessage(broadcast).catch(() => undefined);
-  } catch {
-    // No listeners (popup closed, no options page open) — broadcast is best-effort.
-  }
-}
 
 function regexOnlyConfig(config: DetectionOptions | undefined): DetectionOptions {
   return {
@@ -85,40 +48,6 @@ function transformerModelFallbackOrder(
       .map((model) => model.key)
       .filter((model) => model !== normalizedSelected),
   ];
-}
-
-export function getNerStatus(config?: DetectionOptions): NerStatus {
-  const mode = providerMode(config);
-  const model = providerModel(config);
-  const definition = nerModelDefinitionFor(model);
-
-  if (mode === 'off') {
-    return {
-      mode,
-      state: 'unavailable',
-      model: definition.key,
-      modelLabel: definition.label,
-      message: 'NER provider is turned off.',
-    };
-  }
-
-  if (mode === 'transformers' && status.mode === 'transformers' && status.state === 'ready') {
-    return status;
-  }
-
-  if (mode === 'transformers' && (status.mode !== 'transformers' || status.model !== model)) {
-    return initialTransformersStatus(model);
-  }
-
-  if (mode === 'fixture' && status.mode !== 'fixture') {
-    return {
-      mode,
-      state: 'ready',
-      message: 'Fixture NER provider is ready.',
-    };
-  }
-
-  return status;
 }
 
 interface ExternalNerResult {
@@ -299,5 +228,5 @@ export function setNerProviderFactoryForTests(factory: NerProviderFactory): void
 export function resetNerProviderStateForTests(): void {
   providerFactory = createNerProvider;
   resetNerProviderCachesForTests();
-  status = initialTransformersStatus();
+  resetNerStatusForTests();
 }

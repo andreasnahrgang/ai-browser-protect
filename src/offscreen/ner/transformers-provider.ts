@@ -5,7 +5,6 @@ import {
 } from '../../shared/constants';
 import { byteLength } from '../../shared/text-offsets';
 import { debugLog } from '../debug';
-import { alignmentCoverage, alignTokensToText } from '../token-offsets';
 import {
   assertRequiredAssetsAvailable,
   defaultAssetExists,
@@ -14,12 +13,6 @@ import {
   externalDataForDtype,
   requiredAssetsForDtype,
 } from './assets';
-import {
-  MIN_ALIGNMENT_COVERAGE,
-  SPECIAL_TOKEN_BUDGET,
-  planChunks,
-  safeTokenize,
-} from './chunking';
 import {
   configureTransformersEnvironment,
   defaultDetectWebGpu,
@@ -30,12 +23,7 @@ import {
   nerThresholdForEntityType,
   passesNerThreshold,
 } from './labels';
-import {
-  alignedTokensToSpans,
-  mergeOverlappingNerSpans,
-  shiftSpanToOriginalText,
-  transformerOutputToSpans,
-} from './spans';
+import { detectChunkedSpans } from './chunk-detection';
 import { createFixtureNerProvider } from './fixtures';
 import { throwIfAborted } from './errors';
 import type {
@@ -148,75 +136,6 @@ export function createTransformersNerProvider(
     return pipelinePromise;
   }
 
-  async function detectChunked(
-    text: string,
-    classifier: TokenClassificationPipeline,
-    signal?: AbortSignal
-  ): Promise<{ spans: PiiSpan[]; chunkCount: number }> {
-    throwIfAborted(signal);
-    const tokenizer = classifier.tokenizer;
-    const chunks = planChunks(text, tokenizer, chunking);
-    debugLog('[PG:ner] detect: chunked text', {
-      model: model.key,
-      textLength: text.length,
-      chunkCount: chunks.length,
-      chunkedBy: tokenizer ? 'tokens' : 'characters',
-    });
-    const spans: PiiSpan[] = [];
-
-    for (let i = 0; i < chunks.length; i += 1) {
-      throwIfAborted(signal);
-      const chunk = chunks[i];
-
-      // Transformers.js leaves 'start'/'end' undefined, and searching for each
-      // predicted fragment puts spans on the wrong words (see token-offsets.ts).
-      const pieces = tokenizer ? safeTokenize(tokenizer, chunk.text) : null;
-      const ranges = pieces ? alignTokensToText(chunk.text, pieces) : null;
-      const coverage = ranges && pieces ? alignmentCoverage(ranges, pieces) : 0;
-      const useOffsets = ranges !== null && coverage >= MIN_ALIGNMENT_COVERAGE;
-
-      const chunkStartedAt = performance.now();
-      const output = await classifier(
-        chunk.text,
-        useOffsets ? { aggregation_strategy: 'none' } : { aggregation_strategy: 'simple' }
-      );
-      throwIfAborted(signal);
-      const inferenceMs = Math.round(performance.now() - chunkStartedAt);
-
-      const converted = (
-        useOffsets
-          ? alignedTokensToSpans(chunk.text, output, ranges, model.key)
-          : transformerOutputToSpans(chunk.text, output, model.key)
-      ).map((span) => shiftSpanToOriginalText(span, chunk));
-
-      debugLog('[PG:ner] detect: chunk inference', {
-        chunkIndex: i,
-        chunkChars: chunk.text.length,
-        tokenCount: pieces?.length,
-        offsetMode: useOffsets ? 'aligned' : 'legacy-search',
-        alignmentCoverage: Number(coverage.toFixed(3)),
-        inferenceMs,
-        rawItemCount: output.length,
-        convertedSpanCount: converted.length,
-      });
-
-      if (!useOffsets) {
-        console.warn('[PG:ner] detect: offset alignment unavailable, span positions are approximate', {
-          chunkIndex: i,
-          hasTokenizer: Boolean(tokenizer),
-          alignmentCoverage: Number(coverage.toFixed(3)),
-        });
-      }
-
-      spans.push(...converted);
-    }
-
-    return {
-      spans: mergeOverlappingNerSpans(spans),
-      chunkCount: chunks.length,
-    };
-  }
-
   return {
     mode: 'transformers',
     model: model.key,
@@ -233,7 +152,13 @@ export function createTransformersNerProvider(
       const classifier = await ensurePipeline();
       throwIfAborted(signal);
       const inferenceStartedAt = performance.now();
-      const { spans, chunkCount } = await detectChunked(text, classifier, signal);
+      const { spans, chunkCount } = await detectChunkedSpans({
+        text,
+        classifier,
+        modelKey: model.key,
+        chunking,
+        signal,
+      });
       throwIfAborted(signal);
       const inferenceMs = Math.round(performance.now() - inferenceStartedAt);
       const totalMs = Math.round(performance.now() - startedAt);
