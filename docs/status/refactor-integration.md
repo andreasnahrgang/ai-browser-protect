@@ -38,6 +38,8 @@ Measured on `b2b/main` at `7cc85cd`:
 |---|---|---|---|---|---|
 | 1 | `b93ebde` | `266a456` | restore EntityType label-string serde contract | none | TypeScript + Jest still green; Rust not run locally |
 | 2 | `8809ee9` | `9fd9f7d` | split storage, constants, vault and system-check | 4 files | TypeScript PASS; 122 suites / 1287 tests PASS |
+| 3 | `c17e25f` | `094a0db` | extract reveal, render and style modules | 2 files | TypeScript PASS; 11 UI suites / 90 tests PASS |
+| 4 | `ce69525` | `9498d3e` | split service-worker and content-script monoliths | 5 files, partially deferred | TypeScript PASS; 123 suites / 1298 tests PASS |
 
 Skipped deliberately:
 
@@ -77,40 +79,74 @@ The resulting split is:
 | `system-check-result.ts` | System-check types and result builder |
 | `system-check-storage.ts` | System-check persistence and re-exports |
 
-## 5. Verification after step 2
+### 4.3 `c17e25f` — UI render/style split
+
+| File | Resolution | Reason |
+|---|---|---|
+| `src/ui/overlay/overlay-model.ts` | Removed the duplicated `truncate`/`buildHighlightedHtml`/`buildPreview` block; kept the refactor import from `overlay-text`. | The builders now live in `overlay-text.ts`. The enterprise `withEffectiveLabel` path stays in the model. |
+| `src/ui/overlay/overlay-text.ts` | Applied the enterprise custom-label logic to `buildPreview` (`effectiveEntityLabel` for token and title). | Custom entity labels must render correctly in the overlay. |
+| `src/ui/page-status-chip/page-status-chip.ts` | Took the B2B version with level/reason logic, removed the inline style block and imported `CHIP_STYLES`. | Preserves the enterprise `protected`/`degraded`/`unprotected` states while adopting the style module. |
+| `src/ui/page-status-chip/page-status-chip-styles.ts` | Added the B2B `data-level` CSS rules. | Same reason. |
+
+### 4.4 `ce69525` — monolith split (partial)
+
+This commit was applied in two parts because the refactor extraction collides with
+enterprise behaviour that did not exist when the refactor was written:
+
+- **Applied:** benchmark module move, offscreen NER module split, shared
+  settings-broadcast module, and the new background/content module files.
+- **Deferred:** the `service-worker.ts` and `content-script.ts` wiring, plus the
+  options/popup model rewrites. The five conflicting files were kept on the
+  B2B version for this step.
+
+Reason: the refactor version of `service-worker.ts` is 136 lines after
+extraction, while the B2B version is 1,107 lines and contains managed policy,
+audit, vault auto-lock, fleet status, custom sites, signed policy, kill switch
+and message validation. The refactor version of `content-script.ts` is 874
+lines after extraction; the B2B version is 1,379 lines and contains
+enforcement modes, fail-closed, drop/IME handling, audit and eight adapters.
+Mechanically taking either side would either delete enterprise controls or
+create duplicate listeners.
+
+The new modules are present and type-checked, but not yet wired. They must not
+be treated as active until the dedicated background/content extraction follows.
+
+## 5. Verification after step 4
 
 | Check | Command | Result |
 |---|---|---|
 | TypeScript | `npx tsc --noEmit -p tsconfig.json` | PASS (exit 0) |
-| Jest suites | `npm test -- --runInBand` | **122 / 122 passed** |
-| Jest tests | `npm test -- --runInBand` | **1287 / 1287 passed** |
+| Jest suites | `npm test -- --runInBand` | **123 / 123 passed** |
+| Jest tests | `npm test -- --runInBand` | **1298 / 1298 passed** |
+| UI suites | `npx jest --runInBand tests/ui` | **11 / 11 passed** |
 
-Added tests from the refactor: `tests/shared/storage-feedback.test.ts`.
+Added tests from the refactor: `tests/shared/storage-feedback.test.ts`,
+`tests/ui/overlay-model.test.ts`, `tests/ui/de-anon-banner.test.ts`.
 
 ## 6. Remaining commits
 
-The next commits are replayed in dependency order. The large monolith split
-(`ce69525`) must follow the independent shared/UI work, because the later
-content and background commits depend on the modules it creates.
+The next commits are replayed in dependency order. Commits that depend on the
+deferred monolith wiring are **on hold** until the dedicated extraction lands;
+they are listed here so nothing is forgotten.
 
-| Order | Commit | Subject | Notes |
+| Order | Commit | Subject | Status / notes |
 |---|---|---|---|
-| 3 | `c17e25f` | extract reveal, render and style modules | UI-only; must preserve enterprise page-status reasons |
-| 4 | `ce69525` | split service-worker and content-script monoliths | Largest conflict; exactly one listener/interceptor wiring must survive |
-| 5 | `1a3b787` | unify settings application and re-theme chip | Content-script only |
-| 6 | `c4f184c` | finish service-worker split into policy modules | Background only |
-| 7 | `fae0464` | extract preview-resolver | Content-script only |
-| 8 | `21fbae6` | split popup model | Must keep enterprise policy/audit/vault state |
-| 9 | `f2b0d16` | split options model | Must keep enterprise policy/audit/vault state |
-| 10 | `e7ea5e5` | content-script entry registration test | Test-only |
-| 11 | `ed5ed81` | extract page location and adapter selection | Must keep eight adapters |
-| 12 | `3258c0e` | extract review overlay controller | Must keep enforcement callbacks |
-| 13 | `ad2fdf2` | extract paste flow controller | Must keep drop/IME/fail-closed behaviour |
-| 14 | `142f018` | extract settings sync and storage listeners | Must keep managed-policy refresh |
-| 15 | `5e6bdd4` | drop unused imports | Trivial |
-| 16 | `2bcd596` | split offscreen modules | Must keep rule hit recorder and custom labels |
-| 17 | `f64d3ba` | split scripts/model/release modules | Must keep SBOM/signing/release gates |
-| 18 | `3fcf75c` | split background router/secrets/activity | Must keep company-rule schema v2, signatures, LKG |
+| 3 | `c17e25f` | extract reveal, render and style modules | **done** (`094a0db`) |
+| 4 | `ce69525` | split service-worker and content-script monoliths | **partially done** (`9498d3e`); monolith wiring deferred |
+| 5 | `1a3b787` | unify settings application and re-theme chip | on hold; content-script monolith |
+| 6 | `c4f184c` | finish service-worker split into policy modules | on hold; depends on #4 |
+| 7 | `fae0464` | extract preview-resolver | on hold; content-script monolith |
+| 8 | `21fbae6` | split popup model | on hold; enterprise popup state |
+| 9 | `f2b0d16` | split options model | on hold; enterprise options state |
+| 10 | `e7ea5e5` | content-script entry registration test | on hold; expects refactor entry |
+| 11 | `ed5ed81` | extract page location and adapter selection | on hold; eight adapters |
+| 12 | `3258c0e` | extract review overlay controller | on hold; enforcement callbacks |
+| 13 | `ad2fdf2` | extract paste flow controller | on hold; drop/IME/fail-closed |
+| 14 | `142f018` | extract settings sync and storage listeners | on hold; managed-policy refresh |
+| 15 | `5e6bdd4` | drop unused imports | on hold |
+| 16 | `2bcd596` | split offscreen modules | next; keep rule hit recorder and custom labels |
+| 17 | `f64d3ba` | split scripts/model/release modules | next; keep SBOM/signing/release gates |
+| 18 | `3fcf75c` | split background router/secrets/activity | on hold; company-rule schema v2, signatures, LKG |
 
 ## 7. Invariants that every step must preserve
 
