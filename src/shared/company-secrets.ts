@@ -32,6 +32,9 @@ export interface CompanySecretsConfig {
   syncIntervalMinutes: number;
   fallbackToCache: boolean;
   maxCacheAgeHours: number;
+  /** Optional HTTPS rule bundle and detached signature. */
+  rulesUrl?: string;
+  rulesSignatureUrl?: string;
 }
 
 export interface CompanySecretsCache {
@@ -47,7 +50,7 @@ export interface CompanySecretsSyncResult {
   rulesSkipped: number;
   errors: string[];
   durationMs: number;
-  source: 'intune' | 'cache';
+  source: 'intune' | 'https' | 'cache';
 }
 
 export interface WasmCompanyRule {

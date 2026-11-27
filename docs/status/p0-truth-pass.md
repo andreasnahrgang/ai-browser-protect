@@ -42,6 +42,7 @@ or a released document, and the linked PR is merged.
 | #30 | A5 Signed policy bundles | Host-verified Ed25519 bundle, key ID, expiry, rollback counter; extension storage/precedence; `docs/security/signed-policy.md` |
 | #31 | A6 Kill switch/emergency revoke | `killSwitch` policy disables protection, clears rules/alarm, critical audit event; `docs/security/kill-switch.md` |
 | #41 | B6 Rule lifecycle/four eyes | Draft/review/approve/publish/retire, hash-chained ledger, self-approval rejection; `docs/security/rule-lifecycle.md` |
+| #42 | B7 Distribution/offline grace | MDM inline, NMH local, NMH HTTPS fetch with signature; 168h LKG; `docs/security/rule-distribution.md` |
 
 ## Partial — keep open, do not mark Done
 

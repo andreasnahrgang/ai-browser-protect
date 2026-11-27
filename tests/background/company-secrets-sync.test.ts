@@ -216,6 +216,23 @@ describe('company secrets sync', () => {
     );
   });
 
+  test('keeps the last known good rules inside the 168-hour offline window', async () => {
+    store[CACHE_KEY] = {
+      rules: [rule()],
+      lastSuccessfulSync: Date.now() - 167 * 3_600_000,
+      configVersion: 0,
+    };
+    managed[MANAGED_KEY] = { enabled: true, fallbackToCache: true, maxCacheAgeHours: 168 };
+
+    await expect(reapplyCachedCompanyRules()).resolves.toBe(1);
+    expect(sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'UPDATE_COMPANY_RULES',
+        payload: expect.objectContaining({ rules: expect.any(Array) }),
+      }),
+    );
+  });
+
   test('does not reapply an expired cache', async () => {
     store[CACHE_KEY] = {
       rules: [rule()],
@@ -246,7 +263,6 @@ describe('company secrets sync', () => {
       configVersion: 0,
     };
     managed[MANAGED_KEY] = { enabled: true, fallbackToCache: true, maxCacheAgeHours: 168 };
-    sendMessage.mockRejectedValueOnce(new Error('offscreen unavailable'));
 
     await new CompanySecretsSync().initialize();
 
@@ -258,6 +274,68 @@ describe('company secrets sync', () => {
     );
     expect((store[LOG_KEY] as Array<{ source: string }>)[0]).toEqual(
       expect.objectContaining({ source: 'cache' })
+    );
+  });
+
+  test('fetches signed rules over HTTPS through the native host', async () => {
+    managed[MANAGED_KEY] = {
+      enabled: true,
+      rulesUrl: 'https://rules.example.com/company-secrets.json',
+      rulesSignatureUrl: 'https://rules.example.com/company-secrets.json.sig',
+    };
+    sendNativeMessage.mockImplementation(async (_host: string, message: { type?: string }) => {
+      if (message.type === 'FETCH_RULES') {
+        return { success: true, rules: [rule()], schemaVersion: 2 };
+      }
+      throw new Error('local rules not expected');
+    });
+
+    await new CompanySecretsSync().initialize();
+
+    expect(sendNativeMessage).toHaveBeenCalledWith(
+      'com.privacyguardrail.secrets',
+      expect.objectContaining({
+        type: 'FETCH_RULES',
+        url: 'https://rules.example.com/company-secrets.json',
+        signatureUrl: 'https://rules.example.com/company-secrets.json.sig',
+      }),
+    );
+    expect(sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({
+        type: 'UPDATE_COMPANY_RULES',
+        payload: expect.objectContaining({
+          rules: expect.arrayContaining([expect.objectContaining({ pattern: 'PRJ-[A-Z]{3}' })]),
+        }),
+      }),
+    );
+    expect((store[LOG_KEY] as Array<{ source: string }>)[0]).toEqual(
+      expect.objectContaining({ source: 'https' }),
+    );
+  });
+
+  test('falls back to the local host and cache when HTTPS fails', async () => {
+    store[CACHE_KEY] = {
+      rules: [cachedRule()],
+      lastSuccessfulSync: Date.now(),
+      configVersion: 0,
+    };
+    managed[MANAGED_KEY] = {
+      enabled: true,
+      fallbackToCache: true,
+      maxCacheAgeHours: 168,
+      rulesUrl: 'https://rules.example.com/company-secrets.json',
+      rulesSignatureUrl: 'https://rules.example.com/company-secrets.json.sig',
+    };
+    sendNativeMessage.mockImplementation(async (_host: string, message: { type?: string }) => {
+      if (message.type === 'FETCH_RULES') throw new Error('network down');
+      if (message.type === 'GET_RULES') throw new Error('host down');
+      throw new Error('unexpected');
+    });
+
+    await new CompanySecretsSync().initialize();
+
+    expect((store[LOG_KEY] as Array<{ source: string; rulesApplied: number }>)[0]).toEqual(
+      expect.objectContaining({ source: 'cache', rulesApplied: 1 }),
     );
   });
 

@@ -180,16 +180,29 @@ export class CompanySecretsSync {
     const errors: string[] = [];
 
     try {
-      const rules = await this.fetchRules();
-      if (rules.length === 0) {
-        console.log('[CompanySecrets] Sync returned no rules');
+      const fetched = await this.fetchRules();
+      if (!fetched) {
+        if (this.config.fallbackToCache) {
+          const cached = await this.applyCacheFallback(errors);
+          if (cached) {
+            rulesApplied = cached.applied;
+            rulesSkipped = cached.skipped;
+            source = 'cache';
+            console.log(`[CompanySecrets] Applied ${rulesApplied} cached rules`);
+          }
+        }
+      } else if (fetched.rules.length === 0) {
+        await applyCompanyRules([]);
+        await this.cacheRules([]);
+        console.log('[CompanySecrets] Sync returned no rules; cleared the matcher');
       } else {
-        const result = await applyCompanyRules(rules);
+        const result = await applyCompanyRules(fetched.rules);
         rulesApplied = result.applied;
         rulesSkipped = result.skipped;
         appliedRuleIds = result.appliedRuleIds;
         rejectedRuleIds = result.rejectedRuleIds;
-        await this.cacheRules(rules);
+        source = fetched.source;
+        await this.cacheRules(fetched.rules);
         console.log(`[CompanySecrets] Sync applied ${rulesApplied} rules, skipped ${rulesSkipped}`);
       }
     } catch (error) {
@@ -203,16 +216,14 @@ export class CompanySecretsSync {
       }
 
       if (this.config.fallbackToCache) {
-        try {
-          const cached = await this.applyCachedRules();
+        const cached = await this.applyCacheFallback(errors);
+        if (cached) {
           rulesApplied = cached.applied;
           // Keep the rejected-bundle count visible; a rejected bundle is not
           // "zero skipped" just because the LKG cache had no disabled rules.
           rulesSkipped = Math.max(rulesSkipped, cached.skipped);
           source = 'cache';
           console.log(`[CompanySecrets] Applied ${rulesApplied} cached rules`);
-        } catch (cacheError) {
-          errors.push(cacheError instanceof Error ? cacheError.message : String(cacheError));
         }
       }
     }
@@ -266,7 +277,22 @@ export class CompanySecretsSync {
     console.log('[CompanySecrets] Cleared company rules');
   }
 
-  private async fetchRules(): Promise<CompanySecretRule[]> {
+  private async applyCacheFallback(
+    errors: string[],
+  ): Promise<{ applied: number; skipped: number } | null> {
+    try {
+      return await this.applyCachedRules();
+    } catch (cacheError) {
+      const message = cacheError instanceof Error ? cacheError.message : String(cacheError);
+      // No cache and an expired cache are normal states, not sync failures.
+      if (!/No cached rules available|Cache expired/.test(message)) {
+        errors.push(message);
+      }
+      return null;
+    }
+  }
+
+  private async fetchRules(): Promise<{ rules: CompanySecretRule[]; source: 'intune' | 'https' } | null> {
     const managedArea = chrome.storage?.managed;
     const managed = managedArea?.get
       ? await managedArea.get(COMPANY_SECRET_STORAGE_KEYS.MANAGED)
@@ -274,10 +300,37 @@ export class CompanySecretsSync {
     const managedCompany = managed[COMPANY_SECRET_STORAGE_KEYS.MANAGED];
     const managedRules = managedCompany?.rules;
     if (Array.isArray(managedRules) && managedRules.length > 0) {
-      return normalizeCompanyRuleBundle({
-        schemaVersion: managedCompany?.schemaVersion,
-        rules: managedRules,
-      }).rules;
+      return {
+        source: 'intune',
+        rules: normalizeCompanyRuleBundle({
+          schemaVersion: managedCompany?.schemaVersion,
+          rules: managedRules,
+        }).rules,
+      };
+    }
+
+    if (this.config.rulesUrl && this.config.rulesSignatureUrl) {
+      try {
+        const response = await chrome.runtime.sendNativeMessage(NATIVE_MESSAGING_HOST, {
+          type: 'FETCH_RULES',
+          url: this.config.rulesUrl,
+          signatureUrl: this.config.rulesSignatureUrl,
+        });
+        if (response?.success && Array.isArray(response.rules)) {
+          return {
+            source: 'https',
+            rules: normalizeCompanyRuleBundle({
+              schemaVersion: response.schemaVersion,
+              rules: response.rules,
+            }).rules,
+          };
+        }
+        if (response && response.success === false) {
+          throw new Error(response.error ?? 'Native messaging host rejected the remote rules.');
+        }
+      } catch (error) {
+        console.warn('[CompanySecrets] HTTPS rule fetch failed:', error);
+      }
     }
 
     try {
@@ -285,10 +338,13 @@ export class CompanySecretsSync {
         type: 'GET_RULES',
       });
       if (response?.success && Array.isArray(response.rules)) {
-        return normalizeCompanyRuleBundle({
-          schemaVersion: response.schemaVersion,
-          rules: response.rules,
-        }).rules;
+        return {
+          source: 'intune',
+          rules: normalizeCompanyRuleBundle({
+            schemaVersion: response.schemaVersion,
+            rules: response.rules,
+          }).rules,
+        };
       }
       if (response && response.success === false) {
         throw new Error(response.error ?? 'Native messaging host returned an error.');
@@ -297,16 +353,7 @@ export class CompanySecretsSync {
       console.warn('[CompanySecrets] Native messaging failed:', error);
     }
 
-    const local = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.CACHE);
-    const cache = local[COMPANY_SECRET_STORAGE_KEYS.CACHE];
-    if (cache?.rules?.length) {
-      return normalizeCompanyRuleBundle({
-        schemaVersion: cache.schemaVersion,
-        rules: cache.rules,
-      }).rules;
-    }
-
-    return [];
+    return null;
   }
 
   private async applyCachedRules(): Promise<{ applied: number; skipped: number }> {

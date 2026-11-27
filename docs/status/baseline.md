@@ -82,7 +82,8 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #33 | Policy admin CLI, diff, simulator, sample tenant | #207 |
 | #30 | Signed policy bundles with expiry and rollback | #208 |
 | #31 | Emergency kill switch and revocation audit | #209 |
-| #41 | Rule lifecycle, four eyes, hash-chained ledger | this PR |
+| #41 | Rule lifecycle, four eyes, hash-chained ledger | #210 |
+| #42 | Rule distribution channels and 7-day offline grace | this PR |
 | #20 | Company-secrets, policy, and NMH tests | #178 |
 | #21 | CI baseline on every PR and on `main` | #178 |
 | #24 | Exact-origin matching for curated sites | #180 |
@@ -101,13 +102,13 @@ The snapshot above records `d44f932` plus the dirty tree. Since then, the follow
 | #40 | Atomic company-rule apply, LKG, and rollback | #200 |
 | #36 | Company rule schema v2 and v1 migration | #201 |
 
-Current `main` after rule lifecycle:
+Current `main` after rule distribution:
 
 | Check | Result |
 |---|---|
-| Jest | 1240 / 1240 tests, 113 suites |
+| Jest | 1244 / 1244 tests, 113 suites |
 | Rust | 92 tests |
-| Go | 88 tests |
+| Go | 92 tests |
 | `tsc --noEmit` | pass |
 | `check:svelte` | 0 errors, 0 warnings |
 | `check:docs` | pass (links, claims, generated report) |

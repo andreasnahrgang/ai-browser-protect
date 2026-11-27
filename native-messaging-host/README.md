@@ -18,6 +18,7 @@ JSON, as required by Chrome. The host accepts protocol v1 requests (no
 | `{"type":"REPORT_STATUS","status":{...}}` | writes the redacted fleet snapshot; returns `statusPath` and the stored status |
 | `{"type":"GET_STATUS"}` | last stored fleet snapshot and `statusPath` |
 | `{"type":"GET_POLICY","lastRollbackCounter":11}` | verified signed policy bundle, version, expiry, counter, key ID |
+| `{"type":"FETCH_RULES","url":"https://…/rules.json","signatureUrl":"https://…/rules.json.sig"}` | downloads and verifies a remote signed rules bundle |
 | `{"type":"PING"}` | success and host version |
 | `{"type":"VAULT_KEY_STATUS"}` | `provider`, `osKeystoreAvailable` |
 | `{"type":"WRAP_VAULT_KEY","keyId":"<hex>","dataKey":"<base64 32 bytes>"}` | `provider`, `keyId`, `wrappedKey` (DPAPI only) |
@@ -26,7 +27,9 @@ JSON, as required by Chrome. The host accepts protocol v1 requests (no
 
 Limits: 1 MiB per frame, 8 KiB fleet status, 5000 rules, 2048 characters per
 pattern, 256 per replacement template, 32-byte vault data key, 16–64
-lowercase-hex vault key IDs.
+lowercase-hex vault key IDs. Remote rules add a 2 MiB bundle cap, 4 KiB
+signature cap, 10-second timeout, HTTPS-only redirects, and require an embedded
+rule signing key.
 
 `io.ReadFull` is used for both the length and the body, so short reads on the
 pipe cannot truncate a message. Oversized frames are rejected before memory is
@@ -103,6 +106,15 @@ go run ./cmd/validate-rules -in company-secrets.json -corpus testdata/dry-run-co
 Exit codes: 0 pass, 1 validation/conflict failure, 2 usage or I/O. It does not
 verify the Ed25519 signature; the host does that at load time. See
 `docs/security/rule-validation.md`.
+
+## Remote rules
+
+When managed policy sets `companySecrets.rulesUrl` and
+`companySecrets.rulesSignatureUrl`, the extension asks the host to fetch both
+over HTTPS. The host verifies the signature with the embedded rule key ring,
+rejects unsigned remote bundles, and returns rules only after whole-bundle
+validation. The extension still caches the last good bundle for
+`maxCacheAgeHours` (default 168). See `docs/security/rule-distribution.md`.
 
 ## Signed policy
 

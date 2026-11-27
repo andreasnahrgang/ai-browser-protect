@@ -34,6 +34,8 @@ type Request struct {
 	WrappedKey          string          `json:"wrappedKey,omitempty"`
 	Status              json.RawMessage `json:"status,omitempty"`
 	LastRollbackCounter *int64          `json:"lastRollbackCounter,omitempty"`
+	URL                 string          `json:"url,omitempty"`
+	SignatureURL        string          `json:"signatureUrl,omitempty"`
 }
 
 // Response is the framed JSON body sent back to the extension.
