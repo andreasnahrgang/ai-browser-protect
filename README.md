@@ -44,10 +44,6 @@ extension does not send prompts, responses, detected entities, vault data, or au
 - `https://chat.openai.com`
 - `https://claude.ai`
 - `https://gemini.google.com`
-- `https://copilot.microsoft.com`
-- `https://www.perplexity.ai`
-- `https://chat.mistral.ai`
-- `https://chat.deepseek.com`
 
 Managed policy can list up to 20 extra hosts; an administrator grants each
 origin once in the options page. See [site coverage](docs/security/site-coverage.md).
