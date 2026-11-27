@@ -197,6 +197,23 @@ describe('managed policy validation', () => {
     );
   });
 
+  test('validates enforcement modes and per-site hosts', () => {
+    expect(validateManagedPolicy({
+      enforcementMode: 'block',
+      siteEnforcement: { 'chatgpt.com': 'block', 'claude.ai': 'warn' },
+    }).errors).toEqual([]);
+
+    expect(validateManagedPolicy({ enforcementMode: 'nope' }).errors).toEqual([
+      'Invalid value for policy key "enforcementMode".',
+    ]);
+    expect(validateManagedPolicy({
+      siteEnforcement: { 'https://chatgpt.com': 'block' },
+    }).errors).toEqual(['Invalid value for policy key "siteEnforcement".']);
+    expect(validateManagedPolicy({
+      siteEnforcement: { 'chatgpt.com': 'nope' },
+    }).errors).toEqual(['Invalid value for policy key "siteEnforcement".']);
+  });
+
   test('validates custom entity labels on company rules', () => {
     const base = {
       id: '550e8400-e29b-41d4-a716-446655440000',

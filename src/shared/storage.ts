@@ -2,6 +2,7 @@ import type { Settings, FeedbackEntry, NerModelKey, NerProviderMode, NerWebGpuDt
 import { ENTITY_TYPES } from './message-types';
 import { DEFAULT_CURATED_URLS, DEFAULT_SETTINGS, LOCAL_AI_UNLOAD_TIMEOUT_CHOICES, NER_WEBGPU_DTYPE_CHOICES, runtimeNerModelKey } from './constants';
 import { GROUP_NAMES, GROUP_DEFAULT_ON } from './category-groups';
+import { isEnforcementMode, normalizeSiteEnforcement } from './enforcement';
 import {
   applyKillSwitchLock,
   applyManagedPolicy,
@@ -148,6 +149,10 @@ function normalizeSettings(raw: unknown): Settings {
   if (typeof settings.killSwitch !== 'boolean') {
     settings.killSwitch = false;
   }
+  if (!isEnforcementMode(settings.enforcementMode)) {
+    settings.enforcementMode = DEFAULT_SETTINGS.enforcementMode;
+  }
+  settings.siteEnforcement = normalizeSiteEnforcement(settings.siteEnforcement);
   if (!isNerProviderMode(settings.nerProvider)) {
     settings.nerProvider = DEFAULT_SETTINGS.nerProvider;
   }

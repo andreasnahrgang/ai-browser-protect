@@ -54,6 +54,32 @@ describe('ReviewOverlay cancellation', () => {
     expect(document.getElementById('pg-review-overlay-host')).toBeNull();
   });
 
+  it('keeps the overlay open when enforcement refuses the original paste', async () => {
+    const cb = callbacks();
+    cb.onPasteOriginal.mockResolvedValue(false);
+    const overlay = new ReviewOverlay('Ada secret', spans, cb, 0.5);
+    overlay.show();
+
+    (overlay as unknown as { model: { pasteOriginal: () => void } }).model.pasteOriginal();
+    await Promise.resolve();
+
+    expect(cb.onPasteOriginal).toHaveBeenCalledTimes(1);
+    expect(document.getElementById('pg-review-overlay-host')).not.toBeNull();
+    (overlay as unknown as { model: { cancel: () => void } }).model.cancel();
+  });
+
+  it('closes the overlay when enforcement allows the original paste', async () => {
+    const cb = callbacks();
+    cb.onPasteOriginal.mockResolvedValue(true);
+    const overlay = new ReviewOverlay('Ada secret', spans, cb, 0.5);
+    overlay.show();
+
+    (overlay as unknown as { model: { pasteOriginal: () => void } }).model.pasteOriginal();
+    await Promise.resolve();
+
+    expect(document.getElementById('pg-review-overlay-host')).toBeNull();
+  });
+
   it('routes a model.cancel() (close button / programmatic) through onCancel', () => {
     // Note: the X close button is rendered inside the Svelte ReviewOverlay
     // component; in this Jest environment the component is stubbed (see

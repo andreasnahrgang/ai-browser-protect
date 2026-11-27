@@ -57,11 +57,22 @@ const STYLES = `
   }
 `;
 
+export interface CancelDecisionOptions {
+  title?: string;
+  body?: string;
+  confirmLabel?: string;
+  cancelLabel?: string;
+  remember?: boolean;
+}
+
 export class CancelDecisionDialog {
   private host: HTMLDivElement | null = null;
   private previousActive: Element | null = null;
 
-  constructor(private readonly theme: ThemeSetting = 'dark') {}
+  constructor(
+    private readonly theme: ThemeSetting = 'dark',
+    private readonly options: CancelDecisionOptions = {},
+  ) {}
 
   show(): Promise<CancelDecisionDialogResult> {
     this.dispose();
@@ -74,14 +85,14 @@ export class CancelDecisionDialog {
       <div class="backdrop" part="backdrop">
         <section class="dialog" data-theme="${this.theme}" role="dialog" aria-modal="true" aria-labelledby="pg-cancel-title" aria-describedby="pg-cancel-body">
           <div class="header">
-            <h2 id="pg-cancel-title">Scan canceled</h2>
+            <h2 id="pg-cancel-title">${this.options.title ?? 'Scan canceled'}</h2>
             <button class="close" type="button" aria-label="Close">×</button>
           </div>
-          <p id="pg-cancel-body">Do you want to paste this text without checking for personal data?</p>
-          <label><input class="remember" type="checkbox"> <span>Remember this choice</span></label>
+          <p id="pg-cancel-body">${this.options.body ?? 'Do you want to paste this text without checking for personal data?'}</p>
+          <label class="remember-row"><input class="remember" type="checkbox"> <span>Remember this choice</span></label>
           <div class="actions">
-            <button class="secondary" type="button">Don’t paste</button>
-            <button class="primary" type="button">Paste without checking</button>
+            <button class="secondary" type="button">${this.options.cancelLabel ?? 'Don’t paste'}</button>
+            <button class="primary" type="button">${this.options.confirmLabel ?? 'Paste without checking'}</button>
           </div>
         </section>
       </div>
@@ -94,7 +105,10 @@ export class CancelDecisionDialog {
     const primary = shadow.querySelector('.primary') as HTMLButtonElement;
     const secondary = shadow.querySelector('.secondary') as HTMLButtonElement;
     const close = shadow.querySelector('.close') as HTMLButtonElement;
-    const focusables = [close, remember, secondary, primary];
+    const rememberRow = shadow.querySelector('.remember-row') as HTMLElement;
+    const allowRemember = this.options.remember !== false;
+    if (!allowRemember) rememberRow.style.display = 'none';
+    const focusables = allowRemember ? [close, remember, secondary, primary] : [close, secondary, primary];
 
     return new Promise((resolve) => {
       const finish = (result: CancelDecisionDialogResult): void => {
@@ -103,7 +117,7 @@ export class CancelDecisionDialog {
         resolve(result);
       };
       const action = (decision: CancelDecision): void => {
-        finish({ decision, remember: remember.checked, dismissed: false });
+        finish({ decision, remember: allowRemember ? remember.checked : false, dismissed: false });
       };
       const dismiss = (): void => finish({ decision: 'drop', remember: false, dismissed: true });
       const onKeyDown = (event: KeyboardEvent): void => {

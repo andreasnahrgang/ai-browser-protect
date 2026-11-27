@@ -279,6 +279,7 @@ await chrome.storage.managed.get(null)
 | `killSwitch` | Kein lokales Control; Policy deaktiviert Detection und leert die Company-Regeln |
 | `companySecrets.rulesUrl` / `rulesSignatureUrl` | Optionales HTTPS-Paar; der NMH lädt und verifiziert das signierte Bundle |
 | `companySecrets.rules[].customEntityType` | Optionales Label für `CUSTOM_SECRET`; Platzhalter und Diagnose zeigen es |
+| `enforcementMode` / `siteEnforcement` | Default- und Host-Modus; `block` verhindert Original-Paste, `warn` verlangt Bestätigung |
 | `auditEnabled` / `auditRetentionDays` / `auditMaxEntries` | Audit-Card; Policy kann Log, Aufbewahrung und Obergrenze sperren |
 | `vaultAutoLockMinutes` | Vault-Card; Policy kann den Idle-Auto-Lock sperren |
 | `cancelDetectionBehavior` | Auswahl |

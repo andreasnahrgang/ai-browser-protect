@@ -63,9 +63,10 @@ export class ReviewOverlay {
         this.destroy();
         callbacks.onConfirm(approved);
       },
-      onPasteOriginal: () => {
-        this.destroy();
-        callbacks.onPasteOriginal();
+      onPasteOriginal: async () => {
+        const allowed = await callbacks.onPasteOriginal();
+        if (allowed !== false) this.destroy();
+        return allowed;
       },
       onCancel: () => {
         this.destroy();

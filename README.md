@@ -173,6 +173,7 @@ The managed policy schema is the source of truth for available keys. Frequently 
 | [Rule distribution](docs/security/rule-distribution.md) | MDM, NMH, HTTPS, 7-day offline grace, LKG |
 | [Rule diagnostics](docs/security/rule-diagnostics.md) | Local per-rule hit counters, last sync, error count |
 | [Custom entity types](docs/security/custom-entity-types.md) | Custom labels through WASM, placeholders, overlay, diagnostics |
+| [Enforcement modes](docs/security/enforcement-modes.md) | assistive/warn/block, per-site policy, locks |
 | [Native host least privilege](docs/security/least-privilege.md) | ProgramData ACL, optional rules service account |
 | [DPIA draft](docs/security/dpia-draft.md) | Data-protection impact assessment draft |
 | [DPO review package](docs/security/dpo-review-package.md) | Evidence map, residual risks, decisions requested |
@@ -215,6 +216,7 @@ summarizes the current state. The claim matrix is authoritative.
 | Rule distribution and offline grace | Implemented | MDM inline rules, NMH signed file, NMH HTTPS fetch, 168-hour LKG; `docs/security/rule-distribution.md` |
 | Rule diagnostics and hit counters | Implemented | Per-rule counters, last sync/error count, local options card; `docs/security/rule-diagnostics.md` |
 | Custom entity types for company rules | Implemented | Custom label through Rust, placeholders, overlay, diagnostics; `docs/security/custom-entity-types.md` |
+| Enforcement modes and per-site policy | Implemented | assistive/warn/block, exact-host overrides, policy locks, audit; `docs/security/enforcement-modes.md` |
 | Native-host least privilege | Implemented | Installer ACLs, optional rules service account, `docs/security/least-privilege.md` |
 | Release artifacts and SBOM | Implemented (Sigstore keyless + CycloneDX) | `docs/release/verifying-artifacts.md` |
 | OS-wrapped vault key | Implemented in the enterprise build via the NMH (DPAPI/Keychain/libsecret) | ADR 0006, `native-messaging-host/` |

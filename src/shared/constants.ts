@@ -286,6 +286,8 @@ export const DEFAULT_SETTINGS: Settings = {
   // Public default is permissive. Managed policy can lock this to block
   // pastes when the message box cannot be verified.
   failClosed: false,
+  enforcementMode: 'assistive',
+  siteEnforcement: {},
   killSwitch: false,
   auditEnabled: true,
   auditRetentionDays: 90,

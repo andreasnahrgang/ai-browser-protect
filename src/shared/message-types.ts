@@ -359,6 +359,7 @@ export type ReplacementModeSetting = 'placeholder' | 'synthetic';
 export type ThemeSetting = 'dark' | 'light';
 
 export type CancelDetectionBehavior = 'ask' | 'paste-original' | 'drop';
+export type EnforcementMode = 'assistive' | 'warn' | 'block';
 export type LocalAiUnloadTimeoutMs = 60_000 | 300_000 | 600_000 | 1_800_000 | null;
 
 export interface Settings {
@@ -393,6 +394,10 @@ export interface Settings {
   skipCodeBlocks: boolean;
   /** Block pastes when the message box cannot be verified. Intended for managed policy. */
   failClosed: boolean;
+  /** Default enforcement mode; managed policy can lock it. */
+  enforcementMode: EnforcementMode;
+  /** Per-host overrides, e.g. { "chatgpt.com": "block" }. */
+  siteEnforcement: Record<string, EnforcementMode>;
   /** Emergency policy switch: disable detection and clear company rules. */
   killSwitch: boolean;
   /** Keep a local, content-free audit log. */

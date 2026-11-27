@@ -18,7 +18,7 @@ import {
 
 export interface OverlayCallbacks {
   onConfirm: (approvedSpans: PiiSpan[]) => void;
-  onPasteOriginal: () => void;
+  onPasteOriginal: () => boolean | Promise<boolean>;
   onCancel: () => void;
   onFeedback: (entry: FeedbackEntry) => void;
   onAddToAllowlist: (text: string) => void;
@@ -301,8 +301,7 @@ export class OverlayModel {
 
   pasteOriginal(): void {
     if (this.destroyed) return;
-    this.destroyed = true;
-    this.callbacks.onPasteOriginal();
+    void Promise.resolve(this.callbacks.onPasteOriginal()).catch(() => undefined);
   }
 
   cancel(): void {

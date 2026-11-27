@@ -8,6 +8,7 @@ import AuditCard from './components/AuditCard.svelte';
 	import RuleDiagnosticsCard from './components/RuleDiagnosticsCard.svelte';
 	import BlocklistCard from './components/BlocklistCard.svelte';
 	import CancelDetectionCard from './components/CancelDetectionCard.svelte';
+	import EnforcementCard from './components/EnforcementCard.svelte';
 	import CodeBlocksCard from './components/CodeBlocksCard.svelte';
 	import DebugSystemCheckCard from './components/DebugSystemCheckCard.svelte';
 	import ManagedPolicyNotice from './components/ManagedPolicyNotice.svelte';
@@ -151,6 +152,12 @@ import AuditCard from './components/AuditCard.svelte';
 			diagnostics={model.ruleDiagnostics}
 			refresh={model.refreshRuleDiagnostics}
 			clear={model.clearRuleDiagnostics}
+		/>
+
+		<EnforcementCard
+			settings={model.settings}
+			setMode={model.setEnforcementMode}
+			locked={$managed.locked}
 		/>
 
 		<CancelDetectionCard

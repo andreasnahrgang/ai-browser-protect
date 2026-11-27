@@ -181,6 +181,21 @@
       "title": "Fail Closed",
       "description": "Block pastes when the message box cannot be verified."
     },
+    "enforcementMode": {
+      "type": "string",
+      "enum": ["assistive", "warn", "block"],
+      "title": "Enforcement Mode",
+      "description": "Default behavior when personal data is detected."
+    },
+    "siteEnforcement": {
+      "type": "object",
+      "title": "Per-Site Enforcement",
+      "description": "Hostname to enforcement mode, e.g. chatgpt.com: block.",
+      "additionalProperties": {
+        "type": "string",
+        "enum": ["assistive", "warn", "block"]
+      }
+    },
     "killSwitch": {
       "type": "boolean",
       "title": "Emergency Kill Switch",

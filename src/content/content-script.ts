@@ -28,6 +28,11 @@ import { ClipboardInterceptor } from './clipboard-interceptor';
 import { ReviewOverlay } from '../ui/overlay/overlay';
 import { ScanningIndicator } from '../ui/scanning-indicator/scanning-indicator';
 import { CancelDecisionDialog } from '../ui/cancel-decision-dialog/cancel-decision-dialog';
+import {
+  blocksOriginalPaste,
+  requiresPasteConfirmation,
+  resolveEnforcementMode,
+} from '../shared/enforcement';
 import { CriticalLocalAiModal } from '../ui/critical-local-ai-modal/critical-local-ai-modal';
 import { PageStatusChip } from '../ui/page-status-chip/page-status-chip';
 import { derivePageProtectionStatus, shouldSuppressPageChip } from '../shared/page-protection-status';
@@ -786,6 +791,49 @@ function makePreviewResolverFactory(
   };
 }
 
+async function confirmWarnPaste(): Promise<boolean> {
+  const mode = resolveEnforcementMode(window.location.href, settings);
+  if (!requiresPasteConfirmation(mode)) return true;
+  const result = await new CancelDecisionDialog(settings?.theme ?? 'dark', {
+    title: 'Personal data detected',
+    body: 'Paste the original without replacing the detected items?',
+    confirmLabel: 'Paste original',
+    cancelLabel: 'Go back',
+    remember: false,
+  }).show();
+  return result.decision === 'paste-original';
+}
+
+async function pasteOriginalWithEnforcement(
+  originalText: string,
+  reasonCode: string,
+): Promise<boolean> {
+  const mode = resolveEnforcementMode(window.location.href, settings);
+
+  if (blocksOriginalPaste(mode)) {
+    void emitAuditEvent({
+      type: 'override',
+      severity: 'critical',
+      reasonCode: 'enforcement-block',
+      blockedCount: 1,
+    });
+    showIndicator('⛔ Original paste blocked by policy', NO_PII_INDICATOR_MS);
+    return false;
+  }
+
+  if (!(await confirmWarnPaste())) return false;
+
+  void emitAuditEvent({
+    type: 'override',
+    severity: 'warning',
+    reasonCode,
+    spanCount: 1,
+    overrideCount: 1,
+  });
+  interceptor.pasteOriginal(originalText);
+  return true;
+}
+
 function showReviewOverlay(
   originalText: string,
   rawSpans: PiiSpan[],
@@ -806,7 +854,7 @@ function showReviewOverlay(
     {
       onConfirm: (approvedSpans: PiiSpan[]) => {
         if (approvedSpans.length === 0) {
-          interceptor.pasteOriginal(originalText);
+          void pasteOriginalWithEnforcement(originalText, 'review-empty-confirm');
           return;
         }
 
@@ -880,16 +928,7 @@ function showReviewOverlay(
         }
       },
 
-      onPasteOriginal: () => {
-        void emitAuditEvent({
-          type: 'override',
-          severity: 'warning',
-          reasonCode: 'review-paste-original',
-          spanCount: spans.length,
-          overrideCount: 1,
-        });
-        interceptor.pasteOriginal(originalText);
-      },
+      onPasteOriginal: () => pasteOriginalWithEnforcement(originalText, 'review-paste-original'),
 
       onCancel: () => {
         void chooseAfterExplicitScanCancel().then((decision) => {
@@ -955,8 +994,18 @@ function showReviewOverlay(
 
 async function chooseAfterExplicitScanCancel(): Promise<'paste-original' | 'drop'> {
   const behavior: CancelDetectionBehavior = settings?.cancelDetectionBehavior ?? 'ask';
+  const mode = resolveEnforcementMode(window.location.href, settings);
+
+  if (blocksOriginalPaste(mode)) {
+    showIndicator('⛔ Detection canceled — original paste is blocked by policy', NO_PII_INDICATOR_MS);
+    return 'drop';
+  }
 
   if (behavior === 'paste-original') {
+    if (!(await confirmWarnPaste())) {
+      showIndicator('Detection canceled — nothing pasted', NO_PII_INDICATOR_MS);
+      return 'drop';
+    }
     void emitAuditEvent({
       type: 'override',
       severity: 'warning',
@@ -982,6 +1031,10 @@ async function chooseAfterExplicitScanCancel(): Promise<'paste-original' | 'drop
   }
 
   if (result.decision === 'paste-original') {
+    if (!(await confirmWarnPaste())) {
+      showIndicator('Detection canceled — nothing pasted', NO_PII_INDICATOR_MS);
+      return 'drop';
+    }
     void emitAuditEvent({
       type: 'override',
       severity: 'warning',
