@@ -21,6 +21,8 @@ describe('PasteInterceptor', () => {
     onCanceled: jest.fn(),
     onComposerLookup: jest.fn(),
     onFailClosedBlocked: jest.fn(),
+    onBypassBlocked: jest.fn(),
+    onBypassWarned: jest.fn(),
   });
 
   /** A paste event carrying `text` as its clipboard payload. Composed, as a
@@ -687,5 +689,64 @@ describe('PasteInterceptor', () => {
 
       interceptor.stop();
     });
+  });
+
+  it('holds a dropped text payload and sends it through review', async () => {
+    const input = document.createElement('div');
+    input.contentEditable = 'true';
+    document.body.append(input);
+
+    const callbacks = makeCallbacks();
+    const interceptor = new PasteInterceptor({ ...adapter, getInputElement: () => input }, callbacks);
+    interceptor.start();
+
+    const drop = new Event('drop', { bubbles: true, cancelable: true, composed: true }) as DragEvent;
+    Object.defineProperty(drop, 'dataTransfer', {
+      value: { getData: () => 'Synthetic dropped text that must be reviewed before insertion.' },
+    });
+    input.dispatchEvent(drop);
+
+    expect(drop.defaultPrevented).toBe(true);
+    await Promise.resolve();
+    expect(callbacks.onAnalyzing).toHaveBeenCalledTimes(1);
+    interceptor.stop();
+  });
+
+  it('blocks IME composition in block mode', () => {
+    const input = document.createElement('div');
+    input.contentEditable = 'true';
+    document.body.append(input);
+
+    const callbacks = makeCallbacks();
+    const interceptor = new PasteInterceptor({ ...adapter, getInputElement: () => input }, callbacks);
+    interceptor.setEnforcementMode('block');
+    interceptor.start();
+
+    const beforeInput = new Event('beforeinput', { bubbles: true, cancelable: true }) as InputEvent;
+    Object.defineProperty(beforeInput, 'inputType', { value: 'insertCompositionText' });
+    input.dispatchEvent(beforeInput);
+
+    expect(beforeInput.defaultPrevented).toBe(true);
+    expect(callbacks.onBypassBlocked).toHaveBeenCalledWith('ime');
+    interceptor.stop();
+  });
+
+  it('warns but allows IME composition in warn mode', () => {
+    const input = document.createElement('div');
+    input.contentEditable = 'true';
+    document.body.append(input);
+
+    const callbacks = makeCallbacks();
+    const interceptor = new PasteInterceptor({ ...adapter, getInputElement: () => input }, callbacks);
+    interceptor.setEnforcementMode('warn');
+    interceptor.start();
+
+    const beforeInput = new Event('beforeinput', { bubbles: true, cancelable: true }) as InputEvent;
+    Object.defineProperty(beforeInput, 'inputType', { value: 'insertCompositionText' });
+    input.dispatchEvent(beforeInput);
+
+    expect(beforeInput.defaultPrevented).toBe(false);
+    expect(callbacks.onBypassWarned).toHaveBeenCalledWith('ime');
+    interceptor.stop();
   });
 });

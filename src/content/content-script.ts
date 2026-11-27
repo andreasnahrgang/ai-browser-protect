@@ -1085,6 +1085,33 @@ const interceptor = new PasteInterceptor(adapter, {
     }
   },
 
+  onBypassBlocked: (kind) => {
+    void emitAuditEvent({
+      type: 'override',
+      severity: 'critical',
+      reasonCode: `bypass-blocked-${kind}`,
+      blockedCount: 1,
+    });
+    showIndicator(
+      kind === 'ime'
+        ? '⛔ IME input blocked by policy — paste and review instead'
+        : '⛔ Drop blocked by policy',
+      NO_PII_INDICATOR_MS,
+    );
+  },
+
+  onBypassWarned: (kind) => {
+    void emitAuditEvent({
+      type: 'override',
+      severity: 'warning',
+      reasonCode: `bypass-warning-${kind}`,
+      overrideCount: 1,
+    });
+    if (kind === 'ime') {
+      showIndicator('⚠ IME input is not reviewed by Privacy Guardrail', NO_PII_INDICATOR_MS);
+    }
+  },
+
   onExplicitCancelDecision: async () => chooseAfterExplicitScanCancel(),
 
   onComposerLookup: reportComposerLookup,
@@ -1145,6 +1172,7 @@ function applySettings(next: Settings): void {
   settings = next;
   interceptor.setEnabled(settings.enabled);
   interceptor.setFailClosed(settings.failClosed);
+  interceptor.setEnforcementMode(resolveEnforcementMode(window.location.href, settings));
   if (vaultToggled) void reloadVaultAndScope();
   clipboardInterceptor.setTheme(settings.theme);
   clipboardInterceptor.setEnabled(
@@ -1187,6 +1215,7 @@ async function init(): Promise<void> {
   settings = await loadSettings();
   interceptor.setEnabled(settings.enabled);
   interceptor.setFailClosed(settings.failClosed);
+  interceptor.setEnforcementMode(resolveEnforcementMode(window.location.href, settings));
 
   await waitForDocumentBody();
   // The status chip is always mounted, including when the extension is

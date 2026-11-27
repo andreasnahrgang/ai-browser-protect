@@ -280,6 +280,7 @@ await chrome.storage.managed.get(null)
 | `companySecrets.rulesUrl` / `rulesSignatureUrl` | Optionales HTTPS-Paar; der NMH lädt und verifiziert das signierte Bundle |
 | `companySecrets.rules[].customEntityType` | Optionales Label für `CUSTOM_SECRET`; Platzhalter und Diagnose zeigen es |
 | `enforcementMode` / `siteEnforcement` | Default- und Host-Modus; `block` verhindert Original-Paste, `warn` verlangt Bestätigung |
+| Bypass-Pfade | Paste/Drop/IME/Kontextmenü werden geprüft; Tippen bleibt außerhalb des Scopes |
 | `auditEnabled` / `auditRetentionDays` / `auditMaxEntries` | Audit-Card; Policy kann Log, Aufbewahrung und Obergrenze sperren |
 | `vaultAutoLockMinutes` | Vault-Card; Policy kann den Idle-Auto-Lock sperren |
 | `cancelDetectionBehavior` | Auswahl |
