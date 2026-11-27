@@ -1,4 +1,5 @@
 import { loadSettings } from "../shared/storage";
+import { isSupportedPageUrl } from "./supported-page-activity";
 
 const ACTIVE_ICON_PATHS = {
   16: "/assets/icons/active-16.png",
@@ -25,10 +26,9 @@ export async function updateIcon(tab: chrome.tabs.Tab): Promise<void> {
   if (typeof tab.id !== "number") return;
 
   const settings = await loadSettings();
-  const isMonitored = Boolean(
-    tab.url && settings.curatedUrls.some((url) => tab.url!.startsWith(url)),
-  );
-  const iconPath = settings.enabled && isMonitored ? ACTIVE_ICON_PATHS : INACTIVE_ICON_PATHS;
+  const iconPath = settings.enabled && isSupportedPageUrl(tab.url, settings)
+    ? ACTIVE_ICON_PATHS
+    : INACTIVE_ICON_PATHS;
 
   await chrome.action.setIcon({ path: iconPath, tabId: tab.id });
   await chrome.action.setBadgeText({ text: "", tabId: tab.id });

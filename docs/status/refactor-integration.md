@@ -249,3 +249,49 @@ extraction above, with the invariant tests added first.
 - Company-rule bundles keep schema v2/v1 migration, signature verification,
   last-known-good rollback and ReDoS limits.
 - SBOM, Sigstore signing and release packaging remain functional.
+
+---
+
+## 8. Monolith extraction progress
+
+Branch: `refactor/enterprise-monolith-split` (from the integration branch).
+
+### Step 1 — supported page activity, icon and warm-up
+
+Done:
+
+- New `src/background/supported-page-activity.ts` owns the exact-origin
+  `isSupportedPageUrl()` and the last-foreground-supported-tab state.
+- `offscreen-lifecycle.ts` no longer keeps a second copy of that state; it
+  re-exports the supported-page helpers for existing callers and uses
+  `recentForegroundSupportedPageActivityAt()` for idle scheduling.
+- `icon-manager.ts` now uses the exact-origin check instead of
+  `curatedUrls.some(startsWith)`.
+- `service-worker.ts` imports `recordSupportedPageActivity()` and
+  `persistWarmupOutcome()` from `local-ai-warmup.ts`, and
+  `updateActiveTabIcon()`/`updateIcon()` from `icon-manager.ts`.
+- Removed the duplicate local state (`lastSupportedPageActivityAt`,
+  `lastSupportedPageActivityTabId`, `activityWarmupInFlight`) and the local
+  `isSupportedPageUrl`, `hasRecentForegroundSupportedPageActivity`,
+  `persistWarmupOutcome`, `warmUpLocalAiFromActivity`,
+  `recordSupportedPageActivity`, `updateActiveTabIcon` and `updateIcon`.
+- Added `tests/background/supported-page-activity.test.ts` covering exact
+  origin matching and activity state.
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **129 suites / 1327 tests PASS** |
+| `tests/background/supported-page-activity.test.ts` | **3 / 3 PASS** |
+
+Remaining in this extraction:
+
+1. Move the offscreen lifecycle state and functions into
+   `offscreen-lifecycle.ts` (single `offscreenBusyCount`/idle timer).
+2. Move company-secrets initialization, sync and alarm handling into
+   `company-secrets-lifecycle.ts`.
+3. Move the settings storage-change reaction into `settings-reaction.ts`.
+4. Split the message switch into a router and add listener-count invariant
+   tests.

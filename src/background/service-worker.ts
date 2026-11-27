@@ -29,10 +29,17 @@ import {
   touchVaultAutoLock,
 } from "./vault-autolock";
 import { detectionOptionsFromSettings, fallbackNerStatus } from "../shared/detection-config";
-import { isUrlOnCuratedSite } from "../shared/url-matching";
 import { senderContext, validateBackgroundMessage } from "./message-validation";
-import { DEFAULT_SETTINGS, LOCAL_AI_ACTIVITY_WINDOW_MS, MAX_DETECTION_TEXT_LENGTH } from "../shared/constants";
-import { shouldAutoWarmLocalAi } from "../shared/local-ai-warmup-gate";
+import { DEFAULT_SETTINGS, MAX_DETECTION_TEXT_LENGTH } from "../shared/constants";
+import { persistWarmupOutcome, recordSupportedPageActivity } from "./local-ai-warmup";
+import { updateActiveTabIcon, updateIcon } from "./icon-manager";
+import {
+  clearSupportedPageActivity,
+  isLastSupportedPageTab,
+  isSupportedPageUrl,
+  recentForegroundSupportedPageActivityAt,
+  resetSupportedPageActivity,
+} from "./supported-page-activity";
 import {
   buildSystemCheckResult,
   loadSystemCheckResult,
@@ -67,18 +74,6 @@ let companySecretsSync: CompanySecretsSync | null = null;
 const OFFSCREEN_URL = "offscreen/offscreen.html";
 const SYSTEM_CHECK_OFFSCREEN_URL = "system-check/system-check-offscreen.html";
 const SETTINGS_KEY = "pg_settings";
-const ACTIVE_ICON_PATHS = {
-  16: "/assets/icons/active-16.png",
-  32: "/assets/icons/active-32.png",
-  48: "/assets/icons/active-48.png",
-  128: "/assets/icons/active-128.png",
-};
-const INACTIVE_ICON_PATHS = {
-  16: "/assets/icons/inactive-16.png",
-  32: "/assets/icons/inactive-32.png",
-  48: "/assets/icons/inactive-48.png",
-  128: "/assets/icons/inactive-128.png",
-};
 let offscreenCreating: Promise<void> | null = null;
 /**
  * Cached handshake confirming the current offscreen document's onMessage
@@ -90,9 +85,6 @@ const canceledDetectionIds = new Set<string>();
 let offscreenBusyCount = 0;
 let offscreenIdleTimer: ReturnType<typeof setTimeout> | null = null;
 let lastOffscreenActivityAt = 0;
-let lastSupportedPageActivityAt = 0;
-let lastSupportedPageActivityTabId: number | null = null;
-let activityWarmupInFlight: Promise<void> | null = null;
 
 function invalidateOffscreenReady(): void {
   offscreenReady = null;
@@ -136,22 +128,6 @@ async function closeOffscreenBestEffort(): Promise<void> {
   }
 }
 
-function isSupportedPageUrl(url: string | undefined, settings: Awaited<ReturnType<typeof loadSettings>>): boolean {
-  return isUrlOnCuratedSite(url, settings.curatedUrls);
-}
-
-async function hasRecentForegroundSupportedPageActivity(settings: Awaited<ReturnType<typeof loadSettings>>): Promise<boolean> {
-  if (!settings.keepLocalAiLoadedWhileActive) return false;
-  if (!lastSupportedPageActivityTabId) return false;
-  if (Date.now() - lastSupportedPageActivityAt > LOCAL_AI_ACTIVITY_WINDOW_MS) return false;
-
-  const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  return Boolean(
-    activeTab?.id === lastSupportedPageActivityTabId
-    && isSupportedPageUrl(activeTab.url, settings),
-  );
-}
-
 async function scheduleOffscreenIdleUnload(): Promise<void> {
   clearOffscreenIdleTimer();
   if (offscreenBusyCount > 0) return;
@@ -162,11 +138,8 @@ async function scheduleOffscreenIdleUnload(): Promise<void> {
   const existing = await (chrome.offscreen as any).hasDocument();
   if (!existing) return;
 
-  const activePageKeepsRuntime = await hasRecentForegroundSupportedPageActivity(settings);
-  const lastRelevantActivityAt = Math.max(
-    lastOffscreenActivityAt,
-    activePageKeepsRuntime ? lastSupportedPageActivityAt : 0,
-  );
+  const activePageActivityAt = await recentForegroundSupportedPageActivityAt(settings);
+  const lastRelevantActivityAt = Math.max(lastOffscreenActivityAt, activePageActivityAt ?? 0);
   const elapsedMs = Date.now() - lastRelevantActivityAt;
   const remainingMs = Math.max(0, settings.localAiUnloadTimeoutMs - elapsedMs);
 
@@ -191,19 +164,6 @@ async function withOffscreenOperation<T>(operation: () => Promise<T>): Promise<T
     lastOffscreenActivityAt = Date.now();
     void scheduleOffscreenIdleUnload();
   }
-}
-
-async function persistWarmupOutcome(status: NerStatusResponse["payload"]): Promise<void> {
-  if (status.state === "failed" || status.state === "unavailable") {
-    const reason = status.message ?? "Local AI failed to load.";
-    const settings = await loadSettings();
-    if (settings.nerProvider === "transformers") {
-      await saveSettings({ nerProvider: "off" });
-    }
-    await recordLoadFailure(reason);
-    return;
-  }
-  await recordRuntimeState(status.state);
 }
 
 async function applyCriticalLocalAiRecommendation(result: SystemCheckResult): Promise<SystemCheckResult> {
@@ -317,69 +277,6 @@ async function persistResolvedNerModel(config: DetectPiiRequest["payload"]["conf
     // Best effort only. Detection already succeeded; a future popup/status
     // refresh can still display the resolved offscreen status.
   }
-}
-
-async function warmUpLocalAiFromActivity(settings: Awaited<ReturnType<typeof loadSettings>>): Promise<void> {
-  if (!settings.autoWarmLocalAiOnActiveSupportedPage || activityWarmupInFlight) return;
-
-  const systemStatus = (await ensureSystemCheckResult()).payload;
-  if (!shouldAutoWarmLocalAi(settings, systemStatus, null)) return;
-
-  activityWarmupInFlight = (async () => {
-    const config = detectionOptionsFromSettings(settings);
-    try {
-      await withOffscreenOperation(async () => {
-        await chrome.runtime.sendMessage({
-          type: "DETECT_PII",
-          payload: {
-            requestId: `local-ai-active-page-warmup-${Date.now()}`,
-            text: "Alice from Acme visited Berlin.",
-            config,
-          },
-        } satisfies DetectPiiRequest);
-        const status: NerStatusResponse = await chrome.runtime.sendMessage({ type: "GET_NER_STATUS", payload: { config } });
-        await persistWarmupOutcome(status.payload);
-      });
-    } catch (err) {
-      const fallback = fallbackNerStatus(
-        config.ner_provider ?? settings.nerProvider,
-        err instanceof Error ? err.message : String(err),
-      );
-      await persistWarmupOutcome(fallback);
-    } finally {
-      activityWarmupInFlight = null;
-    }
-  })();
-
-  await activityWarmupInFlight;
-}
-
-async function recordSupportedPageActivity(
-  sender: chrome.runtime.MessageSender,
-  visible: boolean,
-): Promise<void> {
-  const tabId = sender.tab?.id;
-  if (typeof tabId !== "number") return;
-
-  if (!visible) {
-    if (lastSupportedPageActivityTabId === tabId) {
-      lastSupportedPageActivityTabId = null;
-    }
-    void scheduleOffscreenIdleUnload();
-    return;
-  }
-
-  const settings = await loadSettings();
-  if (!settings.enabled || settings.nerProvider === "off") return;
-  if (!isSupportedPageUrl(sender.tab?.url, settings)) return;
-
-  const [activeTab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (activeTab?.id !== tabId) return;
-
-  lastSupportedPageActivityAt = Date.now();
-  lastSupportedPageActivityTabId = tabId;
-  void scheduleOffscreenIdleUnload();
-  void warmUpLocalAiFromActivity(settings);
 }
 
 /**
@@ -976,8 +873,8 @@ async function initializeSignedPolicy(): Promise<void> {
 /** Update icon based on active tab URL. */
 chrome.tabs.onActivated.addListener(async (activeInfo) => {
   try {
-    if (lastSupportedPageActivityTabId !== activeInfo.tabId) {
-      lastSupportedPageActivityTabId = null;
+    if (!isLastSupportedPageTab(activeInfo.tabId)) {
+      resetSupportedPageActivity();
       void scheduleOffscreenIdleUnload();
     }
     const tab = await chrome.tabs.get(activeInfo.tabId);
@@ -988,10 +885,10 @@ chrome.tabs.onActivated.addListener(async (activeInfo) => {
 });
 
 chrome.tabs.onUpdated.addListener(async (_tabId, _changeInfo, tab) => {
-  if (typeof tab.id === "number" && tab.id === lastSupportedPageActivityTabId) {
+  if (typeof tab.id === "number" && isLastSupportedPageTab(tab.id)) {
     const settings = await loadSettings();
     if (!isSupportedPageUrl(tab.url, settings)) {
-      lastSupportedPageActivityTabId = null;
+      clearSupportedPageActivity(tab.id);
       void scheduleOffscreenIdleUnload();
     }
   }
@@ -1087,21 +984,3 @@ chrome.storage.onChanged.addListener((changes, areaName) => {
     void updateActiveTabIcon();
   }
 });
-
-async function updateActiveTabIcon(): Promise<void> {
-  const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
-  if (tab) {
-    await updateIcon(tab);
-  }
-}
-
-async function updateIcon(tab: chrome.tabs.Tab): Promise<void> {
-  if (typeof tab.id !== "number") return;
-
-  const settings = await loadSettings();
-  const isMonitored = isSupportedPageUrl(tab.url, settings);
-  const iconPath = settings.enabled && isMonitored ? ACTIVE_ICON_PATHS : INACTIVE_ICON_PATHS;
-
-  await chrome.action.setIcon({ path: iconPath, tabId: tab.id });
-  await chrome.action.setBadgeText({ text: "", tabId: tab.id });
-}
