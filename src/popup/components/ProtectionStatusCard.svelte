@@ -5,13 +5,14 @@
 	import type { ResourceSummary } from '../../shared/popup-resource-summary';
 	import { AI_TRANSPARENCY_NOTICE } from '../../shared/project-links';
 
-	let { enabled, wasmStatus, nerStatus, cpuFallback, resourceSummary, composerMatch }: {
+	let { enabled, wasmStatus, nerStatus, cpuFallback, resourceSummary, composerMatch, packPill }: {
 		enabled: Writable<boolean>;
 		wasmStatus: Writable<StatusPill>;
 		nerStatus: Writable<StatusPill>;
 		cpuFallback: Writable<boolean>;
 		resourceSummary: Readable<ResourceSummary | null>;
 		composerMatch: Writable<ComposerMatchState | null>;
+		packPill: Readable<StatusPill | null>;
 	} = $props();
 </script>
 
@@ -31,6 +32,13 @@
 		<span class="key">wasm</span>
 		<span class="value">{$wasmStatus.label}</span>
 	</span>
+	{#if $packPill}
+		<span class="pill" title={$packPill.title}>
+			<span class={['dot', $packPill.tone]}></span>
+			<span class="key">company rules</span>
+			<span class="value">{$packPill.label}</span>
+		</span>
+	{/if}
 </div>
 
 <p class="ai-notice" role="note">{AI_TRANSPARENCY_NOTICE}</p>

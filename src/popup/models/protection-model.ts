@@ -3,6 +3,7 @@ import type {
   ComposerMatchState,
   DetectionOptions,
   DetectPiiRequest,
+  GetCompanySecretsStatusRequest,
   GetPageProtectionStateRequest,
   GetSystemCompatibilityStatusRequest,
   NerModelKey,
@@ -13,6 +14,7 @@ import type {
   SystemCompatibilityStatus,
   SystemCompatibilityStatusResponse,
 } from '../../shared/message-types';
+import type { CompanySecretsPackStatus } from '../../shared/company-secrets';
 import { ACTIVE_NER_MODELS, runtimeNerModelKey } from '../../shared/constants';
 import { shouldAutoWarmLocalAi } from '../../shared/local-ai-warmup-gate';
 import { deriveResourceSummary, type ResourceSummary } from '../../shared/popup-resource-summary';
@@ -32,6 +34,10 @@ export type ProtectionModel = {
   resourceSummary: Readable<ResourceSummary | null>;
   /** How the active supported page last found its message box, if it has. */
   composerMatch: Writable<ComposerMatchState | null>;
+  /** The company pack the background runs, or null when none is active. */
+  packStatus: Writable<CompanySecretsPackStatus | null>;
+  /** The pack as a pill; absent when no pack is configured. */
+  packPill: Readable<StatusPill | null>;
   toggle: () => void;
   setEnabled: (enabled: boolean) => Promise<void>;
 };
@@ -59,6 +65,35 @@ function modelLabelFor(key: NerModelKey): string {
   return ACTIVE_NER_MODELS.find((model) => model.key === key)?.label ?? key;
 }
 
+/**
+ * Turn the pack status into a pill.
+ *
+ * A rejection is the one state an operator must not miss, so it gets the
+ * danger tone and the code; a healthy pack stays quiet and names itself only
+ * in the tooltip. With no pack the pill is absent, which keeps the consumer
+ * surface unchanged.
+ */
+function packPillFor(value: CompanySecretsPackStatus | null): StatusPill | null {
+  if (!value) return null;
+
+  if (value.rejectionCode) {
+    const label = value.versionUnsupported ? 'needs update' : 'rejected';
+    const detail = [value.packId, value.rejectionReason].filter(Boolean).join(' — ');
+    return status(label, 'danger', detail || value.rejectionCode);
+  }
+
+  const title = [
+    value.packId ? `${value.packId} ${value.packVersion}`.trim() : '',
+    value.publisher,
+    `${value.enabledCount} of ${value.ruleCount} rules`,
+    value.rejectionCode ? `rejected: ${value.rejectionCode}` : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+  return status(`${value.enabledCount}/${value.ruleCount}`, 'ok', title);
+}
+
 export function createProtectionModel(deps: ProtectionModelDeps): ProtectionModelKit {
   const enabled = writable(true);
   const wasmStatus = writable<StatusPill>(status('Loading...', 'muted'));
@@ -66,6 +101,8 @@ export function createProtectionModel(deps: ProtectionModelDeps): ProtectionMode
   const modelLabel = writable('');
   const systemCompatibility = writable<SystemCompatibilityStatus | null>(null);
   const composerMatch = writable<ComposerMatchState | null>(null);
+  const packStatus = writable<CompanySecretsPackStatus | null>(null);
+  const packPill: Readable<StatusPill | null> = derived(packStatus, packPillFor);
   const settingsStore = writable<Settings | null>(null);
 
   const ner = createNerStatusModel(modelLabel, deps);
@@ -123,11 +160,22 @@ export function createProtectionModel(deps: ProtectionModelDeps): ProtectionMode
     }
   }
 
+  async function fetchPackStatus(): Promise<CompanySecretsPackStatus | null> {
+    try {
+      const request: GetCompanySecretsStatusRequest = { type: 'GET_COMPANY_SECRETS_STATUS' };
+      const response = await chrome.runtime.sendMessage(request);
+      return response?.type === 'COMPANY_SECRETS_STATUS' ? response.payload ?? null : null;
+    } catch {
+      return null;
+    }
+  }
+
   async function init(): Promise<void> {
     const settings = deps.getSettings() ?? await loadSettings();
     deps.onSettingsLoaded(settings);
     await deps.refreshStats();
     void probeWasm();
+    packStatus.set(await fetchPackStatus());
 
     const systemStatus = await fetchSystemCompatibility();
     systemCompatibility.set(systemStatus);
@@ -162,6 +210,8 @@ export function createProtectionModel(deps: ProtectionModelDeps): ProtectionMode
     systemCompatibility,
     resourceSummary,
     composerMatch,
+    packStatus,
+    packPill,
     toggle: () => void deps.saveAndBroadcast({ enabled: !get(enabled) }),
     setEnabled: (value) => deps.saveAndBroadcast({ enabled: value }),
   };

@@ -34,6 +34,7 @@ const ALLOWED_CONTEXTS: Record<string, readonly SenderContext[]> = {
   VAULT_ACTIVITY: ['content', 'options', 'popup'],
   SYNC_CUSTOM_SITES: ['options'],
   ADAPTER_HEALTH: ['content'],
+  GET_COMPANY_SECRETS_STATUS: ['popup', 'options'],
 };
 
 export interface MessageValidationResult {
