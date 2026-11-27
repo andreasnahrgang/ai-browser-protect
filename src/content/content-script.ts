@@ -9,8 +9,9 @@
 
 import { normalizeConversationUrl, selectAdapter } from './page-location';
 import { createSettingsSync } from './settings-sync';
-import { makePreviewResolverFactory } from './preview-resolver';
-import { PasteInterceptor, type ComposerMatch } from './paste-interceptor';
+import { createPasteFlow } from './paste-flow';
+import { createReviewOverlayController } from './review-overlay-controller';
+import type { ComposerMatch } from './paste-interceptor';
 import { sendRuntimeMessageBestEffort } from './runtime-messaging';
 import { shouldShowCriticalLocalAiModal } from './critical-local-ai-modal-status';
 import { ResponseObserver } from './response-observer';
@@ -23,8 +24,6 @@ import {
 } from './transcript-scan';
 import { isInEditableRegion } from '../ui/shared/editable-region';
 import { ClipboardInterceptor } from './clipboard-interceptor';
-import { ReviewOverlay } from '../ui/overlay/overlay';
-import { ScanningIndicator } from '../ui/scanning-indicator/scanning-indicator';
 import { CancelDecisionDialog } from '../ui/cancel-decision-dialog/cancel-decision-dialog';
 import {
   blocksOriginalPaste,
@@ -35,7 +34,6 @@ import { CriticalLocalAiModal } from '../ui/critical-local-ai-modal/critical-loc
 import { PageStatusChip } from '../ui/page-status-chip/page-status-chip';
 import { derivePageProtectionStatus, shouldSuppressPageChip } from '../shared/page-protection-status';
 import { attachDeAnonBanner, type AttachedBanner } from '../ui/banner/de-anon-banner';
-import { anonymize, anonymizeWithVault } from '../shared/anonymizer';
 import { EntityMap } from '../shared/entity-map';
 import {
   buildConversationScope,
@@ -69,7 +67,6 @@ import {
 import {
   computeAdaptiveThresholds,
 } from '../shared/feedback';
-import { prepareReviewSpans } from './review-spans';
 import { emitAuditEvent } from '../shared/audit/client';
 import { touchVaultActivity } from '../shared/crypto/vault-activity';
 import { resolveThreshold } from '../shared/sensitivity-resolver';
@@ -126,7 +123,6 @@ const attachedBanners: Array<{ banner: AttachedBanner; loose: boolean }> = [];
 /** Tokens already reported as present but unresolvable; reported once each. */
 const unresolvableReported = new Set<string>();
 
-let scanningIndicator: ScanningIndicator | null = null;
 let pageStatusChip: PageStatusChip | null = null;
 let lastSystemStatus: SystemCompatibilityStatus | null = null;
 let lastNerStatus: NerStatus | null = null;
@@ -780,162 +776,6 @@ async function pasteOriginalWithEnforcement(
   return true;
 }
 
-function showReviewOverlay(
-  originalText: string,
-  rawSpans: PiiSpan[],
-  timings?: { totalMs: number },
-): void {
-  const spans = prepareReviewSpans(originalText, rawSpans, settings, adaptiveThresholds);
-
-  if (spans.length === 0) {
-    // After filtering, nothing left — paste original
-    showIndicator('\u2713 No actionable personal data found', NO_PII_INDICATOR_MS);
-    interceptor.pasteOriginal(originalText);
-    return;
-  }
-
-  const overlay = new ReviewOverlay(
-    originalText,
-    spans,
-    {
-      onConfirm: (approvedSpans: PiiSpan[]) => {
-        if (approvedSpans.length === 0) {
-          void pasteOriginalWithEnforcement(originalText, 'review-empty-confirm');
-          return;
-        }
-
-        let anonymizedText: string;
-
-        if (settings.identityVaultEnabled && !identityVaultLocked) {
-          // Vault path — looks up existing identities, creates new
-          // records for first-time PII, writes back to storage so
-          // subsequent pastes (in any provider, any session) see the
-          // same canonical replacements.
-          const result = anonymizeWithVault(
-            originalText,
-            approvedSpans,
-            identityVault,
-            settings.defaultReplacementMode,
-            entityMap,
-          );
-          entityMap = result.entityMap;
-          anonymizedText = result.text;
-          identityVault = result.vaultData;
-          // Persist vault asynchronously — paste should not block on it.
-          saveIdentityVault(identityVault)
-            .then(() => {
-              void touchVaultActivity();
-            })
-            .catch((err) => {
-              if (
-                err instanceof VaultLockedError
-                || (err as Error | undefined)?.name === 'VaultLockedError'
-              ) {
-                identityVaultLocked = true;
-                showIndicator(
-                  '🔒 Identity vault locked — this replacement was not saved',
-                  NO_PII_INDICATOR_MS,
-                );
-                return;
-              }
-              console.error('[PG:content] vault save failed', err);
-            });
-        } else {
-          // Legacy path: per-conversation EntityMap only.
-          const result = anonymize(originalText, approvedSpans, entityMap);
-          entityMap = result.entityMap;
-          anonymizedText = result.text;
-        }
-
-        interceptor.pasteAnonymized(anonymizedText);
-
-        // Record what this session put into the page. The map may also hold
-        // entries restored from storage — on the shared "new chat" key those
-        // can belong to another tab's draft — and those are not ours to
-        // persist or file.
-        for (const [replacement] of entityMap.entries()) {
-          if (anonymizedText.includes(replacement)) {
-            sessionPlaceholders.add(replacement);
-          }
-        }
-
-        // The ledger just grew, so what may be resolved on this page grew
-        // with it — before anything has been written anywhere.
-        rebuildScope();
-        void recordEmittedTokens();
-
-        showIndicator(
-          `\u{1F512} ${approvedSpans.length} item(s) replaced`,
-          CHIP_FADE_MS,
-        );
-
-        if (settings.debug && timings) {
-          console.log(`[PG:content] Detection: ${timings.totalMs}ms, anonymized ${approvedSpans.length} spans`);
-        }
-      },
-
-      onPasteOriginal: () => pasteOriginalWithEnforcement(originalText, 'review-paste-original'),
-
-      onCancel: () => {
-        void chooseAfterExplicitScanCancel().then((decision) => {
-          if (decision === 'paste-original') {
-            interceptor.pasteOriginal(originalText);
-          }
-          if (settings.debug) {
-            console.log(`[PG:content] Overlay cancelled, ${decision === 'paste-original' ? 'original pasted' : 'nothing pasted'}`);
-          }
-        });
-      },
-
-      onFeedback: (entry: FeedbackEntry) => {
-        logFeedback(entry);
-        // Recompute adaptive thresholds in background
-        computeAdaptiveThresholds(settings.minConfidence).then((t) => {
-          adaptiveThresholds = t;
-        });
-
-        if (settings.debug) {
-          console.log('[PG:content] Feedback logged:', entry.correctedType, entry.text);
-        }
-      },
-
-      onAddToAllowlist: (text: string) => {
-        const conflict = findConflictingPattern(text, settings.blocklist);
-        if (conflict) {
-          showIndicator(
-            `\u26A0 "${conflict}" is on the blocklist. Remove it there before allowlisting.`,
-            3000,
-          );
-          return;
-        }
-
-        const entry: AllowlistEntry = {
-          pattern: text,
-          scope: 'any',
-          addedAt: Date.now(),
-          source: 'detection',
-        };
-        const updated = [...settings.allowlist, entry];
-        settings = { ...settings, allowlist: updated };
-        saveSettings({ allowlist: updated });
-      },
-
-      onEditDetails: (text: string) => {
-        const url = chrome.runtime.getURL(`options/options.html?allowlist=${encodeURIComponent(text)}`);
-        sendRuntimeMessageBestEffort({ type: 'OPEN_OPTIONS_PAGE', payload: { url } });
-      },
-    },
-    (span: PiiSpan) => resolveThreshold(settings, span.entity_type),
-    timings,
-    settings.theme,
-    settings.identityVaultEnabled
-      ? makePreviewResolverFactory(identityVault, settings.defaultReplacementMode)
-      : undefined,
-  );
-
-  overlay.show();
-}
-
 // --- Paste interceptor ---
 
 async function chooseAfterExplicitScanCancel(): Promise<'paste-original' | 'drop'> {
@@ -995,42 +835,12 @@ async function chooseAfterExplicitScanCancel(): Promise<'paste-original' | 'drop
   return result.decision;
 }
 
-const interceptor = new PasteInterceptor(adapter, {
-  onAnalyzing: () => {
-    scanningIndicator?.stop();
-    scanningIndicator = new ScanningIndicator(settings.theme, () => {
-      interceptor.cancelActiveDetection();
-    });
-    scanningIndicator.start();
-  },
-
-  onNoPii: (text) => {
-    scanningIndicator?.stop();
-    scanningIndicator = null;
-    showIndicator('\u2713 No personal data found', NO_PII_INDICATOR_MS);
-    interceptor.pasteOriginal(text);
-  },
-
-  onPiiDetected: (text, spans, timings) => {
-    scanningIndicator?.stop();
-    scanningIndicator = null;
-    showReviewOverlay(text, spans, timings);
-  },
-
-  onError: (error) => {
-    scanningIndicator?.stop();
-    scanningIndicator = null;
-    showIndicator(`\u26A0 Privacy Guardrail error: ${error}`, 3000);
-  },
-
-  onCanceled: (explicitUserCancel) => {
-    scanningIndicator?.stop();
-    scanningIndicator = null;
-    if (!explicitUserCancel) {
-      showIndicator('Detection canceled', NO_PII_INDICATOR_MS);
-    }
-  },
-
+const { interceptor } = createPasteFlow({
+  adapter,
+  getSettings: () => settings,
+  onPiiDetected: (text, spans, timings) => reviewOverlay.show(text, spans, timings),
+  onComposerLookup: reportComposerLookup,
+  waitForReady: () => pasteInterceptorReady,
   onBypassBlocked: (kind) => {
     void emitAuditEvent({
       type: 'override',
@@ -1045,7 +855,6 @@ const interceptor = new PasteInterceptor(adapter, {
       NO_PII_INDICATOR_MS,
     );
   },
-
   onBypassWarned: (kind) => {
     void emitAuditEvent({
       type: 'override',
@@ -1057,22 +866,40 @@ const interceptor = new PasteInterceptor(adapter, {
       showIndicator('⚠ IME input is not reviewed by Privacy Guardrail', NO_PII_INDICATOR_MS);
     }
   },
-
-  onExplicitCancelDecision: async () => chooseAfterExplicitScanCancel(),
-
-  onComposerLookup: reportComposerLookup,
-
   onFailClosedBlocked: () => {
     pasteBlocked = true;
     refreshPageStatusChip();
   },
-}, {
-  waitForReady: () => pasteInterceptorReady,
+  onExplicitCancelDecision: async () => chooseAfterExplicitScanCancel(),
 });
 
 // Register synchronously at document_start so page scripts cannot win the
 // capture-phase race while this content script restores local state.
 interceptor.start();
+
+// --- Review overlay ---
+
+const reviewOverlay = createReviewOverlayController({
+  getSettings: () => settings,
+  setSettings: (next) => { settings = next; },
+  getAdaptiveThresholds: () => adaptiveThresholds,
+  setAdaptiveThresholds: (thresholds) => { adaptiveThresholds = thresholds; },
+  getEntityMap: () => entityMap,
+  setEntityMap: (map) => { entityMap = map; },
+  getIdentityVault: () => identityVault,
+  setIdentityVault: (vault) => { identityVault = vault; },
+  getIdentityVaultLocked: () => identityVaultLocked,
+  setIdentityVaultLocked: (locked) => { identityVaultLocked = locked; },
+  getSessionPlaceholders: () => sessionPlaceholders,
+  pasteOriginal: (text, reasonCode) => pasteOriginalWithEnforcement(text, reasonCode),
+  pasteOriginalDirect: (text) => interceptor.pasteOriginal(text),
+  pasteAnonymized: (text) => interceptor.pasteAnonymized(text),
+  onTokensEmitted: () => {
+    rebuildScope();
+    void recordEmittedTokens();
+  },
+  onCancel: () => chooseAfterExplicitScanCancel(),
+});
 
 // --- Response observer with de-anonymization banners ---
 

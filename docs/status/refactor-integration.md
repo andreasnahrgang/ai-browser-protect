@@ -439,3 +439,35 @@ Verification:
 | `tests/content/settings-sync.test.ts` | **6 / 6 PASS** |
 
 Content script size: 1,379 → **1,233 lines**.
+
+### Step 7 — review overlay and paste flow
+
+Done:
+
+- New `src/content/review-overlay-controller.ts` owns the complete overlay
+  lifecycle: filtered spans, vault vs. legacy anonymization, vault persistence
+  and `VaultLockedError` handling, placeholder emission, feedback, allowlist
+  conflict handling and the options deep link.
+- Enterprise enforcement is preserved through deps:
+  `pasteOriginal(text, reasonCode)` for the enforced path and
+  `pasteOriginalDirect(text)` for the cancel path that has already enforced
+  policy. The controller cannot accidentally double-audit a cancel.
+- New `src/content/paste-flow.ts` owns `PasteInterceptor` construction,
+  scanning indicator lifecycle and the bypass/fail-closed callbacks. The
+  content script keeps the audit and policy decisions in its deps.
+- `content-script.ts` now wires both controllers and no longer contains the
+  local `new PasteInterceptor(...)` block or `showReviewOverlay()`.
+- Added `tests/content/review-overlay-controller.test.ts` (4 cases) and
+  `tests/content/paste-flow.test.ts` (3 cases).
+
+Verification:
+
+| Check | Result |
+|---|---|
+| `npx tsc --noEmit -p tsconfig.json` | PASS |
+| `npm test -- --runInBand` | **136 suites / 1371 tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; statements 85.73 %, branches 74.2 %, functions 83.98 %, lines 88.5 % |
+| `tests/content/review-overlay-controller.test.ts` | **4 / 4 PASS** |
+| `tests/content/paste-flow.test.ts` | **3 / 3 PASS** |
+
+Content script size: 1,233 → **1,060 lines**.
