@@ -3,6 +3,7 @@ import { ENTITY_TYPES } from './message-types';
 import { DEFAULT_CURATED_URLS, DEFAULT_SETTINGS, LOCAL_AI_UNLOAD_TIMEOUT_CHOICES, NER_WEBGPU_DTYPE_CHOICES, runtimeNerModelKey } from './constants';
 import { GROUP_NAMES, GROUP_DEFAULT_ON } from './category-groups';
 import {
+  applyKillSwitchLock,
   applyManagedPolicy,
   loadManagedPolicyState,
   stripLockedSettings,
@@ -37,7 +38,7 @@ export async function loadSettingsWithManaged(): Promise<{ settings: Settings; m
   ]);
   const local = normalizeSettings(result[SETTINGS_KEY]);
   const signed = signedPolicyState(signedStored[SIGNED_POLICY_STORAGE_KEY], Date.now());
-  const managed = selectPolicyState(chromeManaged, signed);
+  const managed = applyKillSwitchLock(selectPolicyState(chromeManaged, signed));
   return { settings: applyManagedPolicy(local, managed), managed };
 }
 
@@ -47,9 +48,11 @@ export async function loadEffectiveManagedPolicyState(): Promise<ManagedPolicySt
     chrome.storage.local.get(SIGNED_POLICY_STORAGE_KEY),
     loadManagedPolicyState(),
   ]);
-  return selectPolicyState(
-    chromeManaged,
-    signedPolicyState(stored[SIGNED_POLICY_STORAGE_KEY], Date.now()),
+  return applyKillSwitchLock(
+    selectPolicyState(
+      chromeManaged,
+      signedPolicyState(stored[SIGNED_POLICY_STORAGE_KEY], Date.now()),
+    ),
   );
 }
 
@@ -141,6 +144,9 @@ function normalizeSettings(raw: unknown): Settings {
   const settings = { ...DEFAULT_SETTINGS, ...candidate };
   if (typeof settings.minConfidence !== 'number' || settings.minConfidence <= 0 || settings.minConfidence > 1) {
     settings.minConfidence = DEFAULT_SETTINGS.minConfidence;
+  }
+  if (typeof settings.killSwitch !== 'boolean') {
+    settings.killSwitch = false;
   }
   if (!isNerProviderMode(settings.nerProvider)) {
     settings.nerProvider = DEFAULT_SETTINGS.nerProvider;

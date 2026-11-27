@@ -97,8 +97,9 @@ None of them transmits prompts, responses, detected entities, or vault contents 
 
 **Managed policy.** An administrator can deliver settings through Chrome's managed storage:
 whether protection is enabled, sensitivity, `failClosed`, allow/block lists, Local AI options,
-and company detection rules. The extension reads these values locally. Policy contains
-configuration, not user content. When a setting is policy-controlled, it is locked in the UI.
+and company detection rules, including an emergency kill switch. The extension reads these values
+locally. Policy contains configuration, not user content. When a setting is policy-controlled, it
+is locked in the UI.
 
 An administrator can also place a signed policy bundle next to the NMH rules file. The NMH
 verifies the Ed25519 signature, key ID, expiry, and rollback counter before returning it; the

@@ -389,6 +389,8 @@ export interface Settings {
   skipCodeBlocks: boolean;
   /** Block pastes when the message box cannot be verified. Intended for managed policy. */
   failClosed: boolean;
+  /** Emergency policy switch: disable detection and clear company rules. */
+  killSwitch: boolean;
   /** Keep a local, content-free audit log. */
   auditEnabled: boolean;
   /** Delete audit events older than this many days. Zero disables age pruning. */

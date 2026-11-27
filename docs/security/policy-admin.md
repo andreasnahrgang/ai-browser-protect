@@ -125,6 +125,7 @@ old key from the verification configuration.
 |---|---|
 | `policy.json` | Baseline with four company rules |
 | `policy-next.json` | Adds a rule, disables one, changes priority/sync/confidence |
+| `policy-kill-switch.json` | Emergency policy that disables protection |
 | `corpus/*.txt` | Synthetic texts for the simulator |
 
 `npm run admin:smoke` builds the CLI, validates the baseline, diffs both

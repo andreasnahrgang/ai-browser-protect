@@ -1,0 +1,7 @@
+{
+  "enabled": true,
+  "killSwitch": true,
+  "companySecrets": {
+    "enabled": false
+  }
+}

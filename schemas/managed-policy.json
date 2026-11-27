@@ -181,6 +181,11 @@
       "title": "Fail Closed",
       "description": "Block pastes when the message box cannot be verified."
     },
+    "killSwitch": {
+      "type": "boolean",
+      "title": "Emergency Kill Switch",
+      "description": "Disable detection and clear company rules on the next policy sync."
+    },
     "auditEnabled": {
       "type": "boolean",
       "title": "Local Audit Log",

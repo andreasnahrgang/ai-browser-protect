@@ -40,6 +40,7 @@ or a released document, and the linked PR is merged.
 | #34 | A9 Fleet inventory/compliance report | Redacted per-user status snapshot with version/policy/sync/signature fields, `REPORT_STATUS`/`GET_STATUS`, MDM reader; `docs/security/fleet-inventory.md` |
 | #33 | A8 Admin CLI/policy simulator/diff | Validate/sign/verify/diff/simulate, redacted diff, sample tenant, CI smoke; `docs/security/policy-admin.md` |
 | #30 | A5 Signed policy bundles | Host-verified Ed25519 bundle, key ID, expiry, rollback counter; extension storage/precedence; `docs/security/signed-policy.md` |
+| #31 | A6 Kill switch/emergency revoke | `killSwitch` policy disables protection, clears rules/alarm, critical audit event; `docs/security/kill-switch.md` |
 
 ## Partial — keep open, do not mark Done
 

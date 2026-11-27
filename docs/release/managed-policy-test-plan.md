@@ -276,6 +276,7 @@ await chrome.storage.managed.get(null)
 | `clipboardInterceptEnabled` | „Intercept copy“ |
 | `skipCodeBlocks` | Code-Blocks-Toggle |
 | `failClosed` | Kein lokales Control; Policy blockiert Pastes, wenn die Nachrichtenbox nicht verifiziert ist |
+| `killSwitch` | Kein lokales Control; Policy deaktiviert Detection und leert die Company-Regeln |
 | `auditEnabled` / `auditRetentionDays` / `auditMaxEntries` | Audit-Card; Policy kann Log, Aufbewahrung und Obergrenze sperren |
 | `vaultAutoLockMinutes` | Vault-Card; Policy kann den Idle-Auto-Lock sperren |
 | `cancelDetectionBehavior` | Auswahl |
@@ -509,6 +510,27 @@ schließt, ohne die normale Prüfung für erkannte Composer zu behindern.
 | 13 | Audit-Retention kommt an, Kette und Export sind prüfbar | nein (P1) |
 | 14 | Auto-Lock löscht den Session-Key und die UI wird locked | nein (P1) |
 | 15 | Unsichere Rule-Patterns werden abgelehnt und gezählt | nein (P1) |
+| 16 | Kill switch deaktiviert Detection, leert Regeln und schreibt ein kritisches Audit-Event | nein (P1) |
+
+### Test 16 — Kill switch
+
+**Vorgehen**
+
+1. `companySecrets` mit mindestens einer Regel aktivieren, dann
+   `"killSwitch": true` in die Managed Policy schreiben und Policies neu laden.
+2. Popup und Options öffnen; einen Paste auf einer unterstützten Seite versuchen.
+3. `chrome.storage.local` prüfen: Company-Regeln im Offscreen sind leer, das
+   Sync-Alarm ist gelöscht, das Audit-Log enthält `policy.changed` mit
+   `reasonCode: "kill-switch"` und Severity `critical`.
+4. `killSwitch` entfernen und Policies neu laden.
+
+**Erwartung**
+
+- Keine Detection, keine Review-Overlays, kein Paste-Gate; der Master-Toggle
+  ist gelockt und aus.
+- Company-Regeln werden nicht mehr angewendet.
+- Nach dem Entfernen werden Detection und Regeln beim nächsten Sync wieder
+  aktiv.
 
 ## Aufräumen
 
