@@ -55,8 +55,9 @@ Playwright installs the requested channel with
 - **Branded Chrome/Edge are not automated in CI.** Recent branded builds
   disable `--load-extension`; the CI harness uses Chromium/Chrome for Testing.
   A real Chrome/Edge packaged-install smoke remains manual.
-- **Edge is a separate channel.** A Chrome Web Store listing does not install
-  into Edge. Edge fleets use an Edge Add-ons listing (public or hidden) or a
+- **Edge is a separate channel.** A Chrome Web Store listing reaches Edge only
+  through a per-user "allow extensions from other stores" opt-in that no
+  policy sets. Edge fleets use an Edge Add-ons listing (public or hidden) or a
   self-hosted CRX; Edge only force-installs a self-hosted extension on
   AD-joined Windows or MDM-managed macOS. See
   [ADR 0005](../adr/0005-extension-distribution.md#amendment-2026-11-29-edge-is-not-served-by-the-chrome-web-store).
