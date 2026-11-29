@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+
 import {
   applyCompanyRules,
   CompanySecretsSync,
@@ -405,6 +408,48 @@ describe('company secrets sync', () => {
           ruleCount: 1,
           enabledCount: 1,
           versionUnsupported: false,
+        }),
+      );
+    });
+
+    test('applies the host contract golden for the shipped starter pack', async () => {
+      // The starter pack targets 0.6.0, the release that first ships packs.
+      (chrome.runtime.getManifest as jest.Mock).mockReturnValue({ version: '0.6.0' });
+      const golden = JSON.parse(
+        fs.readFileSync(
+          path.join(__dirname, '../../packs/fixtures/contract/get-rules-starter.json'),
+          'utf8',
+        ),
+      );
+      sendNativeMessage.mockResolvedValue(golden);
+
+      await new CompanySecretsSync().initialize();
+
+      const applied = lastUpdateRules() as Array<Record<string, unknown>>;
+      expect(applied).toHaveLength(10);
+      // The matcher payload is the WASM shape, not the rule object.
+      expect(applied[0]).toEqual(
+        expect.objectContaining({
+          id: 'project-code',
+          entity_type: 'PROJECT_CODE',
+          replacement: 'PROJECT',
+          source: 'company-secret',
+        }),
+      );
+      // The cached rules keep what the host sent, so a dropped field is visible.
+      const cached = (store[CACHE_KEY] as { rules: CompanySecretRule[] }).rules;
+      expect(cached[0]).toEqual(
+        expect.objectContaining({ source: 'pack', severity: 'high', version: 1 }),
+      );
+      expect(store[COMPANY_SECRET_STORAGE_KEYS.STATUS]).toEqual(
+        expect.objectContaining({
+          packId: 'privacy-guardrail-starter',
+          packVersion: '1.0.0',
+          publisher: 'Privacy Guardrail',
+          signatureState: 'verified',
+          ruleCount: 10,
+          enabledCount: 10,
+          severityCounts: { high: 5, medium: 3, low: 2 },
         }),
       );
     });

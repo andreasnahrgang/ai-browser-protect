@@ -472,9 +472,12 @@ func (l Loaded) ToBundle() rules.Bundle {
 			ReplacementTemplate: packRule.ReplacementTemplate,
 			Priority:            packRule.Priority,
 			Enabled:             packRule.Enabled,
-			Source:              "pack",
-			Description:         packRule.Description,
-			Severity:            packRule.Severity,
+			// A pack rule has no revision. Both the host and the extension
+			// require at least 1, and a zero here made every pack unservable.
+			Version:     1,
+			Source:      "pack",
+			Description: packRule.Description,
+			Severity:    packRule.Severity,
 		})
 	}
 	return bundle
