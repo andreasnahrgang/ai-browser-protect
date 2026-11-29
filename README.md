@@ -227,7 +227,7 @@ summarizes the current state. The claim matrix is authoritative.
 | Enforcement modes and per-site policy | Implemented | assistive/warn/block, exact-host overrides, policy locks, audit; `docs/security/enforcement-modes.md` |
 | Bypass resistance | Implemented (paste/drop/IME/context menu) | Capture-phase interception, warn/block, fail-closed, audit; typing remains out of scope; `docs/security/bypass-resistance.md` |
 | Rule test console | Implemented | Local WASM sample, rule matches/placeholders, no upload or audit; `docs/security/rule-test-console.md` |
-| Additional sites and custom domains | Implemented (grant per origin) | Policy `customSites`, dynamic registration after a per-origin user grant; custom hosts use the generic selector adapter; `docs/security/site-coverage.md` |
+| Additional sites and custom domains | Implemented (grant per origin, enterprise build) | Policy `customSites`, dynamic registration after a per-origin user grant; custom hosts use the generic selector adapter; `docs/security/site-coverage.md` |
 | Adapter health canary | Implemented | Local per-host reports, missing-input audit, options view; `docs/security/adapter-health.md` |
 | Browser/OS matrix | Implemented for Chromium across Windows/macOS/Linux; Chrome/Edge manual | CI matrix; branded Chrome/Edge not automated; `docs/status/browser-os-matrix.md` |
 | Native-host least privilege | Implemented | Installer ACLs, optional rules service account, `docs/security/least-privilege.md` |

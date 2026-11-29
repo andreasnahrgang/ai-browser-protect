@@ -7,7 +7,7 @@ const MANAGED_SCHEMA_FILE = 'schemas/managed-policy.json';
 
 // Only these keys may be added or changed by the enterprise overlay. Anything
 // else would silently fork the product surface between both builds.
-const ENTERPRISE_OVERLAY_KEYS = new Set(['permissions', 'storage', 'key']);
+const ENTERPRISE_OVERLAY_KEYS = new Set(['permissions', 'optional_host_permissions', 'storage', 'key']);
 
 // Arrays that are merged instead of replaced.
 const UNION_KEYS = new Set(['permissions', 'host_permissions']);

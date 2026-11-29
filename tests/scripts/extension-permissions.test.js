@@ -18,7 +18,6 @@ function validManifest(overrides = {}) {
     manifest_version: 3,
     minimum_chrome_version: '111',
     permissions: [...REQUIRED_PERMISSIONS],
-    optional_host_permissions: ['https://*/*'],
     host_permissions: [...SUPPORTED_HOST_PERMISSIONS],
     content_scripts: [
       { matches: [...SUPPORTED_HOST_PERMISSIONS], js: ['content/content-script.js'] },
@@ -37,6 +36,7 @@ function validManifest(overrides = {}) {
 function validEnterpriseManifest(overrides = {}) {
   return validManifest({
     permissions: [...ENTERPRISE_PERMISSIONS],
+    optional_host_permissions: ['https://*/*'],
     storage: { managed_schema: MANAGED_SCHEMA_FILE },
     ...overrides,
   });
@@ -84,7 +84,8 @@ describe('extension permission audit', () => {
   test('rejects enterprise-only permissions in the public manifest', () => {
     const errors = checkExtensionPermissions(
       validManifest({
-        permissions: [...REQUIRED_PERMISSIONS, 'nativeMessaging'],
+        permissions: [...REQUIRED_PERMISSIONS, 'scripting', 'nativeMessaging'],
+        optional_host_permissions: ['https://*/*'],
         storage: { managed_schema: MANAGED_SCHEMA_FILE },
       })
     );
@@ -92,8 +93,10 @@ describe('extension permission audit', () => {
     expect(errors).toEqual(
       expect.arrayContaining([
         expect.stringContaining('permissions must be exactly'),
+        'scripting belongs to the enterprise build and must not be declared in the public manifest.',
         'nativeMessaging belongs to the enterprise build and must not be declared in the public manifest.',
         'storage.managed_schema belongs to the enterprise build and must not be declared in the public manifest.',
+        'optional_host_permissions belongs to the enterprise build and must not be declared in the public manifest.',
       ])
     );
   });
