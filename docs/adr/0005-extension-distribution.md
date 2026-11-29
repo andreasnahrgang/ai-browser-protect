@@ -45,9 +45,11 @@ Chrome shows a developer-mode warning.
 
 ## Amendment 2026-11-29: Edge is not served by the Chrome Web Store
 
-The decision above implied one listing could serve Chrome and Edge. It cannot:
-Microsoft Edge removed the "Allow extensions from other stores" control, so a
-Chrome Web Store listing no longer installs into Edge. Edge needs its own
+The decision above implied one listing could serve Chrome and Edge. It cannot.
+Edge installs a Chrome Web Store extension only after a per-user "allow
+extensions from other stores" opt-in. That opt-in is not an enterprise
+channel: no Edge policy sets it, it is per profile, and Microsoft has been
+narrowing it. A managed fleet cannot depend on it, so Edge needs its own
 channel:
 
 | Channel | Covers | Constraint |
