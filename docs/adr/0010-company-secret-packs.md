@@ -32,12 +32,14 @@ deploys, and retires. It is a single JSON file plus a detached signature file.
 
 1. **Schema v2.** A pack declares `schemaVersion: 2`, `packId`, `packVersion`,
    `publisher`, optional `tenantId`, `createdAt`, `minExtensionVersion`, `keyId`,
-   and `rules`. Each rule has `id`, `name`, `pattern`, `entityType`, `priority`,
-   and `enabled`, and may add `description`, `replacementTemplate`,
-   `severity`, and `examples`. `displayLabel` is accepted but this build does
-   not render it. `context` and `allowlist` are reserved: a pack that sets
-   either is rejected with `PACK_FEATURE_UNSUPPORTED` rather than applied with
-   the field ignored. The schema is
+   and `rules`. Each rule has `id`, `name`, `pattern`, `entityType`,
+   `replacementTemplate`, `priority`, and `enabled`, and may add
+   `description`, `severity`, and `examples`. `replacementTemplate` is required
+   because the extension rejects a rule without one, and an empty replacement
+   would delete the match instead of anonymising it. `displayLabel` is accepted
+   but this build does not render it. `context` and `allowlist` are reserved: a
+   pack that sets either is rejected with `PACK_FEATURE_UNSUPPORTED` rather
+   than applied with the field ignored. The schema is
    [`packs/schema/company-secrets.schema.json`](../../packs/schema/company-secrets.schema.json).
 2. **The trust root is the file under
    `%ProgramData%\PrivacyGuardrail\trusted-keys\`.** It is the primary and only

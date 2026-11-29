@@ -5,7 +5,7 @@
   "publisher": "Privacy Guardrail fixtures",
   "createdAt": "2026-11-27T00:00:00Z",
   "minExtensionVersion": "0.6.0",
-  "keyId": "2969663eb753d9b310136ffe989eaf3b",
+  "keyId": "f56879b11cd59909db573a29650fe679",
   "rules": [
     {
       "id": "project-code",
@@ -42,7 +42,8 @@
       "pattern": "\\bINC-\\d{4,10}\\b",
       "entityType": "TICKET_ID",
       "priority": 150,
-      "enabled": true
+      "enabled": true,
+      "replacementTemplate": "TICKET"
     }
   ]
 }

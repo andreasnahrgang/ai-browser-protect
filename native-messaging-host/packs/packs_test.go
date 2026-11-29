@@ -49,12 +49,13 @@ func writePack(t *testing.T, dir, name, keyID, packID string, ruleCount int, pri
 	}
 	for index := 0; index < ruleCount; index++ {
 		pack.Rules = append(pack.Rules, Rule{
-			ID:         "rule-" + string(rune('a'+index)),
-			Name:       "Rule " + string(rune('a'+index)),
-			Pattern:    "PRJ-[A-Z]{3}-[0-9]{4}",
-			EntityType: "PROJECT_CODE",
-			Priority:   150,
-			Enabled:    true,
+			ID:                  "rule-" + string(rune('a'+index)),
+			Name:                "Rule " + string(rune('a'+index)),
+			Pattern:             "PRJ-[A-Z]{3}-[0-9]{4}",
+			EntityType:          "PROJECT_CODE",
+			ReplacementTemplate: "ANON_PROJECT_$1",
+			Priority:            150,
+			Enabled:             true,
 		})
 	}
 	raw, err := json.MarshalIndent(pack, "", "  ")
@@ -448,27 +449,49 @@ func TestToBundleSetsAVersionTheExtensionAccepts(t *testing.T) {
 
 func TestValidateRulesRejectsAnUnknownSeverity(t *testing.T) {
 	_, _, err := validateRules([]Rule{{
-		ID:         "rule-a",
-		Name:       "Rule A",
-		Pattern:    "PRJ-[A-Z]{3}",
-		EntityType: "PROJECT_CODE",
-		Priority:   150,
-		Enabled:    true,
-		Severity:   "critical",
+		ID:                  "rule-a",
+		Name:                "Rule A",
+		Pattern:             "PRJ-[A-Z]{3}",
+		EntityType:          "PROJECT_CODE",
+		ReplacementTemplate: "ANON_PROJECT_$1",
+		Priority:            150,
+		Enabled:             true,
+		Severity:            "critical",
 	}})
 	if CodeOf(err) != CodeMalformed {
 		t.Fatalf("code = %q, want %q (err %v)", CodeOf(err), CodeMalformed, err)
 	}
 }
 
-func TestValidateRulesRejectsReservedFeatures(t *testing.T) {
-	base := Rule{
+func TestValidateRulesRejectsARuleWithoutReplacementTemplate(t *testing.T) {
+	// The extension rejects such a rule, and an empty replacement would delete
+	// the match. Refuse the pack at load time instead of serving a rule that
+	// never applies.
+	_, _, err := validateRules([]Rule{{
 		ID:         "rule-a",
 		Name:       "Rule A",
 		Pattern:    "PRJ-[A-Z]{3}",
 		EntityType: "PROJECT_CODE",
 		Priority:   150,
 		Enabled:    true,
+	}})
+	if CodeOf(err) != CodeMalformed {
+		t.Fatalf("code = %q, want %q (err %v)", CodeOf(err), CodeMalformed, err)
+	}
+	if !strings.Contains(err.Error(), "replacementTemplate") {
+		t.Fatalf("error should name the field: %v", err)
+	}
+}
+
+func TestValidateRulesRejectsReservedFeatures(t *testing.T) {
+	base := Rule{
+		ID:                  "rule-a",
+		Name:                "Rule A",
+		Pattern:             "PRJ-[A-Z]{3}",
+		EntityType:          "PROJECT_CODE",
+		ReplacementTemplate: "ANON_PROJECT_$1",
+		Priority:            150,
+		Enabled:             true,
 	}
 
 	withContext := base
@@ -501,13 +524,14 @@ func TestLoadRejectsAReservedFeatureInAVerifiedPack(t *testing.T) {
 		MinExtensionVersion: "0.5.0",
 		KeyID:               keyID,
 		Rules: []Rule{{
-			ID:         "rule-a",
-			Name:       "Rule A",
-			Pattern:    "PRJ-[A-Z]{3}",
-			EntityType: "PROJECT_CODE",
-			Priority:   150,
-			Enabled:    true,
-			Allowlist:  []string{"PRJ-TEST"},
+			ID:                  "rule-a",
+			Name:                "Rule A",
+			Pattern:             "PRJ-[A-Z]{3}",
+			EntityType:          "PROJECT_CODE",
+			ReplacementTemplate: "ANON_PROJECT_$1",
+			Priority:            150,
+			Enabled:             true,
+			Allowlist:           []string{"PRJ-TEST"},
 		}},
 	}
 	raw, err := json.MarshalIndent(pack, "", "  ")
