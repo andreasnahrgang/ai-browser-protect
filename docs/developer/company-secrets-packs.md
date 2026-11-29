@@ -27,12 +27,13 @@ The trust-root contract is
    Organization-specific identifiers belong in a tenant pack and must not enter
    this repository.
 2. Keep every rule within the contract: `id`, `name`, `pattern`, `entityType`,
-   `priority`, and `enabled`, plus optional `description`, `replacementTemplate`,
-   `severity`, and `examples`. `displayLabel` is accepted but not rendered by
-   this build. `context` and `allowlist` are **reserved**: a pack that sets
-   either is rejected with `PACK_FEATURE_UNSUPPORTED`. Remove the field until
-   the matcher enforces it; do not ship a pack that relies on it. Unknown
-   fields are rejected so a typo cannot be silently ignored.
+   `replacementTemplate`, `priority`, and `enabled`, plus optional
+   `description`, `severity`, and `examples`. `replacementTemplate` is required:
+   the extension rejects a rule without one. `displayLabel` is accepted but not
+   rendered by this build. `context` and `allowlist` are **reserved**: a pack
+   that sets either is rejected with `PACK_FEATURE_UNSUPPORTED`. Remove the
+   field until the matcher enforces it; do not ship a pack that relies on it.
+   Unknown fields are rejected so a typo cannot be silently ignored.
 3. Entity types are `PROJECT_CODE`, `TICKET_ID`, `INTERNAL_REF`, and
    `CUSTOM_SECRET`.
 4. Limits: 1,000 rules per pack, 512 characters per pattern, 4 MiB per pack file.

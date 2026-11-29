@@ -15,6 +15,7 @@ function makeRule(overrides = {}) {
     name: 'Project code',
     pattern: '\\bPRJ-[A-Z0-9]{2,10}\\b',
     entityType: 'PROJECT_CODE',
+    replacementTemplate: 'PROJECT',
     priority: 150,
     enabled: true,
     ...overrides,
@@ -46,6 +47,17 @@ describe('company-secrets pack validation', () => {
 
     expect(validatePack(pack)).toEqual(
       expect.arrayContaining([expect.stringContaining('$.rules[0].name is required')]),
+    );
+  });
+
+  test('rejects a rule without a replacement template', () => {
+    const pack = makePack();
+    delete pack.rules[0].replacementTemplate;
+
+    expect(validatePack(pack)).toEqual(
+      expect.arrayContaining([
+        expect.stringContaining('$.rules[0].replacementTemplate is required'),
+      ]),
     );
   });
 

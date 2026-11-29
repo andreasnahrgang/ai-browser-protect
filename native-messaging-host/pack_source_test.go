@@ -53,12 +53,13 @@ func withPack(t *testing.T, packID string, ruleCount int) (packsDir, trustRoot s
 	}
 	for index := 0; index < ruleCount; index++ {
 		pack.Rules = append(pack.Rules, packs.Rule{
-			ID:         "550e8400-e29b-41d4-a716-44665544" + string(rune('0'+index)),
-			Name:       "Test rule",
-			Pattern:    "PRJ-[A-Z]{3}-[0-9]{4}",
-			EntityType: "PROJECT_CODE",
-			Priority:   150,
-			Enabled:    true,
+			ID:                  "550e8400-e29b-41d4-a716-44665544" + string(rune('0'+index)),
+			Name:                "Test rule",
+			Pattern:             "PRJ-[A-Z]{3}-[0-9]{4}",
+			EntityType:          "PROJECT_CODE",
+			ReplacementTemplate: "ANON_PROJECT_$1",
+			Priority:            150,
+			Enabled:             true,
 		})
 	}
 	raw, err := json.MarshalIndent(pack, "", "  ")

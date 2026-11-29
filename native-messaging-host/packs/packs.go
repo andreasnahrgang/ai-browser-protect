@@ -438,6 +438,11 @@ func validateRules(packRules []Rule) (int, int, error) {
 		if packRule.EntityType == "" {
 			return 0, 0, packErr(CodeMalformed, "rule %q has no entity type", packRule.ID)
 		}
+		// The extension rejects a rule without a template, and an empty
+		// replacement would delete the match instead of anonymising it.
+		if packRule.ReplacementTemplate == "" || len(packRule.ReplacementTemplate) > rules.MaxTemplateLength {
+			return 0, 0, packErr(CodeMalformed, "rule %q replacementTemplate length is outside 1..%d", packRule.ID, rules.MaxTemplateLength)
+		}
 		if !rules.ValidSeverity(packRule.Severity) {
 			return 0, 0, packErr(CodeMalformed, "rule %q has an unknown severity %q", packRule.ID, packRule.Severity)
 		}
