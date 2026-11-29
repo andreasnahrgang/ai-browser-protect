@@ -63,3 +63,17 @@ commit the pack, signature, public key, and the derived `tampered.json`,
 same change. `unsupported-feature.json` is the accept fixture with `context`
 and `allowlist` re-added to one rule, signed with the same key. Never reuse
 this key outside the test suite.
+
+## Cross-language contract goldens
+
+`contract/` holds the host replies the extension test reads
+(`tests/background/host-contract.test.ts`): the shipped starter pack, a tenant
+pack, and the legacy rules file. They are generated from the Go side, so the
+host and the extension cannot drift apart unnoticed. Regenerate from the
+repository root:
+
+```bash
+go test ./native-messaging-host -run ContractGolden -update
+```
+
+A golden change is a contract change: review it like one.

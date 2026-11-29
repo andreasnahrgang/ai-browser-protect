@@ -428,6 +428,24 @@ func TestToBundleCarriesSeverity(t *testing.T) {
 	}
 }
 
+func TestToBundleSetsAVersionTheExtensionAccepts(t *testing.T) {
+	// The extension rejects a rule whose version is below 1, and a zero here
+	// made every served pack unapplicable without any visible error.
+	loaded := Loaded{Rules: []Rule{{
+		ID:         "rule-a",
+		Name:       "Rule A",
+		Pattern:    "PRJ-[A-Z]{3}",
+		EntityType: "PROJECT_CODE",
+		Priority:   150,
+		Enabled:    true,
+	}}}
+
+	bundle := loaded.ToBundle()
+	if len(bundle.Rules) != 1 || bundle.Rules[0].Version < 1 {
+		t.Fatalf("version must be at least 1: %+v", bundle.Rules)
+	}
+}
+
 func TestValidateRulesRejectsAnUnknownSeverity(t *testing.T) {
 	_, _, err := validateRules([]Rule{{
 		ID:         "rule-a",

@@ -1,0 +1,34 @@
+{
+  "packId": "contract-pack",
+  "packMinExtensionVersion": "0.5.0",
+  "packPublisher": "Contract Publisher",
+  "packSignatureState": "verified",
+  "packTenantId": "contract-tenant",
+  "packVersion": "1.0.0",
+  "rules": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440001",
+      "pattern": "PRJ-[A-Z]{3}",
+      "entityType": "PROJECT_CODE",
+      "replacementTemplate": "ANON_PROJECT_$1",
+      "priority": 150,
+      "enabled": true,
+      "source": "pack",
+      "version": 1,
+      "description": "Project codes",
+      "severity": "high"
+    },
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440002",
+      "pattern": "INC-[0-9]{4}",
+      "entityType": "TICKET_ID",
+      "replacementTemplate": "ANON_TICKET",
+      "priority": 150,
+      "enabled": true,
+      "source": "pack",
+      "version": 1
+    }
+  ],
+  "schemaVersion": 2,
+  "success": true
+}

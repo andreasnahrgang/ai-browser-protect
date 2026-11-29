@@ -1,0 +1,16 @@
+{
+  "rules": [
+    {
+      "id": "550e8400-e29b-41d4-a716-446655440000",
+      "pattern": "PRJ-[A-Z]{3}",
+      "entityType": "PROJECT_CODE",
+      "replacementTemplate": "ANON_PROJECT_$1",
+      "priority": 150,
+      "enabled": true,
+      "source": "intune",
+      "version": 1
+    }
+  ],
+  "schemaVersion": 2,
+  "success": true
+}
