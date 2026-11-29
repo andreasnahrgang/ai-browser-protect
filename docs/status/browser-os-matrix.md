@@ -11,7 +11,6 @@ manual.
 | Chromium / Chrome for Testing (Playwright) | Ubuntu, Windows, macOS | CI | `DAST smoke` matrix, `PG_BROWSER=chromium` |
 | Google Chrome (branded) | Windows/macOS/Linux | **Manual/pilot** | Packaged install; branded builds block `--load-extension` |
 | Microsoft Edge (branded) | Windows | **Manual/pilot** | Edge Add-ons (hidden) or self-hosted CRX via policy; developer-mode sideload only for the pilot |
-| Firefox ESR | — | **Not supported/not validated** | Optional in D6; see limits |
 
 The automated harness launches an unpacked build in Chromium (Chrome for
 Testing). Google Chrome and Edge branded builds no longer accept
@@ -61,9 +60,10 @@ Playwright installs the requested channel with
   self-hosted CRX; Edge only force-installs a self-hosted extension on
   AD-joined Windows or MDM-managed macOS. See
   [ADR 0005](../adr/0005-extension-distribution.md#amendment-2026-11-29-edge-is-not-served-by-the-chrome-web-store).
-- **Firefox ESR is not claimed.** The extension uses Chrome MV3 APIs, native
-  messaging paths, and Playwright's Chromium extension loading. A Firefox port
-  needs a separate packaging and test track.
+- **Firefox is out of scope permanently.** The extension uses Chrome MV3 APIs
+  and native messaging, and no business case funds a separate Firefox
+  packaging, signing, and test track. See
+  [ADR 0004](../adr/0004-platform-scope.md#amendment-2026-11-29-firefox-is-permanently-out-of-scope).
 - The browser matrix is a smoke test of the harness pages, not every supported
   chat provider. Real-account smoke remains a pilot checklist item.
 - macOS/Linux do not have a signed installer in this repository; administrators

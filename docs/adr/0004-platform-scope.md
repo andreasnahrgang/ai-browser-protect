@@ -43,3 +43,18 @@ bundles and some customers require local file delivery.
 - The native messaging host needs a cross-platform protocol and per-OS installation.
 - Support must document a compatibility matrix and known limitations per platform.
 - The extension manifest and permission audit must be identical across Chrome and Edge.
+
+## Amendment 2026-11-29: Firefox is permanently out of scope
+
+The decision table above lists Firefox ESR under "Later / best-effort", and the
+"Accepted with" line defers it. Both are withdrawn. Firefox is out of scope
+permanently, not deferred:
+
+- The upstream Privacy Guardrail extension does not ship a Firefox build.
+- This extension relies on Chrome MV3 APIs, native messaging, and the
+  Chromium extension loading used by the test harness; a port needs its own
+  packaging, signing, and test track.
+- No customer or market requirement funds that track.
+
+Do not list Firefox in plans, coverage matrices, issue triage, or extension
+points. Browsers in scope remain Chrome and Edge (Chromium).

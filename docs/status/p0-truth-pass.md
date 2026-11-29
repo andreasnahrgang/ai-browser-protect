@@ -56,7 +56,7 @@ or a released document, and the linked PR is merged.
 
 | Issue | Feature | What is missing |
 |---|---|---|
-| #60 | D6 Browser coverage | Chromium automated on three OS; branded Chrome/Edge need a manual packaged-install smoke; Firefox ESR optional/not validated |
+| #60 | D6 Browser coverage | Chromium automated on three OS; branded Chrome/Edge need a manual packaged-install smoke |
 | #23 | E1/E5 vault encryption and privacy boundary | Engineering work is done and the DPO/legal review package is prepared (`docs/security/dpo-review-package.md`); sign-off is pending |
 | ISO27-1…12 | ISO 27001 P0 work packages | Governance, risk register, SoA, audit, management review, certification are not started |
 
