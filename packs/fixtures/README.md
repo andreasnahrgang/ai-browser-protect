@@ -68,9 +68,10 @@ this key outside the test suite.
 
 `contract/` holds the host replies the extension test reads
 (`tests/background/host-contract.test.ts`): the shipped starter pack, a tenant
-pack, and the legacy rules file. They are generated from the Go side, so the
-host and the extension cannot drift apart unnoticed. Regenerate from the
-repository root:
+pack, the legacy rules file, and a rejected pack. They are generated from the Go
+side, so the host and the extension cannot drift apart unnoticed. The rejected
+golden pins the stable `PACK_` code prefix the sync path parses. Regenerate from
+the repository root:
 
 ```bash
 go test ./native-messaging-host -run ContractGolden -update

@@ -161,6 +161,16 @@ function packLimitErrors(pack, bytes) {
       );
     }
   });
+  // JSON Schema cannot express uniqueness. The extension rejects duplicate
+  // IDs, so the gate must catch them before signing.
+  const seenIds = new Set();
+  pack.rules.forEach((rule, index) => {
+    if (!isRecord(rule) || typeof rule.id !== 'string') return;
+    if (seenIds.has(rule.id)) {
+      errors.push(`rules[${index}].id is duplicated (${rule.id})`);
+    }
+    seenIds.add(rule.id);
+  });
   return errors;
 }
 

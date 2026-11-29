@@ -67,7 +67,7 @@ function packMetaFromResponse(response: Record<string, unknown> | null | undefin
 }
 
 /** Pull the stable failure code out of a host error message. */
-function rejectionCodeFromError(error: unknown): string | undefined {
+export function rejectionCodeFromError(error: unknown): string | undefined {
   const message = error instanceof Error ? error.message : String(error);
   const match = /^(PACK_[A-Z_]+):/.exec(message);
   return match ? match[1] : undefined;

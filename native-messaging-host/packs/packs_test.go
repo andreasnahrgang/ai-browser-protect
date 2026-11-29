@@ -483,6 +483,51 @@ func TestValidateRulesRejectsARuleWithoutReplacementTemplate(t *testing.T) {
 	}
 }
 
+func validPackRule() Rule {
+	return Rule{
+		ID:                  "rule-a",
+		Name:                "Rule A",
+		Pattern:             `PRJ-[A-Z]{3}`,
+		EntityType:          "PROJECT_CODE",
+		ReplacementTemplate: "ANON_$1",
+		Priority:            150,
+		Enabled:             true,
+	}
+}
+
+func TestValidateRulesRejectsRulesTheExtensionWouldDrop(t *testing.T) {
+	cases := map[string]func(*Rule){
+		"empty pattern":       func(r *Rule) { r.Pattern = "" },
+		"invalid pattern":     func(r *Rule) { r.Pattern = "PRJ-(" },
+		"unknown entity type": func(r *Rule) { r.EntityType = "NOPE" },
+		"priority below 100":  func(r *Rule) { r.Priority = 50 },
+		"invalid id":          func(r *Rule) { r.ID = "Rule A" },
+		"missing name":        func(r *Rule) { r.Name = "" },
+		"long name":           func(r *Rule) { r.Name = strings.Repeat("a", MaxNameLength+1) },
+	}
+	for name, mutate := range cases {
+		rule := validPackRule()
+		mutate(&rule)
+		if _, _, err := validateRules([]Rule{rule}); CodeOf(err) != CodeMalformed {
+			t.Errorf("%s: code = %q, want %q (err %v)", name, CodeOf(err), CodeMalformed, err)
+		}
+	}
+	if _, _, err := validateRules([]Rule{validPackRule()}); err != nil {
+		t.Fatalf("valid rule rejected: %v", err)
+	}
+}
+
+func TestValidateRulesRejectsADuplicateID(t *testing.T) {
+	rule := validPackRule()
+	_, _, err := validateRules([]Rule{rule, rule})
+	if CodeOf(err) != CodeMalformed {
+		t.Fatalf("code = %q, want %q (err %v)", CodeOf(err), CodeMalformed, err)
+	}
+	if !strings.Contains(err.Error(), "duplicated") {
+		t.Fatalf("error should name the duplicate: %v", err)
+	}
+}
+
 func TestValidateRulesRejectsReservedFeatures(t *testing.T) {
 	base := Rule{
 		ID:                  "rule-a",

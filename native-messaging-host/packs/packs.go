@@ -38,6 +38,9 @@ const (
 	// MaxPatternLength is the maximum pattern length in bytes.
 	MaxPatternLength = 512
 
+	// MaxNameLength is the maximum rule name length.
+	MaxNameLength = 120
+
 	// MaxPackBytes is the maximum size of a pack file on disk.
 	MaxPackBytes = 4 << 20
 )
@@ -428,24 +431,34 @@ func hashBytes(raw []byte) string {
 func validateRules(packRules []Rule) (int, int, error) {
 	enabled := 0
 	disabled := 0
+	seenIDs := make(map[string]bool, len(packRules))
 	for _, packRule := range packRules {
 		if len(packRule.Pattern) > MaxPatternLength {
 			return 0, 0, packErr(CodeMalformed, "rule %q has a pattern longer than %d bytes", packRule.ID, MaxPatternLength)
 		}
-		if packRule.Name == "" {
-			return 0, 0, packErr(CodeMalformed, "rule %q has no name", packRule.ID)
+		if packRule.Name == "" || len(packRule.Name) > MaxNameLength {
+			return 0, 0, packErr(CodeMalformed, "rule %q name length is outside 1..%d", packRule.ID, MaxNameLength)
 		}
-		if packRule.EntityType == "" {
-			return 0, 0, packErr(CodeMalformed, "rule %q has no entity type", packRule.ID)
+		// The matching fields share their checks with the legacy bundle. A
+		// hand-copied subset drifted once and served rules the extension then
+		// dropped without a code, so validate through the same function.
+		shared := rules.Rule{
+			ID:                  packRule.ID,
+			Pattern:             packRule.Pattern,
+			EntityType:          packRule.EntityType,
+			ReplacementTemplate: packRule.ReplacementTemplate,
+			Priority:            packRule.Priority,
+			Enabled:             packRule.Enabled,
+			Description:         packRule.Description,
+			Severity:            packRule.Severity,
 		}
-		// The extension rejects a rule without a template, and an empty
-		// replacement would delete the match instead of anonymising it.
-		if packRule.ReplacementTemplate == "" || len(packRule.ReplacementTemplate) > rules.MaxTemplateLength {
-			return 0, 0, packErr(CodeMalformed, "rule %q replacementTemplate length is outside 1..%d", packRule.ID, rules.MaxTemplateLength)
+		if err := rules.ValidatePackRule(shared); err != nil {
+			return 0, 0, packErr(CodeMalformed, "%s", err)
 		}
-		if !rules.ValidSeverity(packRule.Severity) {
-			return 0, 0, packErr(CodeMalformed, "rule %q has an unknown severity %q", packRule.ID, packRule.Severity)
+		if seenIDs[packRule.ID] {
+			return 0, 0, packErr(CodeMalformed, "rule %q is duplicated", packRule.ID)
 		}
+		seenIDs[packRule.ID] = true
 		// context and allowlist are reserved in the pack schema, but this build
 		// does not enforce either. Serving the rule anyway would anonymise what
 		// the administrator excluded (allowlist) or fire outside the context.
