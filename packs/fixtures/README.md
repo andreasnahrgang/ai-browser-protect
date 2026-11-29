@@ -78,3 +78,23 @@ go test ./native-messaging-host -run ContractGolden -update
 ```
 
 A golden change is a contract change: review it like one.
+
+## Cross-language reject matrix
+
+`reject-cases.json` holds rules the extension rejects. Two tests read the same
+bytes: the Go test
+[`native-messaging-host/packs/reject_matrix_test.go`](../../native-messaging-host/packs/reject_matrix_test.go)
+requires the host to reject every case, and
+[`tests/shared/reject-matrix.test.ts`](../../tests/shared/reject-matrix.test.ts)
+requires the extension to. The invariant is one-directional: the host may be
+stricter, but it must never serve a rule the extension would drop without a
+`PACK_` code.
+
+Add a case when a new rule field or check lands. The file carries rules only,
+not a pack: the schema gate has its own tests in
+`tests/scripts/check-company-packs.test.js`.
+
+Known gap, not in the matrix: the host accepts Go/RE2 named groups
+(`(?P<name>...)`), while the extension's JavaScript syntax check rejects them.
+The Rust matcher supports the form, so the extension is the stricter side. The
+matrix will not close that until the syntax check has a single owner.
