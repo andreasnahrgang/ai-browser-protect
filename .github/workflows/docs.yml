@@ -1,0 +1,32 @@
+name: Docs gate
+
+on:
+  pull_request:
+    paths:
+      - '**.md'
+      - 'docs/**'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    name: Documentation guard
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      # check-docs.js needs only fs and path; no npm ci on this tier.
+      - name: Check docs (links, claims, generated report)
+        run: node scripts/check-docs.js

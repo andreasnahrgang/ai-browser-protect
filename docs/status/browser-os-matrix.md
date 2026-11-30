@@ -8,7 +8,7 @@ manual.
 
 | Browser | OS | Status | Evidence |
 |---|---|---|---|
-| Chromium / Chrome for Testing (Playwright) | Ubuntu, Windows, macOS | CI | `DAST smoke` matrix, `PG_BROWSER=chromium` |
+| Chromium / Chrome for Testing (Playwright) | Ubuntu (PRs), Windows (main tier), macOS (developer machine) | CI tiers | `DAST smoke` matrix, `PG_BROWSER=chromium`; see [ci-minutes-budget.md](ci-minutes-budget.md) |
 | Google Chrome (branded) | Windows/macOS/Linux | **Manual/pilot** | Packaged install; branded builds block `--load-extension` |
 | Microsoft Edge (branded) | Windows | **Manual/pilot** | Edge Add-ons (hidden) or self-hosted CRX via policy; developer-mode sideload only for the pilot |
 | Firefox ESR | — | **Not supported/not validated** | Optional in D6; see limits |
@@ -25,7 +25,7 @@ manual pilot smoke, not a CI claim.
 |---|---|---|
 | Ubuntu | Jest, Rust, Go, Go NMH, browser harness | `validate`, `go` matrix, `dast` matrix |
 | Windows | Go NMH (DPAPI), installer/uninstaller, Chrome/Edge harness | `go` matrix, `Build Company Secrets`, `dast` matrix |
-| macOS | Go NMH (Keychain), browser harness | `go` matrix, `dast` matrix |
+| macOS | Go NMH (Keychain), browser harness | developer machine (`go test ./...`, extension harness), manual pilot; no CI leg (billed at 10x, see [ci-minutes-budget.md](ci-minutes-budget.md)) |
 | Linux | Go NMH (libsecret), browser harness | `go` matrix, `dast` matrix |
 
 Native host installation is packaged and integration-tested on Windows. macOS
@@ -74,6 +74,9 @@ Playwright installs the requested channel with
 
 ## CI references
 
-- `.github/workflows/ci.yml` → `go` matrix (OS) and `dast` matrix (browser).
+- `.github/workflows/ci.yml` → `go` matrix (OS) and `dast` matrix (browser);
+  pull requests run the Linux `dast` leg, `main` and dispatch add the Windows
+  leg. Cost tiers: [ci-minutes-budget.md](ci-minutes-budget.md).
+- `.github/workflows/docs.yml` → docs gate for Markdown-only pull requests.
 - `.github/workflows/build-company-secrets.yml` → Windows installer and
   uninstall integration test.
