@@ -7,6 +7,7 @@ import type {
   NerWebGpuDtype,
   ReplacementModeSetting,
   Settings,
+  SiemConfig,
   ThemeSetting,
 } from './message-types';
 import { isCompanySecretSeverity, type CompanySecretsConfig } from './company-secrets';
@@ -220,6 +221,47 @@ function normalizeCompanySecrets(value: unknown): { config?: CompanySecretsConfi
   return { config: config as CompanySecretsConfig, errors };
 }
 
+function normalizeSiem(value: unknown): { config?: SiemConfig; errors: string[] } {
+  if (!isPlainObject(value)) return { errors: ['siem must be an object.'] };
+
+  const errors: string[] = [];
+  const config: SiemConfig = { enabled: false };
+
+  if (value.enabled !== undefined) {
+    if (typeof value.enabled === 'boolean') config.enabled = value.enabled;
+    else errors.push('siem.enabled must be a boolean.');
+  }
+  if (value.endpoint !== undefined) {
+    if (typeof value.endpoint !== 'string' || value.endpoint.length === 0 || value.endpoint.length > 2048) {
+      errors.push('siem.endpoint must be an HTTPS URL.');
+    } else {
+      try {
+        const parsed = new URL(value.endpoint);
+        if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password) {
+          errors.push('siem.endpoint must be an HTTPS URL.');
+        } else {
+          config.endpoint = value.endpoint;
+        }
+      } catch {
+        errors.push('siem.endpoint must be an HTTPS URL.');
+      }
+    }
+  }
+  if (value.authToken !== undefined) {
+    if (typeof value.authToken === 'string' && value.authToken.length > 0 && value.authToken.length <= 4096) {
+      config.authToken = value.authToken;
+    } else {
+      errors.push('siem.authToken must be a non-empty string of at most 4096 characters.');
+    }
+  }
+  const knownSiemKeys = new Set(['enabled', 'endpoint', 'authToken']);
+  for (const key of Object.keys(value)) {
+    if (!knownSiemKeys.has(key)) errors.push(`Unknown siem key "${key}".`);
+  }
+
+  return { config: errors.length === 0 ? config : undefined, errors };
+}
+
 /**
  * Per-key validators. `false` rejects the managed value and records an error;
  * the field is then neither applied nor locked, so local settings stay in
@@ -266,6 +308,7 @@ const FIELD_VALIDATORS: Record<keyof Settings, Validator> = {
   keepLocalAiLoadedWhileActive: isBoolean,
   autoWarmLocalAiOnActiveSupportedPage: isBoolean,
   companySecrets: isPlainObject,
+  siem: isPlainObject,
 };
 
 const SETTINGS_KEYS = Object.keys(FIELD_VALIDATORS) as (keyof Settings)[];
@@ -297,6 +340,16 @@ export function validateManagedPolicy(raw: unknown): { policy: Partial<Settings>
         continue;
       }
       policy.companySecrets = config;
+      continue;
+    }
+
+    if (typedKey === 'siem') {
+      const { config, errors: nestedErrors } = normalizeSiem(value);
+      if (nestedErrors.length > 0) {
+        errors.push(...nestedErrors);
+        continue;
+      }
+      policy.siem = config;
       continue;
     }
 
@@ -360,6 +413,11 @@ export function applyManagedPolicy(local: Settings, state: ManagedPolicyState): 
   // already has.
   if (state.policy.companySecrets) {
     merged.companySecrets = { ...local.companySecrets, ...state.policy.companySecrets };
+  }
+  // SIEM forwarding has no local settings surface; the managed block is the
+  // only source and replaces outright.
+  if (state.policy.siem) {
+    merged.siem = { ...state.policy.siem };
   }
   // The kill switch is authoritative even if a bundle also sets enabled.
   if (merged.killSwitch === true) merged.enabled = false;

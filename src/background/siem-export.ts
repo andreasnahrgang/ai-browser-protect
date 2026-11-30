@@ -1,0 +1,73 @@
+import type { Settings } from '../shared/message-types';
+import {
+  appendAuditEvent,
+  loadAuditCheckpoint,
+  loadAuditEventsSince,
+  SIEM_CURSOR_STORAGE_KEY,
+} from '../shared/audit/audit-log';
+
+/**
+ * Hand the metadata-only audit events since the last export to the native
+ * messaging host, which spools and forwards them (ADR 0007, stage 2). The
+ * extension itself never opens a network connection for audit data.
+ */
+const MAX_BATCH_EVENTS = 500;
+const NATIVE_MESSAGING_HOST = 'com.privacyguardrail.secrets';
+
+export interface SiemExportResult {
+  sent: boolean;
+  lastSequence: number | null;
+  error?: string;
+}
+
+export async function exportAuditBatchToSiemHost(settings: Settings): Promise<SiemExportResult> {
+  const siem = settings.siem;
+  if (!siem?.enabled || !siem.endpoint) return { sent: false, lastSequence: null };
+
+  try {
+    let cursor = await readCursor();
+
+    const checkpoint = await loadAuditCheckpoint();
+    if (cursor > 0 && checkpoint && cursor < checkpoint.firstSequence) {
+      // Pruning removed events the cursor still points below. Record the gap
+      // in the audit log itself instead of silently resuming mid-stream.
+      await appendAuditEvent({
+        type: 'error',
+        severity: 'warning',
+        source: 'background',
+        errorCode: 'siem_export_gap',
+      });
+      cursor = checkpoint.firstSequence;
+    }
+
+    const events = await loadAuditEventsSince(cursor);
+    if (events.length === 0) return { sent: false, lastSequence: cursor };
+    // Ascending order; one batch stays well below the host's 1 MiB frame.
+    const batch = events.slice(0, MAX_BATCH_EVENTS);
+    const lastSequence = batch[batch.length - 1].sequence;
+
+    const response = await chrome.runtime.sendNativeMessage(NATIVE_MESSAGING_HOST, {
+      type: 'AUDIT_BATCH',
+      events: batch.map((event) => JSON.stringify(event)),
+      lastSequence,
+      siem,
+    });
+    if (response?.success && typeof response.lastSequence === 'number' && response.lastSequence > cursor) {
+      await chrome.storage.local.set({ [SIEM_CURSOR_STORAGE_KEY]: response.lastSequence });
+      return { sent: true, lastSequence: response.lastSequence };
+    }
+    return {
+      sent: false,
+      lastSequence: cursor,
+      error: response?.error || 'the host did not accept the audit batch',
+    };
+  } catch (error) {
+    return { sent: false, lastSequence: null, error: error instanceof Error ? error.message : String(error) };
+  }
+}
+
+async function readCursor(): Promise<number> {
+  const stored = await chrome.storage.local.get(SIEM_CURSOR_STORAGE_KEY);
+  const raw = stored[SIEM_CURSOR_STORAGE_KEY];
+  return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw : 0;
+}
