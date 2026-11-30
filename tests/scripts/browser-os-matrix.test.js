@@ -17,8 +17,10 @@ describe('browser and OS matrix', () => {
     expect(workflow).toContain('branded Chrome/Edge remain a manual smoke');
   });
 
-  test('runs Go tests on Windows, macOS, and Linux', () => {
-    expect(workflow).toContain('os: [ubuntu-latest, windows-latest, macos-latest]');
+  test('runs Go tests on Windows and Linux; PRs run the Linux dast leg only', () => {
+    expect(workflow).toContain('os: [ubuntu-latest, windows-latest]');
+    expect(workflow).toContain("if: github.event_name != 'pull_request' || matrix.os == 'ubuntu-latest'");
+    expect(workflow).not.toContain('macos-latest');
   });
 
   test('honours PG_BROWSER in the harness config', () => {
