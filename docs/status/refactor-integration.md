@@ -244,7 +244,7 @@ extraction above, with the invariant tests added first.
 - Vault writes go through the encryption path; a locked vault is never
   overwritten with plaintext.
 - Audit events are metadata-only; no prompt, response, or original PII.
-- Eight bundled hosts plus policy-provided custom hosts remain in the manifest
+- Four bundled hosts plus policy-provided custom hosts remain in the manifest
   and in `DEFAULT_CURATED_URLS`.
 - Company-rule bundles keep schema v2/v1 migration, signature verification,
   last-known-good rollback and ReDoS limits.

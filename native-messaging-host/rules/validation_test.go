@@ -116,6 +116,39 @@ func TestValidateRuleChecksMetadataAndEnums(t *testing.T) {
 	}
 }
 
+func TestValidatePackRuleChecksTheSharedFields(t *testing.T) {
+	base := func() Rule {
+		return Rule{
+			ID:                  "project-code",
+			Pattern:             `PRJ-[A-Z]{3}`,
+			EntityType:          "PROJECT_CODE",
+			ReplacementTemplate: "ANON_$1",
+			Priority:            150,
+		}
+	}
+	cases := map[string]func(*Rule){
+		"empty id":                 func(r *Rule) { r.ID = "" },
+		"id with uppercase":        func(r *Rule) { r.ID = "Project-Code" },
+		"id with a leading hyphen": func(r *Rule) { r.ID = "-project" },
+		"empty pattern":            func(r *Rule) { r.Pattern = "" },
+		"invalid pattern":          func(r *Rule) { r.Pattern = "PRJ-(" },
+		"entity type":              func(r *Rule) { r.EntityType = "NOPE" },
+		"empty template":           func(r *Rule) { r.ReplacementTemplate = "" },
+		"priority":                 func(r *Rule) { r.Priority = 99 },
+		"severity":                 func(r *Rule) { r.Severity = "critical" },
+	}
+	for name, mutate := range cases {
+		rule := base()
+		mutate(&rule)
+		if err := ValidatePackRule(rule); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
+	}
+	if err := ValidatePackRule(base()); err != nil {
+		t.Fatalf("valid pack rule rejected: %v", err)
+	}
+}
+
 func TestValidateRuleAcceptsSeverityLevels(t *testing.T) {
 	for _, severity := range []string{"", "high", "medium", "low"} {
 		rule := testRule(1, "PRJ-[A-Z]{3}", "PROJECT_CODE", "ANON_$1", 150)

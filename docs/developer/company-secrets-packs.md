@@ -38,7 +38,9 @@ The trust-root contract is
    `CUSTOM_SECRET`.
 4. Limits: 1,000 rules per pack, 512 characters per pattern, 4 MiB per pack file.
    `priority` is 100–200, matching the host's accepted range.
-5. Pattern ids are unique within the pack. The authoritative regex engine is
+5. Rule ids are unique within the pack. The host applies the same field checks
+   at load time and refuses the pack with `PACK_MALFORMED`, so a rule cannot
+   pass the gate and then silently disappear. The authoritative regex engine is
    Rust; a pattern that only compiles in JavaScript is not shippable.
 6. Validate before signing:
 

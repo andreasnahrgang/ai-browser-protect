@@ -1,0 +1,141 @@
+{
+  "description": "Rules the extension rejects. The Go test native-messaging-host/packs/reject_matrix_test.go and the TypeScript test tests/shared/reject-matrix.test.ts read this file. If the host served one of these, the extension would drop the whole bundle without a PACK_ code.",
+  "cases": [
+    {
+      "name": "empty-pattern",
+      "rules": [
+        {
+          "id": "project-code",
+          "name": "Project code",
+          "pattern": "",
+          "entityType": "PROJECT_CODE",
+          "replacementTemplate": "PROJECT_$1",
+          "priority": 150,
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "invalid-pattern",
+      "rules": [
+        {
+          "id": "project-code",
+          "name": "Project code",
+          "pattern": "PRJ-(",
+          "entityType": "PROJECT_CODE",
+          "replacementTemplate": "PROJECT_$1",
+          "priority": 150,
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "lookahead-pattern",
+      "rules": [
+        {
+          "id": "project-code",
+          "name": "Project code",
+          "pattern": "(?=PRJ)[A-Z]{3}",
+          "entityType": "PROJECT_CODE",
+          "replacementTemplate": "PROJECT_$1",
+          "priority": 150,
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "backreference-pattern",
+      "rules": [
+        {
+          "id": "project-code",
+          "name": "Project code",
+          "pattern": "(PRJ)-\\1",
+          "entityType": "PROJECT_CODE",
+          "replacementTemplate": "PROJECT_$1",
+          "priority": 150,
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "priority-below-range",
+      "rules": [
+        {
+          "id": "project-code",
+          "name": "Project code",
+          "pattern": "PRJ-[A-Z]{3}",
+          "entityType": "PROJECT_CODE",
+          "replacementTemplate": "PROJECT_$1",
+          "priority": 99,
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "unknown-entity-type",
+      "rules": [
+        {
+          "id": "project-code",
+          "name": "Project code",
+          "pattern": "PRJ-[A-Z]{3}",
+          "entityType": "NOPE",
+          "replacementTemplate": "PROJECT_$1",
+          "priority": 150,
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "empty-replacement-template",
+      "rules": [
+        {
+          "id": "project-code",
+          "name": "Project code",
+          "pattern": "PRJ-[A-Z]{3}",
+          "entityType": "PROJECT_CODE",
+          "replacementTemplate": "",
+          "priority": 150,
+          "enabled": true
+        }
+      ]
+    },
+    {
+      "name": "unknown-severity",
+      "rules": [
+        {
+          "id": "project-code",
+          "name": "Project code",
+          "pattern": "PRJ-[A-Z]{3}",
+          "entityType": "PROJECT_CODE",
+          "replacementTemplate": "PROJECT_$1",
+          "priority": 150,
+          "enabled": true,
+          "severity": "critical"
+        }
+      ]
+    },
+    {
+      "name": "duplicate-id",
+      "rules": [
+        {
+          "id": "project-code",
+          "name": "Project code",
+          "pattern": "PRJ-[A-Z]{3}",
+          "entityType": "PROJECT_CODE",
+          "replacementTemplate": "PROJECT_$1",
+          "priority": 150,
+          "enabled": true
+        },
+        {
+          "id": "project-code",
+          "name": "Second project code",
+          "pattern": "PRJ-[A-Z]{3}",
+          "entityType": "PROJECT_CODE",
+          "replacementTemplate": "PROJECT_$1",
+          "priority": 150,
+          "enabled": true
+        }
+      ]
+    }
+  ]
+}

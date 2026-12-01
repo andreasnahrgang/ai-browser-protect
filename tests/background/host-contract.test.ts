@@ -1,6 +1,7 @@
 import fs from 'fs';
 import path from 'path';
 
+import { rejectionCodeFromError } from '../../src/background/company-secrets-sync';
 import { validateCompanyRuleBundle } from '../../src/shared/company-rule-bundle';
 import { normalizeCompanyRuleBundle } from '../../src/shared/company-rule-schema';
 
@@ -10,6 +11,7 @@ import { normalizeCompanyRuleBundle } from '../../src/shared/company-rule-schema
 const GOLDEN_DIR = path.join(__dirname, '../../packs/fixtures/contract');
 
 const GOLDENS = ['get-rules-starter.json', 'get-rules-tenant.json', 'get-rules-legacy.json'];
+const REJECTED_GOLDEN = 'get-rules-rejected.json';
 
 function readGolden(name: string): { schemaVersion: number; rules: unknown[] } {
   return JSON.parse(fs.readFileSync(path.join(GOLDEN_DIR, name), 'utf8'));
@@ -33,5 +35,16 @@ describe('host reply contract goldens', () => {
     expect(validateCompanyRuleBundle(bundle.rules)).toEqual(
       expect.objectContaining({ valid: true }),
     );
+  });
+
+  test('a rejected pack carries the code the extension parses', () => {
+    const reply = JSON.parse(
+      fs.readFileSync(path.join(GOLDEN_DIR, REJECTED_GOLDEN), 'utf8'),
+    ) as { success: boolean; error: string };
+
+    expect(reply.success).toBe(false);
+    // The host prefixes the stable code; the sync path reads it back with the
+    // same parser, so a dropped prefix fails here.
+    expect(rejectionCodeFromError(new Error(reply.error))).toBe('PACK_MALFORMED');
   });
 });

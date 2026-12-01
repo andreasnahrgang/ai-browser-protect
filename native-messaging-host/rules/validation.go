@@ -53,8 +53,19 @@ type Validation struct {
 	Disabled      int
 }
 
+// IDStyle selects the identifier form a rule contract requires.
+type IDStyle int
+
+const (
+	// IDUUID is a legacy managed-policy rule.
+	IDUUID IDStyle = iota
+	// IDSlug is a pack rule: lowercase, unique within the pack.
+	IDSlug
+)
+
 var (
 	uuidPattern = regexp.MustCompile(`^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$`)
+	slugPattern = regexp.MustCompile(`^[a-z0-9](?:[a-z0-9._-]{0,62}[a-z0-9])?$`)
 	entityTypes = map[string]bool{
 		"PROJECT_CODE": true, "TICKET_ID": true, "INTERNAL_REF": true, "CUSTOM_SECRET": true,
 	}
@@ -84,11 +95,40 @@ func Parse(data []byte) (Bundle, error) {
 	return bundle, nil
 }
 
-// ValidateRule checks one rule. Disabled rules are checked too, so enabling a
-// rule later cannot surface a latent error.
+// ValidateRule checks one legacy bundle rule. Disabled rules are checked too,
+// so enabling a rule later cannot surface a latent error.
 func ValidateRule(rule Rule) error {
-	if rule.ID == "" || len(rule.ID) > MaxIDLength || !uuidPattern.MatchString(rule.ID) {
-		return fmt.Errorf("rule id %q is not a UUID", rule.ID)
+	if err := validateFields(rule, IDUUID); err != nil {
+		return err
+	}
+	if rule.Source != "intune" {
+		return fmt.Errorf("rule %s source %q is not intune", rule.ID, rule.Source)
+	}
+	if rule.Version < 1 {
+		return fmt.Errorf("rule %s version must be at least 1", rule.ID)
+	}
+	return nil
+}
+
+// ValidatePackRule checks one pack rule against the fields it shares with the
+// legacy bundle. A pack rule has a slug ID and no source or revision; the pack
+// layer adds the name and duplicate checks.
+func ValidatePackRule(rule Rule) error {
+	return validateFields(rule, IDSlug)
+}
+
+func validateFields(rule Rule, style IDStyle) error {
+	switch style {
+	case IDUUID:
+		if rule.ID == "" || len(rule.ID) > MaxIDLength || !uuidPattern.MatchString(rule.ID) {
+			return fmt.Errorf("rule id %q is not a UUID", rule.ID)
+		}
+	case IDSlug:
+		if rule.ID == "" || len(rule.ID) > MaxIDLength || !slugPattern.MatchString(rule.ID) {
+			return fmt.Errorf("rule id %q is not a slug", rule.ID)
+		}
+	default:
+		return fmt.Errorf("unknown rule id style %d", style)
 	}
 	if rule.Pattern == "" || len(rule.Pattern) > MaxPatternLength {
 		return fmt.Errorf("rule %s pattern length is outside 1..%d", rule.ID, MaxPatternLength)
@@ -104,12 +144,6 @@ func ValidateRule(rule Rule) error {
 	}
 	if rule.Priority < 100 || rule.Priority > 200 {
 		return fmt.Errorf("rule %s priority %d is outside 100..200", rule.ID, rule.Priority)
-	}
-	if rule.Source != "intune" {
-		return fmt.Errorf("rule %s source %q is not intune", rule.ID, rule.Source)
-	}
-	if rule.Version < 1 {
-		return fmt.Errorf("rule %s version must be at least 1", rule.ID)
 	}
 	if len(rule.Description) > 500 {
 		return fmt.Errorf("rule %s description exceeds 500 characters", rule.ID)

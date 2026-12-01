@@ -77,6 +77,16 @@ describe('company-secrets pack validation', () => {
     expect(errors.some((error) => error.includes('pattern') && error.includes('512'))).toBe(true);
   });
 
+  test('rejects a duplicate rule id', () => {
+    const errors = validatePack(
+      makePack({ rules: [makeRule(), makeRule({ name: 'Second project code' })] }),
+    );
+
+    expect(errors).toEqual(
+      expect.arrayContaining([expect.stringContaining('rules[1].id is duplicated')]),
+    );
+  });
+
   test('accepts reserved fields structurally so the feature check can reject them', () => {
     expect(validatePack(makePack({ rules: [makeRule({ allowlist: ['PRJ-TEST'] })] }))).toEqual([]);
   });
