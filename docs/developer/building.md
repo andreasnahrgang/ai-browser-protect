@@ -116,7 +116,7 @@ Opt-in local model regression tests require local-only AI4Privacy assets and fix
 npm run test:ner:model
 ```
 
-Those local model fixtures are not part of the public initial commit.
+Those local model fixtures are not part of the public initial commit; without them the command exits 0 as a no-op.
 
 ## Load In Chrome
 
