@@ -10,7 +10,7 @@ Install:
 - Google Chrome desktop stable.
 - Rust via `rustup`.
 - Rust target `wasm32-unknown-unknown`.
-- `wasm-bindgen-cli` version `0.2.118`.
+- `wasm-bindgen-cli` version `0.2.129`.
 - Python 3.10+ when preparing local NER model assets.
 
 Initial setup:
@@ -18,7 +18,7 @@ Initial setup:
 ```bash
 rustup update
 rustup target add wasm32-unknown-unknown
-cargo install wasm-bindgen-cli --version 0.2.118
+cargo install wasm-bindgen-cli --version 0.2.129
 npm install
 ```
 
@@ -135,7 +135,7 @@ The Chrome Web Store is the primary install path for beta users. Loading unpacke
 
 ## Common Build Problems
 
-- Missing `wasm-bindgen`: install `wasm-bindgen-cli` version `0.2.118`.
+- Missing `wasm-bindgen`: install `wasm-bindgen-cli` version `0.2.129`.
 - Missing ONNX Runtime Web files: run `npm install`.
 - Missing BardsAI assets in strict mode: prepare the model assets, then rerun `NER_MODEL_ASSETS_REQUIRED=1 npm run build`.
 - Release-strict validation fails on missing BardsAI assets by design; use `npm run validate:ci` for model-free pull request checks.
