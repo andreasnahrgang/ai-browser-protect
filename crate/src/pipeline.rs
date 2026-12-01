@@ -528,6 +528,40 @@ mod tests {
         }));
     }
 
+    // Golden: mirrors the model-specific TS NER gates in
+    // src/offscreen/ner/labels.ts, which mark this filter as the
+    // authoritative final gate that must stay no stricter than every TS
+    // profile. The LOCATION bug recorded above came from exactly this table
+    // drifting, so both sides are pinned to literals.
+    #[test]
+    fn ner_min_confidence_golden_matches_typescript_labels() {
+        let cases = [
+            (EntityType::Person, 0.55),
+            (EntityType::Location, 0.55),
+            (EntityType::Address, 0.55),
+            (EntityType::Organization, 0.50),
+            (EntityType::Url, 0.60),
+            (EntityType::Username, 0.60),
+            (EntityType::Password, 0.60),
+            (EntityType::BankAccount, 0.50),
+            (EntityType::Email, 0.80),
+            (EntityType::Phone, 0.80),
+            (EntityType::CreditCard, 0.80),
+            (EntityType::Ssn, 0.80),
+            (EntityType::Iban, 0.80),
+            (EntityType::IpAddress, 0.80),
+            (EntityType::Date, 0.80),
+            (EntityType::ProjectCode, 0.99),
+            (EntityType::TicketId, 0.99),
+            (EntityType::InternalRef, 0.99),
+            (EntityType::CustomSecret, 0.99),
+            (EntityType::Misc, 0.70),
+        ];
+        for (entity_type, expected) in cases {
+            assert_eq!(ner_min_confidence(&entity_type), expected, "{:?}", entity_type);
+        }
+    }
+
     #[test]
     fn organization_ner_spans_match_regex_baseline_threshold() {
         let text = "Acme Corp";
