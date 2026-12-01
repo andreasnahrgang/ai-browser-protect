@@ -15,10 +15,13 @@ const SUPPORTED_HOST_PERMISSIONS = [
 
 // `alarms` is required because the service worker registers an alarm listener
 // at top level. Without the permission Chrome throws while loading the worker.
-const REQUIRED_PERMISSIONS = ['storage', 'offscreen', 'tabs', 'alarms', 'scripting'];
+// `scripting` and optional host permissions are enterprise-only: the public
+// store build must stay on the already reviewed permission surface.
+const REQUIRED_PERMISSIONS = ['storage', 'offscreen', 'tabs', 'alarms'];
 
-// Only the enterprise build talks to the native messaging host.
-const ENTERPRISE_PERMISSIONS = [...REQUIRED_PERMISSIONS, 'nativeMessaging'];
+// Only the enterprise build registers content scripts on managed-policy custom
+// sites and talks to the native messaging host.
+const ENTERPRISE_PERMISSIONS = [...REQUIRED_PERMISSIONS, 'scripting', 'nativeMessaging'];
 
 const MINIMUM_CHROME_VERSION = 111; // content_scripts[].world = "MAIN"
 
@@ -63,6 +66,10 @@ function checkExtensionPermissions(manifest) {
     errors.push('activeTab is not used by the extension and must not be declared.');
   }
 
+  if (manifest.permissions?.includes('scripting')) {
+    errors.push('scripting belongs to the enterprise build and must not be declared in the public manifest.');
+  }
+
   if (manifest.permissions?.includes('nativeMessaging')) {
     errors.push('nativeMessaging belongs to the enterprise build and must not be declared in the public manifest.');
   }
@@ -75,8 +82,8 @@ function checkExtensionPermissions(manifest) {
     errors.push(describeMismatch('host_permissions', manifest.host_permissions, SUPPORTED_HOST_PERMISSIONS));
   }
 
-  if (!sameStringSet(manifest.optional_host_permissions, ['https://*/*'])) {
-    errors.push(describeMismatch('optional_host_permissions', manifest.optional_host_permissions, ['https://*/*']));
+  if (manifest.optional_host_permissions) {
+    errors.push('optional_host_permissions belongs to the enterprise build and must not be declared in the public manifest.');
   }
 
   for (const [index, entry] of (manifest.content_scripts || []).entries()) {

@@ -152,6 +152,12 @@ Runs the local PII detection model in an offscreen extension document. Manifest 
 Used for visible extension workflows: opening Privacy/Support/Security and Options pages from the popup, broadcasting settings changes to open supported chat tabs so review behavior stays consistent, and updating the toolbar icon to reflect whether the current tab is a supported site.
 ```
 
+### `alarms` (prepared for the next upload)
+
+```
+The service worker registers recurring alarms at startup: the local identity vault auto-locks after a configurable idle time, and managed deployments keep locally cached company rules fresh. The permission only schedules timers; alarms carry no browsing or page content.
+```
+
 ### Host permission justification (one combined entry)
 
 ```

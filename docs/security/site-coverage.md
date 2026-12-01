@@ -54,9 +54,9 @@ scripts at the next sync.
 
 ## Manifest surface
 
-- `scripting` permission for dynamic registration.
+- `scripting` permission for dynamic registration (enterprise overlay only).
 - `optional_host_permissions: ["https://*/*"]` so the user can grant a custom
-  origin.
+  origin (enterprise overlay only; the public store build declares neither).
 - Static host permissions and content-script matches for the four bundled
   hosts.
 
