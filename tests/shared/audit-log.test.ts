@@ -7,7 +7,9 @@ import {
   appendAuditEvent,
   buildAuditExport,
   clearAuditLog,
+  loadAuditCheckpoint,
   loadAuditEvents,
+  loadAuditEventsSince,
   resetAuditQueueForTests,
   sanitizeAuditInput,
   verifyAuditChain,
@@ -223,5 +225,23 @@ describe('audit log', () => {
     expect(backing[AUDIT_KEY_STORAGE_KEY]).toBeUndefined();
     expect(backing[AUDIT_IDENTITY_STORAGE_KEY]).toBeUndefined();
     await expect(verifyAuditChain()).resolves.toMatchObject({ ok: true, count: 0 });
+  });
+
+  test('loads events since a sequence cursor and the checkpoint', async () => {
+    await seed(4);
+
+    const sinceTwo = await loadAuditEventsSince(2);
+    expect(sinceTwo.map((event) => event.sequence)).toEqual([3, 4]);
+
+    const sinceHead = await loadAuditEventsSince(4);
+    expect(sinceHead).toEqual([]);
+
+    const checkpoint = await loadAuditCheckpoint();
+    expect(checkpoint?.count).toBe(4);
+    expect(checkpoint?.firstSequence).toBe(1);
+  });
+
+  test('reports a null checkpoint for an empty log', async () => {
+    await expect(loadAuditCheckpoint()).resolves.toBeNull();
   });
 });

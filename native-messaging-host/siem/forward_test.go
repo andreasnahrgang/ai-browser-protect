@@ -5,6 +5,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 	"time"
@@ -251,6 +252,11 @@ func TestSpoolFilePermissions(t *testing.T) {
 	info, err := os.Stat(s.path)
 	if err != nil {
 		t.Fatalf("stat: %v", err)
+	}
+	if runtime.GOOS == "windows" {
+		// Windows reports no POSIX permission bits (Perm() is 0666 for
+		// regular files); ACLs govern there. The 0600 intent is POSIX-only.
+		t.Skip("POSIX permission bits are not reported on Windows")
 	}
 	if perm := info.Mode().Perm(); perm != 0o600 {
 		t.Fatalf("spool permissions = %o, want 600 (audit metadata stays local-only)", perm)
