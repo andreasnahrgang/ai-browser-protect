@@ -34,6 +34,7 @@ backreferences `\1`/`\k<…>`, atomic groups `(?>…)`, possessive quantifiers
 |---|---:|---|
 | Rules per bundle | 5,000 | managed policy, NMH, Rust `update_company_rules` |
 | Pattern length | 2,048 characters | managed policy, extension pre-check, NMH, Rust |
+| Pack rule pattern length | 512 bytes | NMH pack validation, pack JSON schema |
 | Matches per rule | 1,000 | Rust company-rule scan |
 | Company-rule spans per paste | 10,000 | Rust company-rule scan |
 | Company-rule scan input | 1,000,000 bytes | Rust company-rule scan |

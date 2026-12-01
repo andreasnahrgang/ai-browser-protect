@@ -35,8 +35,11 @@ const (
 	// MaxRules is the maximum number of rules one pack may carry.
 	MaxRules = 1000
 
-	// MaxPatternLength is the maximum pattern length in bytes.
-	MaxPatternLength = 512
+	// MaxPackPatternLength is the pack-rule pattern cap in bytes. It is
+	// deliberately stricter than rules.MaxPatternLength (2048), which governs
+	// legacy/managed bundles; both contracts are documented in
+	// docs/security/regex-safety.md.
+	MaxPackPatternLength = 512
 
 	// MaxNameLength is the maximum rule name length.
 	MaxNameLength = 120
@@ -433,8 +436,8 @@ func validateRules(packRules []Rule) (int, int, error) {
 	disabled := 0
 	seenIDs := make(map[string]bool, len(packRules))
 	for _, packRule := range packRules {
-		if len(packRule.Pattern) > MaxPatternLength {
-			return 0, 0, packErr(CodeMalformed, "rule %q has a pattern longer than %d bytes", packRule.ID, MaxPatternLength)
+		if len(packRule.Pattern) > MaxPackPatternLength {
+			return 0, 0, packErr(CodeMalformed, "rule %q has a pattern longer than %d bytes", packRule.ID, MaxPackPatternLength)
 		}
 		if packRule.Name == "" || len(packRule.Name) > MaxNameLength {
 			return 0, 0, packErr(CodeMalformed, "rule %q name length is outside 1..%d", packRule.ID, MaxNameLength)
