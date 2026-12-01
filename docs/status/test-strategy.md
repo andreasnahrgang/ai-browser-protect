@@ -4,6 +4,10 @@
 
 Current measured baseline: **1,286 Jest tests in 122 suites**, **93 Rust tests**, **93 Go tests**, and **18 Playwright harness tests**. `TEST_REPORT.md` is the generated record.
 
+CI runs in cost tiers so the private repository stays inside its included
+Actions minutes; the tiers, estimates, and push rules are in
+[ci-minutes-budget.md](ci-minutes-budget.md).
+
 | Layer | What it covers | Command | CI job | Blocking |
 |---|---|---|---|---|
 | Static | TypeScript, Svelte, docs/claims, permissions, privacy boundary, extension ID | `tsc`, `check:svelte`, `check:docs`, `check:permissions`, `check:privacy-boundary`, `check:extension-id` | validate | yes |

@@ -50,7 +50,7 @@ authoritative record of what it may say.
 | Rule test console | **OK** | Local synthetic sample through the WASM matcher, no storage/upload/audit; `docs/security/rule-test-console.md` |
 | Additional sites and policy custom domains | **OK (grant per origin)** | Policy `customSites`, dynamic registration after a per-origin user grant; custom hosts use the generic selector adapter — the four enterprise site adapters were removed when #220 restored the upstream four-host scope; `docs/security/site-coverage.md` |
 | Adapter health canary | **OK** | Local per-host input checks, missing-input audit, options view; `docs/security/adapter-health.md` |
-| Browser/OS coverage matrix | **PARTIAL (Chromium + 3 OS; Chrome/Edge manual)** | CI `dast`/`go` matrices, Windows installer; branded Chrome/Edge need packaged manual smoke; `docs/status/browser-os-matrix.md` |
+| Browser/OS coverage matrix | **PARTIAL (Chromium; Linux+Windows in CI, macOS on the developer machine; Chrome/Edge manual)** | CI `dast`/`go` matrices (Linux+Windows), Windows installer; branded Chrome/Edge need packaged manual smoke; `docs/status/browser-os-matrix.md`, `docs/status/ci-minutes-budget.md` |
 | Release artifact signing and SBOM | **OK** | Keyless Sigstore bundles for the ZIP and SBOM, CycloneDX SBOM, SHA-256; `docs/release/verifying-artifacts.md` |
 | No network egress for detection, telemetry, or audit | **OK** | `scripts/check-privacy-boundary.js`; the extension has no rule/audit network primitive; the optional NMH HTTPS rules fetch sends metadata only |
 | SIEM forwarding / incident reporter | **MISSING** | ADR 0007; not implemented |
