@@ -5,6 +5,7 @@ import {
   COMPANY_SECRETS_SYNC_ALARM,
 } from "./company-secrets-sync";
 import { publishFleetStatus } from "./fleet-status";
+import { exportAuditBatchToSiemHost } from "./siem-export";
 import { ensureOffscreen } from "./offscreen-lifecycle";
 
 let companySecretsSync: CompanySecretsSync | null = null;
@@ -45,8 +46,15 @@ export async function runCompanySecretsSync(): Promise<void> {
     if (!settings.enabled || settings.killSwitch === true || !settings.companySecrets?.enabled) {
       await disableCompanyRules();
       void publishFleetStatus();
+      // SIEM forwarding stops with the kill switch. With company rules off
+      // the alarm is gone, so this only covers the transition cycle.
+      if (settings.enabled && settings.killSwitch !== true && settings.siem?.enabled) {
+        void exportAuditBatchToSiemHost(settings);
+      }
       return;
     }
+
+    void exportAuditBatchToSiemHost(settings);
 
     await ensureOffscreen();
     if (!companySecretsSync) {

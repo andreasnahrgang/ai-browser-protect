@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"context"
 	"encoding/base64"
 	"encoding/json"
 	"errors"
@@ -9,11 +10,13 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"path/filepath"
 	"runtime/debug"
 	"time"
 
 	fleet "privacyguardrail/native-messaging-host/fleet"
 	policy "privacyguardrail/native-messaging-host/policy"
+	siem "privacyguardrail/native-messaging-host/siem"
 )
 
 // hostVersion is embedded at build time:
@@ -24,6 +27,12 @@ var hostVersion = "dev"
 // fleetStatusPathOverride lets tests redirect the status file. Empty means the
 // per-user default.
 var fleetStatusPathOverride = ""
+
+// siemSpoolPathOverride lets tests redirect the SIEM spool file.
+var siemSpoolPathOverride = ""
+
+// siemSend delivers audit batches to the webhook; tests swap it for a stub.
+var siemSend = siem.HTTPSender
 
 func main() {
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
@@ -79,6 +88,25 @@ func resolveFleetStatusPath() (string, error) {
 		return fleetStatusPathOverride, nil
 	}
 	return fleet.DefaultPath()
+}
+
+// siemWireConfig is the forwarding configuration the extension passes with an
+// AUDIT_BATCH. It originates in the managed policy, validated on the
+// extension side; the host re-checks the essentials before accepting anything.
+type siemWireConfig struct {
+	Enabled   bool   `json:"enabled"`
+	Endpoint  string `json:"endpoint,omitempty"`
+	AuthToken string `json:"authToken,omitempty"`
+}
+
+func resolveSiemSpoolPath() string {
+	if siemSpoolPathOverride != "" {
+		return siemSpoolPathOverride
+	}
+	if fromEnv := os.Getenv("PG_SIEM_SPOOL_PATH"); fromEnv != "" {
+		return fromEnv
+	}
+	return filepath.Join(os.Getenv("ProgramData"), "PrivacyGuardrail", "siem-spool.jsonl")
 }
 
 // handleRequest validates the envelope and dispatches one request. A panic is
@@ -327,6 +355,62 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 			Success:         true,
 			Provider:        activeKeyWrapper.Provider(),
 			KeyID:           request.KeyID,
+		}
+
+	case "AUDIT_BATCH":
+		if len(request.Events) == 0 {
+			return failure("audit batch empty")
+		}
+		var wire siemWireConfig
+		if len(request.Siem) > 0 {
+			if err := json.Unmarshal(request.Siem, &wire); err != nil {
+				return failure("siem config is invalid")
+			}
+		}
+		cfg := siem.DefaultConfig()
+		cfg.Enabled = wire.Enabled
+		cfg.Endpoint = wire.Endpoint
+		cfg.AuthToken = wire.AuthToken
+		if !cfg.Enabled || cfg.Endpoint == "" {
+			return failure("siem forwarding disabled or misconfigured")
+		}
+
+		spool, err := siem.OpenSpool(resolveSiemSpoolPath(), cfg.MaxSpoolEntries)
+		if err != nil {
+			logger.Warn("siem_spool_open_failed", "error", err)
+			return failure("siem spool unavailable")
+		}
+		accepted := 0
+		for _, event := range request.Events {
+			if err := spool.Append([]byte(event)); err != nil {
+				logger.Warn("siem_event_rejected", "error", err)
+				break
+			}
+			accepted++
+		}
+		if accepted != len(request.Events) {
+			// Loud over silent: the extension does not advance its cursor on
+			// failure, so a partial batch is retried rather than lost.
+			return failure("an audit event was rejected")
+		}
+
+		forwarder, err := siem.NewForwarder(cfg, spool, siemSend, nil)
+		if err != nil {
+			return failure("siem forwarder unavailable")
+		}
+		// A forwarding failure is not a request failure: the events are
+		// durably spooled and retried with the next batch.
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if _, err := forwarder.TryForward(ctx); err != nil {
+			logger.Warn("siem_forward_deferred", "error", err)
+		}
+		return Response{
+			ProtocolVersion: protocolVersion,
+			Success:         true,
+			HostVersion:     hostVersion,
+			Accepted:        accepted,
+			LastSequence:    request.LastSequence,
 		}
 
 	default:

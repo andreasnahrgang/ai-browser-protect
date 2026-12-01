@@ -33,6 +33,8 @@ import {
 export const AUDIT_STORAGE_KEY = 'pg_audit_log';
 export const AUDIT_KEY_STORAGE_KEY = 'pg_audit_key';
 export const AUDIT_IDENTITY_STORAGE_KEY = 'pg_audit_identity';
+/** SIEM export cursor: the last audit sequence handed to the native host. */
+export const SIEM_CURSOR_STORAGE_KEY = 'pg_audit_siem_cursor';
 
 export interface AuditConfig {
   /** When false, `appendAuditEvent` records nothing. */
@@ -621,6 +623,16 @@ export async function verifyAuditChain(): Promise<AuditVerificationResult> {
 
 export async function loadAuditEvents(): Promise<AuditEvent[]> {
   return (await loadStore()).events;
+}
+
+/** Events after the given audit sequence, ascending. Used by the SIEM export cursor. */
+export async function loadAuditEventsSince(sequence: number): Promise<AuditEvent[]> {
+  return (await loadAuditEvents()).filter((event) => event.sequence > sequence);
+}
+
+/** The current checkpoint, or null when the log is empty. */
+export async function loadAuditCheckpoint(): Promise<AuditCheckpoint | null> {
+  return (await loadStore()).checkpoint;
 }
 
 export async function buildAuditExport(now: number = Date.now()): Promise<AuditExport> {

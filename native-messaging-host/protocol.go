@@ -36,6 +36,9 @@ type Request struct {
 	LastRollbackCounter *int64          `json:"lastRollbackCounter,omitempty"`
 	URL                 string          `json:"url,omitempty"`
 	SignatureURL        string          `json:"signatureUrl,omitempty"`
+	Events              []string        `json:"events,omitempty"`
+	LastSequence        int64           `json:"lastSequence,omitempty"`
+	Siem                json.RawMessage `json:"siem,omitempty"`
 }
 
 // Response is the framed JSON body sent back to the extension.
@@ -75,6 +78,8 @@ type Response struct {
 	PackTenantID            string              `json:"packTenantId,omitempty"`
 	PackSignatureState      string              `json:"packSignatureState,omitempty"`
 	PackMinExtensionVersion string              `json:"packMinExtensionVersion,omitempty"`
+	Accepted                int                 `json:"accepted,omitempty"`
+	LastSequence            int64               `json:"lastSequence,omitempty"`
 }
 
 func failure(message string) Response {

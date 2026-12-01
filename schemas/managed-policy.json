@@ -347,6 +347,27 @@
         }
       },
       "required": ["enabled", "syncIntervalMinutes", "fallbackToCache", "maxCacheAgeHours"]
+    },
+    "siem": {
+      "type": "object",
+      "title": "SIEM Forwarding",
+      "description": "Optional forwarding of metadata-only audit events to an authenticated webhook through the native messaging host. Opt-in; default off (ADR 0007 stage 2).",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "title": "SIEM Forwarding"
+        },
+        "endpoint": {
+          "type": "string",
+          "title": "Webhook HTTPS URL",
+          "description": "The SIEM ingestion endpoint. Required when enabled."
+        },
+        "authToken": {
+          "type": "string",
+          "title": "Bearer Token",
+          "description": "Optional bearer token for the endpoint. The extension enforces a 4096-character limit."
+        }
+      }
     }
   }
 }

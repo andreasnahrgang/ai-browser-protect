@@ -27,7 +27,7 @@ That probe is limited to local extension asset existence checks. The NER provide
 
 If a future change needs another network primitive, document the user-visible reason, prove that it cannot upload clipboard text, prompts, responses, detected entities, identity vault data, feedback logs, or model input, and extend the static check with a narrow allowlist entry.
 
-The native messaging host is outside this extension-source check. It has one optional network path: fetching a signed rule bundle and its detached signature from two administrator-configured HTTPS URLs. That request carries no user content. See `docs/security/rule-distribution.md`.
+The native messaging host is outside this extension-source check. It has two optional network paths: fetching a signed rule bundle and its detached signature from two administrator-configured HTTPS URLs, and, when managed policy enables it, forwarding metadata-only audit events to one administrator-configured SIEM webhook (ADR 0007 stage 2a). Neither request carries prompts, responses, original PII, vault data, or rule patterns. See `docs/security/rule-distribution.md` and `docs/security/audit-log.md`.
 
 ## Local Data Boundary
 

@@ -364,6 +364,17 @@ export type CancelDetectionBehavior = 'ask' | 'paste-original' | 'drop';
 export type EnforcementMode = 'assistive' | 'warn' | 'block';
 export type LocalAiUnloadTimeoutMs = 60_000 | 300_000 | 600_000 | 1_800_000 | null;
 
+/**
+ * Optional SIEM forwarding of metadata-only audit events (ADR 0007, stage 2).
+ * Enterprise policy only. The extension itself never opens a network
+ * connection for audit data; the native messaging host spools and forwards.
+ */
+export interface SiemConfig {
+  enabled: boolean;
+  endpoint?: string;
+  authToken?: string;
+}
+
 export interface Settings {
   enabled: boolean;
   debug: boolean;
@@ -422,6 +433,8 @@ export interface Settings {
   autoWarmLocalAiOnActiveSupportedPage: boolean;
   /** Company secrets detection configuration (tenant-specific regex rules). */
   companySecrets: CompanySecretsConfig;
+  /** Optional SIEM forwarding of metadata-only audit events. Managed policy only. */
+  siem?: SiemConfig;
 }
 
 /**
