@@ -8,7 +8,7 @@ manual.
 
 | Browser | OS | Status | Evidence |
 |---|---|---|---|
-| Chromium / Chrome for Testing (Playwright) | Ubuntu (PRs), Windows (main tier), macOS (developer machine) | CI tiers | `DAST smoke` matrix, `PG_BROWSER=chromium`; see [ci-minutes-budget.md](ci-minutes-budget.md) |
+| Chromium / Chrome for Testing (Playwright) | Ubuntu, Windows (all CI tiers), macOS (developer machine) | CI | `DAST smoke` matrix, `PG_BROWSER=chromium`; see [ci-minutes-budget.md](ci-minutes-budget.md) |
 | Google Chrome (branded) | Windows/macOS/Linux | **Manual/pilot** | Packaged install; branded builds block `--load-extension` |
 | Microsoft Edge (branded) | Windows | **Manual/pilot** | Edge Add-ons (hidden) or self-hosted CRX via policy; developer-mode sideload only for the pilot |
 | Firefox ESR | — | **Not supported/not validated** | Optional in D6; see limits |
@@ -74,9 +74,9 @@ Playwright installs the requested channel with
 
 ## CI references
 
-- `.github/workflows/ci.yml` → `go` matrix (OS) and `dast` matrix (browser);
-  pull requests run the Linux `dast` leg, `main` and dispatch add the Windows
-  leg. Cost tiers: [ci-minutes-budget.md](ci-minutes-budget.md).
+- `.github/workflows/ci.yml` → `go` matrix (OS) and `dast` matrix (browser),
+  Linux and Windows on every tier. Cost tiers:
+  [ci-minutes-budget.md](ci-minutes-budget.md).
 - `.github/workflows/docs.yml` → docs gate for Markdown-only pull requests.
 - `.github/workflows/build-company-secrets.yml` → Windows installer and
   uninstall integration test.

@@ -20,8 +20,8 @@
 | Tier | When | Jobs | Estimate (billed minutes) |
 |---|---|---|---|
 | Docs-only PR | PR touches only `**.md` or `docs/**` | `docs` gate ([docs.yml](../../.github/workflows/docs.yml)) | ~1 |
-| PR | any code change | `validate`, `go` (Linux, Windows), `scans`, `sast`, `dast` (Linux only) | ~60-75 |
-| main push / dispatch | merge to `main`, manual run | full tier plus the Windows `dast` leg and the signed `package` job | ~100-120 |
+| PR | any code change | `validate`, `go` (Linux, Windows), `scans`, `sast`, `dast` (Linux, Windows) | ~90-110 |
+| main push / dispatch | merge to `main`, manual run | full tier plus the signed `package` job | ~120-140 |
 | NMH workflow | PR or main push touching `native-messaging-host/**` | Windows installer and uninstall integration ([build-company-secrets.yml](../../.github/workflows/build-company-secrets.yml)) | ~30-40 |
 
 Estimates, measured against the 2,000 included minutes per cycle.
@@ -32,8 +32,10 @@ Estimates, measured against the 2,000 included minutes per cycle.
    machine is macOS, so `go test ./...` and the extension harness run locally
    before every push; a CI macOS leg billed at 10x would duplicate that
    coverage.
-2. Pull requests run the Linux `dast` leg only; the Windows `dast` leg stays
-   on `main` and `workflow_dispatch`, where it gates the signed package.
+2. The `dast` legs run Linux and Windows on every tier. A job-level `if`
+   cannot reference the `matrix` context (the rejected expression in the
+   first #244 cut), and an expression workaround is not worth hiding a leg:
+   the Windows leg bills at 2x and keeps DPAPI-era behaviour visible early.
 3. Windows stays in the `go` matrix on pull requests because the DPAPI code
    only compiles on Windows.
 4. Docs-only pull requests run the docs gate instead of the full matrix;
