@@ -42,9 +42,12 @@ fail() { echo "merge-gate: $1" >&2; exit 1; }
 STATE=$(gh pr view "$PR" -R "$REPO" --json state -q '.state') || exit 2
 [[ "$STATE" == "OPEN" ]] || fail "PR #$PR is $STATE, not OPEN."
 
-mapfile -t ROWS < <(gh pr view "$PR" -R "$REPO" --json statusCheckRollup \
-  -q '.statusCheckRollup[]? | "\(.name)\t\(.status)\t\(.conclusion // "")"') \
-  || exit 2
+# Portable collection (macOS ships Bash 3.2; mapfile needs 4+).
+ROWS=()
+while IFS= read -r row; do
+  ROWS+=("$row")
+done < <(gh pr view "$PR" -R "$REPO" --json statusCheckRollup \
+  -q '.statusCheckRollup[]? | "\(.name)\t\(.status)\t\(.conclusion // "")"')
 
 row_of() {
   local wanted="$1" row name status conclusion
