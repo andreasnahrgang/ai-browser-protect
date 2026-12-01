@@ -274,7 +274,7 @@ func TestLoadRejectsAPatternBeyondTheLimit(t *testing.T) {
 		Rules: []Rule{{
 			ID:         "rule-a",
 			Name:       "Rule a",
-			Pattern:    strings.Repeat("A", MaxPatternLength+1),
+			Pattern:    strings.Repeat("A", MaxPackPatternLength+1),
 			EntityType: "PROJECT_CODE",
 			Enabled:    true,
 		}},

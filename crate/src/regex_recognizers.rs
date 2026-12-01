@@ -577,4 +577,19 @@ mod tests {
         let text = "a".repeat(MAX_COMPANY_SCAN_BYTES + 1);
         assert!(detect_company_secrets(&text).is_empty());
     }
+
+    // Golden: the cross-language rule contract documented in
+    // docs/security/regex-safety.md. TypeScript (src/shared/regex-safety.ts)
+    // and Go (native-messaging-host/rules/validation.go) hold the same
+    // values; change them together, or the contract drifts silently between
+    // the authoring gates and the matcher.
+    #[test]
+    fn company_contract_golden_matches_documented_limits() {
+        assert_eq!(MAX_COMPANY_RULES, 5_000);
+        assert_eq!(MAX_COMPANY_PATTERN_LEN, 2_048);
+        assert_eq!(MAX_MATCHES_PER_RULE, 1_000);
+        assert_eq!(MAX_COMPANY_SPANS, 10_000);
+        assert_eq!(MAX_COMPANY_SCAN_BYTES, 1_000_000);
+        assert_eq!(COMPANY_RULE_TIME_BUDGET_MS, 50.0);
+    }
 }

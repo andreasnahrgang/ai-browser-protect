@@ -48,6 +48,8 @@ Estimates, measured against the 2,000 included minutes per cycle.
 - Push feature branches freely; open the pull request once, when local
   verification is green (`npm run validate:ci`).
 - Do not force-push an open PR for cosmetics; each force-push re-runs the tier.
+- Merges run through `scripts/merge-gate.sh <PR>` — the free-plan substitute
+  for branch protection ([ADR 0011](../adr/0011-merge-discipline.md)).
 - Squash-merge so `main` gets one run per feature, not one per commit.
 - Other private projects: same rules, plus drop macOS runners and prefer
   Linux runners wherever the coverage already exists locally.

@@ -2,10 +2,10 @@
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
-  roots: ['<rootDir>/tests-local'],
+  roots: ['<rootDir>'],
   moduleFileExtensions: ['ts', 'js'],
   transform: {
     '^.+\\.ts$': ['ts-jest', { tsconfig: 'tsconfig.test.json' }],
   },
-  testMatch: ['**/*.test.js'],
+  testMatch: ['**/tests-local/**/*.test.js'],
 };
