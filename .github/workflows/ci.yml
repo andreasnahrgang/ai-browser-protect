@@ -196,10 +196,9 @@ jobs:
     name: DAST smoke (${{ matrix.os }} / ${{ matrix.browser }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 25
-    # PRs run the Linux leg only; the Windows leg gates main and dispatch.
-    # macOS is covered on the developer machine; a CI macOS leg bills at 10x
-    # on private repositories (see docs/status/ci-minutes-budget.md).
-    if: github.event_name != 'pull_request' || matrix.os == 'ubuntu-latest'
+    # Both legs run on PRs and main. A job-level `if` cannot reference the
+    # matrix context, so tiering by OS here is not worth an expression
+    # workaround; macOS stays out entirely (developer machine, 10x billing).
     strategy:
       fail-fast: false
       matrix:
