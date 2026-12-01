@@ -233,7 +233,8 @@ summarizes the current state. The claim matrix is authoritative.
 | Native-host least privilege | Implemented | Installer ACLs, optional rules service account, `docs/security/least-privilege.md` |
 | Release artifacts and SBOM | Implemented (Sigstore keyless + CycloneDX) | `docs/release/verifying-artifacts.md` |
 | OS-wrapped vault key | Implemented in the enterprise build via the NMH (DPAPI/Keychain/libsecret) | ADR 0006, `native-messaging-host/` |
-| SIEM forwarding / incident reporter | Not implemented | ADR 0007 |
+| SIEM forwarding (metadata-only webhook via the NMH) | Implemented (opt-in, enterprise build, managed policy) | `native-messaging-host/siem/`, `src/background/siem-export.ts`, `docs/security/audit-log.md` |
+| Incident reporter | Not implemented | ADR 0007 |
 | Typing / drag-and-drop interception | Not implemented | ADR 0003 |
 | Compliance certification | None | Claim matrix |
 

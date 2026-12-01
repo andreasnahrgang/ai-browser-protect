@@ -53,7 +53,8 @@ authoritative record of what it may say.
 | Browser/OS coverage matrix | **PARTIAL (Chromium; Linux+Windows in CI, macOS on the developer machine; Chrome/Edge manual)** | CI `dast`/`go` matrices (Linux+Windows), Windows installer; branded Chrome/Edge need packaged manual smoke; `docs/status/browser-os-matrix.md`, `docs/status/ci-minutes-budget.md` |
 | Release artifact signing and SBOM | **OK** | Keyless Sigstore bundles for the ZIP and SBOM, CycloneDX SBOM, SHA-256; `docs/release/verifying-artifacts.md` |
 | No network egress for detection, telemetry, or audit | **OK** | `scripts/check-privacy-boundary.js`; the extension has no rule/audit network primitive; the optional NMH HTTPS rules fetch sends metadata only |
-| SIEM forwarding / incident reporter | **MISSING** | ADR 0007; not implemented |
+| SIEM forwarding (metadata-only, opt-in, via the NMH) | **OK (enterprise build)** | `AUDIT_BATCH` protocol + `siem` managed-policy block (`src/shared/managed-policy.ts`), NMH spool and webhook (`native-messaging-host/siem/`, `main.go`), export cursor with gap marker (`src/background/siem-export.ts`); ADR 0007 stage 2a; mTLS and CEF/OCSF remain open; `docs/security/audit-log.md` |
+| Incident reporter | **MISSING** | ADR 0007; not implemented |
 | OS-wrapped vault key / idle auto-lock | **OK** | DPAPI/Keychain/libsecret via NMH; idle alarm in the background; #185 |
 | Typing / IME / drag-and-drop interception | **MISSING** | ADR 0003; `failClosed` covers paste only |
 | Compliance certification (ISO, EU AI Act, KRITIS/BSI, SOC 2) | **MISSING** | No certification, audit report, or conformity assessment exists |

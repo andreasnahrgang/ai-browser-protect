@@ -59,3 +59,12 @@ kill-switch are not implemented and must not be described as available. A full
 local rewrite of the log and checkpoint by someone with the HMAC key is not
 detectable without external anchoring; this limitation is documented in
 `docs/security/audit-log.md`.
+
+Implementation note (2026-12-01): stage 2a landed with the `AUDIT_BATCH`
+protocol. The extension stays free of audit egress: it hands the
+metadata-only events since the `pg_audit_siem_cursor` (capped batches) to the
+native messaging host, which spools them in a size-capped JSONL file and
+forwards to one policy-configured webhook with bearer auth, batching, capped
+exponential backoff, and kill-switch gating. Forwarding is opt-in and default
+off. mTLS client certificates, CEF/OCSF formats, and the incident reporter
+remain not implemented and must not be described as available.

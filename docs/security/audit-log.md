@@ -2,8 +2,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Stage 1 implemented |
-| Date | 2026-11-26 |
+| Status | Stage 1 and stage 2a (opt-in SIEM forwarding, enterprise) implemented |
+| Date | 2026-12-01 |
 | ADR | [0007](../adr/0007-audit-telemetry.md) |
 | Issue | #22 |
 | Scope | Local append-only hash chain, HMAC checkpoint, JSON export, offline verifier |
@@ -21,8 +21,10 @@
 
 ## What is not implemented
 
-- **No SIEM forwarding, no network egress, no mTLS.** The audit log is local and
-  exported manually.
+- **No extension-side network egress.** The extension hands audit batches to
+  the native messaging host over the local native messaging channel; SIEM
+  forwarding happens host-side only (see below). No mTLS yet: stage 2a uses a
+  bearer-authenticated webhook.
 - **No external anchoring.** The checkpoint is stored next to the log, so a
   local attacker who can rewrite both the log and the checkpoint *and* has the
   audit HMAC key can forge a consistent history. Detection covers edits,
@@ -153,6 +155,27 @@ With `--key`, it also verifies the checkpoint HMAC and the export signature.
 The audit key is not exported with the log; exporting it is a separate,
 deliberate act.
 
+## SIEM forwarding (enterprise, opt-in)
+
+Managed policy can enable forwarding of the metadata-only audit events to an
+authenticated webhook. The extension never opens a network connection for
+audit data:
+
+- It hands the events since the last export cursor (`pg_audit_siem_cursor`,
+  capped at 500 per batch, ascending) to the native messaging host with an
+  `AUDIT_BATCH` message and only advances the cursor on a successful ack.
+- The host spools the events in a size-capped JSONL file (oldest first on
+  overflow, drops counted) and forwards them with bearer authentication and
+  capped exponential backoff. A forwarding failure defers to the spool; the
+  ack still succeeds, so no event is lost.
+- A rejected event fails the batch loudly, and pruning below the cursor
+  records a `siem_export_gap` error event instead of silently resuming.
+- `siem { enabled, endpoint, authToken }` in managed policy is validated,
+  applied, and locked like every managed field; default off. The kill switch
+  stops every send; local auditing is unaffected.
+- Not implemented: mTLS client certificates, CEF/OCSF formats, and an
+  incident reporter.
+
 ## Where events are emitted
 
 | Event | Source |
@@ -172,6 +195,12 @@ deliberate act.
   export, clear, and content-smuggling rejection.
 - `tests/shared/audit-cli.test.ts` — the offline CLI agrees with the extension
   on a valid export and rejects an edited event and a wrong key.
+- `tests/background/siem-export.test.ts` — cursor advance on ack, no send when
+  disabled, gap recording, batch cap, no throw on transport failure.
+- `tests/shared/managed-policy-siem.test.ts` and
+  `native-messaging-host/siem_batch_test.go` — the policy block and the host
+  side of the protocol; `native-messaging-host/siem/` covers the spool,
+  batching, backoff, and the real HTTP sender against a local test server.
 - Real-browser check (Chrome for Testing, built `dist/`): append two events,
   refresh the card, verify the chain, export JSON, verify the export offline
   with `scripts/audit-verify.js --key`, edit an event, confirm verification

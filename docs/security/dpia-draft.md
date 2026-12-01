@@ -30,7 +30,7 @@ where a DPIA is not strictly mandatory.
 | Source | Text the user pastes into a supported chat page, or copies on such a page |
 | Purpose | Detect, review, replace, and restore personal data before it reaches a third-party AI service |
 | Storage | `chrome.storage.local` (settings, placeholders, vault, feedback, system check) and `chrome.storage.session` (session-only mappings and the vault data key) |
-| Recipients | None at DFKI; optional customer-controlled SIEM only if an administrator enables it (not implemented in the public build) |
+| Recipients | None at DFKI; optional customer-controlled SIEM webhook (enterprise, opt-in via managed policy; metadata-only; not present in the public store build) |
 | Transfers | None by the extension; a user's later submission to an AI provider is governed by that provider |
 | Retention | Until the user deletes the data; feedback capped at 1,000 entries; session storage cleared at browser-session end |
 
@@ -59,7 +59,7 @@ where a DPIA is not strictly mandatory.
 | Extension update or NMH binary is replaced | Low | Critical | Signed release artifacts, stable extension ID, NMH signature checks, ProgramData ACLs, least-privilege installer | Low |
 | Company rules leak | Low | High | Rules stay local; signed bundles; audit stores rule IDs only | Low |
 | Local audit metadata is abused or leaks | Low | Medium | Metadata-only schema, HMAC identifiers, hash chain, retention, local only; export is manual | Low |
-| SIEM forwarding leaks content | Low (not implemented) | High | Metadata-only design, opt-in, mTLS, redaction tests required before release | Not assessable until SIEM stage |
+| SIEM forwarding leaks content | Low | High | Metadata-only schema (never prompts, responses, or original PII), opt-in via managed policy and default off, host-side bearer webhook only, size-capped spool with counted drops, kill-switch, cursor gap marker; redaction covered by the content-smuggling tests | Low–Medium; mTLS client certificates still open |
 | User pastes special-category data and sends it to an AI provider | Medium | High | Review UI, warnings, assistive positioning; the provider remains a separate controller | Shared with the user/provider |
 | Browser compromise while the vault is unlocked | Low | Critical | Session memory only; lock control; OS-level protection is the user's/administrator's responsibility | Accepted |
 
@@ -83,9 +83,11 @@ The privacy policy describes these paths in §9.
 - **NMH** provides signed rule bundles and OS key wrapping (DPAPI, Keychain,
   libsecret). It does not receive prompts, responses, or original PII.
 - **Audit** stage 1 is implemented locally: metadata-only events, a hash chain,
-  an HMAC checkpoint, retention, and a manual JSON export. It has no network
-  egress. **SIEM forwarding is not implemented**; any future forwarding must be
-  metadata-only, opt-in, and assessed before release.
+  an HMAC checkpoint, retention, and a manual JSON export. The extension itself
+  has no audit egress. **SIEM stage 2a is implemented in the enterprise line**
+  (ADR 0007): the extension hands batches to the NMH, which spools and
+  forwards the metadata-only events to one policy-configured webhook, opt-in
+  and default off, kill-switch gated; mTLS and CEF/OCSF remain open.
 - **Fleet status** is a local metadata snapshot written by the NMH under the
   user's application-data directory: versions, policy counts/hash, rule counts,
   signature state, and sync timestamps. It contains no content and no user or
@@ -102,13 +104,15 @@ The privacy policy describes these paths in §9.
    addendum.
 4. Confirm the legal wording for "assistive, not compliant" in all customer
    material.
-5. Separate review before SIEM forwarding or an incident reporter is
-   implemented (ADR 0007).
+5. DPO review of the implemented SIEM stage 2a (metadata-only, opt-in,
+   kill-switch gated, ADR 0007) as part of this sign-off; an incident
+   reporter remains unimplemented and needs its own review.
 6. Engineering follow-ups, not blockers for this review: signing-key rotation
    and multi-version rule rollback.
 
 Already implemented since the draft: OS-keystore wrap (#185, ADR 0006) and idle
-auto-lock (#185); audit stage 1 (#22, ADR 0007).
+auto-lock (#185); audit stage 1 (#22, ADR 0007); SIEM stage 2a (ADR 0007,
+enterprise, opt-in).
 
 ## 8. Review log
 
@@ -116,3 +120,4 @@ auto-lock (#185); audit stage 1 (#22, ADR 0007).
 |---|---|---|
 | 2026-11-26 | Engineering | Draft created; not reviewed by DPO or legal |
 | 2026-11-26 | Engineering | Updated for implemented OS wrap and auto-lock; review package prepared; DPO/legal decision pending |
+| 2026-12-01 | Engineering | Updated for implemented SIEM stage 2a (metadata-only, opt-in, via the NMH); DPO/legal decision still pending |
