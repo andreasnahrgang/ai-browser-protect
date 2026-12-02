@@ -167,6 +167,33 @@ under that name, so the two are already in step:
   `%ProgramData%\PrivacyGuardrail\trusted-keys\revoked.json`. There is no remote
   revocation endpoint; a stale file is a deployment risk the operator owns.
 
+## Two-track Intune deployment
+
+The Chrome extension and the native messaging host deploy through **two
+separate Intune entries**. Uploading only the `.intunewin` gives
+endpoints a host that no extension contacts.
+
+**Track 1 — Native messaging host (Win32 App):** upload
+`CompanySecretsSyncTool_0.6.0.intunewin` from the GitHub release. The
+detection script reports the app as installed when the host, the rules
+file, and the
+registry keys exist. This installs `CompanySecretsHost.exe` under
+`%ProgramData%\PrivacyGuardrail\` and registers the Chrome native
+messaging manifest.
+
+**Track 2 — Chrome extension force-install (Registry/ADMX Policy):** the
+extension itself (`gpjhocajjbfabmaamiabdnnmckfapbkl`) must be
+force-installed via Chrome Enterprise policy, not via the Win32 app. Create
+a second Intune entry (Registry or ADMX) that writes:
+
+```text
+HKLM\SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist
+Value: gpjhocajjbfabmaamiabdnnmckfapbkl;https://clients2.google.com/service/update2/crx
+```
+
+Without Track 2, the extension never reaches the managed devices and the
+native messaging host sits idle.
+
 ## Rollout checklist
 
 1. **Pre-flight**: `npm run check:company-packs`, sign the pack, verify the
