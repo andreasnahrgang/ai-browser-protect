@@ -4,7 +4,7 @@ All notable public changes to Privacy Guardrail will be documented in this file.
 
 The project follows public beta release notes for `0.x` versions.
 
-## [Unreleased]
+## [0.6.0] - Public Beta
 
 - A company's own rules now arrive as a signed pack that the machine verifies before any rule is applied. The Intune package installs the pack, its signature, and the tenant's public key in one step; the build refuses a package whose pack has no verifying key, and a failed rollout can be undone by pointing back at the previous pack file. Rotation, key installation, and revocation stay local file operations owned by the administrator.
 - Company rules can now be narrowed and suppressed: a rule may require one of its keywords to appear near a match, and a rule's allowlist keeps known-safe values from being reported. Packs that use either declare the extension version that first enforces them, so an older extension refuses the pack rather than applying it without its narrowing.
