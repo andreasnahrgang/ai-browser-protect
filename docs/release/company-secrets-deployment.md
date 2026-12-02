@@ -175,7 +175,7 @@ under that name, so the two are already in step:
    <tenant keys>`; the build fails when the pack's `keyId` has no staged key.
 3. **Install**: the `.intunewin` runs `install.ps1`; a signed `-RulesPath` is
    staged as the active pack automatically, and Intune's `detection.ps1` must
-   report the app compliant.
+   report the app as installed.
 4. **Verify on the endpoint**: the extension's options page (Company rules
    pack card) must show the pack id, version, enabled rule count, and a
    *Verified* signature. A rejection shows a code from the table below.
