@@ -13,6 +13,8 @@ export type AuditEventType =
   | 'policy.changed'
   | 'rule.applied'
   | 'rule.rejected'
+  | 'pack.applied'
+  | 'pack.rejected'
   | 'detection.completed'
   | 'detection.failed'
   | 'reveal'
@@ -30,6 +32,8 @@ export const AUDIT_EVENT_TYPES: readonly AuditEventType[] = [
   'policy.changed',
   'rule.applied',
   'rule.rejected',
+  'pack.applied',
+  'pack.rejected',
   'detection.completed',
   'detection.failed',
   'reveal',

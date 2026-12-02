@@ -377,6 +377,28 @@ export class CompanySecretsSync {
           durationMs: Date.now() - startTime,
         });
       }
+      // Pack lifecycle for the SIEM trail: counts, duration, and the
+      // lowercased PACK_ code only. The pack's identity lives in the
+      // content-free pack status record; the audit schema has no field for
+      // it, and widening the canonical event would break the hash chain on
+      // already-stored events.
+      if (packStatus && !packStatus.rejectionCode && packStatus.packId) {
+        await appendConfiguredAuditEvent({
+          type: 'pack.applied',
+          source: 'nmh',
+          recordCount: rulesApplied,
+          durationMs: Date.now() - startTime,
+        });
+      }
+      if (packStatus?.rejectionCode) {
+        await appendConfiguredAuditEvent({
+          type: 'pack.rejected',
+          severity: 'warning',
+          source: 'nmh',
+          reasonCode: packStatus.rejectionCode.toLowerCase(),
+          durationMs: Date.now() - startTime,
+        });
+      }
     } catch {
       // Audit failures must not break rule sync.
     }

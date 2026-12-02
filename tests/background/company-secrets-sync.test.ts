@@ -13,6 +13,7 @@ import {
   COMPANY_SECRET_STORAGE_KEYS,
   type CompanySecretRule,
 } from '../../src/shared/company-secrets';
+import { AUDIT_STORAGE_KEY } from '../../src/shared/audit/audit-log';
 
 const MANAGED_KEY = COMPANY_SECRET_STORAGE_KEYS.MANAGED;
 const CACHE_KEY = COMPANY_SECRET_STORAGE_KEYS.CACHE;
@@ -410,6 +411,46 @@ describe('company secrets sync', () => {
           enabledCount: 1,
           versionUnsupported: false,
         }),
+      );
+    });
+
+    test('audits the pack lifecycle for the SIEM trail', async () => {
+      answeredReply();
+
+      await new CompanySecretsSync().initialize();
+
+      const audit = store[AUDIT_STORAGE_KEY] as { events?: Array<Record<string, unknown>> };
+      expect(audit?.events ?? []).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ type: 'pack.applied', source: 'nmh', recordCount: 1 }),
+          expect.objectContaining({ type: 'rule.applied', source: 'nmh' }),
+        ]),
+      );
+    });
+
+    test('audits a refused pack with the rejection code', async () => {
+      sendNativeMessage.mockResolvedValue({
+        success: false,
+        error: 'PACK_REVOKED: pack "acme" or its key is revoked',
+      });
+
+      await new CompanySecretsSync().initialize();
+
+      const audit = store[AUDIT_STORAGE_KEY] as { events?: Array<Record<string, unknown>> };
+      expect(audit?.events ?? []).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            type: 'pack.rejected',
+            severity: 'warning',
+            source: 'nmh',
+            reasonCode: 'pack_revoked',
+          }),
+        ]),
+      );
+      expect(audit?.events ?? []).not.toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ type: 'pack.applied' }),
+        ]),
       );
     });
 
