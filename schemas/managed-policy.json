@@ -207,6 +207,13 @@
       "title": "Emergency Kill Switch",
       "description": "Disable detection and clear company rules on the next policy sync."
     },
+    "policySyncIntervalMinutes": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 1440,
+      "title": "Signed Policy Sync Interval (minutes)",
+      "description": "How often the signed policy bundle is re-checked. Default 60; a shorter value shrinks the kill-switch propagation window. Applies at the next browser start."
+    },
     "auditEnabled": {
       "type": "boolean",
       "title": "Local Audit Log",

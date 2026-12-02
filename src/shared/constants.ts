@@ -119,6 +119,9 @@ export const DEFAULT_SETTINGS: Settings = {
   siteEnforcement: {},
   customSites: [],
   killSwitch: false,
+  // 60 minutes bounds kill-switch propagation via the signed-bundle path to
+  // an hour; managed policy can shorten the window by locking a lower value.
+  policySyncIntervalMinutes: 60,
   auditEnabled: true,
   auditRetentionDays: 90,
   auditMaxEntries: 10_000,

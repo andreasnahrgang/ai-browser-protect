@@ -42,11 +42,13 @@ replacement runs while protection is disabled.
 | Policy source | Latency |
 |---|---|
 | Chrome managed policy | On the next `storage.onChanged` event, normally immediate |
-| Signed policy bundle | On the next 60-minute policy sync, or at browser start/install |
+| Signed policy bundle | On the next policy sync (`policySyncIntervalMinutes`, default 60 minutes), or at browser start/install |
 
 For an emergency, prefer Chrome managed policy if the fleet is enrolled. The
 signed bundle is the fallback for deployments without Chrome policy. A shorter
-sync interval would reduce the window further; it is not configurable yet.
+sync interval reduces the window: `policySyncIntervalMinutes` (lockable via
+managed policy, 5..1440, default 60) controls it, and a changed value applies
+at the next browser start.
 
 ## Restore
 
@@ -78,7 +80,7 @@ chain and HMAC checkpoint.
 
 - A local administrator can remove the policy or stop the extension. The kill
   switch is a control, not an unbypassable enforcement mechanism.
-- The signed bundle path is bounded by the 60-minute sync interval.
+- The signed bundle path is bounded by the policy sync interval (default 60 minutes).
 - The kill switch does not uninstall the extension, delete local vault data, or
   change the browser's own settings.
 - A profile that is offline keeps its last policy until it can sync again.

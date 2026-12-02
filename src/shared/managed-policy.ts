@@ -305,6 +305,8 @@ const FIELD_VALIDATORS: Record<keyof Settings, Validator> = {
     && new Set(value).size === value.length
     && value.every((site) => isValidSiteKey(site)),
   killSwitch: isBoolean,
+  policySyncIntervalMinutes: (value) =>
+    isFiniteNumber(value) && Number.isInteger(value) && value >= 5 && value <= 1440,
   auditEnabled: isBoolean,
   auditRetentionDays: (value) => isFiniteNumber(value) && Number.isInteger(value) && value >= 0 && value <= 3650,
   auditMaxEntries: (value) => isFiniteNumber(value) && Number.isInteger(value) && value >= 100 && value <= 100_000,
