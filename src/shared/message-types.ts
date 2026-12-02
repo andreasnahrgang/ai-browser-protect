@@ -81,6 +81,10 @@ export interface PiiSpan {
   rule_id?: string;
   /** Optional custom label for a CUSTOM_SECRET company rule. */
   custom_entity_type?: string;
+  /** Optional authoring label for a company rule; display only. */
+  display_label?: string;
+  /** Optional company-rule severity; drives review enforcement, not matching. */
+  severity?: 'high' | 'medium' | 'low';
 }
 
 /** Pipeline configuration sent to the WASM module. */
@@ -415,6 +419,8 @@ export interface Settings {
   customSites: string[];
   /** Emergency policy switch: disable detection and clear company rules. */
   killSwitch: boolean;
+  /** Signed-policy sync cadence in minutes (5-1440). Managed policy can lock it. */
+  policySyncIntervalMinutes: number;
   /** Keep a local, content-free audit log. */
   auditEnabled: boolean;
   /** Delete audit events older than this many days. Zero disables age pruning. */

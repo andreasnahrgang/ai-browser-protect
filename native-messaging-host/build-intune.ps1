@@ -80,6 +80,19 @@ else {
     Write-Warning "No signing key configured. A production host with an embedded public key will reject these rules."
 }
 
+# Fail closed: a staged pack must carry its verifying key, or the installed
+# host rejects the pack (PACK_KEY_UNKNOWN). Runs before -SkipIntunePackage so
+# verification builds check it too.
+$rulesMeta = $null
+try { $rulesMeta = Get-Content -Path $RulesPath -Raw | ConvertFrom-Json } catch { }
+if ($rulesMeta -and $rulesMeta.keyId) {
+    $verifyingKey = Join-Path $TrustedKeysPath "$($rulesMeta.keyId).pub"
+    if (-not (Test-Path $verifyingKey)) {
+        throw "The rules pack names keyId $($rulesMeta.keyId) but $TrustedKeysPath has no $($rulesMeta.keyId).pub. Stage the tenant public key first."
+    }
+    Write-Host "Pack keyId $($rulesMeta.keyId) has a matching trusted key."
+}
+
 if ($SkipIntunePackage) {
     Write-Host "Skipping Intune package (verification build)."
     exit 0
@@ -108,6 +121,7 @@ else {
 }
 
 Copy-Item "install.ps1" $packageDir
+Copy-Item "install-pack.ps1" $packageDir
 Copy-Item "uninstall.ps1" $packageDir
 Copy-Item "detection.ps1" $packageDir
 

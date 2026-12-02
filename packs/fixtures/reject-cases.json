@@ -136,6 +136,51 @@
           "enabled": true
         }
       ]
+    },
+    {
+      "name": "context-window-zero",
+      "rules": [
+        {
+          "id": "project-code",
+          "name": "Project code",
+          "pattern": "PRJ-[A-Z]{3}",
+          "entityType": "PROJECT_CODE",
+          "replacementTemplate": "PROJECT_$1",
+          "priority": 150,
+          "enabled": true,
+          "context": { "keywords": ["project"], "window": 0 }
+        }
+      ]
+    },
+    {
+      "name": "context-keywords-empty",
+      "rules": [
+        {
+          "id": "project-code",
+          "name": "Project code",
+          "pattern": "PRJ-[A-Z]{3}",
+          "entityType": "PROJECT_CODE",
+          "replacementTemplate": "PROJECT_$1",
+          "priority": 150,
+          "enabled": true,
+          "context": { "keywords": [], "window": 40 }
+        }
+      ]
+    },
+    {
+      "name": "allowlist-entry-empty",
+      "rules": [
+        {
+          "id": "project-code",
+          "name": "Project code",
+          "pattern": "PRJ-[A-Z]{3}",
+          "entityType": "PROJECT_CODE",
+          "replacementTemplate": "PROJECT_$1",
+          "priority": 150,
+          "enabled": true,
+          "allowlist": [""]
+        }
+      ]
     }
   ]
 }

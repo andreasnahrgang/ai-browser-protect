@@ -22,8 +22,24 @@ export interface CompanySecretRule {
   tags?: string[];
   /** Custom label for CUSTOM_SECRET rules, e.g. EMPLOYEE_ID. */
   customEntityType?: string;
-  /** Authoring metadata for triage; never used for matching. */
+  /** Optional authoring label shown in the review overlay and test console; display only. */
+  displayLabel?: string;
+  /** Triage metadata; drives review enforcement (high is locked), never matching. */
   severity?: CompanySecretSeverity;
+  /**
+   * Optional per-rule narrowing: a match only counts when at least one
+   * keyword appears within `window` characters on either side of it,
+   * case-insensitively. Enforced by builds 0.6.0 and newer.
+   */
+  context?: CompanyRuleContext;
+  /** Optional per-rule suppression: a match whose exact text is listed is not reported. */
+  allowlist?: string[];
+}
+
+/** Per-rule context narrowing; see CompanySecretRule.context. */
+export interface CompanyRuleContext {
+  keywords: string[];
+  window: number;
 }
 
 export type CompanySecretSeverity = 'high' | 'medium' | 'low';
@@ -46,6 +62,12 @@ export interface CompanySecretsConfig {
   syncIntervalMinutes: number;
   fallbackToCache: boolean;
   maxCacheAgeHours: number;
+  /**
+   * Review enforcement for company-rule severities: 'high' keeps
+   * high-severity matches selected and locked in the overlay; 'medium'
+   * also locks medium. Matching is unaffected.
+   */
+  enforceSeverity?: 'high' | 'medium';
   /** Optional HTTPS rule bundle and detached signature. */
   rulesUrl?: string;
   rulesSignatureUrl?: string;
@@ -75,6 +97,10 @@ export interface WasmCompanyRule {
   replacement: string;
   priority: number;
   source: 'company-secret';
+  context?: { keywords: string[]; window: number };
+  allowlist?: string[];
+  display_label?: string;
+  severity?: 'high' | 'medium' | 'low';
 }
 
 export const COMPANY_SECRET_DEFAULTS: CompanySecretsConfig = {
@@ -82,6 +108,7 @@ export const COMPANY_SECRET_DEFAULTS: CompanySecretsConfig = {
   syncIntervalMinutes: 60,
   fallbackToCache: true,
   maxCacheAgeHours: 168,
+  enforceSeverity: 'high',
 };
 
 export const COMPANY_SECRETS_SYNC_LOG_KEY = 'companySecretsSyncLog';

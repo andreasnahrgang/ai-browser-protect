@@ -39,9 +39,9 @@ export function isValidCustomEntityType(value: unknown): value is string {
     && !RESERVED.has(value);
 }
 
-/** Visible label used for placeholders, overlay titles, and diagnostics. */
+/** Visible label used for overlay titles, previews, and diagnostics. */
 export function effectiveEntityLabel(
-  span: Pick<PiiSpan, 'entity_type' | 'custom_entity_type'>,
+  span: Pick<PiiSpan, 'display_label' | 'entity_type' | 'custom_entity_type'>,
 ): string {
-  return span.custom_entity_type ?? span.entity_type;
+  return span.display_label ?? span.custom_entity_type ?? span.entity_type;
 }

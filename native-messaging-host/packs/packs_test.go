@@ -414,18 +414,22 @@ func TestResolveActivePackRejectsAPathOutsideTheDirectory(t *testing.T) {
 
 func TestToBundleCarriesSeverity(t *testing.T) {
 	loaded := Loaded{Rules: []Rule{{
-		ID:         "rule-a",
-		Name:       "Rule A",
-		Pattern:    "PRJ-[A-Z]{3}",
-		EntityType: "PROJECT_CODE",
-		Priority:   150,
-		Enabled:    true,
-		Severity:   "high",
+		ID:           "rule-a",
+		Name:         "Rule A",
+		Pattern:      "PRJ-[A-Z]{3}",
+		EntityType:   "PROJECT_CODE",
+		Priority:     150,
+		Enabled:      true,
+		Severity:     "high",
+		DisplayLabel: "Project code",
 	}}}
 
 	bundle := loaded.ToBundle()
 	if len(bundle.Rules) != 1 || bundle.Rules[0].Severity != "high" {
 		t.Fatalf("severity did not survive ToBundle: %+v", bundle.Rules)
+	}
+	if bundle.Rules[0].DisplayLabel != "Project code" {
+		t.Fatalf("displayLabel did not survive ToBundle: %+v", bundle.Rules)
 	}
 }
 
@@ -528,7 +532,7 @@ func TestValidateRulesRejectsADuplicateID(t *testing.T) {
 	}
 }
 
-func TestValidateRulesRejectsReservedFeatures(t *testing.T) {
+func TestValidateRulesEnforcesContextAndAllowlist(t *testing.T) {
 	base := Rule{
 		ID:                  "rule-a",
 		Name:                "Rule A",
@@ -540,19 +544,37 @@ func TestValidateRulesRejectsReservedFeatures(t *testing.T) {
 	}
 
 	withContext := base
-	withContext.Context = &RuleContext{Keywords: []string{"project"}, Window: 40}
-	if _, _, err := validateRules([]Rule{withContext}); CodeOf(err) != CodeUnsupportedFeature {
-		t.Fatalf("context: code = %q, want %q (err %v)", CodeOf(err), CodeUnsupportedFeature, err)
+	withContext.Context = &rules.RuleContext{Keywords: []string{"project"}, Window: 40}
+	if _, _, err := validateRules([]Rule{withContext}); err != nil {
+		t.Fatalf("context: valid rule rejected: %v", err)
 	}
 
 	withAllowlist := base
 	withAllowlist.Allowlist = []string{"PRJ-TEST"}
-	if _, _, err := validateRules([]Rule{withAllowlist}); CodeOf(err) != CodeUnsupportedFeature {
-		t.Fatalf("allowlist: code = %q, want %q (err %v)", CodeOf(err), CodeUnsupportedFeature, err)
+	if _, _, err := validateRules([]Rule{withAllowlist}); err != nil {
+		t.Fatalf("allowlist: valid rule rejected: %v", err)
+	}
+
+	badWindow := base
+	badWindow.Context = &rules.RuleContext{Keywords: []string{"project"}, Window: 0}
+	if _, _, err := validateRules([]Rule{badWindow}); CodeOf(err) != CodeMalformed {
+		t.Fatalf("window 0: code = %q, want %q (err %v)", CodeOf(err), CodeMalformed, err)
+	}
+
+	noKeywords := base
+	noKeywords.Context = &rules.RuleContext{Keywords: nil, Window: 40}
+	if _, _, err := validateRules([]Rule{noKeywords}); CodeOf(err) != CodeMalformed {
+		t.Fatalf("no keywords: code = %q, want %q (err %v)", CodeOf(err), CodeMalformed, err)
+	}
+
+	emptyAllowlist := base
+	emptyAllowlist.Allowlist = []string{""}
+	if _, _, err := validateRules([]Rule{emptyAllowlist}); CodeOf(err) != CodeMalformed {
+		t.Fatalf("empty allowlist entry: code = %q, want %q (err %v)", CodeOf(err), CodeMalformed, err)
 	}
 }
 
-func TestLoadRejectsAReservedFeatureInAVerifiedPack(t *testing.T) {
+func TestLoadAcceptsAnAllowlistInAVerifiedPack(t *testing.T) {
 	dir := t.TempDir()
 	trustRoot := filepath.Join(dir, "trusted-keys")
 	if err := os.MkdirAll(trustRoot, 0o755); err != nil {
@@ -597,7 +619,12 @@ func TestLoadRejectsAReservedFeatureInAVerifiedPack(t *testing.T) {
 	if err != nil {
 		t.Fatalf("load trust root: %v", err)
 	}
-	if _, err := Load(path, keys, Revocations{}); CodeOf(err) != CodeUnsupportedFeature {
-		t.Fatalf("code = %q, want %q (err %v)", CodeOf(err), CodeUnsupportedFeature, err)
+	loaded, err := Load(path, keys, Revocations{})
+	if err != nil {
+		t.Fatalf("load pack: %v", err)
+	}
+	bundle := loaded.ToBundle()
+	if len(bundle.Rules) != 1 || bundle.Rules[0].Allowlist == nil {
+		t.Fatalf("allowlist did not survive ToBundle: %+v", bundle.Rules)
 	}
 }

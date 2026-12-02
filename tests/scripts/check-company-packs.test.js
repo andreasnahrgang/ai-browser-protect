@@ -1,7 +1,10 @@
 const crypto = require('crypto');
 const {
+  FEATURE_MIN_EXTENSION_VERSION,
   LIMITS,
   ERROR_CODES,
+  exampleErrors,
+  featureFloorErrors,
   validatePack,
   fingerprintOfPem,
   parseSignature,
@@ -87,7 +90,7 @@ describe('company-secrets pack validation', () => {
     );
   });
 
-  test('accepts reserved fields structurally so the feature check can reject them', () => {
+  test('accepts enforced context and allowlist structurally', () => {
     expect(validatePack(makePack({ rules: [makeRule({ allowlist: ['PRJ-TEST'] })] }))).toEqual([]);
   });
 
@@ -138,21 +141,36 @@ describe('company-secrets signature verification', () => {
     expect(result.code).toBe(ERROR_CODES.INVALID);
   });
 
-  test('rejects a signed pack that uses a reserved feature', () => {
+  test('accepts a signed pack that uses context and allowlist at the version floor', () => {
     const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
     const publicKeyPem = publicKey.export({ type: 'spki', format: 'pem' });
     const keyId = fingerprintOfPem(publicKeyPem);
     const pack = makePack({
       keyId,
-      rules: [makeRule({ context: { keywords: ['project'], window: 40 } })],
+      rules: [makeRule({ context: { keywords: ['project'], window: 40 }, allowlist: ['PRJ-TEST'] })],
     });
     const bytes = Buffer.from(`${JSON.stringify(pack, null, 2)}\n`);
     const signatureText = `PG-SIG-1 ${keyId} ${crypto.sign(null, bytes, privateKey).toString('base64')}\n`;
 
     const result = classifyPack(bytes, signatureText, { trustedKeys: { [keyId]: publicKeyPem } });
+    expect(result.status).toBe('accept');
+  });
 
+  test('rejects a feature pack below the minExtensionVersion floor', () => {
+    const { publicKey, privateKey } = crypto.generateKeyPairSync('ed25519');
+    const publicKeyPem = publicKey.export({ type: 'spki', format: 'pem' });
+    const keyId = fingerprintOfPem(publicKeyPem);
+    const pack = makePack({
+      keyId,
+      minExtensionVersion: '0.5.0',
+      rules: [makeRule({ allowlist: ['PRJ-TEST'] })],
+    });
+    const bytes = Buffer.from(`${JSON.stringify(pack, null, 2)}\n`);
+    const signatureText = `PG-SIG-1 ${keyId} ${crypto.sign(null, bytes, privateKey).toString('base64')}\n`;
+
+    const result = classifyPack(bytes, signatureText, { trustedKeys: { [keyId]: publicKeyPem } });
     expect(result.status).toBe('reject');
-    expect(result.code).toBe(ERROR_CODES.FEATURE);
+    expect(result.code).toBe(ERROR_CODES.MALFORMED);
   });
 
   test('rejects the bare base64 signature format', () => {
@@ -160,5 +178,39 @@ describe('company-secrets signature verification', () => {
     const bareBase64 = signatureText.trim().split(' ')[2];
 
     expect(() => parseSignature(bareBase64)).toThrow(/PG-SIG-1/);
+  });
+});
+
+describe('company-secrets semantic gate', () => {
+  test('flags examples that contradict the pattern', () => {
+    const pack = makePack({
+      rules: [makeRule({
+        examples: { positive: ['PRJX-ALPHA'], negative: ['PRJ-ALPHA'] },
+      })],
+    });
+    const errors = exampleErrors(pack);
+    expect(errors).toEqual(expect.arrayContaining([
+      expect.stringContaining('positive[0] does not match'),
+      expect.stringContaining('negative[0] matches the pattern'),
+    ]));
+  });
+
+  test('accepts examples that agree with the pattern', () => {
+    const pack = makePack({
+      rules: [makeRule({ examples: { positive: ['PRJ-ALPHA'], negative: ['PRJ-'] } })],
+    });
+    expect(exampleErrors(pack)).toEqual([]);
+  });
+
+  test('requires the minExtensionVersion floor for feature packs', () => {
+    const withFloor = makePack({ rules: [makeRule({ allowlist: ['PRJ-TEST'] })] });
+    expect(featureFloorErrors(withFloor)).toEqual([]);
+
+    const belowFloor = makePack({
+      minExtensionVersion: '0.5.0',
+      rules: [makeRule({ allowlist: ['PRJ-TEST'] })],
+    });
+    expect(featureFloorErrors(belowFloor).length).toBeGreaterThan(0);
+    expect(FEATURE_MIN_EXTENSION_VERSION).toBe('0.6.0');
   });
 });

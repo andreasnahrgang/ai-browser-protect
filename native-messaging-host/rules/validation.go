@@ -17,6 +17,15 @@ const (
 	MaxTemplateLength = 256
 	// MaxIDLength is the maximum rule ID length.
 	MaxIDLength = 64
+	// Context and allowlist bounds mirror the pack JSON schema; see
+	// packs/schema/company-secrets.schema.json.
+	MaxContextKeywords      = 32
+	MaxContextKeywordLength = 64
+	MaxContextWindow        = 2000
+	MaxAllowlistEntries     = 100
+	MaxAllowlistEntryLength = 256
+	// MaxDisplayLabelLength is the maximum authoring display label length.
+	MaxDisplayLabelLength = 80
 )
 
 // Rule mirrors the extension's company-rule contract.
@@ -33,9 +42,22 @@ type Rule struct {
 	Description         string   `json:"description,omitempty"`
 	Tags                []string `json:"tags,omitempty"`
 	CustomEntityType    string   `json:"customEntityType,omitempty"`
+	// DisplayLabel is an authoring label rendered by the extension; display only.
+	DisplayLabel string `json:"displayLabel,omitempty"`
 	// Severity is authoring metadata for triage. It never takes part in
 	// matching, so an unknown value is rejected rather than guessed at.
 	Severity string `json:"severity,omitempty"`
+	// Context narrows a rule: a match only counts when at least one keyword
+	// appears within Window characters of it. Allowlist suppresses a match
+	// whose exact text is listed. Both are enforced by builds 0.6.0+.
+	Context   *RuleContext `json:"context,omitempty"`
+	Allowlist []string     `json:"allowlist,omitempty"`
+}
+
+// RuleContext narrows a rule to the words that must accompany a match.
+type RuleContext struct {
+	Keywords []string `json:"keywords"`
+	Window   int      `json:"window"`
 }
 
 // Bundle is the on-disk rule bundle. SchemaVersion 0 and 1 are treated as the
@@ -166,6 +188,30 @@ func validateFields(rule Rule, style IDStyle) error {
 	}
 	if !ValidSeverity(rule.Severity) {
 		return fmt.Errorf("rule %s severity %q is not high, medium, or low", rule.ID, rule.Severity)
+	}
+	if rule.Context != nil {
+		if len(rule.Context.Keywords) == 0 || len(rule.Context.Keywords) > MaxContextKeywords {
+			return fmt.Errorf("rule %s context must carry 1..%d keywords", rule.ID, MaxContextKeywords)
+		}
+		for _, keyword := range rule.Context.Keywords {
+			if keyword == "" || len(keyword) > MaxContextKeywordLength {
+				return fmt.Errorf("rule %s context keyword length is outside 1..%d", rule.ID, MaxContextKeywordLength)
+			}
+		}
+		if rule.Context.Window < 1 || rule.Context.Window > MaxContextWindow {
+			return fmt.Errorf("rule %s context window is outside 1..%d", rule.ID, MaxContextWindow)
+		}
+	}
+	if rule.DisplayLabel != "" && len(rule.DisplayLabel) > MaxDisplayLabelLength {
+		return fmt.Errorf("rule %s displayLabel length is outside 1..%d", rule.ID, MaxDisplayLabelLength)
+	}
+	if len(rule.Allowlist) > MaxAllowlistEntries {
+		return fmt.Errorf("rule %s has more than %d allowlist entries", rule.ID, MaxAllowlistEntries)
+	}
+	for _, entry := range rule.Allowlist {
+		if entry == "" || len(entry) > MaxAllowlistEntryLength {
+			return fmt.Errorf("rule %s allowlist entry length is outside 1..%d", rule.ID, MaxAllowlistEntryLength)
+		}
 	}
 	return nil
 }

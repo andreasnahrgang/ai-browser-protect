@@ -15,6 +15,7 @@
       "source": "pack",
       "version": 1,
       "description": "Organization project identifiers such as PRJ-ALPHA-2026.",
+      "displayLabel": "Project code",
       "severity": "high"
     },
     {
@@ -27,6 +28,7 @@
       "source": "pack",
       "version": 1,
       "description": "Service, change, and project tracker identifiers such as INC-1045821.",
+      "displayLabel": "Ticket ID",
       "severity": "medium"
     },
     {
@@ -39,6 +41,7 @@
       "source": "pack",
       "version": 1,
       "description": "Internal documents, specifications, and wiki page references.",
+      "displayLabel": "Internal reference",
       "severity": "low"
     },
     {
@@ -51,6 +54,7 @@
       "source": "pack",
       "version": 1,
       "description": "Internal employee identifiers.",
+      "displayLabel": "Employee ID",
       "severity": "high"
     },
     {
@@ -63,6 +67,7 @@
       "source": "pack",
       "version": 1,
       "description": "Accounting cost-centre and internal charging codes.",
+      "displayLabel": "Cost centre",
       "severity": "medium"
     },
     {
@@ -75,6 +80,7 @@
       "source": "pack",
       "version": 1,
       "description": "Customer, account, and client identifiers used in internal notes.",
+      "displayLabel": "Customer account",
       "severity": "high"
     },
     {
@@ -87,6 +93,7 @@
       "source": "pack",
       "version": 1,
       "description": "Invoice identifiers, with or without a year prefix.",
+      "displayLabel": "Invoice number",
       "severity": "medium"
     },
     {
@@ -99,6 +106,7 @@
       "source": "pack",
       "version": 1,
       "description": "Contracts and framework agreements identified by year and sequence.",
+      "displayLabel": "Contract ID",
       "severity": "high"
     },
     {
@@ -111,6 +119,7 @@
       "source": "pack",
       "version": 1,
       "description": "Hardware and inventory asset tags.",
+      "displayLabel": "Asset tag",
       "severity": "low"
     },
     {
@@ -123,6 +132,7 @@
       "source": "pack",
       "version": 1,
       "description": "Vendor licence keys in grouped uppercase blocks.",
+      "displayLabel": "Licence key",
       "severity": "high"
     }
   ],

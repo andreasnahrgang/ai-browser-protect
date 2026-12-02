@@ -2,7 +2,7 @@
 
 This page is the operator view of a Company Secrets pack: how a signed artifact
 reaches a tenant, how the trust root is installed, how revocation is
-distributed, and which manual or CLI steps are still missing in this branch.
+distributed, and which steps remain manual.
 
 The contract is [ADR 0010](../adr/0010-company-secret-packs.md); authoring and
 signing are covered in
@@ -66,35 +66,35 @@ the key bytes.
 
 ## Packaging with `build-intune.ps1`
 
-Current parameters: `-Version`, `-RulesPath`, `-OutputDir`, `-SkipIntunePackage`.
-The script builds `CompanySecretsHost.exe`, optionally signs the rules through
-`PG_RULES_SIGNING_KEY`, and stages `company-secrets.json` and its signature next
-to the host. It embeds trusted keys into the binary from
-`PG_RULES_PUBLIC_KEY` / `PG_RULES_PUBLIC_KEYS` and does **not** stage
-`trusted-keys/`.
+Current parameters: `-Version`, `-RulesPath`, `-OutputDir`, `-TrustedKeysPath`,
+`-SkipIntunePackage`. The script builds `CompanySecretsHost.exe`, optionally
+signs the rules through `PG_RULES_SIGNING_KEY`, stages `company-secrets.json`
+and its signature next to the host, and stages the trust root directory into
+the package. It embeds trusted keys into the binary from
+`PG_RULES_PUBLIC_KEY` / `PG_RULES_PUBLIC_KEYS`.
 
-The required parameter is missing:
+When `-RulesPath` is a signed pack, the build fails unless the trust root holds
+the pack's verifying key, so a package can never carry a pack the installed
+host would reject with `PACK_KEY_UNKNOWN`:
 
 ```powershell
 .\build-intune.ps1 -RulesPath .\tenant-pack\company-secrets.json -TrustedKeysPath .\tenant-pack\trusted-keys
 ```
 
-Until `-TrustedKeysPath` exists, stage the directory by hand:
-
-```powershell
-Copy-Item .\tenant-pack\trusted-keys -Destination .\dist\intune\CompanySecretsSyncTool_<version>\trusted-keys -Recurse
-```
-
-and add it to the `.intunewin` contents before upload.
+The package also ships `install-pack.ps1` for later pack rotation and rollback.
 
 ## Installing the trust root
 
 `install.ps1` installs the host, the manifest, `company-secrets.json`, and
 `company-secrets.json.sig` into `%ProgramData%\PrivacyGuardrail`, applies the
-ACL, and writes the detection registry values. It does not yet copy
-`trusted-keys/`.
+ACL, writes the detection registry values, and installs the packaged trust
+root: every `.pub` file is shape-checked (an Ed25519 SubjectPublicKeyInfo)
+before it is copied, a key already present is kept, `revoked.json` is replaced
+when the package carries one, and keys an administrator added by hand are
+never removed.
 
-Manual step on each endpoint (elevated PowerShell):
+Manual repair, for a package built before the trust root travelled with it
+(elevated PowerShell):
 
 ```powershell
 $root = Join-Path $env:ProgramData "PrivacyGuardrail"
@@ -123,23 +123,25 @@ signature, trust root, or revocation list.
 
 The host reads a pack from `%ProgramData%\PrivacyGuardrail\packs\`, selected by
 `active.json`. If no pointer exists it falls back to the legacy flat
-`company-secrets.json` that `install.ps1` writes, which is not the signed pack
-path. Install the signed pair explicitly:
+`company-secrets.json` that `install.ps1` writes.
+
+`install.ps1` stages the pack automatically when `-RulesPath` is a signed pack
+(a file with `packId`, `keyId`, and a `.sig` next to it): the flat copy remains
+the legacy fallback, and `packs\active.json` points at the pack.
+
+For later rotations and rollback there is `install-pack.ps1`:
 
 ```powershell
-$root = Join-Path $env:ProgramData "PrivacyGuardrail"
-$packs = Join-Path $root "packs"
-New-Item -ItemType Directory -Path $packs -Force | Out-Null
-Copy-Item .\tenant-pack\company-secrets.json (Join-Path $packs "tenant-pack.json") -Force
-Copy-Item .\tenant-pack\company-secrets.json.sig (Join-Path $packs "tenant-pack.json.sig") -Force
-'{"pack":"tenant-pack.json"}' | Set-Content -Encoding ascii (Join-Path $packs "active.json")
-icacls.exe $packs /inheritance:r /grant:r `
-    "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-32-545:(OI)(CI)RX"
+.\install-pack.ps1 -PackPath .\tenant-pack\company-secrets.json
 ```
 
+It copies the pair into `packs\`, writes the pointer, and applies the same ACL
+model as the trust root. Rollback is the same command with the previous pack
+file; removing `packs\active.json` returns the host to the flat legacy file.
 The pointer names a file inside the packs directory; a name containing a path
 separator is rejected. The signature must sit next to the pack under the name
-`<pack file>.sig`.
+`<pack file>.sig`. The pack's bytes are not re-verified here (Windows
+PowerShell has no Ed25519); the host verifies them when it loads the pack.
 
 `install.ps1` copies the signature only when `${RulesPath}.sig` exists, and the
 host opens `<rulesPath>.sig`. The signer writes the signature next to the pack
@@ -165,6 +167,27 @@ under that name, so the two are already in step:
   `%ProgramData%\PrivacyGuardrail\trusted-keys\revoked.json`. There is no remote
   revocation endpoint; a stale file is a deployment risk the operator owns.
 
+## Rollout checklist
+
+1. **Pre-flight**: `npm run check:company-packs`, sign the pack, verify the
+   signature with the snippet under *Lifecycle*.
+2. **Package**: `build-intune.ps1 -RulesPath <tenant pack> -TrustedKeysPath
+   <tenant keys>`; the build fails when the pack's `keyId` has no staged key.
+3. **Install**: the `.intunewin` runs `install.ps1`; a signed `-RulesPath` is
+   staged as the active pack automatically, and Intune's `detection.ps1` must
+   report the app as installed.
+4. **Verify on the endpoint**: the extension's options page (Company rules
+   pack card) must show the pack id, version, enabled rule count, and a
+   *Verified* signature. A rejection shows a code from the table below.
+5. **Fleet**: schedule `mdm/Get-PrivacyGuardrailStatus.ps1 -FailOnStale` from
+   your MDM to read the fleet status file the host writes.
+6. **Kill-switch drill** ([kill switch doc](../security/kill-switch.md)):
+   publish `killSwitch: true`, confirm the UI locks and the critical audit
+   event appears, then remove it. Run the drill once per tenant before an
+   incident has to rely on it.
+7. **Tamper drill**: change one byte of the deployed pack, wait for the next
+   sync, confirm the status shows `PACK_SIGNATURE_INVALID`, then redeploy.
+
 ## Failure states
 
 | Code | Meaning | Operator action |
@@ -174,34 +197,26 @@ under that name, so the two are already in step:
 | `PACK_KEY_UNKNOWN` | `keyId` has no trusted key | Install `<fingerprint>.pub` in the trust root |
 | `PACK_REVOKED` | Key id or pack id is in `revoked.json` | Deploy a pack signed by a non-revoked key |
 | `PACK_UNSUPPORTED` | Schema version is not 2, or legacy v1 shape | Migrate the pack to schema v2 and sign it |
-| `PACK_FEATURE_UNSUPPORTED` | A rule sets reserved `context` or `allowlist` | Remove the field until the matcher enforces it |
+| `PACK_FEATURE_UNSUPPORTED` | An older host: the pack uses `context`/`allowlist` this host predates | Update the host; current builds enforce both fields |
 | `PACK_MALFORMED` | Bad JSON, schema violation, or limit breach | Re-run the checker and fix the reported rule |
 
-## Manual or CLI steps still missing
+## Steps that remain manual
 
-These are not implemented in this branch. The artifacts, schema, checker, and
-documentation are ready; the host packaging workstream owns the wiring.
+The installer wiring is implemented: `install.ps1` copies the packaged trust
+root, a signed `-RulesPath` is staged under `packs\` with an `active.json`
+pointer, `install-pack.ps1` rotates and rolls back packs, and
+`build-intune.ps1` fails a package whose pack has no verifying key. Still open:
 
-1. **`install.ps1` trust-root copy.** It must copy packaged `.pub` files into
-   `%ProgramData%\PrivacyGuardrail\trusted-keys\`, validate the Ed25519 SPKI
-   shape first, preserve an existing key with the same filename, and never
-   delete administrator-added keys.
-2. **`build-intune.ps1 -TrustedKeysPath`.** It must stage the trust root and
-   `revoked.json` into the package and fail the build when a pack's `keyId` has
-   no key in that directory.
-3. **Signature filename alignment.** Resolved: the signer writes the signature
-   next to the pack under the name the host opens, `<packPath>.sig`.
-4. **Host-side standalone verification CLI.** The host verifies a pack when it
+1. **Host-side standalone verification CLI.** The host verifies a pack when it
    loads it and the Go tests cover the shipped starter pair, but there is no
    `-verify` flag an operator can run against a staged package. Pre-deployment
    verification is the Node checker plus the snippet above.
-5. **Revocation tooling.** Adding a key id or pack id is a manual JSON edit.
+2. **Revocation tooling.** Adding a key id or pack id is a manual JSON edit.
    There is no command that validates and distributes `revoked.json`.
-6. **Installer staging for packs.** `install.ps1` writes the flat legacy
-   `company-secrets.json` and does not create `packs\` or `active.json`; the
-   pointer layout above is a manual step. There is no rollback command either:
-   change the pointer to the previous signed pack file, or reinstall the
-   previous pair.
-7. **Endpoint lifecycle test.** The Windows VM procedure (tamper, failed
+3. **Service-account pack publishing.** `-RulesServiceAccount` may update the
+   flat rules file and its signature; pack rotation via `install-pack.ps1` is
+   administrator-only so far.
+4. **Endpoint lifecycle evidence.** The Windows VM procedure (tamper, failed
    upgrade, revocation, uninstall) still has to be run and recorded as release
-   evidence once the installer wiring exists.
+   evidence; `test-install.ps1` covers the layout, ACLs, pack staging, and the
+   pointer on CI.

@@ -188,6 +188,13 @@ function normalizeCompanySecrets(value: unknown): { config?: CompanySecretsConfi
       errors.push('companySecrets.maxCacheAgeHours must be between 1 and 8760.');
     }
   }
+  if (value.enforceSeverity !== undefined) {
+    if (value.enforceSeverity === 'high' || value.enforceSeverity === 'medium') {
+      config.enforceSeverity = value.enforceSeverity;
+    } else {
+      errors.push('companySecrets.enforceSeverity must be "high" or "medium".');
+    }
+  }
   if (value.rules !== undefined) {
     errors.push(...validateCompanySecretRules(value.rules));
   }
@@ -298,6 +305,8 @@ const FIELD_VALIDATORS: Record<keyof Settings, Validator> = {
     && new Set(value).size === value.length
     && value.every((site) => isValidSiteKey(site)),
   killSwitch: isBoolean,
+  policySyncIntervalMinutes: (value) =>
+    isFiniteNumber(value) && Number.isInteger(value) && value >= 5 && value <= 1440,
   auditEnabled: isBoolean,
   auditRetentionDays: (value) => isFiniteNumber(value) && Number.isInteger(value) && value >= 0 && value <= 3650,
   auditMaxEntries: (value) => isFiniteNumber(value) && Number.isInteger(value) && value >= 100 && value <= 100_000,

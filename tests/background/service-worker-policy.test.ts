@@ -4,6 +4,7 @@ const SETTINGS_KEY = 'pg_settings';
 
 describe('background managed policy handling', () => {
   let store: Record<string, unknown>;
+  let installedListener: (() => Promise<void>) | undefined;
   let storageChangedListener:
     | ((changes: Record<string, { oldValue?: unknown; newValue?: unknown }>, areaName: string) => void)
     | undefined;
@@ -12,6 +13,7 @@ describe('background managed policy handling', () => {
   async function importWorker(managed: Record<string, unknown>): Promise<void> {
     jest.resetModules();
     store = { [SETTINGS_KEY]: { ...DEFAULT_SETTINGS, nerProvider: 'transformers', enabled: true } };
+    installedListener = undefined;
     storageChangedListener = undefined;
     tabsSendMessage = jest.fn().mockResolvedValue(undefined);
 
@@ -41,10 +43,15 @@ describe('background managed policy handling', () => {
         },
       },
       runtime: {
-        sendMessage: jest.fn().mockResolvedValue({}),
+        sendMessage: jest.fn().mockImplementation(async (message: { type?: string }) => {
+          if (message?.type === 'COLLECT_SYSTEM_SIGNALS') {
+            return { type: 'SYSTEM_SIGNALS', payload: { browserMemoryGb: 16, webGpu: 'available' } };
+          }
+          return {};
+        }),
         sendNativeMessage: jest.fn().mockResolvedValue({ success: true, rules: [] }),
         onMessage: { addListener: jest.fn() },
-        onInstalled: { addListener: jest.fn() },
+        onInstalled: { addListener: jest.fn((listener: () => Promise<void>) => { installedListener = listener; }) },
         onStartup: { addListener: jest.fn() },
         getURL: jest.fn((path: string) => `chrome-extension://test/${path}`),
       },
@@ -104,5 +111,27 @@ describe('background managed policy handling', () => {
     // The local handler updates the icon, but the managed branch must not be
     // the one broadcasting settings.
     expect(tabsSendMessage).not.toHaveBeenCalled();
+  });
+
+  test('schedules the signed-policy alarm at the configured interval', async () => {
+    await importWorker({ policySyncIntervalMinutes: 15 });
+
+    await installedListener?.();
+    await flushAsyncWork();
+
+    expect(chrome.alarms.create).toHaveBeenCalledWith('signed-policy-sync', {
+      periodInMinutes: 15,
+    });
+  });
+
+  test('falls back to the default signed-policy interval without policy', async () => {
+    await importWorker({});
+
+    await installedListener?.();
+    await flushAsyncWork();
+
+    expect(chrome.alarms.create).toHaveBeenCalledWith('signed-policy-sync', {
+      periodInMinutes: DEFAULT_SETTINGS.policySyncIntervalMinutes,
+    });
   });
 });

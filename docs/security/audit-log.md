@@ -16,8 +16,8 @@
 - A single background writer, so concurrent tabs cannot race the chain.
 - Retention by age and maximum entries.
 - A JSON export and an offline verifier: `npm run audit:verify -- <file>`.
-- Events for policy changes, company-rule sync, detection outcomes, reveals,
-  overrides, errors, and vault operations.
+- Events for policy changes, company-rule and company-pack sync, detection
+  outcomes, reveals, overrides, errors, and vault operations.
 
 ## What is not implemented
 
@@ -185,6 +185,7 @@ audit data:
 | `override` | Content script when the user pastes the original after review or cancels a scan |
 | `policy.changed` | Options page after a settings write; setting names only |
 | `rule.applied` / `rule.rejected` | Company-rule sync; rule IDs only |
+| `pack.applied` / `pack.rejected` | Company-pack sync; counts, duration, and the lowercased `PACK_` reason code only. The pack's identity stays in the content-free pack status record on the endpoint |
 | `error` | Background on detection or company-rule sync failure; fixed code only |
 | `vault.locked` / `vault.unlocked` / `vault.encrypted` / `vault.encryption-removed` / `vault.reset` / `vault.exported` | Options page; counts only |
 

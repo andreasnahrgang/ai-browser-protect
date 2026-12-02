@@ -119,6 +119,9 @@ export const DEFAULT_SETTINGS: Settings = {
   siteEnforcement: {},
   customSites: [],
   killSwitch: false,
+  // 60 minutes bounds kill-switch propagation via the signed-bundle path to
+  // an hour; managed policy can shorten the window by locking a lower value.
+  policySyncIntervalMinutes: 60,
   auditEnabled: true,
   auditRetentionDays: 90,
   auditMaxEntries: 10_000,
@@ -133,6 +136,9 @@ export const DEFAULT_SETTINGS: Settings = {
     syncIntervalMinutes: 60,
     fallbackToCache: true,
     maxCacheAgeHours: 168,
+    // Fail toward protection: a high-severity company match cannot be
+    // deselected in the review overlay. Managed policy can widen to medium.
+    enforceSeverity: 'high',
   },
 };
 

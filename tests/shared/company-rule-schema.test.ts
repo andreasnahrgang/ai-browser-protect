@@ -89,6 +89,43 @@ describe('company rule schema v2', () => {
     );
   });
 
+  test('preserves displayLabel and rejects an invalid one', () => {
+    const bundle = normalizeCompanyRuleBundle({
+      schemaVersion: 2,
+      rules: [{ ...rule, displayLabel: 'Project code' }],
+    });
+    expect(bundle.rules[0].displayLabel).toBe('Project code');
+
+    expect(() => normalizeCompanyRuleBundle({
+      schemaVersion: 2,
+      rules: [{ ...rule, displayLabel: '' }],
+    })).toThrow(CompanyRuleBundleError);
+  });
+
+  test('preserves enforced context and allowlist, rejects invalid shapes', () => {
+    const bundle = normalizeCompanyRuleBundle({
+      schemaVersion: 2,
+      rules: [{
+        ...rule,
+        context: { keywords: ['project'], window: 40 },
+        allowlist: ['PRJ-PUBLIC'],
+      }],
+    });
+
+    expect(bundle.rules[0].context).toEqual({ keywords: ['project'], window: 40 });
+    expect(bundle.rules[0].allowlist).toEqual(['PRJ-PUBLIC']);
+
+    expect(() => normalizeCompanyRuleBundle({
+      schemaVersion: 2,
+      rules: [{ ...rule, context: { keywords: ['project'], window: 0 } }],
+    })).toThrow(CompanyRuleBundleError);
+
+    expect(() => normalizeCompanyRuleBundle({
+      schemaVersion: 2,
+      rules: [{ ...rule, allowlist: [''] }],
+    })).toThrow(CompanyRuleBundleError);
+  });
+
   test('serializes a v2 bundle', () => {
     expect(serializeCompanyRuleBundle([rule as never])).toEqual({
       schemaVersion: 2,

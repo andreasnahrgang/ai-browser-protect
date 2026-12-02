@@ -221,6 +221,14 @@ function normalizeSettings(raw: unknown): Settings {
   ) {
     settings.vaultAutoLockMinutes = DEFAULT_SETTINGS.vaultAutoLockMinutes;
   }
+  if (
+    typeof settings.policySyncIntervalMinutes !== 'number'
+    || !Number.isInteger(settings.policySyncIntervalMinutes)
+    || settings.policySyncIntervalMinutes < 5
+    || settings.policySyncIntervalMinutes > 1440
+  ) {
+    settings.policySyncIntervalMinutes = DEFAULT_SETTINGS.policySyncIntervalMinutes;
+  }
   if (!isCancelDetectionBehavior(settings.cancelDetectionBehavior)) {
     settings.cancelDetectionBehavior = DEFAULT_SETTINGS.cancelDetectionBehavior;
   }

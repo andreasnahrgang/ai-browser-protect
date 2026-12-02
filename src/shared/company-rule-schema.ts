@@ -11,7 +11,11 @@
  * `severity` in v2. They are metadata only; they do not change matching.
  */
 
-import { isCompanySecretSeverity, type CompanySecretRule } from './company-secrets';
+import {
+  isCompanySecretSeverity,
+  type CompanyRuleContext,
+  type CompanySecretRule,
+} from './company-secrets';
 import { isValidCustomEntityType } from './custom-entity-types';
 import {
   CompanyRuleBundleError,
@@ -128,6 +132,40 @@ export function normalizeCompanyRuleBundle(input: unknown): CompanyRuleBundleV2 
         `rules[${index}].severity must be high, medium, or low.`,
       ], []);
     }
+    if (raw.context !== undefined) {
+      const context = raw.context;
+      if (
+        !isRecord(context)
+        || !Array.isArray(context.keywords)
+        || context.keywords.length === 0
+        || context.keywords.length > 32
+        || context.keywords.some(
+          (keyword) => typeof keyword !== 'string' || keyword.length === 0 || keyword.length > 64,
+        )
+        || typeof context.window !== 'number'
+        || !Number.isInteger(context.window)
+        || context.window < 1
+        || context.window > 2000
+      ) {
+        throw new CompanyRuleBundleError([`rules[${index}].context is invalid.`], []);
+      }
+    }
+    if (
+      raw.allowlist !== undefined
+      && (
+        !Array.isArray(raw.allowlist)
+        || raw.allowlist.length > 100
+        || raw.allowlist.some((entry) => typeof entry !== 'string' || entry.length === 0 || entry.length > 256)
+      )
+    ) {
+      throw new CompanyRuleBundleError([`rules[${index}].allowlist is invalid.`], []);
+    }
+    if (
+      raw.displayLabel !== undefined
+      && (typeof raw.displayLabel !== 'string' || raw.displayLabel.length === 0 || raw.displayLabel.length > 80)
+    ) {
+      throw new CompanyRuleBundleError([`rules[${index}].displayLabel is invalid.`], []);
+    }
 
     return {
       id: raw.id,
@@ -142,7 +180,12 @@ export function normalizeCompanyRuleBundle(input: unknown): CompanyRuleBundleV2 
       ...(typeof raw.description === 'string' ? { description: raw.description } : {}),
       ...(Array.isArray(raw.tags) ? { tags: raw.tags as string[] } : {}),
       ...(typeof raw.customEntityType === 'string' ? { customEntityType: raw.customEntityType } : {}),
+      ...(typeof raw.displayLabel === 'string' ? { displayLabel: raw.displayLabel } : {}),
       ...(isCompanySecretSeverity(raw.severity) ? { severity: raw.severity } : {}),
+      ...(isRecord(raw.context)
+        ? { context: raw.context as unknown as CompanyRuleContext }
+        : {}),
+      ...(Array.isArray(raw.allowlist) ? { allowlist: raw.allowlist as string[] } : {}),
     };
   });
 

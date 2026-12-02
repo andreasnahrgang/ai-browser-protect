@@ -33,6 +33,8 @@ export interface SpanState {
   entityType: EntityType;
   manualOverride: boolean;
   whitelisted: boolean;
+  /** Company policy locked this span on: it stays selected and cannot be toggled, retyped, or dismissed. */
+  locked: boolean;
 }
 
 function withEffectiveLabel(span: PiiSpan, entityType: EntityType): PiiSpan {
@@ -81,6 +83,7 @@ export class OverlayModel {
   codeBlockIndices: Readable<number[]>;
 
   private readonly previewResolverFactory: PreviewResolverFactory | null;
+  private readonly lockedFn: ((span: PiiSpan) => boolean) | null;
 
   constructor(
     originalText: string,
@@ -89,8 +92,10 @@ export class OverlayModel {
     confidenceThreshold: number | ThresholdResolver,
     timings?: { totalMs: number },
     previewResolverFactory?: PreviewResolverFactory,
+    lockedFn?: (span: PiiSpan) => boolean,
   ) {
     this.previewResolverFactory = previewResolverFactory ?? null;
+    this.lockedFn = lockedFn ?? null;
     this.originalText = originalText;
     this.callbacks = callbacks;
     this.thresholdFn =
@@ -102,15 +107,21 @@ export class OverlayModel {
       : (confidenceThreshold as number);
 
     this.spanStates = writable(
-      spans.map((s) => ({
-        span: s,
-        enabled:
-          !s.inCodeBlock &&
-          s.score >= (this.thresholdFn ? this.thresholdFn(s) : initialThreshold),
-        entityType: s.entity_type,
-        manualOverride: false,
-        whitelisted: false,
-      })),
+      spans.map((s) => {
+        const locked = this.lockedFn ? this.lockedFn(s) : false;
+        return {
+          span: s,
+          // A locked span stays selected: company policy decided it, so
+          // threshold sliders and manual clicks cannot deselect it.
+          enabled:
+            locked ||
+            (!s.inCodeBlock && s.score >= (this.thresholdFn ? this.thresholdFn(s) : initialThreshold)),
+          entityType: s.entity_type,
+          manualOverride: false,
+          whitelisted: false,
+          locked,
+        };
+      }),
     );
     this.manualSpans = writable<PiiSpan[]>([]);
     this.confidenceThreshold = writable(initialThreshold);
@@ -169,7 +180,7 @@ export class OverlayModel {
 
   toggle(index: number, enabled: boolean): void {
     this.spanStates.update((states) => {
-      if (!states[index]) return states;
+      if (!states[index] || states[index].locked) return states;
       const next = states.slice();
       next[index] = { ...next[index], enabled, manualOverride: true };
       return next;
@@ -179,7 +190,7 @@ export class OverlayModel {
   retype(index: number, newType: EntityType): void {
     this.spanStates.update((states) => {
       const state = states[index];
-      if (!state || state.entityType === newType) return states;
+      if (!state || state.locked || state.entityType === newType) return states;
       const next = states.slice();
       next[index] = { ...state, entityType: newType };
       this.callbacks.onFeedback({
@@ -212,12 +223,18 @@ export class OverlayModel {
   confirmDismiss(persist: 'none' | 'value' | 'pattern'): void {
     const menu = get(this.dismissMenu);
     if (!menu) return;
+    // A locked span is not dismissible at all; close the menu without
+    // touching the span or emitting feedback.
+    if (get(this.spanStates)[menu.index]?.locked) {
+      this.dismissMenu.set(null);
+      return;
+    }
     const index = menu.index;
     const willWhitelist = persist !== 'none';
     let snapshot: SpanState | undefined;
     this.spanStates.update((states) => {
       snapshot = states[index];
-      if (!snapshot) return states;
+      if (!snapshot || snapshot.locked) return states;
       const next = states.slice();
       next[index] = {
         ...snapshot,
@@ -277,7 +294,7 @@ export class OverlayModel {
     this.confidenceThreshold.set(value);
     this.spanStates.update((states) =>
       states.map((s) =>
-        s.manualOverride
+        s.manualOverride || s.locked
           ? s
           : {
               ...s,

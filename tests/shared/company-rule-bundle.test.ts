@@ -79,14 +79,64 @@ describe('company rule bundle', () => {
     expect(result.wasmRules).toHaveLength(1);
   });
 
-  test('keeps severity as metadata and rejects an unknown level', () => {
+  test('carries severity for review enforcement and rejects an unknown level', () => {
     const result = validateCompanyRuleBundle([rule({ severity: 'high' })]);
     expect(result.valid).toBe(true);
-    expect(result.wasmRules[0]).not.toHaveProperty('severity');
+    // Severity rides the wire to drive the overlay lock; it still never
+    // selects or ranks rules.
+    expect(result.wasmRules[0]).toMatchObject({ severity: 'high' });
 
     const invalid = validateCompanyRuleBundle([rule({ severity: 'critical' as never })]);
     expect(invalid.valid).toBe(false);
     expect(invalid.errors[0]).toContain('severity');
+  });
+
+  test('carries displayLabel and severity into the wasm rules', () => {
+    const result = validateCompanyRuleBundle([
+      rule({ displayLabel: 'Project code', severity: 'high' }),
+    ]);
+
+    expect(result.valid).toBe(true);
+    expect(result.wasmRules[0]).toMatchObject({
+      display_label: 'Project code',
+      severity: 'high',
+    });
+  });
+
+  test('rejects an invalid displayLabel', () => {
+    const result = validateCompanyRuleBundle([rule({ displayLabel: 'x'.repeat(81) })]);
+    expect(result.valid).toBe(false);
+    expect(result.errors[0]).toContain('displayLabel');
+  });
+
+  test('carries enforced context and allowlist into the wasm rules', () => {
+    const result = validateCompanyRuleBundle([
+      rule({
+        context: { keywords: ['project'], window: 40 },
+        allowlist: ['PRJ-PUBLIC'],
+      }),
+    ]);
+
+    expect(result.valid).toBe(true);
+    expect(result.wasmRules[0]).toMatchObject({
+      context: { keywords: ['project'], window: 40 },
+      allowlist: ['PRJ-PUBLIC'],
+    });
+  });
+
+  test('rejects context and allowlist outside the contract bounds', () => {
+    const cases: Array<Partial<CompanySecretRule>> = [
+      { context: { keywords: [], window: 40 } },
+      { context: { keywords: ['project'], window: 0 } },
+      { context: { keywords: ['project'], window: 2001 } },
+      { context: { keywords: Array.from({ length: 33 }, () => 'project'), window: 40 } },
+      { allowlist: [''] },
+      { allowlist: Array.from({ length: 101 }, (_, i) => `PRJ-${i}`) },
+    ];
+    for (const candidate of cases) {
+      const result = validateCompanyRuleBundle([rule(candidate)]);
+      expect(result.valid).toBe(false);
+    }
   });
 
   test('accepts a custom label on a CUSTOM_SECRET rule', () => {

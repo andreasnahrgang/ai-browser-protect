@@ -94,7 +94,13 @@ chrome.alarms.onAlarm.addListener((alarm: chrome.alarms.Alarm) => {
 });
 
 async function initializeSignedPolicy(): Promise<void> {
-  chrome.alarms.create(SIGNED_POLICY_SYNC_ALARM, { periodInMinutes: 60 });
+  // The interval is a setting so managed policy can shorten the kill-switch
+  // propagation window. The alarm is recreated at each browser start, so a
+  // changed value applies on the next start.
+  const settings = await loadSettings();
+  chrome.alarms.create(SIGNED_POLICY_SYNC_ALARM, {
+    periodInMinutes: settings.policySyncIntervalMinutes,
+  });
   try {
     await syncSignedPolicy();
   } catch (error) {

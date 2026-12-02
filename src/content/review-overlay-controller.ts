@@ -70,6 +70,13 @@ export function createReviewOverlayController(
       return;
     }
 
+    // Company-policy review enforcement: high-severity company matches stay
+    // selected and cannot be deselected; managed policy can extend the lock
+    // to medium. The global "paste original" escape is unchanged.
+    const enforceSeverity = settings.companySecrets?.enforceSeverity ?? 'high';
+    const lockedSpan = (span: PiiSpan) =>
+      span.severity === 'high' || (enforceSeverity === 'medium' && span.severity === 'medium');
+
     const overlay = new ReviewOverlay(
       originalText,
       spans,
@@ -212,6 +219,7 @@ export function createReviewOverlayController(
       settings.identityVaultEnabled
         ? makePreviewResolverFactory(deps.getIdentityVault(), settings.defaultReplacementMode)
         : undefined,
+      lockedSpan,
     );
 
     overlay.show();

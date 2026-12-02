@@ -272,6 +272,32 @@ describe('managed policy validation', () => {
     ]));
   });
 
+  test('validates the severity review enforcement level', () => {
+    const applied = validateManagedPolicy({
+      companySecrets: { enforceSeverity: 'medium' },
+    });
+    expect(applied.errors).toEqual([]);
+    expect(applied.policy.companySecrets?.enforceSeverity).toBe('medium');
+
+    expect(validateManagedPolicy({
+      companySecrets: { enforceSeverity: 'high' },
+    }).errors).toEqual([]);
+
+    expect(validateManagedPolicy({
+      companySecrets: { enforceSeverity: 'low' },
+    }).errors).toEqual(['companySecrets.enforceSeverity must be "high" or "medium".']);
+  });
+
+  test('validates the signed-policy sync interval', () => {
+    expect(validateManagedPolicy({ policySyncIntervalMinutes: 15 }).errors).toEqual([]);
+    expect(validateManagedPolicy({ policySyncIntervalMinutes: 4 }).errors).toEqual([
+      'Invalid value for policy key "policySyncIntervalMinutes".',
+    ]);
+    expect(validateManagedPolicy({ policySyncIntervalMinutes: 1441 }).errors).toEqual([
+      'Invalid value for policy key "policySyncIntervalMinutes".',
+    ]);
+  });
+
   test('rejects unsafe or oversized company rule patterns', () => {
     const base = {
       enabled: true,

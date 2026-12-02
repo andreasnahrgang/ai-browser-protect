@@ -1,6 +1,6 @@
 # Company Secrets packs: signed tenant artifacts with a file-based trust root
 
-- **Status:** Proposed — 2026-11-27
+- **Status:** Accepted — 2026-11-27 (amended 2026-12-02: points 11–13)
 - **Date:** 2026-11-27
 - **Supersedes:** none
 - **Related:** [ADR 0002](0002-policy-distribution.md) (Policy distribution)
@@ -103,6 +103,39 @@ deploys, and retires. It is a single JSON file plus a detached signature file.
     means "Policy distribution", so the company-pack decision cannot reuse that
     number even though earlier drafts of this work arrived from a repository
     where 0002 had a different meaning.
+
+11. **The managed HTTPS rules channel is retained, off by default.** The
+    rejected option above was HTTPS as the distribution path for packs and
+    keys. The shipped code keeps one narrower channel:
+    `CompanySecretsConfig.rulesUrl` + `rulesSignatureUrl`, set only through
+    managed policy and fetched by the native host (`FETCH_RULES`), which
+    verifies the detached signature on the device before the extension sees a
+    rule. It is disabled unless a tenant sets both URLs, so the default
+    deployment stays file-only. A tenant that enables it accepts that its
+    rules endpoint learns fetch timing from enrolled endpoints. Keys and packs
+    never travel over that channel, and the trust root stays local.
+
+12. **Context and allowlist are enforced as of extension 0.6.0; the
+    reservation is lifted.** A rule may set `context` (1..32 keywords of
+    1..64 characters, `window` 1..2000 characters, keyword match
+    case-insensitive) or `allowlist` (up to 100 entries of 1..256 characters,
+    exact match). The matcher narrows and suppresses accordingly. The pack
+    gate requires a pack that uses either field to declare
+    `minExtensionVersion` 0.6.0 or newer, so an older extension refuses the
+    pack through the version gate instead of applying it without narrowing.
+    `PACK_FEATURE_UNSUPPORTED` is retired from the live path; hosts older
+    than this change may still report it, and the extension surfaces such
+    codes generically.
+
+13. **Severity drives review enforcement; displayLabel is rendered.** A
+    company-rule span carries its rule's `severity` and `displayLabel`
+    to the review overlay. Since 0.6.0, high-severity matches are preselected
+    and cannot be deselected, retyped, or dismissed there; managed policy
+    (`companySecrets.enforceSeverity`, default `high`) can extend the
+    lock to medium. Matching is unchanged — severity still never selects or
+    ranks rules — and "paste original" remains the explicit escape.
+    `displayLabel` is display only; the inserted replacement remains
+    label-based.
 
 ## Considered options
 

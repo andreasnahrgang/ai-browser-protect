@@ -207,6 +207,13 @@
       "title": "Emergency Kill Switch",
       "description": "Disable detection and clear company rules on the next policy sync."
     },
+    "policySyncIntervalMinutes": {
+      "type": "integer",
+      "minimum": 5,
+      "maximum": 1440,
+      "title": "Signed Policy Sync Interval (minutes)",
+      "description": "How often the signed policy bundle is re-checked. Default 60; a shorter value shrinks the kill-switch propagation window. Applies at the next browser start."
+    },
     "auditEnabled": {
       "type": "boolean",
       "title": "Local Audit Log",
@@ -280,6 +287,12 @@
           "maximum": 8760,
           "title": "Max Cache Age (hours)"
         },
+        "enforceSeverity": {
+          "type": "string",
+          "enum": ["high", "medium"],
+          "title": "Severity Review Enforcement",
+          "description": "Locked severity levels in the review overlay: 'high' locks high-severity company matches; 'medium' also locks medium."
+        },
         "rulesUrl": {
           "type": "string",
           "title": "Rules Bundle HTTPS URL",
@@ -330,7 +343,25 @@
               "severity": {
                 "type": "string",
                 "enum": ["high", "medium", "low"],
-                "description": "Authoring metadata for triage; never used for matching."
+                "description": "Triage metadata; drives review enforcement (high is locked), never matching."
+              },
+              "displayLabel": {
+                "type": "string",
+                "description": "Authoring label shown in the review overlay and rule test console; display only. The extension enforces a 1..80 character bound."
+              },
+              "context": {
+                "type": "object",
+                "properties": {
+                  "keywords": { "type": "array", "items": { "type": "string" } },
+                  "window": { "type": "integer", "minimum": 1, "maximum": 2000 }
+                },
+                "required": ["keywords", "window"],
+                "description": "A match only counts when at least one keyword appears within window characters, case-insensitive."
+              },
+              "allowlist": {
+                "type": "array",
+                "items": { "type": "string" },
+                "description": "Matched text equal to an entry is not reported. Per-rule, exact match."
               }
             },
             "required": [
