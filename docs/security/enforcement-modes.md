@@ -15,6 +15,17 @@ override it per host.
 Replacing detected items with placeholders is allowed in every mode. The mode
 only gates the **original** text.
 
+## Severity locks for company rules
+
+Company rules deployed by an administrator can carry a severity (`high`,
+`medium`, or `low`). Since 0.6.0 the review overlay treats `high` as
+policy: the span is preselected and cannot be deselected, retyped, or
+dismissed. Managed policy `companySecrets.enforceSeverity` (`high`, the
+default, or `medium`) widens the lock to medium-severity rules. Matching
+itself is unchanged — severity never selects or ranks detections — and
+pasting the original text remains the explicit way out, subject to the mode
+table above.
+
 ## Per-site policy
 
 ```json

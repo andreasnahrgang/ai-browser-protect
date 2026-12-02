@@ -224,6 +224,13 @@ summarizes the current state. The claim matrix is authoritative.
 | Rule distribution and offline grace | Implemented | MDM inline rules, NMH signed file, NMH HTTPS fetch, 168-hour LKG; `docs/security/rule-distribution.md` |
 | Rule diagnostics and hit counters | Implemented | Per-rule counters, last sync/error count, local options card; `docs/security/rule-diagnostics.md` |
 | Custom entity types for company rules | Implemented | Custom label through Rust, placeholders, overlay, diagnostics; `docs/security/custom-entity-types.md` |
+| Company rule display labels | Implemented | `displayLabel` in review overlay and rule test console; ADR 0010 |
+| Context narrowing and per-rule allowlists | Implemented | Rust matcher, Go host, and extension; pack checker enforces the 0.6.0 version floor; ADR 0010 |
+| Rule examples as a semantic authoring gate | Implemented | `scripts/checks/check-company-packs.js` |
+| Severity-driven review enforcement | Implemented | High-severity company matches locked in the overlay; managed `companySecrets.enforceSeverity` widens to medium; ADR 0010 |
+| Signed pack installer and rollback | Implemented | `install-pack.ps1` plus Windows CI `test-install.ps1`; `docs/release/company-secrets-deployment.md` |
+| Pack lifecycle audit events | Implemented | `pack.applied` / `pack.rejected` in the metadata-only audit log; `docs/security/audit-log.md` |
+| Configurable signed-policy sync interval | Implemented | `policySyncIntervalMinutes`; `docs/security/kill-switch.md` |
 | Enforcement modes and per-site policy | Implemented | assistive/warn/block, exact-host overrides, policy locks, audit; `docs/security/enforcement-modes.md` |
 | Bypass resistance | Implemented (paste/drop/IME/context menu) | Capture-phase interception, warn/block, fail-closed, audit; typing remains out of scope; `docs/security/bypass-resistance.md` |
 | Rule test console | Implemented | Local WASM sample, rule matches/placeholders, no upload or audit; `docs/security/rule-test-console.md` |
