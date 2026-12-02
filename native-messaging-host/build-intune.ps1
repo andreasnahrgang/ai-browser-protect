@@ -136,7 +136,18 @@ if (-not (Test-Path $utilPath)) {
 Write-Host "Creating .intunewin package..."
 & $utilPath -c $packageDir -s install.ps1 -o $OutputDir -q
 
+# IntuneWinAppUtil names the output after the setup file (install.intunewin),
+# not the version. Rename to the versioned name the workflow and release expect.
+$intuneOutput = Join-Path $OutputDir "install.intunewin"
 $outputFile = Join-Path $OutputDir "CompanySecretsSyncTool_$Version.intunewin"
+if (Test-Path $intuneOutput) {
+    Move-Item -Path $intuneOutput -Destination $outputFile -Force
+}
+
+if (-not (Test-Path $outputFile)) {
+    throw "IntuneWinAppUtil did not produce $outputFile. Check the tool output above."
+}
+
 Write-Host "Package created: $outputFile"
 Write-Host "Install command: powershell.exe -ExecutionPolicy Bypass -File install.ps1 -ExtensionId <id>"
 Write-Host "Upload to Intune: Apps > Windows > Add > Windows app (Win32)"
