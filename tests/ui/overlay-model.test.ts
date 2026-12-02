@@ -116,3 +116,59 @@ describe('OverlayModel text renderers', () => {
     expect(preview).toContain('[PERSON_2]');
   });
 });
+
+describe('OverlayModel severity locks', () => {
+  const SEV_SPANS: PiiSpan[] = [
+    // Below the 0.5 threshold on purpose: a locked span stays selected anyway.
+    { start: 0, end: 3, entity_type: 'PROJECT_CODE', score: 0.3, text: 'PRJ', source: 'regex', severity: 'high' },
+    { start: 8, end: 11, entity_type: 'PERSON', score: 0.9, text: 'Bob', source: 'regex' },
+  ];
+
+  it('keeps locked spans selected and immune to toggling, retyping, dismissal, and thresholds', () => {
+    const cb = callbacks();
+    const model = new OverlayModel(
+      'PRJ met Bob',
+      SEV_SPANS,
+      cb,
+      0.5,
+      undefined,
+      undefined,
+      (span) => span.severity === 'high',
+    );
+
+    const states = get(model.spanStates);
+    expect(states[0].locked).toBe(true);
+    expect(states[0].enabled).toBe(true);
+
+    model.toggle(0, false);
+    expect(get(model.spanStates)[0].enabled).toBe(true);
+
+    model.retype(0, 'PERSON');
+    expect(get(model.spanStates)[0].entityType).toBe('PROJECT_CODE');
+    expect(cb.onFeedback).not.toHaveBeenCalled();
+
+    model.openDismissMenu(0, { top: 0, right: 0, bottom: 0, left: 0 });
+    model.confirmDismiss('none');
+    expect(get(model.spanStates)[0].enabled).toBe(true);
+    expect(cb.onFeedback).not.toHaveBeenCalled();
+
+    model.setThreshold(1);
+    expect(get(model.spanStates)[0].enabled).toBe(true);
+    // The unlocked span fell below the raised threshold and was disabled.
+    expect(get(model.spanStates)[1].enabled).toBe(false);
+
+    const approved = model.confirm();
+    expect(approved).toHaveLength(1);
+  });
+
+  it('locks medium only when the resolver says so', () => {
+    const medium: PiiSpan = {
+      start: 0, end: 3, entity_type: 'PROJECT_CODE', score: 0.9, text: 'PRJ', source: 'regex', severity: 'medium',
+    };
+    const onlyHigh = new OverlayModel('PRJ', [medium], callbacks(), 0.5, undefined, undefined, (s) => s.severity === 'high');
+    expect(get(onlyHigh.spanStates)[0].locked).toBe(false);
+
+    const withMedium = new OverlayModel('PRJ', [medium], callbacks(), 0.5, undefined, undefined, (s) => s.severity === 'high' || s.severity === 'medium');
+    expect(get(withMedium.spanStates)[0].locked).toBe(true);
+  });
+});

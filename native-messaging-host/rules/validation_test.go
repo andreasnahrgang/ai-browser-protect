@@ -158,3 +158,41 @@ func TestValidateRuleAcceptsSeverityLevels(t *testing.T) {
 		}
 	}
 }
+
+func TestValidateRuleChecksContextAndAllowlistBounds(t *testing.T) {
+	base := func() Rule {
+		return Rule{
+			ID:                  "00000000-0000-4000-8000-000000000001",
+			Pattern:             "PRJ-[A-Z]{3}",
+			EntityType:          "PROJECT_CODE",
+			ReplacementTemplate: "ANON_$1",
+			Priority:            150,
+			Enabled:             true,
+			Source:              "intune",
+			Version:             1,
+		}
+	}
+	mutate := map[string]func(*Rule){
+		"context window 0":         func(r *Rule) { r.Context = &RuleContext{Keywords: []string{"project"}, Window: 0} },
+		"context window too wide":  func(r *Rule) { r.Context = &RuleContext{Keywords: []string{"project"}, Window: MaxContextWindow + 1} },
+		"context without keywords": func(r *Rule) { r.Context = &RuleContext{Window: 40} },
+		"context empty keyword":    func(r *Rule) { r.Context = &RuleContext{Keywords: []string{""}, Window: 40} },
+		"allowlist empty entry":    func(r *Rule) { r.Allowlist = []string{""} },
+		"allowlist entry too long": func(r *Rule) { r.Allowlist = []string{strings.Repeat("a", MaxAllowlistEntryLength+1)} },
+		"displayLabel too long":    func(r *Rule) { r.DisplayLabel = strings.Repeat("a", MaxDisplayLabelLength+1) },
+	}
+	for name, apply := range mutate {
+		rule := base()
+		apply(&rule)
+		if err := ValidateRule(rule); err == nil {
+			t.Errorf("%s: expected an error", name)
+		}
+	}
+	rule := base()
+	rule.DisplayLabel = "Project code"
+	rule.Context = &RuleContext{Keywords: []string{"project"}, Window: 40}
+	rule.Allowlist = []string{"PRJ-PUBLIC"}
+	if err := ValidateRule(rule); err != nil {
+		t.Fatalf("valid display label, context and allowlist rejected: %v", err)
+	}
+}

@@ -4,6 +4,14 @@ All notable public changes to Privacy Guardrail will be documented in this file.
 
 The project follows public beta release notes for `0.x` versions.
 
+## [Unreleased]
+
+- A company's own rules now arrive as a signed pack that the machine verifies before any rule is applied. The Intune package installs the pack, its signature, and the tenant's public key in one step; the build refuses a package whose pack has no verifying key, and a failed rollout can be undone by pointing back at the previous pack file. Rotation, key installation, and revocation stay local file operations owned by the administrator.
+- Company rules can now be narrowed and suppressed: a rule may require one of its keywords to appear near a match, and a rule's allowlist keeps known-safe values from being reported. Packs that use either declare the extension version that first enforces them, so an older extension refuses the pack rather than applying it without its narrowing.
+- A rule's severity now means something in the review: matches from high-severity rules stay selected and cannot be deselected, retyped, or dismissed in the review overlay, and managed policy can extend the lock to medium severity. Detection itself is unchanged, and pasting the original text remains the deliberate way out.
+- The pack checker now fails a rule whose own examples disagree with it: every positive example must match the rule's pattern, and no negative example may. A rule that does not do what its author documented is refused at the gate instead of shipping.
+- Rules may carry a display label, which now appears in the review overlay and the rule test console. The text actually inserted remains label-based placeholders, as before.
+
 ## [0.5.0] - Public Beta
 
 - Privacy Guardrail now recognizes a chat by what is on the page instead of by its web address. It used to carry a list of what a conversation's address looks like on each site, and a site quietly changing that shape was enough to lose your replacements — which happened twice in two releases. A replacement is now filed under a conversation when it is actually seen in that conversation's messages, so a site renaming a chat, redesigning its pages, or serving you a different layout no longer costs you anything. This also works on chat sites the extension has no specific knowledge of.

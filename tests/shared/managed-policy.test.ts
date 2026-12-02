@@ -272,6 +272,22 @@ describe('managed policy validation', () => {
     ]));
   });
 
+  test('validates the severity review enforcement level', () => {
+    const applied = validateManagedPolicy({
+      companySecrets: { enforceSeverity: 'medium' },
+    });
+    expect(applied.errors).toEqual([]);
+    expect(applied.policy.companySecrets?.enforceSeverity).toBe('medium');
+
+    expect(validateManagedPolicy({
+      companySecrets: { enforceSeverity: 'high' },
+    }).errors).toEqual([]);
+
+    expect(validateManagedPolicy({
+      companySecrets: { enforceSeverity: 'low' },
+    }).errors).toEqual(['companySecrets.enforceSeverity must be "high" or "medium".']);
+  });
+
   test('rejects unsafe or oversized company rule patterns', () => {
     const base = {
       enabled: true,

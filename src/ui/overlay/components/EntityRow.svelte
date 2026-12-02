@@ -25,10 +25,15 @@
     belowThreshold && 'pg-below-threshold',
     state.enabled && 'pg-entity-row-selected',
     state.whitelisted && 'pg-entity-row-whitelisted',
+    state.locked && 'pg-entity-row-locked',
   ]}
 >
   {#if state.whitelisted}
     <span class="pg-entity-checkbox" aria-hidden="true"></span>
+  {:else if state.locked}
+    <label class="pg-entity-checkbox" title="Locked by company policy">
+      <input type="checkbox" checked disabled />
+    </label>
   {:else}
     <label class="pg-entity-checkbox">
       <input
@@ -51,6 +56,11 @@
     <select class="pg-entity-type pg-entity-type-whitelisted" disabled aria-label="Whitelisted">
       <option>whitelisted</option>
     </select>
+  {:else if state.locked}
+    <!-- Same layout-box trick for locked rows: the type is policy-fixed. -->
+    <select class="pg-entity-type" disabled aria-label="Locked by company policy">
+      <option>{state.entityType}</option>
+    </select>
   {:else}
     <select
       class="pg-entity-type pg-pill-{state.entityType.toLowerCase()}"
@@ -66,7 +76,7 @@
 
   <span class="pg-entity-score">{(state.span.score * 100).toFixed(0)}%</span>
 
-  {#if state.whitelisted}
+  {#if state.whitelisted || state.locked}
     <span class="pg-entity-dismiss" aria-hidden="true"></span>
   {:else}
     <button

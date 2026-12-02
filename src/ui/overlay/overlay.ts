@@ -50,6 +50,7 @@ export class ReviewOverlay {
     timings?: { totalMs: number },
     _theme: 'dark' | 'light' = 'dark',
     previewResolverFactory?: PreviewResolverFactory,
+    lockedResolver?: (span: PiiSpan) => boolean,
   ) {
     void _theme; // intentionally unused — single-style overlay.
 
@@ -81,6 +82,7 @@ export class ReviewOverlay {
       confidenceThreshold,
       timings,
       previewResolverFactory,
+      lockedResolver,
     );
 
     this.host = document.createElement('div');

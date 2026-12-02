@@ -81,6 +81,10 @@ export interface PiiSpan {
   rule_id?: string;
   /** Optional custom label for a CUSTOM_SECRET company rule. */
   custom_entity_type?: string;
+  /** Optional authoring label for a company rule; display only. */
+  display_label?: string;
+  /** Optional company-rule severity; drives review enforcement, not matching. */
+  severity?: 'high' | 'medium' | 'low';
 }
 
 /** Pipeline configuration sent to the WASM module. */

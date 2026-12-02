@@ -12,6 +12,18 @@ describe('custom entity types', () => {
     expect(isValidCustomEntityType(42)).toBe(false);
   });
 
+  test('prefers the rule display label over custom and entity types', () => {
+    expect(effectiveEntityLabel({
+      entity_type: 'CUSTOM_SECRET',
+      custom_entity_type: 'EMPLOYEE_ID',
+      display_label: 'Mitarbeiter-ID',
+    })).toBe('Mitarbeiter-ID');
+    expect(effectiveEntityLabel({
+      entity_type: 'PROJECT_CODE',
+      display_label: 'Project code',
+    })).toBe('Project code');
+  });
+
   test('uses the custom label for placeholders without changing the entity type', () => {
     const span = {
       entity_type: 'CUSTOM_SECRET' as const,

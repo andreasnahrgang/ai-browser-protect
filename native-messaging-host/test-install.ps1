@@ -118,6 +118,36 @@ try {
     }
     Assert-Condition $rejected "broad RulesServiceAccount was not rejected"
 
+    # Trust root: present with the same ACL model, regardless of key count.
+    $trustDir = Join-Path $installDir "trusted-keys"
+    Assert-Condition (Test-Path $trustDir) "trusted-keys directory missing"
+    $trustEntries = Get-AclEntries -Path $trustDir
+    $trustUsersEntry = $trustEntries | Where-Object {
+        (Get-EntrySid $_) -eq "S-1-5-32-545"
+    } | Select-Object -First 1
+    Assert-Condition ($null -ne $trustUsersEntry) "Users ACE missing from the trusted keys directory"
+    Assert-Condition (-not (Test-HasWriteRights $trustUsersEntry)) "Users can write to the trusted keys directory"
+
+    # Pack staging: install-pack.ps1 stages a signed pack and the pointer.
+    $packsDir = Join-Path $installDir "packs"
+    $starterPack = Join-Path (Split-Path $PSScriptRoot -Parent) "packs\starter\company-secrets.json"
+    Assert-Condition (Test-Path $starterPack) "starter pack missing from the repository checkout"
+    Assert-Condition (Test-Path "$starterPack.sig") "starter pack signature missing from the repository checkout"
+    & (Join-Path $PSScriptRoot "install-pack.ps1") -PackPath $starterPack -PackName "starter-pack.json"
+    Assert-Condition (Test-Path (Join-Path $packsDir "starter-pack.json")) "pack was not staged"
+    Assert-Condition (Test-Path (Join-Path $packsDir "starter-pack.json.sig")) "pack signature was not staged"
+    $pointer = Get-Content -Path (Join-Path $packsDir "active.json") -Raw | ConvertFrom-Json
+    Assert-Condition ($pointer.pack -eq "starter-pack.json") "active.json does not point at the staged pack"
+    $packsEntries = Get-AclEntries -Path $packsDir
+    $packsUsersEntry = $packsEntries | Where-Object {
+        (Get-EntrySid $_) -eq "S-1-5-32-545"
+    } | Select-Object -First 1
+    Assert-Condition ($null -ne $packsUsersEntry) "Users ACE missing from the packs directory"
+    Assert-Condition (-not (Test-HasWriteRights $packsUsersEntry)) "Users can write to the packs directory"
+
+    # Idempotent: a second run with the same pack succeeds.
+    & (Join-Path $PSScriptRoot "install-pack.ps1") -PackPath $starterPack -PackName "starter-pack.json"
+
     # A status file in the current profile must be removed by uninstall.
     $statusDir = Join-Path $env:APPDATA "PrivacyGuardrail"
     New-Item -ItemType Directory -Path $statusDir -Force | Out-Null

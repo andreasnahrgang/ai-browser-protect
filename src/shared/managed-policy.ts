@@ -188,6 +188,13 @@ function normalizeCompanySecrets(value: unknown): { config?: CompanySecretsConfi
       errors.push('companySecrets.maxCacheAgeHours must be between 1 and 8760.');
     }
   }
+  if (value.enforceSeverity !== undefined) {
+    if (value.enforceSeverity === 'high' || value.enforceSeverity === 'medium') {
+      config.enforceSeverity = value.enforceSeverity;
+    } else {
+      errors.push('companySecrets.enforceSeverity must be "high" or "medium".');
+    }
+  }
   if (value.rules !== undefined) {
     errors.push(...validateCompanySecretRules(value.rules));
   }

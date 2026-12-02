@@ -39,7 +39,6 @@ const ERROR_CODES = Object.freeze({
   REVOKED: 'PACK_REVOKED',
   UNSUPPORTED: 'PACK_UNSUPPORTED',
   MALFORMED: 'PACK_MALFORMED',
-  FEATURE: 'PACK_FEATURE_UNSUPPORTED',
 });
 
 function isRecord(value) {
@@ -174,6 +173,79 @@ function packLimitErrors(pack, bytes) {
   return errors;
 }
 
+/** First extension build whose matcher enforces context and allowlist. */
+const FEATURE_MIN_EXTENSION_VERSION = '0.6.0';
+
+function versionAtLeast(actual, required) {
+  const parse = (value) => String(value).split('.').map((part) => Number.parseInt(part, 10) || 0);
+  const left = parse(actual);
+  const right = parse(required);
+  for (let index = 0; index < Math.max(left.length, right.length); index += 1) {
+    const a = left[index] ?? 0;
+    const b = right[index] ?? 0;
+    if (a > b) return true;
+    if (a < b) return false;
+  }
+  return true;
+}
+
+/**
+ * A pack that uses context or allowlist must declare a minExtensionVersion at
+ * or above the first enforcing build. An older extension silently drops the
+ * fields and would apply the rule without its narrowing; the floor makes the
+ * version gate refuse the pack instead.
+ */
+function featureFloorErrors(pack) {
+  if (!isRecord(pack) || !Array.isArray(pack.rules)) return [];
+  const usesFeature = pack.rules.some(
+    (rule) => isRecord(rule) && (('context' in rule) || ('allowlist' in rule)),
+  );
+  if (!usesFeature) return [];
+  if (
+    typeof pack.minExtensionVersion !== 'string'
+    || !versionAtLeast(pack.minExtensionVersion, FEATURE_MIN_EXTENSION_VERSION)
+  ) {
+    return [
+      `pack uses context/allowlist, so minExtensionVersion must be at least ${FEATURE_MIN_EXTENSION_VERSION}`,
+    ];
+  }
+  return [];
+}
+
+/**
+ * Semantic authoring gate: every positive example must match the rule's
+ * pattern and no negative example may. The Rust engine stays authoritative
+ * at runtime; this check exists so a rule that does not do what its author
+ * documented fails the gate instead of shipping.
+ */
+function exampleErrors(pack) {
+  if (!isRecord(pack) || !Array.isArray(pack.rules)) return [];
+  const errors = [];
+  pack.rules.forEach((rule, index) => {
+    if (!isRecord(rule) || rule.examples === undefined || typeof rule.pattern !== 'string') return;
+    if (!isRecord(rule.examples)) return;
+    let regex;
+    try {
+      regex = new RegExp(rule.pattern);
+    } catch {
+      return; // pattern syntax is a schema and host concern
+    }
+    const positives = Array.isArray(rule.examples.positive) ? rule.examples.positive : [];
+    positives.forEach((example, position) => {
+      if (typeof example === 'string' && !regex.test(example)) {
+        errors.push(`rules[${index}].examples.positive[${position}] does not match the pattern`);
+      }
+    });
+    const negatives = Array.isArray(rule.examples.negative) ? rule.examples.negative : [];
+    negatives.forEach((example, position) => {
+      if (typeof example === 'string' && regex.test(example)) {
+        errors.push(`rules[${index}].examples.negative[${position}] matches the pattern`);
+      }
+    });
+  });
+  return errors;
+}
+
 function loadSchema() {
   return JSON.parse(fs.readFileSync(SCHEMA_PATH, 'utf8'));
 }
@@ -252,23 +324,12 @@ function classifyPack(packBytes, signatureText, { trustedKeys = {}, revoked = {}
     );
   }
 
-  const errors = validatePack(pack, { bytes: packBytes });
+  const errors = [
+    ...validatePack(pack, { bytes: packBytes }),
+    ...exampleErrors(pack),
+    ...featureFloorErrors(pack),
+  ];
   if (errors.length > 0) return rejection(ERROR_CODES.MALFORMED, errors[0]);
-
-  // context and allowlist stay in the schema as reserved fields, but this
-  // build does not enforce either. Reject the pack instead of silently
-  // applying a rule whose exclusion or context is ignored.
-  for (const [index, rule] of (pack.rules ?? []).entries()) {
-    if (!isRecord(rule)) continue;
-    for (const field of ['context', 'allowlist']) {
-      if (field in rule) {
-        return rejection(
-          ERROR_CODES.FEATURE,
-          `rules[${index}].${field} is reserved; this build does not enforce it`,
-        );
-      }
-    }
-  }
 
   if ((revoked.keyIds ?? []).includes(pack.keyId)) {
     return rejection(ERROR_CODES.REVOKED, `key id ${pack.keyId} is revoked`);
@@ -484,13 +545,40 @@ function main() {
     return expectBucket('over-limit.json', result, ERROR_CODES.MALFORMED);
   });
 
-  step('reserved-feature fixture is rejected', () => {
+  step('context and allowlist fixture is accepted', () => {
     const result = classifyPack(
-      readFixture('unsupported-feature.json'),
-      readFixture('unsupported-feature.sig').toString('utf8'),
+      readFixture('context-allowlist.json'),
+      readFixture('context-allowlist.sig').toString('utf8'),
       { trustedKeys: fixtureTrustedKeys() },
     );
-    return expectBucket('unsupported-feature.json', result, ERROR_CODES.FEATURE);
+    if (result.status !== 'accept') {
+      throw new Error(`context-allowlist.json must be accepted, got ${result.status} ${result.detail}`);
+    }
+    return 'context narrows, allowlist suppresses';
+  });
+
+  step('feature packs must declare the minExtensionVersion floor', () => {
+    const pack = JSON.parse(readFixture('context-allowlist.json').toString('utf8'));
+    pack.minExtensionVersion = '0.5.0';
+    const result = classifyPack(Buffer.from(JSON.stringify(pack)), null, {
+      trustedKeys: fixtureTrustedKeys(),
+    });
+    return expectBucket('context-allowlist below the floor', result, ERROR_CODES.MALFORMED);
+  });
+
+  step('starter pack examples match their patterns', () => {
+    const pack = JSON.parse(fs.readFileSync(STARTER_PACK, 'utf8'));
+    const errors = exampleErrors(pack);
+    if (errors.length > 0) throw new Error(errors[0]);
+    const withExamples = pack.rules.filter((rule) => rule.examples).length;
+    return `${withExamples} rules with examples`;
+  });
+
+  step('bad-examples fixture is rejected', () => {
+    const result = classifyPack(readFixture('bad-examples.json'), null, {
+      trustedKeys: fixtureTrustedKeys(),
+    });
+    return expectBucket('bad-examples.json', result, ERROR_CODES.MALFORMED);
   });
 
   let executed = 0;
@@ -514,8 +602,11 @@ function main() {
 if (require.main === module) main();
 
 module.exports = {
+  FEATURE_MIN_EXTENSION_VERSION,
   LIMITS,
   ERROR_CODES,
+  exampleErrors,
+  featureFloorErrors,
   validateAgainstSchema,
   validatePack,
   fingerprintOfPem,

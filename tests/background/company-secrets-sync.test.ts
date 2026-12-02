@@ -358,6 +358,7 @@ describe('company secrets sync', () => {
       syncIntervalMinutes: 15,
       fallbackToCache: false,
       maxCacheAgeHours: 24,
+      enforceSeverity: 'high',
     });
   });
 

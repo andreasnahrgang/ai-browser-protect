@@ -82,6 +82,28 @@ rules compiled. The offscreen document turns that into
 `{ success: false, error }`, so the service worker never assumes a partial
 apply.
 
+## Replacement in the paste
+
+`replacementTemplate` is part of the rule contract: the extension, the Go
+host, and the pack gate all reject a rule without one, and the value travels
+with the rule into the Rust matcher. It does not, in this build, choose the
+text that is actually inserted. The replacement a user sees comes from the
+same machinery as personal-data findings:
+
+- without the identity vault, `anonymize` inserts `[ENTITY_TYPE_n]`
+  placeholders (for example `[PROJECT_CODE_1]`), counted per entity type;
+- with the vault, `anonymizeWithVault` inserts the record's active
+  replacement — the typed placeholder or a synthetic value, per the
+  record's replacement mode.
+
+A rule's `replacementTemplate` is therefore authoring intent today, not an
+output driver: a pack or policy that relies on a specific replacement string
+has no effect yet. The paste placeholder is built from the entity type; the
+`customEntityType` label surfaces in the rule test console. Whether the
+template should drive the replacement, or be simplified out of the contract,
+is an open product decision; until it is made, this section is the honest
+description of what ships.
+
 ## Tests
 
 - `tests/shared/company-rule-bundle.test.ts` — valid/disabled bundles, one bad

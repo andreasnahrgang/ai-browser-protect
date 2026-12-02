@@ -24,6 +24,7 @@ const DEFAULT_CONFIG: CompanySecretsConfig = {
   syncIntervalMinutes: 60,
   fallbackToCache: true,
   maxCacheAgeHours: 168,
+  enforceSeverity: 'high',
 };
 
 /** What the host reports about the pack it served, minus the rules. */

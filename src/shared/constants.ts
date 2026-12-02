@@ -133,6 +133,9 @@ export const DEFAULT_SETTINGS: Settings = {
     syncIntervalMinutes: 60,
     fallbackToCache: true,
     maxCacheAgeHours: 168,
+    // Fail toward protection: a high-severity company match cannot be
+    // deselected in the review overlay. Managed policy can widen to medium.
+    enforceSeverity: 'high',
   },
 };
 

@@ -163,6 +163,44 @@ export function validateCompanyRuleBundle(rules: CompanySecretRule[]): CompanyRu
       result.rejectedRuleIds.push(id);
       continue;
     }
+    if (
+      rule.context !== undefined
+      && (
+        !Array.isArray(rule.context.keywords)
+        || rule.context.keywords.length === 0
+        || rule.context.keywords.length > 32
+        || rule.context.keywords.some(
+          (keyword) => typeof keyword !== 'string' || keyword.length === 0 || keyword.length > 64,
+        )
+        || !Number.isInteger(rule.context.window)
+        || rule.context.window < 1
+        || rule.context.window > 2000
+      )
+    ) {
+      result.errors.push(`rules[${index}].context is invalid.`);
+      result.rejectedRuleIds.push(id);
+      continue;
+    }
+    if (
+      rule.allowlist !== undefined
+      && (
+        !Array.isArray(rule.allowlist)
+        || rule.allowlist.length > 100
+        || rule.allowlist.some((entry) => typeof entry !== 'string' || entry.length === 0 || entry.length > 256)
+      )
+    ) {
+      result.errors.push(`rules[${index}].allowlist is invalid.`);
+      result.rejectedRuleIds.push(id);
+      continue;
+    }
+    if (
+      rule.displayLabel !== undefined
+      && (typeof rule.displayLabel !== 'string' || rule.displayLabel.length === 0 || rule.displayLabel.length > 80)
+    ) {
+      result.errors.push(`rules[${index}].displayLabel is invalid.`);
+      result.rejectedRuleIds.push(id);
+      continue;
+    }
 
     result.wasmRules.push({
       id,
@@ -171,6 +209,10 @@ export function validateCompanyRuleBundle(rules: CompanySecretRule[]): CompanyRu
       entity_type: rule.entityType,
       replacement: rule.replacementTemplate,
       priority: rule.priority,
+      ...(rule.context ? { context: rule.context } : {}),
+      ...(rule.allowlist ? { allowlist: rule.allowlist } : {}),
+      ...(rule.displayLabel ? { display_label: rule.displayLabel } : {}),
+      ...(rule.severity ? { severity: rule.severity } : {}),
       source: 'company-secret',
     });
     result.appliedRuleIds.push(id);

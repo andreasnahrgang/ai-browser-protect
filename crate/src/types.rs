@@ -83,6 +83,12 @@ pub struct PiiSpan {
     /// Optional custom label for a CUSTOM_SECRET rule.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub custom_entity_type: Option<String>,
+    /// Optional authoring label for a company-rule span; display only.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub display_label: Option<String>,
+    /// Optional company-rule severity; drives review enforcement, not matching.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub severity: Option<String>,
 }
 
 impl PiiSpan {
@@ -103,6 +109,8 @@ impl PiiSpan {
             source,
             rule_id: None,
             custom_entity_type: None,
+            display_label: None,
+            severity: None,
         }
     }
 

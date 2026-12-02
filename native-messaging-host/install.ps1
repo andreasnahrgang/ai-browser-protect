@@ -10,6 +10,9 @@ Optional Edge extension ID when it differs from the Chrome ID.
 
 .PARAMETER RulesPath
 Path to company-secrets.json. Defaults to the file next to this script.
+When this file is a signed schema v2 pack (packId and keyId, with a .sig
+next to it), it is additionally staged under packs\ with an active.json
+pointer; the flat copy stays as the legacy fallback.
 
 .PARAMETER RulesServiceAccount
 Optional dedicated service/automation account that may update the installed
@@ -286,6 +289,20 @@ try {
 
     Install-TrustedKeys -SourceDir $TrustedKeysPath -TargetDir $installedTrustRoot `
         -ServiceAccountSid $rulesServiceAccountSid
+
+    # A RulesPath that is itself a signed pack is also staged in the layout
+    # the host prefers: the flat copy stays as the legacy fallback and
+    # packs\active.json points at the pack. Legacy bundles are unchanged.
+    $rulesMeta = $null
+    try { $rulesMeta = Get-Content -Path $RulesPath -Raw | ConvertFrom-Json } catch { }
+    if ($rulesMeta -and $rulesMeta.packId -and $rulesMeta.keyId -and (Test-Path "$RulesPath.sig")) {
+        $packInstaller = Join-Path $PSScriptRoot "install-pack.ps1"
+        if (Test-Path $packInstaller) {
+            & $packInstaller -PackPath $RulesPath -InstallDir $installDir
+        } else {
+            Write-Warning "RulesPath is a signed pack but install-pack.ps1 is missing; only the legacy flat file was installed."
+        }
+    }
 
     $allowedOrigins = @("chrome-extension://$ExtensionId/")
     if ($EdgeExtensionId -and $EdgeExtensionId -ne $ExtensionId) {

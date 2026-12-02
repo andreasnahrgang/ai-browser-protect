@@ -48,6 +48,22 @@ pub struct WasmCompanyRule {
     pub source: String,
     #[serde(default)]
     pub custom_entity_type: Option<String>,
+    #[serde(default)]
+    pub context: Option<WasmCompanyRuleContext>,
+    #[serde(default)]
+    pub allowlist: Option<Vec<String>>,
+    #[serde(default)]
+    pub display_label: Option<String>,
+    #[serde(default)]
+    pub severity: Option<String>,
+}
+
+/// Per-rule context narrowing: a match only counts when at least one
+/// keyword appears within `window` bytes on either side of it.
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct WasmCompanyRuleContext {
+    pub keywords: Vec<String>,
+    pub window: usize,
 }
 
 struct CompiledCompanyRule {
@@ -57,6 +73,16 @@ struct CompiledCompanyRule {
     replacement: String,
     priority: i32,
     custom_entity_type: Option<String>,
+    context: Option<CompiledRuleContext>,
+    allowlist: Option<Vec<String>>,
+    display_label: Option<String>,
+    severity: Option<String>,
+}
+
+/// Context with keywords pre-lowercased for case-insensitive window checks.
+struct CompiledRuleContext {
+    keywords: Vec<String>,
+    window: usize,
 }
 
 /// Thread-safe storage for dynamically loaded company secret rules.
@@ -87,6 +113,51 @@ pub fn update_company_rules(rules: Vec<WasmCompanyRule>) -> Result<usize, Vec<St
                 continue;
             }
         };
+        // Context and allowlist bounds mirror the pack JSON schema; see
+        // packs/schema/company-secrets.schema.json. Keywords are lowercased
+        // once here so the window check at match time stays allocation-light
+        // apart from the window slice itself.
+        let context = match rule.context {
+            Some(context) => {
+                if context.keywords.is_empty()
+                    || context.keywords.len() > 32
+                    || context
+                        .keywords
+                        .iter()
+                        .any(|keyword| keyword.is_empty() || keyword.len() > 64)
+                    || context.window == 0
+                    || context.window > 2000
+                {
+                    errors.push(format!("rule {index}: context is outside the contract bounds"));
+                    continue;
+                }
+                Some(CompiledRuleContext {
+                    keywords: context.keywords.iter().map(|k| k.to_lowercase()).collect(),
+                    window: context.window,
+                })
+            }
+            None => None,
+        };
+        if let Some(allowlist) = &rule.allowlist {
+            if allowlist.len() > 100
+                || allowlist.iter().any(|entry| entry.is_empty() || entry.len() > 256)
+            {
+                errors.push(format!("rule {index}: allowlist is outside the contract bounds"));
+                continue;
+            }
+        }
+        if let Some(display_label) = &rule.display_label {
+            if display_label.is_empty() || display_label.len() > 80 {
+                errors.push(format!("rule {index}: display_label is outside the contract bounds"));
+                continue;
+            }
+        }
+        if let Some(severity) = &rule.severity {
+            if severity != "high" && severity != "medium" && severity != "low" {
+                errors.push(format!("rule {index}: severity is not high, medium, or low"));
+                continue;
+            }
+        }
         match Regex::new(&rule.pattern) {
             Ok(regex) => compiled.push(CompiledCompanyRule {
                 id: rule.id,
@@ -95,6 +166,10 @@ pub fn update_company_rules(rules: Vec<WasmCompanyRule>) -> Result<usize, Vec<St
                 replacement: rule.replacement,
                 priority: rule.priority,
                 custom_entity_type: rule.custom_entity_type,
+                context,
+                allowlist: rule.allowlist,
+                display_label: rule.display_label,
+                severity: rule.severity,
             }),
             Err(_) => errors.push(format!("rule {index}: pattern is not RE2-compatible")),
         }
@@ -143,6 +218,32 @@ pub fn detect_company_secrets(text: &str) -> Vec<PiiSpan> {
             if matches % 64 == 0 && now_ms() - started > COMPANY_RULE_TIME_BUDGET_MS {
                 break 'rules;
             }
+            // Suppressed matches still count toward the per-rule cap above,
+            // so a rule cannot loop on allowlisted or context-free repeats.
+            let matched = mat.as_str();
+            if let Some(allowlist) = &rule.allowlist {
+                if allowlist.iter().any(|entry| entry == matched) {
+                    continue;
+                }
+            }
+            if let Some(context) = &rule.context {
+                let mut start = mat.start().saturating_sub(context.window);
+                while !text.is_char_boundary(start) {
+                    start -= 1;
+                }
+                let mut end = (mat.end() + context.window).min(text.len());
+                while end < text.len() && !text.is_char_boundary(end) {
+                    end += 1;
+                }
+                let around = text[start..end].to_lowercase();
+                if !context
+                    .keywords
+                    .iter()
+                    .any(|keyword| around.contains(keyword.as_str()))
+                {
+                    continue;
+                }
+            }
             let mut span = PiiSpan::new(
                 mat.start(),
                 mat.end(),
@@ -153,6 +254,8 @@ pub fn detect_company_secrets(text: &str) -> Vec<PiiSpan> {
             );
             span.rule_id = Some(rule.id.clone());
             span.custom_entity_type = rule.custom_entity_type.clone();
+            span.display_label = rule.display_label.clone();
+            span.severity = rule.severity.clone();
             spans.push(span);
         }
         if now_ms() - started > COMPANY_RULE_TIME_BUDGET_MS {
@@ -525,6 +628,10 @@ mod tests {
             priority: 150,
             source: "company-secret".to_string(),
             custom_entity_type: Some("PROJECT_LABEL".to_string()),
+            context: None,
+            allowlist: None,
+            display_label: Some("Project code".to_string()),
+            severity: Some("high".to_string()),
         };
         assert!(update_company_rules(vec![rule]).is_ok());
         let spans = detect_company_secrets("PRJ-ABC");
@@ -533,6 +640,8 @@ mod tests {
             Some("550e8400-e29b-41d4-a716-446655440000")
         );
         assert_eq!(spans[0].custom_entity_type.as_deref(), Some("PROJECT_LABEL"));
+        assert_eq!(spans[0].display_label.as_deref(), Some("Project code"));
+        assert_eq!(spans[0].severity.as_deref(), Some("high"));
         let _ = update_company_rules(Vec::new());
     }
 
@@ -551,6 +660,10 @@ mod tests {
             priority: 150,
             source: "company-secret".to_string(),
             custom_entity_type: None,
+            context: None,
+            allowlist: None,
+            display_label: None,
+            severity: None,
         };
         assert!(update_company_rules(vec![valid.clone()]).is_ok());
         assert!(detect_company_secrets("PRJ-ABC").iter().any(|span| span.entity_type == EntityType::ProjectCode));
@@ -563,6 +676,10 @@ mod tests {
             priority: 150,
             source: "company-secret".to_string(),
             custom_entity_type: None,
+            context: None,
+            allowlist: None,
+            display_label: None,
+            severity: None,
         };
         assert!(update_company_rules(vec![valid, invalid]).is_err());
         assert!(
@@ -576,6 +693,111 @@ mod tests {
     fn company_rule_input_cap_skips_large_text() {
         let text = "a".repeat(MAX_COMPANY_SCAN_BYTES + 1);
         assert!(detect_company_secrets(&text).is_empty());
+    }
+
+    #[test]
+    fn company_context_narrows_and_allowlist_suppresses() {
+        let _guard = COMPANY_RULE_TEST_LOCK.lock().unwrap();
+        use crate::regex_recognizers::detect_company_secrets;
+        use crate::regex_recognizers::update_company_rules;
+
+        let rule = WasmCompanyRule {
+            id: "ctx-rule".to_string(),
+            pattern: "PRJ-[A-Z]{3}".to_string(),
+            entity_type: "PROJECT_CODE".to_string(),
+            replacement: "ANON".to_string(),
+            priority: 150,
+            source: "company-secret".to_string(),
+            custom_entity_type: None,
+            context: Some(WasmCompanyRuleContext {
+                keywords: vec!["project".to_string()],
+                window: 20,
+            }),
+            allowlist: Some(vec!["PRJ-PUB".to_string()]),
+            display_label: None,
+            severity: None,
+        };
+        assert!(update_company_rules(vec![rule]).is_ok());
+
+        // Keyword nearby: the match counts.
+        assert_eq!(
+            detect_company_secrets("the project code PRJ-ABC ships").len(),
+            1
+        );
+
+        // Case-insensitive keyword match still narrows.
+        assert_eq!(
+            detect_company_secrets("the Project code PRJ-ABC ships").len(),
+            1
+        );
+
+        // No keyword in the window: the match is narrowed away.
+        assert!(detect_company_secrets("see PRJ-ABC now").is_empty());
+
+        // Allowlisted text is suppressed even with the keyword present.
+        assert!(detect_company_secrets("the project code PRJ-PUB ships").is_empty());
+
+        let _ = update_company_rules(Vec::new());
+    }
+
+    #[test]
+    fn company_context_bounds_reject_the_bundle() {
+        let _guard = COMPANY_RULE_TEST_LOCK.lock().unwrap();
+        use crate::regex_recognizers::detect_company_secrets;
+        use crate::regex_recognizers::update_company_rules;
+
+        let base = || WasmCompanyRule {
+            id: "ctx-rule".to_string(),
+            pattern: "PRJ-[A-Z]{3}".to_string(),
+            entity_type: "PROJECT_CODE".to_string(),
+            replacement: "ANON".to_string(),
+            priority: 150,
+            source: "company-secret".to_string(),
+            custom_entity_type: None,
+            context: None,
+            allowlist: None,
+            display_label: None,
+            severity: None,
+        };
+
+        let zero_window = WasmCompanyRule {
+            context: Some(WasmCompanyRuleContext {
+                keywords: vec!["project".to_string()],
+                window: 0,
+            }),
+            ..base()
+        };
+        assert!(update_company_rules(vec![zero_window]).is_err());
+
+        let no_keywords = WasmCompanyRule {
+            context: Some(WasmCompanyRuleContext {
+                keywords: vec![],
+                window: 40,
+            }),
+            ..base()
+        };
+        assert!(update_company_rules(vec![no_keywords]).is_err());
+
+        let empty_allowlist_entry = WasmCompanyRule {
+            allowlist: Some(vec![String::new()]),
+            ..base()
+        };
+        assert!(update_company_rules(vec![empty_allowlist_entry]).is_err());
+
+        // A rejected bundle leaves the previous rules in place.
+        let good = base();
+        assert!(update_company_rules(vec![good]).is_ok());
+        let rejected = WasmCompanyRule {
+            context: Some(WasmCompanyRuleContext {
+                keywords: vec!["project".to_string()],
+                window: 5000,
+            }),
+            ..base()
+        };
+        assert!(update_company_rules(vec![rejected]).is_err());
+        assert!(detect_company_secrets("PRJ-ABC").len() == 1);
+
+        let _ = update_company_rules(Vec::new());
     }
 
     // Golden: the cross-language rule contract documented in

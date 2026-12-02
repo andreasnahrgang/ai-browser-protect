@@ -57,10 +57,6 @@ const (
 	CodeRevoked          = "PACK_REVOKED"
 	CodeMalformed        = "PACK_MALFORMED"
 	CodeUnsupported      = "PACK_UNSUPPORTED"
-	// CodeUnsupportedFeature means the pack uses a field the contract reserves
-	// but this build does not enforce. Rejecting it is fail-closed: applying
-	// the rule while ignoring the field would silently do the wrong thing.
-	CodeUnsupportedFeature = "PACK_FEATURE_UNSUPPORTED"
 )
 
 // SignatureState is how a pack's signature was established.
@@ -85,12 +81,6 @@ const (
 	StateMalformed SignatureState = "malformed"
 )
 
-// RuleContext narrows a rule to the words that must accompany a match.
-type RuleContext struct {
-	Keywords []string `json:"keywords,omitempty"`
-	Window   int      `json:"window,omitempty"`
-}
-
 // RuleExamples are the texts a rule is known to match and to miss. They are
 // documentation for the rule author; they never take part in matching.
 type RuleExamples struct {
@@ -102,19 +92,19 @@ type RuleExamples struct {
 // shared rule contract; the metadata fields carry the authoring intent the
 // extension shows and the severity a per-rule policy reads.
 type Rule struct {
-	ID                  string        `json:"id"`
-	Name                string        `json:"name,omitempty"`
-	Pattern             string        `json:"pattern"`
-	EntityType          string        `json:"entityType"`
-	DisplayLabel        string        `json:"displayLabel,omitempty"`
-	ReplacementTemplate string        `json:"replacementTemplate,omitempty"`
-	Priority            int           `json:"priority"`
-	Enabled             bool          `json:"enabled"`
-	Severity            string        `json:"severity,omitempty"`
-	Description         string        `json:"description,omitempty"`
-	Context             *RuleContext  `json:"context,omitempty"`
-	Examples            *RuleExamples `json:"examples,omitempty"`
-	Allowlist           []string      `json:"allowlist,omitempty"`
+	ID                  string             `json:"id"`
+	Name                string             `json:"name,omitempty"`
+	Pattern             string             `json:"pattern"`
+	EntityType          string             `json:"entityType"`
+	DisplayLabel        string             `json:"displayLabel,omitempty"`
+	ReplacementTemplate string             `json:"replacementTemplate,omitempty"`
+	Priority            int                `json:"priority"`
+	Enabled             bool               `json:"enabled"`
+	Severity            string             `json:"severity,omitempty"`
+	Description         string             `json:"description,omitempty"`
+	Context             *rules.RuleContext `json:"context,omitempty"`
+	Examples            *RuleExamples      `json:"examples,omitempty"`
+	Allowlist           []string           `json:"allowlist,omitempty"`
 }
 
 // Pack is the on-disk tenant pack.
@@ -454,6 +444,8 @@ func validateRules(packRules []Rule) (int, int, error) {
 			Enabled:             packRule.Enabled,
 			Description:         packRule.Description,
 			Severity:            packRule.Severity,
+			Context:             packRule.Context,
+			Allowlist:           packRule.Allowlist,
 		}
 		if err := rules.ValidatePackRule(shared); err != nil {
 			return 0, 0, packErr(CodeMalformed, "%s", err)
@@ -462,15 +454,6 @@ func validateRules(packRules []Rule) (int, int, error) {
 			return 0, 0, packErr(CodeMalformed, "rule %q is duplicated", packRule.ID)
 		}
 		seenIDs[packRule.ID] = true
-		// context and allowlist are reserved in the pack schema, but this build
-		// does not enforce either. Serving the rule anyway would anonymise what
-		// the administrator excluded (allowlist) or fire outside the context.
-		if packRule.Context != nil {
-			return 0, 0, packErr(CodeUnsupportedFeature, "rule %q sets context, which this build does not enforce", packRule.ID)
-		}
-		if len(packRule.Allowlist) > 0 {
-			return 0, 0, packErr(CodeUnsupportedFeature, "rule %q sets allowlist, which this build does not enforce", packRule.ID)
-		}
 		if packRule.Enabled {
 			enabled++
 		} else {
@@ -495,10 +478,13 @@ func (l Loaded) ToBundle() rules.Bundle {
 			Enabled:             packRule.Enabled,
 			// A pack rule has no revision. Both the host and the extension
 			// require at least 1, and a zero here made every pack unservable.
-			Version:     1,
-			Source:      "pack",
-			Description: packRule.Description,
-			Severity:    packRule.Severity,
+			Version:      1,
+			Source:       "pack",
+			Description:  packRule.Description,
+			Severity:     packRule.Severity,
+			DisplayLabel: packRule.DisplayLabel,
+			Context:      packRule.Context,
+			Allowlist:    packRule.Allowlist,
 		})
 	}
 	return bundle

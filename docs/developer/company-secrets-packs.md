@@ -29,15 +29,30 @@ The trust-root contract is
 2. Keep every rule within the contract: `id`, `name`, `pattern`, `entityType`,
    `replacementTemplate`, `priority`, and `enabled`, plus optional
    `description`, `severity`, and `examples`. `replacementTemplate` is required:
-   the extension rejects a rule without one. `displayLabel` is accepted but not
-   rendered by this build. `context` and `allowlist` are **reserved**: a pack
-   that sets either is rejected with `PACK_FEATURE_UNSUPPORTED`. Remove the
-   field until the matcher enforces it; do not ship a pack that relies on it.
+   the extension rejects a rule without one. It is validated and carried
+   through to the matcher, but the text actually inserted in the paste is
+   label-based today — see
+   [company rule bundles](../security/company-rule-bundles.md).
+   `displayLabel` is rendered in the review overlay and the rule test
+   console; display only — the inserted replacement stays label-based. `context` and `allowlist` are **enforced**: `context` narrows a rule to
+   matches with at least one keyword within `window` characters
+   (case-insensitive; 1..32 keywords of 1..64 characters, window 1..2000),
+   and `allowlist` suppresses a match whose exact text is listed (up to 100
+   entries of 1..256 characters). A pack that uses either must declare
+   `minExtensionVersion` 0.6.0 or newer — the gate rejects it otherwise, so
+   an older extension refuses the pack instead of applying it without
+   narrowing. `severity` drives review enforcement: high-severity
+   company matches are preselected and cannot be deselected in the review
+   overlay, and managed policy can extend the lock to medium
+   (`companySecrets.enforceSeverity`). Matching is unaffected, and
+   "paste original" remains the explicit way out.
    Unknown fields are rejected so a typo cannot be silently ignored.
 3. Entity types are `PROJECT_CODE`, `TICKET_ID`, `INTERNAL_REF`, and
    `CUSTOM_SECRET`.
 4. Limits: 1,000 rules per pack, 512 characters per pattern, 4 MiB per pack file.
-   `priority` is 100–200, matching the host's accepted range.
+   `priority` is 100–200, matching the host's accepted range. The canonical
+   limits table for both the pack contract and the managed-bundle path is
+   [regex safety](../security/regex-safety.md).
 5. Rule ids are unique within the pack. The host applies the same field checks
    at load time and refuses the pack with `PACK_MALFORMED`, so a rule cannot
    pass the gate and then silently disappear. The authoritative regex engine is
@@ -113,10 +128,13 @@ verifies:
   installed as `native-messaging-host/trusted-keys/<keyId>.pub`;
 - `packs/fixtures/v2-signed.sig` with `packs/fixtures/keys/fixture-1.pub`;
 - that the tampered fixture does not verify;
-- that the unsigned, legacy, malformed, over-limit, and reserved-feature fixtures
-  land in their documented reject buckets (`PACK_SIGNATURE_MISSING`,
-  `PACK_UNSUPPORTED`, `PACK_MALFORMED`, `PACK_MALFORMED`,
-  `PACK_FEATURE_UNSUPPORTED`);
+- that the unsigned, legacy, malformed, over-limit, and bad-examples
+  fixtures land in their documented reject buckets (`PACK_SIGNATURE_MISSING`,
+  `PACK_UNSUPPORTED`, `PACK_MALFORMED`, `PACK_MALFORMED`, `PACK_MALFORMED`);
+- that the context-allowlist fixture is accepted, and that a feature pack
+  below the `minExtensionVersion` floor is rejected;
+- that every rule's `examples` agree with its pattern: positives match,
+  negatives do not;
 - that each pack `keyId` equals the fingerprint of the verifying key;
 - that `revoked.json` is well-formed.
 
