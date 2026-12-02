@@ -45,6 +45,13 @@ authoritative record of what it may say.
 | Rule distribution and offline grace | **OK** | MDM inline, NMH local, NMH HTTPS fetch with signature; 168-hour LKG cache; `docs/security/rule-distribution.md` |
 | Rule diagnostics and privacy-safe hit counters | **OK** | Per-rule IDs and integer counts, last sync/error count, local options card; `docs/security/rule-diagnostics.md` |
 | Custom entity labels for company rules | **OK** | Custom label validated end-to-end through Rust, placeholders, overlay, diagnostics; `docs/security/custom-entity-types.md` |
+| Company rule display labels | **OK** | `displayLabel` rides the rule and span wire and renders in the review overlay and rule test console; `tests/shared/custom-entity-types.test.ts`; ADR 0010 point 13 |
+| Context narrowing and per-rule allowlists | **OK** | Enforced end to end in the Rust matcher, the Go host, and the extension; packs using them must declare `minExtensionVersion` 0.6.0, gated by the pack checker; `crate/src/regex_recognizers.rs`, `native-messaging-host/packs/packs.go`, `tests/shared/company-rule-bundle.test.ts`; ADR 0010 point 12 |
+| Rule examples as a semantic authoring gate | **OK** | The pack checker fails a rule whose examples disagree with its pattern; `scripts/checks/check-company-packs.js`, `packs/fixtures/bad-examples.json`, `tests/scripts/check-company-packs.test.js` |
+| Severity-driven review enforcement | **OK** | High-severity company-rule matches stay selected and cannot be deselected, retyped, or dismissed; `companySecrets.enforceSeverity` widens the lock to medium; `src/ui/overlay/overlay-model.ts`, `tests/ui/overlay-model.test.ts`; ADR 0010 point 13 |
+| Signed pack installer and rollback | **OK** | `install-pack.ps1` stages the pack and `active.json` pointer; `install.ps1` auto-stages a signed `RulesPath`; `build-intune.ps1` fails a package without the verifying key; Windows CI runs `test-install.ps1`; `docs/release/company-secrets-deployment.md` |
+| Pack lifecycle audit events | **OK** | `pack.applied` / `pack.rejected` ride the hash-chained audit log and the opt-in SIEM forwarding with lowercased `PACK_` reason codes; `src/shared/audit/types.ts`, `tests/background/company-secrets-sync.test.ts`; `docs/security/audit-log.md` |
+| Configurable signed-policy sync interval | **OK** | `policySyncIntervalMinutes` (5-1440, default 60, policy-lockable) replaces the hardcoded 60-minute alarm; `tests/shared/managed-policy.test.ts`, `tests/background/service-worker-policy.test.ts`; `docs/security/kill-switch.md` |
 | Enforcement modes and per-site policy | **OK** | assistive/warn/block, exact-host managed overrides, policy locks, audit reasons; `docs/security/enforcement-modes.md` |
 | Bypass resistance (paste/drop/IME/context menu) | **OK (these paths only)** | Capture-phase paste/drop/beforeinput, warn/block, fail-closed; typing and direct DOM insertion remain out of scope; `docs/security/bypass-resistance.md` |
 | Rule test console | **OK** | Local synthetic sample through the WASM matcher, no storage/upload/audit; `docs/security/rule-test-console.md` |
@@ -85,7 +92,7 @@ happened to each claim.
 | 1 | SIEM forwarding, batching, retry, spool, kill-switch | **MISSING** | ADR 0007 stage 2 |
 | 2 | Typing, IME, and drag-and-drop interception | **MISSING** | ADR 0003 |
 | 3 | Signed CRX and SBOM release artifacts | **OK** | ZIP + SBOM signed with keyless Sigstore, SHA-256, CycloneDX SBOM; CRX signing remains with the Chrome Web Store or the self-hosted key |
-| 4 | `CHANGELOG.md` stops at public 0.5.0 and does not mention B2B changes | **PARTIAL** | Enterprise release train and changelog discipline |
+| 4 | `CHANGELOG.md` stops at public 0.5.0 and does not mention B2B changes | **PARTIAL** | The working repo's changelog now carries 0.6.0 with the B2B changes; the public repo still stops at 0.5.0 until the curated public push (`docs/developer/releasing.md`) |
 | 5 | Real-account ChatGPT smoke test | **PARTIAL** | Automated Test 6 covers the policy regression; real-site smoke remains in the pilot checklist |
 | 6 | DPO/legal sign-off for vault encryption and privacy docs | **PARTIAL** | Review package prepared (`docs/security/dpo-review-package.md`); DPO/legal decision pending under #23 |
 

@@ -54,6 +54,9 @@ The placeholder map is stored locally so that supported responses can be restore
 
 The review UI lets you ignore a detection for the current paste when it is not sensitive in context. Ignored text is pasted unchanged.
 
+In a managed deployment, spans from high-severity company rules may be locked
+by policy: they stay selected and cannot be ignored in the review.
+
 For repeated false positives, use the extension settings to add allowlist entries or adjust category sensitivity.
 
 ## Restoration
