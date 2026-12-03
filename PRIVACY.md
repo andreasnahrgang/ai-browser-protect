@@ -133,10 +133,11 @@ synthetic values, vault data, URLs, rule patterns, or user/device identifiers. A
 MDM tool may read the local file; nothing is transmitted to DFKI or any other server. See
 `docs/security/fleet-inventory.md`.
 
-**There is no SIEM forwarding and no incident reporter in the current build.** Nothing from the
-audit log leaves your browser automatically. A future opt-in SIEM feature would use a
-customer-controlled endpoint with mutual TLS and is not enabled until it is implemented,
-documented, and assessed. See ADR 0007 and `docs/security/audit-log.md`.
+**There is no SIEM forwarding and no incident reporter in the public store build.** Nothing from the
+audit log leaves your browser automatically in that build. The enterprise line adds an opt-in,
+metadata-only SIEM forwarding: a customer-controlled, bearer-authenticated webhook, enabled by
+managed policy, default off, sent by the native messaging host on the same device, never to DFKI.
+mTLS and CEF/OCSF formats are not implemented yet. See ADR 0007 and `docs/security/audit-log.md`.
 
 **What this means for the privacy policy.** Enterprise policy, the NMH, the audit log, and any
 future SIEM forwarding do not create a data flow to DFKI. They are either local configuration,

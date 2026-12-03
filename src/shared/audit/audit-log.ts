@@ -54,7 +54,6 @@ export const DEFAULT_AUDIT_CONFIG: AuditConfig = {
 const KEY_VERSION = 1;
 const MAX_ARRAY_ITEMS = 200;
 const MAX_CATEGORY_KEYS = 64;
-const MAX_POLICY_KEYS = 64;
 const MAX_NUMBER = 1_000_000_000;
 
 const CODE_RE = /^[a-z0-9][a-z0-9._:-]{0,63}$/;

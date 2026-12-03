@@ -32,7 +32,6 @@ export async function ensureWasm(): Promise<void> {
   initPromise = (async () => {
     // The generated wasm-bindgen JS wrapper is bundled into the offscreen entry.
     // Load the compiled WASM from the extension's packaged asset path.
-    // eslint-disable-next-line @typescript-eslint/no-require-imports
     const mod = await import(/* webpackIgnore: true */ '../../crate/pkg/privacy_guardrail_wasm.js');
     
     // Initialize the WASM module

@@ -65,6 +65,7 @@ function parseArgs(argv) {
 function runCiValidation(options = {}) {
   const version = options.version || readPackageVersion();
   runNpm('WASM build', ['run', 'build:wasm']);
+  runNpm('ESLint correctness gate', ['run', 'lint']);
   fs.mkdirSync(path.join(process.cwd(), 'test-results'), { recursive: true });
   runNpm('Unit tests with coverage', ['test', '--', '--coverage', '--json', '--outputFile=test-results/jest.json']);
   runNpm('Svelte and TypeScript component checks', ['run', 'check:svelte']);
@@ -82,6 +83,7 @@ function runCiValidation(options = {}) {
 function runReleaseStrictValidation(options = {}) {
   const version = options.version || readPackageVersion();
   runNpm('Version alignment', ['run', 'version:check', '--', version]);
+  runNpm('ESLint correctness gate', ['run', 'lint']);
   runNpm('Chrome permission audit', ['run', 'check:permissions']);
   runNpm('Extension ID check', ['run', 'check:extension-id']);
   runNpm('Privacy boundary check', ['run', 'check:privacy-boundary']);

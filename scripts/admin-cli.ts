@@ -37,7 +37,6 @@ import {
   RuleLifecycleError,
   parseRuleLedger,
   verifyRuleLedger,
-  RULE_LIFECYCLE_GENESIS,
   RULE_LIFECYCLE_SCHEMA_VERSION,
   type RuleLifecycleAction,
   type RuleLifecycleLedger,

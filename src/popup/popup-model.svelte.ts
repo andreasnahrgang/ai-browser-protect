@@ -1,56 +1,27 @@
-import { derived, writable, get, type Readable, type Writable } from 'svelte/store';
+import { writable, get, type Readable, type Writable } from 'svelte/store';
 import type {
-  ComposerMatchState,
-  DetectionOptions,
-  DetectPiiRequest,
-  GetPageProtectionStateRequest,
-  PageProtectionStateResponse,
-  GetNerStatusRequest,
-  GetSystemCompatibilityStatusRequest,
   GroupName,
   Message,
-  NerModelKey,
-  NerStatus,
   NerStatusChangedBroadcast,
-  NerStatusResponse,
-  PiiResultResponse,
-  PiiSpan,
-  ReplacementModeSetting,
   Settings,
   SettingsUpdatedMessage,
   SystemCompatibilityStatus,
-  SystemCompatibilityStatusResponse,
 } from '../shared/message-types';
-import {
-  ACTIVE_NER_MODELS,
-  nerModelChoices,
-  nerModelChoiceValue,
-  parseNerModelChoice,
-  runtimeNerModelKey,
-  type NerModelChoice,
-} from '../shared/constants';
-import { GROUP_NAMES, GROUP_DEFAULT_ON, filterByGroup } from '../shared/category-groups';
-import { applyAllowlistToText } from '../shared/feedback';
 import { loadIdentityVaultState } from '../shared/identity-vault';
 import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
-import { shouldAutoWarmLocalAi } from '../shared/local-ai-warmup-gate';
-import { deriveResourceSummary, type ResourceSummary } from '../shared/popup-resource-summary';
-import { packagedTermsUrl, PUBLIC_PROJECT_LINKS } from '../shared/project-links';
-import { minResolvedThreshold, resolveThreshold } from '../shared/sensitivity-resolver';
 import { SYSTEM_CHECK_STORAGE_KEY } from '../shared/system-check-storage';
-import { clearEntityMaps, clearFeedback as clearFeedbackLog, getFeedbackLog, loadSettings, loadSettingsWithManaged, saveSettings } from '../shared/storage';
+import { getFeedbackLog, loadSettingsWithManaged, saveSettings } from '../shared/storage';
 import { EMPTY_MANAGED_POLICY_STATE, type ManagedPolicyState } from '../shared/managed-policy';
 import { createNavigationModel, type NavigationModel } from './models/navigation-model';
 export { tabs } from './models/navigation-model';
 export type { TabDefinition, TabId, NavigationModel } from './models/navigation-model';
-import { createCategoriesModel, type DetectionCategory, type DetectionCategoryId } from './models/categories-model';
+import { createCategoriesModel, type DetectionCategory } from './models/categories-model';
 import { createVaultModel, type VaultModel } from './models/vault-model';
 import { createProtectionModel, type ProtectionModel } from './models/protection-model';
 import { createTestModel, type TestModel } from './models/test-model';
 import { createSettingsModel, type SettingsModel } from './models/settings-model';
-import { currentDetectionConfig } from './models/detection-config';
 export type { DetectionCategory, DetectionCategoryId } from './models/categories-model';
-import { status, type StatusPill, type StatusTone } from './models/status-pill';
+import { type StatusPill } from './models/status-pill';
 export type { StatusPill, StatusTone } from './models/status-pill';
 export type { VaultModel } from './models/vault-model';
 export type { ProtectionModel } from './models/protection-model';
@@ -82,15 +53,6 @@ async function broadcastSettings(settings: Settings): Promise<void> {
   const message: SettingsUpdatedMessage = { type: 'SETTINGS_UPDATED', payload: settings };
   const tabs = await chrome.tabs.query({});
   await Promise.all(tabs.map((tab) => tab.id ? chrome.tabs.sendMessage(tab.id, message).catch(() => undefined) : undefined));
-}
-
-function modelLabelFor(key: NerModelKey): string {
-  return ACTIVE_NER_MODELS.find((model) => model.key === key)?.label ?? key;
-}
-
-
-function openExternalUrl(url: string): void {
-  void chrome.tabs.create({ url });
 }
 
 export function createAppModels(): AppModels {
@@ -218,41 +180,4 @@ export function createAppModels(): AppModels {
 
   void init();
   return app;
-}
-
-type Timings = NonNullable<PiiResultResponse['payload']['timings']>;
-
-function formatTimings(timings?: Timings): string {
-  if (!timings) return '';
-  if (timings.nerMs !== undefined) return ` in ${timings.totalMs}ms (NER ${timings.nerMs}ms)`;
-  return ` in ${timings.totalMs}ms`;
-}
-function formatNoPii(timings?: Timings): string { return `No obvious PII detected${formatTimings(timings)}. Review before sending — detection can miss things.`; }
-function formatResults(spans: PiiSpan[], timings?: Timings): string {
-  let output = `Found ${spans.length} PII span(s)${formatTimings(timings)}:\n\n`;
-  for (const span of spans) {
-    output += `  "${span.text}"\n`;
-    output += `    Type: ${span.entity_type}\n`;
-    output += `    Score: ${(span.score * 100).toFixed(1)}%\n`;
-    output += `    Position: ${span.start}-${span.end}\n`;
-    output += `    Source: ${span.source}\n`;
-    if (span.nerRawLabel) output += `    Raw label: ${span.nerRawLabel}\n`;
-    output += `\n`;
-  }
-  return output;
-}
-function formatNerStatusLine(statusValue: NerStatus): string {
-  const model = statusValue.modelLabel ? `${statusValue.modelLabel}: ` : '';
-  const label = statusValue.state === 'ready' ? 'NER ready'
-    : statusValue.state === 'idle' ? 'NER not loaded'
-    : statusValue.state === 'loading' ? 'NER loading'
-    : statusValue.state === 'failed' ? 'NER failed'
-    : 'NER unavailable';
-  return statusValue.message ? `${model}${label}: ${statusValue.message}` : `${model}${label}`;
-}
-function shortModelLabel(label: string): string {
-  if (label.startsWith('AI4Privacy')) return 'AI4Privacy';
-  if (label.startsWith('BardsAI')) return 'BardsAI';
-  if (label.startsWith('HikmaAI')) return 'HikmaAI';
-  return label;
 }

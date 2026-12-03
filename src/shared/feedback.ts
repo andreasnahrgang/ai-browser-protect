@@ -1,4 +1,4 @@
-import type { AllowlistEntry, BlocklistEntry, FeedbackEntry, PiiSpan } from './message-types';
+import type { AllowlistEntry, BlocklistEntry, PiiSpan } from './message-types';
 import { getFeedbackLog } from './storage';
 import { matchPattern } from './pattern-matcher';
 import { stringIndexToByteOffset } from './text-offsets';

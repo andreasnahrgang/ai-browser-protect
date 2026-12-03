@@ -1,7 +1,6 @@
 import type {
   CancelDetectionRequest,
   DetectionCanceledResponse,
-  Settings,
 } from "../shared/message-types";
 import { loadSettings } from "../shared/storage";
 import { recentForegroundSupportedPageActivityAt } from "./supported-page-activity";

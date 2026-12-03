@@ -2,7 +2,7 @@
 
 import { PageStatusChip } from '../../src/ui/page-status-chip/page-status-chip';
 
-function getRoot(chip: PageStatusChip): HTMLElement | null | undefined {
+function getRoot(_chip: PageStatusChip): HTMLElement | null | undefined {
   return document.getElementById('pg-page-status-chip-host')?.shadowRoot?.querySelector('.pg-chip') as HTMLElement | null;
 }
 

@@ -15,13 +15,6 @@ function settings(
   return { minConfidence, sensitivityMode, groupThresholds };
 }
 
-function expectedThreshold(entityType: EntityType, sliderPos: number): number {
-  const { baseline, delta } = CATEGORY_THRESHOLDS[entityType];
-  const floor = Math.max(0, baseline - delta);
-  const ceiling = Math.min(1, baseline + delta);
-  return ceiling - sliderPos * (ceiling - floor);
-}
-
 const ALL_ENTITY_TYPES = Object.keys(CATEGORY_THRESHOLDS) as EntityType[];
 
 // --- Baseline: slider at 0.5 equals each category's baseline threshold ---

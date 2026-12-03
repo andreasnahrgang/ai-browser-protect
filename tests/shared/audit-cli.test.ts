@@ -6,7 +6,6 @@ import {
 } from '../../src/shared/audit/audit-log';
 
 // The CLI is plain CommonJS so it can run without a TS toolchain.
-// eslint-disable-next-line @typescript-eslint/no-var-requires
 const cli = require('../../scripts/audit-verify.js') as {
   verify: (
     exported: unknown,

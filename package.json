@@ -51,7 +51,8 @@
     "benchmark:openpii:download": "node scripts/download-openpii-dataset.js",
     "benchmark:openpii:build": "node scripts/build-openpii-corpus.js",
     "clean": "rm -rf dist crate/pkg crate/target",
-    "launch-chrome-without-webgpu-mac": "/Applications/Google\\ Chrome.app/Contents/MacOS/Google\\ Chrome --user-data-dir=/private/tmp/pg-cpu-chrome --disable-features=WebGPU  --disable-gpu"
+    "launch-chrome-without-webgpu-mac": "/Applications/Google\\ Chrome.app/Contents/MacOS/Google\\ Chrome --user-data-dir=/private/tmp/pg-cpu-chrome --disable-features=WebGPU  --disable-gpu",
+    "lint": "eslint ."
   },
   "engines": {
     "node": ">=20"
@@ -63,6 +64,7 @@
     "chrome-types": "^0.1.297",
     "copy-webpack-plugin": "^14.0.0",
     "css-loader": "^7.1.2",
+    "eslint": "^10.16.0",
     "html-webpack-plugin": "^5.6.3",
     "jest": "^29.7.0",
     "jest-environment-jsdom": "30.3.0",
@@ -75,6 +77,7 @@
     "ts-jest": "^29.2.5",
     "ts-loader": "^9.5.1",
     "typescript": "^5.6.3",
+    "typescript-eslint": "^8.74.0",
     "webpack": "^5.95.0",
     "webpack-cli": "^5.1.4"
   },

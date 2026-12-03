@@ -6,6 +6,8 @@ import { LiveE2EError } from './classifier';
 import type { LiveRunMetadata, ProviderName } from './contracts';
 
 const execFile = promisify(execFileCallback);
+// Plain CommonJS helper shared with the webpack config; no ESM build of it exists.
+// eslint-disable-next-line @typescript-eslint/no-require-imports
 const packaging = require('../../scripts/extension-packaging') as {
   ACTIVE_PREPARED_MODEL_SOURCE_DIR: string;
   ACTIVE_PACKAGED_MODEL_DIR: string;

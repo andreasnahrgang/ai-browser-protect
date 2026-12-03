@@ -188,11 +188,8 @@ describe('deAnonymize — mangled placeholder restoration', () => {
 
 describe('hasReversibleContent — mangled detection', () => {
   // Imported lazily to keep the existing test file's surface intact.
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { hasReversibleContent } = require('../../src/shared/de-anonymizer');
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { emptyVaultData } = require('../../src/shared/identity-vault');
-  // eslint-disable-next-line @typescript-eslint/no-var-requires
   const { anonymizeWithVault } = require('../../src/shared/anonymizer');
 
   test('flags responses whose only reversible content is a mangled placeholder', () => {

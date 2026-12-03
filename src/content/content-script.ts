@@ -52,7 +52,6 @@ import {
 import { checkAdapterHealth } from '../shared/adapter-health';
 import {
   type IdentityVaultData,
-  type ReplacementMode,
   emptyVaultData,
   loadIdentityVaultState,
 } from '../shared/identity-vault';

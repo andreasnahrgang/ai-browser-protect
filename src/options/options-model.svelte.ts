@@ -1,7 +1,5 @@
 import { writable, type Writable } from 'svelte/store';
 import type {
-  AllowlistEntry,
-  BlocklistEntry,
   CancelDetectionBehavior,
   EntityType,
   GroupName,
@@ -16,25 +14,9 @@ import type { CompanySecretsPackStatus } from '../shared/company-secrets';
 import {
   type IdentityRecord,
   type IdentityVaultData,
-  type IdentityVaultState,
-  VaultLockedError,
-  changeIdentityVaultPassphrase,
-  clearIdentityVault,
-  deleteRecord,
-  disableIdentityVaultOsUnlock,
-  emptyVaultData,
-  enableIdentityVaultOsUnlock,
-  loadIdentityVaultState,
-  lockIdentityVault,
-  recordsByRecency,
-  removeIdentityVaultEncryption,
-  saveIdentityVault,
-  setupIdentityVaultEncryption,
-  unlockIdentityVault,
-  unlockIdentityVaultWithOs,
   updateRecord,
 } from '../shared/identity-vault';
-import { loadSettings, saveSettings } from '../shared/storage';
+import { saveSettings } from '../shared/storage';
 import {
   ADAPTER_HEALTH_STORAGE_KEY,
   type AdapterHealthReport,
@@ -58,9 +40,7 @@ import type { DebugSystemCheckScenario } from './debug-fixtures';
 import { createBlocklistModel } from './blocklist-model';
 import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
 import { emitAuditEvent } from '../shared/audit/client';
-import { touchVaultActivity } from '../shared/crypto/vault-activity';
 import type { OsKeyProvider, OsWrapInfo } from '../shared/crypto/vault-crypto';
-import { getOsVaultKeyStatus } from '../shared/crypto/os-vault-key';
 import type { AuditEvent, AuditVerificationResult } from '../shared/audit/types';
 import type { ManagedPolicyState } from '../shared/managed-policy';
 import type { EnforcementMode } from '../shared/message-types';

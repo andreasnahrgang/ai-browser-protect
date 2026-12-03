@@ -8,7 +8,6 @@ import {
   type CompanySecretsSeverityCounts,
   type CompanySecretsSignatureState,
   type CompanySecretsSyncResult,
-  type WasmCompanyRule,
 } from '../shared/company-secrets';
 import { appendConfiguredAuditEvent } from '../shared/audit/background';
 import { CompanyRuleBundleError, validateCompanyRuleBundle } from '../shared/company-rule-bundle';
