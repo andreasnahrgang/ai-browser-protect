@@ -11,7 +11,6 @@ import {
   loadIdentityVault,
   saveIdentityVault,
   clearIdentityVault,
-  type IdentityVaultData,
   type IdentityRecord,
 } from '../../src/shared/identity-vault';
 import type { PiiSpan } from '../../src/shared/message-types';

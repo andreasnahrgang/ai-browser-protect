@@ -206,7 +206,6 @@ export function buildReverseIndex(
       // The vault counter is supposed to prevent this; we log it for
       // defensive tracing.
       if (map.has(record.syntheticValue)) {
-        // eslint-disable-next-line no-console
         console.warn(
           '[PG:vault] synthetic value collision',
           record.syntheticValue,

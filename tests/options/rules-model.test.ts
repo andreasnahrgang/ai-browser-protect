@@ -1,5 +1,4 @@
 import { get } from 'svelte/store';
-import { DEFAULT_SETTINGS } from '../../src/shared/constants';
 import { createRulesModel } from '../../src/options/rules-model';
 
 jest.mock('../../src/shared/storage', () => ({

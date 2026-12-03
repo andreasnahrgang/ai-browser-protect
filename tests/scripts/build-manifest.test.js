@@ -52,6 +52,19 @@ describe('manifest variants', () => {
     expect(manifest.storage.managed_schema).toBe('schemas/managed-policy.json');
   });
 
+  test('both builds carry the same local-only extension CSP', () => {
+    const rootDir = path.resolve(__dirname, '../..');
+    const base = loadManifest({ rootDir });
+    const enterprise = loadManifest({ rootDir, enterprise: true });
+    const csp = base.content_security_policy.extension_pages;
+
+    expect(csp).toBe("script-src 'self' 'wasm-unsafe-eval'; object-src 'self'");
+    expect(enterprise.content_security_policy.extension_pages).toBe(csp);
+    // Remote script sources stay out of both builds; the enterprise overlay
+    // cannot fork the CSP because it is not an allowed overlay key.
+    expect(csp).not.toMatch(/https?:\/\//);
+  });
+
   test('fails when the enterprise overlay is missing', () => {
     const rootDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-manifest-'));
     fs.writeFileSync(path.join(rootDir, 'manifest.json'), '{"manifest_version":3}');

@@ -1,5 +1,4 @@
 import type {
-  CancelDetectionRequest,
   CompanySecretsStatusResponse,
   DetectPiiRequest,
   DetectionCanceledResponse,
@@ -9,7 +8,6 @@ import type {
   OpenOptionsPageRequest,
   PiiResultResponse,
   SystemCompatibilityStatusResponse,
-  SystemSignalsResponse,
 } from "../shared/message-types";
 import { loadSettings, saveSettings, logFeedback } from "../shared/storage";
 import {
