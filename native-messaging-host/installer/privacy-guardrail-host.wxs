@@ -38,6 +38,10 @@
     <MajorUpgrade DowngradeErrorMessage="A newer version of Privacy Guardrail is already installed." />
     <MediaTemplate EmbedCab="yes" />
 
+    <!-- Fragments link only when referenced (WiX v4 semantics); this pulls
+         the generated trust-root components into the package. -->
+    <ComponentGroupRef Id="TrustRootComponents" />
+
     <StandardDirectory Id="CommonAppDataFolder">
       <Directory Id="INSTALLDIR" Name="PrivacyGuardrail">
         <Directory Id="PACKSDIR" Name="packs">

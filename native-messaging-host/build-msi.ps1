@@ -110,29 +110,36 @@ $manifest = [ordered]@{
 $manifestJson = $manifest | ConvertTo-Json -Depth 4
 [System.IO.File]::WriteAllText((Join-Path $msiStaging "com.privacyguardrail.secrets.json"), $manifestJson, $utf8NoBom)
 
-# WiX fragment for the staged trust root, regenerated per build. Each file
-# component carries the directory ACL; a CreateFolder-only component would
-# have no key path. The ACL uses the native SDDL form: BA/SY/BU aliases are
+# WiX fragment for the staged trust root, regenerated per build. The files
+# ride in a ComponentGroup that the package references explicitly: WiX links
+# fragments only when referenced, and command-line input alone drops them.
+# Each component binds to the directory through the Directory attribute and
+# carries the directory ACL; a CreateFolder-only component would have no key
+# path. The ACL uses the native SDDL form: BA/SY/BU aliases are
 # language-independent; util:PermissionEx with a SID string fails at install
 # time (LookupAccountName), so it is not used anywhere in this package.
 $fragment = New-Object System.Text.StringBuilder
 [void]$fragment.AppendLine('<?xml version="1.0" encoding="utf-8"?>')
 [void]$fragment.AppendLine('<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">')
 [void]$fragment.AppendLine('  <Fragment>')
-[void]$fragment.AppendLine('    <DirectoryRef Id="TRUSTEDKEYSDIR">')
+[void]$fragment.AppendLine('    <ComponentGroup Id="TrustRootComponents">')
 $trustFiles = Get-ChildItem -Path $msiTrust -File
 $index = 0
 foreach ($file in $trustFiles) {
     $safeId = ($file.BaseName -replace '[^0-9a-zA-Z]', '')
-    [void]$fragment.AppendLine("      <Component Id=""TrustRoot.$safeId$index"" Guid=""*"">")
+    [void]$fragment.AppendLine("      <Component Id=""TrustRoot.$safeId$index"" Guid=""*"" Directory=""TRUSTEDKEYSDIR"">")
     [void]$fragment.AppendLine("        <File Id=""TrustRootFile.$safeId$index"" Source=""`$(var.StageDir)\trusted-keys\$($file.Name)"" />")
-    [void]$fragment.AppendLine('        <CreateFolder>')
-    [void]$fragment.AppendLine('          <PermissionEx Sddl="O:SYG:SYD:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;GRGX;;;BU)" />')
-    [void]$fragment.AppendLine('        </CreateFolder>')
+    if ($index -eq 0) {
+        # The directory ACL is authored once; a second PermissionEx on the
+        # same folder is a duplicate MsiLockPermissionsEx row (WIX0091).
+        [void]$fragment.AppendLine('        <CreateFolder>')
+        [void]$fragment.AppendLine('          <PermissionEx Sddl="O:SYG:SYD:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;GRGX;;;BU)" />')
+        [void]$fragment.AppendLine('        </CreateFolder>')
+    }
     [void]$fragment.AppendLine('      </Component>')
     $index++
 }
-[void]$fragment.AppendLine('    </DirectoryRef>')
+[void]$fragment.AppendLine('    </ComponentGroup>')
 [void]$fragment.AppendLine('  </Fragment>')
 [void]$fragment.AppendLine('</Wix>')
 $fragmentPath = Join-Path $PSScriptRoot "installer\generated-trusted-keys.wxs"
