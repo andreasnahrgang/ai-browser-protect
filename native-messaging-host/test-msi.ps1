@@ -64,6 +64,16 @@ function Invoke-Msiexec {
     return $proc.ExitCode
 }
 
+# On any failure, the msiexec verbose log travels with the test output so a
+# CI log alone is enough to diagnose the run.
+function Dump-MsiexecLogs {
+    Get-ChildItem -Path $env:TEMP -Filter "pg-msi-*.log" -ErrorAction SilentlyContinue |
+        ForEach-Object {
+            Write-Host "--- $($_.Name) (last 60 lines) ---"
+            Get-Content -Path $_.FullName -Tail 60 | ForEach-Object { Write-Host $_ }
+        }
+}
+
 try {
     # Precondition: no leftover from an install.ps1 run collides with the MSI.
     & (Join-Path $PSScriptRoot "uninstall.ps1")
@@ -123,6 +133,7 @@ try {
     exit 0
 }
 catch {
+    Dump-MsiexecLogs
     Write-Error "MSI integration test failed: $_"
     exit 1
 }

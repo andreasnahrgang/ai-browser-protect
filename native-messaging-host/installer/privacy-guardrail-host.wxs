@@ -75,6 +75,59 @@
           <File Id="CompanyRulesSignature" Source="$(var.StageDir)\company-secrets.json.sig" />
         </Component>
 
+        <Component Id="ChromeNativeMessaging" Guid="*">
+          <RegistryValue Root="HKLM"
+            Key="SOFTWARE\Google\Chrome\NativeMessagingHosts\com.privacyguardrail.secrets"
+            Type="string" Value="[#NmhManifestFile]" KeyPath="yes" />
+        </Component>
+        <Component Id="ChromeBetaNativeMessaging" Guid="*">
+          <RegistryValue Root="HKLM"
+            Key="SOFTWARE\Google\Chrome Beta\NativeMessagingHosts\com.privacyguardrail.secrets"
+            Type="string" Value="[#NmhManifestFile]" KeyPath="yes" />
+        </Component>
+        <Component Id="ChromeDevNativeMessaging" Guid="*">
+          <RegistryValue Root="HKLM"
+            Key="SOFTWARE\Google\Chrome Dev\NativeMessagingHosts\com.privacyguardrail.secrets"
+            Type="string" Value="[#NmhManifestFile]" KeyPath="yes" />
+        </Component>
+        <Component Id="ChromeSxSNativeMessaging" Guid="*">
+          <RegistryValue Root="HKLM"
+            Key="SOFTWARE\Google\Chrome SxS\NativeMessagingHosts\com.privacyguardrail.secrets"
+            Type="string" Value="[#NmhManifestFile]" KeyPath="yes" />
+        </Component>
+        <Component Id="EdgeNativeMessaging" Guid="*">
+          <RegistryValue Root="HKLM"
+            Key="SOFTWARE\Microsoft\Edge\NativeMessagingHosts\com.privacyguardrail.secrets"
+            Type="string" Value="[#NmhManifestFile]" KeyPath="yes" />
+        </Component>
+        <Component Id="EdgeBetaNativeMessaging" Guid="*">
+          <RegistryValue Root="HKLM"
+            Key="SOFTWARE\Microsoft\Edge Beta\NativeMessagingHosts\com.privacyguardrail.secrets"
+            Type="string" Value="[#NmhManifestFile]" KeyPath="yes" />
+        </Component>
+        <Component Id="EdgeDevNativeMessaging" Guid="*">
+          <RegistryValue Root="HKLM"
+            Key="SOFTWARE\Microsoft\Edge Dev\NativeMessagingHosts\com.privacyguardrail.secrets"
+            Type="string" Value="[#NmhManifestFile]" KeyPath="yes" />
+        </Component>
+        <Component Id="ChromiumNativeMessaging" Guid="*">
+          <RegistryValue Root="HKLM"
+            Key="SOFTWARE\Chromium\NativeMessagingHosts\com.privacyguardrail.secrets"
+            Type="string" Value="[#NmhManifestFile]" KeyPath="yes" />
+        </Component>
+        <Component Id="DetectionValues" Guid="*">
+          <RegistryValue Root="HKLM" Key="SOFTWARE\Policies\PrivacyGuardrail"
+            Name="CompanySecretsVersion" Type="string" Value="$(var.MsiVersion)" KeyPath="yes" />
+          <RegistryValue Root="HKLM" Key="SOFTWARE\Policies\PrivacyGuardrail"
+            Name="CompanySecretsPath" Type="string" Value="[#CompanyRulesFile]" />
+          <RegistryValue Root="HKLM" Key="SOFTWARE\Policies\PrivacyGuardrail"
+            Name="NativeMessagingHostPath" Type="string" Value="[#CompanySecretsHostExe]" />
+          <RegistryValue Root="HKLM" Key="SOFTWARE\Policies\PrivacyGuardrail"
+            Name="ExtensionId" Type="string" Value="$(var.ExtensionId)" />
+          <RegistryValue Root="HKLM" Key="SOFTWARE\Policies\PrivacyGuardrail"
+            Name="RulesServiceAccount" Type="string" Value="" />
+        </Component>
+
       </Directory>
     </StandardDirectory>
   </Package>
