@@ -93,11 +93,6 @@ if ($rulesMeta -and $rulesMeta.keyId) {
     Write-Host "Pack keyId $($rulesMeta.keyId) has a matching trusted key."
 }
 
-if ($SkipIntunePackage) {
-    Write-Host "Skipping Intune package (verification build)."
-    exit 0
-}
-
 $packageDir = Join-Path $OutputDir "CompanySecretsSyncTool_$Version"
 if (Test-Path $packageDir) { Remove-Item -Path $packageDir -Recurse -Force }
 New-Item -ItemType Directory -Path $packageDir -Force | Out-Null
@@ -124,6 +119,11 @@ Copy-Item "install.ps1" $packageDir
 Copy-Item "install-pack.ps1" $packageDir
 Copy-Item "uninstall.ps1" $packageDir
 Copy-Item "detection.ps1" $packageDir
+
+if ($SkipIntunePackage) {
+    Write-Host "Skipping the .intunewin wrap (verification build); the staged package stays for build-msi.ps1."
+    exit 0
+}
 
 $utilPath = Join-Path $env:USERPROFILE ".intune\IntuneWinAppUtil.exe"
 if (-not (Test-Path $utilPath)) {

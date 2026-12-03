@@ -169,12 +169,32 @@ plaintext JSON backup before enabling encryption if the records matter.
   still in extension session memory.
 - Export is plaintext. Treat exported files as sensitive.
 
+## Downgrade to 0.5.0
+
+Downgrading an extension profile from a current build to 0.5.0 after encryption
+was enabled is **not supported and loses access to the encrypted records**.
+0.5.0 expects a plaintext `IdentityVaultData` object (schema version 1) under
+`pg_identity_vault` and cannot read the AES-256-GCM envelope (version 2): its
+vault appears empty. The envelope itself survives a read, but the first vault
+write under 0.5.0 (adding a record, a save) overwrites the stored value with
+plaintext 0.5.0 data, and the encrypted records are gone.
+
+This is a deliberate non-guarantee, not a silent data-loss path: an operator
+who must downgrade removes encryption first. `removeIdentityVaultEncryption`
+writes the vault back as plaintext before the downgrade, and a plaintext JSON
+export serves the same purpose. No code exists to unwrap an envelope in 0.5.0,
+and none will be added to a released tag.
+
 ## Tests
 
 - `tests/shared/vault-crypto.test.ts` — round-trip, wrong passphrase, corrupted
   ciphertext, stale key, envelope validation, large base64 payloads.
 - `tests/shared/vault-encryption.test.ts` — migration, lock/unlock, save while
   locked, passphrase change, encryption removal, clear, corrupted envelope.
+- `tests/migration/v0.5.0-storage.test.ts` — a full 0.5.0 storage state (23-field
+  settings, plaintext vault with schema version 1, feedback, conversation
+  records) loads with no field loss, and the plaintext vault migrates into the
+  envelope with all records, counters, and metadata preserved.
 - `tests/shared/vault-os-wrap.test.ts` — enable/disable OS unlock, OS unlock,
   lost OS entry with passphrase fallback, passphrase change re-wrap, remove/clear
   deletion.

@@ -52,7 +52,8 @@
     "benchmark:openpii:build": "node scripts/build-openpii-corpus.js",
     "clean": "rm -rf dist crate/pkg crate/target",
     "launch-chrome-without-webgpu-mac": "/Applications/Google\\ Chrome.app/Contents/MacOS/Google\\ Chrome --user-data-dir=/private/tmp/pg-cpu-chrome --disable-features=WebGPU  --disable-gpu",
-    "lint": "eslint ."
+    "lint": "eslint .",
+    "package:offline-bundle": "node scripts/package-offline-bundle.js"
   },
   "engines": {
     "node": ">=20"
