@@ -83,6 +83,44 @@ host would reject with `PACK_KEY_UNKNOWN`:
 
 The package also ships `install-pack.ps1` for later pack rotation and rollback.
 
+## MSI deployment (SCCM and GPO)
+
+`build-msi.ps1` packages the same signed staging into an MSI for
+deployment systems that install software directly:
+
+```powershell
+./build-msi.ps1 -Version 1.1.0 -StagingDir .\dist\intune\CompanySecretsSyncTool_1.1.0
+```
+
+The MSI mirrors `install.ps1` for the standard case: files under
+`%ProgramData%\PrivacyGuardrail`, the packs staging with the `active.json`
+pointer, the trust root, all eight native-messaging registry keys, the
+`Policies\PrivacyGuardrail` detection values, and the least-privilege ACL
+model. Silent install, upgrade, and uninstall:
+
+```powershell
+msiexec /i PrivacyGuardrailHost_1.1.0.msi /qn /norestart
+msiexec /x PrivacyGuardrailHost_1.1.0.msi /qn /norestart
+```
+
+Scope limits, deliberate: the NMH manifest is baked at build time with one
+extension id (default: the public extension) and the standard ProgramData
+path, so deployments that need a custom extension id at install time or
+`-RulesServiceAccount` grants use the intunewin path. The build requires a
+signed schema v2 pack whose keyId has a staged trusted key — it fails
+closed exactly like `build-intune.ps1`. Windows Installer removes only what
+it installed: trusted keys an administrator added by hand survive an
+uninstall. Directory ACLs use the MSI 5.0 native `PermissionEx` with an SDDL
+string (`BA`/`SY`/`BU` aliases are language-independent); the WiX
+`util:PermissionEx` with a SID in `User` is avoided because it resolves
+account names at install time and fails with `0x80070534`. The build pins
+WiX 6.x on purpose: WiX 7 requires accepting the Open Source Maintenance Fee
+EULA, a licensing decision this project has not made. The CI verify job
+exercises the silent install, same-version reinstall, and uninstall
+(`test-msi.ps1`); MSIX is a separate decision that waits for MSI field
+experience, because the MSIX AppContainer would re-negotiate the
+ProgramData ACL model and the native-messaging path conventions.
+
 ## Installing the trust root
 
 `install.ps1` installs the host, the manifest, `company-secrets.json`, and
@@ -151,6 +189,36 @@ under that name, so the two are already in step:
 .\install.ps1 -ExtensionId <32-character-extension-id> -RulesPath .\tenant-pack\company-secrets.json
 ```
 
+## Rollback in under one hour
+
+The endpoint-side rollback is one pointer swap: `install-pack.ps1` with the
+previous pack file. The CI integration test times it (it runs in seconds)
+and asserts the one-hour budget. The full rollback time is distribution,
+not the endpoint:
+
+1. **Stop the bleeding (minutes).** Publish `killSwitch: true` through the
+   managed-policy channel; the extension locks, the matcher clears, and a
+   critical audit event records it. The switch is documented in
+   [the kill switch doc](../security/kill-switch.md).
+2. **Keep the previous pack (operator duty).** Retain the last pack file
+   and its signature per tenant in the package share; a rollback deploys
+   exactly those bytes, never a re-authored file.
+3. **Roll back per ring.** Republish the previous pack through the same
+   Intune assignment the broken ring used. The endpoint command is
+   `install-pack.ps1` with the previous pack; the pack card must show the
+   old pack id, version, and a verified signature.
+4. **Verify.** The fleet status reader (`mdm/Get-PrivacyGuardrailStatus.ps1
+   -FailOnStale`) reports rulesKeyId, sync state, and signature validity per
+   device; the tamper drill in the rollout checklist rehearses the failure
+   path.
+
+The one-hour budget is therefore a distribution commitment: keep the
+previous pack on the share, configure the ring's check-in interval so a
+required assignment reaches it within the hour, and rehearse the pointer
+swap once per tenant before an incident has to rely on it. Removing
+`packs\active.json` entirely falls back to the flat legacy rules file —
+the last resort when even the previous pack is untrusted.
+
 ## Revocation distribution
 
 `revoked.json` is a local, administrator-owned file beside the public keys:
@@ -194,10 +262,80 @@ Value: gpjhocajjbfabmaamiabdnnmckfapbkl;https://clients2.google.com/service/upda
 Without Track 2, the extension never reaches the managed devices and the
 native messaging host sits idle.
 
+## Offline (air-gap) bundle
+
+For tenants whose endpoints cannot reach the Chrome Web Store path or whose
+installation must be verifiable offline, `scripts/package-offline-bundle.js`
+assembles one folder from an already-built staging directory:
+
+```bash
+npm run package:offline-bundle -- \
+  --out <output-dir> \
+  --nmh-dir native-messaging-host/dist/intune/CompanySecretsSyncTool_<version> \
+  --extension-zip <reviewed-extension-build.zip> \
+  --version <version> \
+  --mdm-dir native-messaging-host/mdm
+```
+
+The bundle contains `host/` (installer scripts, host binary, signed pack,
+signature, trust root, MDM status reader), `extension/` (the reviewed build
+ZIP including the packaged detection model), a generated
+`README-offline-install.md`, and `SHA256SUMS` over every file — the ZIP
+checksum thereby also proves model integrity. The assembler fails closed like
+`build-intune.ps1`: no bundle ships an unsigned pack, a non-v2 pack, or a pack
+whose `keyId` has no staged trusted key. It verifies presence and pairing, not
+the cryptography; the host verifies the signature when it loads the pack.
+
+The `Build Company Secrets` workflow can assemble the same bundle on dispatch:
+run it with a version and an `extension_zip_url`, and the job uploads the
+`OfflineBundle-<version>` artifact next to the `.intunewin`.
+
+The extension normally arrives through the force-install policy above. In a
+network-isolated environment, use your Chrome update proxy or the self-hosted
+CRX path; the bundled ZIP is the reviewed build artifact for offline
+inspection, not a CRX.
+
+## Staged rollout rings
+
+Rings are Intune assignment configuration, not code: each ring is an
+assignment of the same Win32 app to a device group, with a dwell time and an
+exit gate. The model a rollout follows:
+
+| Ring | Devices | Intune assignment | Dwell | Exit criteria |
+|---|---|---|---|---|
+| Pilot | 1–5, IT and security volunteers | required | 24–48 h | pack card shows the pack id, version, and a verified signature on every device; kill-switch and tamper drills run once; fleet status reader green |
+| Ring 1 | ~5–10 %, one department or site | required | ≥ 24 h | no `PACK_` errors in the fleet status; sync success on every reporting device |
+| Ring 2 | one complete site or department | required | 24–72 h | same as Ring 1 plus a support-ticket review |
+| Broad | the whole fleet | required (available only for opt-in teams) | — | fleet reader monitored on a schedule |
+
+Rules that keep the rings honest:
+
+- **A ring advances by version, never by editing a pack in place.** Each
+  ring deploys the next named package (`CompanySecretsSyncTool_<version>`)
+  and its named pack; the pack card and the `-verify` output name what a
+  device runs.
+- **Pinning:** a pack may declare `minExtensionVersion`; an older host refuses
+  it (`PACK_FEATURE_UNSUPPORTED`). A ring with outdated hosts stays on its
+  current pack until the host updates — that is the pin, and it is deliberate.
+- **The check-in interval is the rollback lever.** The rollback runbook's
+  one-hour budget holds per ring only when the ring's assignment check-in is
+  configured at an hour or less; a ring that checks in daily has a daily
+  rollback, not an hourly one.
+
+Dwell times are operator guidance, not enforced by the tooling.
+
 ## Rollout checklist
 
 1. **Pre-flight**: `npm run check:company-packs`, sign the pack, verify the
-   signature with the snippet under *Lifecycle*.
+   signature with the snippet under *Lifecycle*, and run the host verifier
+   against the staged package:
+
+   ```powershell
+   .\CompanySecretsHost.exe -verify .\company-secrets.json -keys .\trusted-keys
+   ```
+
+   Exit 0 prints the verified summary (pack id, version, rule counts, key id,
+   hash); exit 1 names the rejection code from the table below.
 2. **Package**: `build-intune.ps1 -RulesPath <tenant pack> -TrustedKeysPath
    <tenant keys>`; the build fails when the pack's `keyId` has no staged key.
 3. **Install**: the `.intunewin` runs `install.ps1`; a signed `-RulesPath` is
@@ -231,13 +369,16 @@ native messaging host sits idle.
 
 The installer wiring is implemented: `install.ps1` copies the packaged trust
 root, a signed `-RulesPath` is staged under `packs\` with an `active.json`
-pointer, `install-pack.ps1` rotates and rolls back packs, and
-`build-intune.ps1` fails a package whose pack has no verifying key. Still open:
+pointer, `install-pack.ps1` rotates and rolls back packs, `build-intune.ps1`
+fails a package whose pack has no verifying key, and the host ships a
+`-verify` mode for pre-deployment verification. Still open:
 
-1. **Host-side standalone verification CLI.** The host verifies a pack when it
-   loads it and the Go tests cover the shipped starter pair, but there is no
-   `-verify` flag an operator can run against a staged package. Pre-deployment
-   verification is the Node checker plus the snippet above.
+1. **Host-side standalone verification CLI.** Implemented:
+   `CompanySecretsHost.exe -verify <pack> [-keys <trust-root>]` runs the same
+   load, trust-root, revocation, and signature checks as the `GET_RULES`
+   path, prints a JSON summary, and reports the verdict in the exit code. The
+   Node pack checker and the snippet under *Lifecycle* remain the
+   authoring-side checks.
 2. **Revocation tooling.** Adding a key id or pack id is a manual JSON edit.
    There is no command that validates and distributes `revoked.json`.
 3. **Service-account pack publishing.** `-RulesServiceAccount` may update the

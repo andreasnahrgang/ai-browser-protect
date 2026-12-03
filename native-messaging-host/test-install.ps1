@@ -148,6 +148,22 @@ try {
     # Idempotent: a second run with the same pack succeeds.
     & (Join-Path $PSScriptRoot "install-pack.ps1") -PackPath $starterPack -PackName "starter-pack.json"
 
+    # Rotation and rollback: the pointer swap is the endpoint-side rollback
+    # and must stay far below the one-hour budget; the timer records it.
+    & (Join-Path $PSScriptRoot "install-pack.ps1") -PackPath $starterPack -PackName "ring-two-pack.json"
+    Assert-Condition (Test-Path (Join-Path $packsDir "ring-two-pack.json")) "rotated pack was not staged"
+    $rotated = Get-Content -Path (Join-Path $packsDir "active.json") -Raw | ConvertFrom-Json
+    Assert-Condition ($rotated.pack -eq "ring-two-pack.json") "rotation did not move the pointer"
+
+    $rollback = Measure-Command {
+        & (Join-Path $PSScriptRoot "install-pack.ps1") -PackPath $starterPack -PackName "starter-pack.json"
+    }
+    $rolled = Get-Content -Path (Join-Path $packsDir "active.json") -Raw | ConvertFrom-Json
+    Assert-Condition ($rolled.pack -eq "starter-pack.json") "rollback did not restore the pointer"
+    Assert-Condition (Test-Path (Join-Path $packsDir "starter-pack.json.sig")) "rollback lost the previous pack signature"
+    Assert-Condition ($rollback.TotalMinutes -lt 60) "endpoint rollback exceeded the one-hour budget"
+    Write-Host ("Rollback pointer swap: {0:N1} seconds" -f $rollback.TotalSeconds)
+
     # A status file in the current profile must be removed by uninstall.
     $statusDir = Join-Path $env:APPDATA "PrivacyGuardrail"
     New-Item -ItemType Directory -Path $statusDir -Force | Out-Null

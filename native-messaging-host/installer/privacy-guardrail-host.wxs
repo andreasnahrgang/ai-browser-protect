@@ -1,0 +1,74 @@
+<!--
+  Privacy Guardrail Company Secrets Host, MSI for SCCM/GPO deployment.
+
+  Built by build-msi.ps1 from a signed intune staging directory. The MSI
+  mirrors install.ps1 for the standard case: files under ProgramData, the
+  eight native-messaging registry keys, the Policies detection values, and
+  the least-privilege ACL model (Administrators/SYSTEM full, Users
+  read+execute).
+
+  Deliberate scope limits, documented in
+  docs/release/company-secrets-deployment.md:
+  - The NMH manifest is generated at build time with one extension id and the
+    standard ProgramData path; deployments that need a custom extension id at
+    install time or rules-service-account grants use the intunewin path.
+  - The package requires a signed schema v2 pack; unsigned local builds stay
+    on the intunewin path.
+  - Windows Installer removes only what it installed: trusted keys an
+    administrator added by hand survive an uninstall, matching install.ps1.
+
+  Preprocessor variables supplied by build-msi.ps1:
+  - MsiVersion, ExtensionId, StageDir (absolute MSI staging path).
+
+  ACLs use the MSI 5.0 native PermissionEx with an SDDL string: the aliases
+  BA (BUILTIN\Administrators), SY (LOCAL SYSTEM), and BU (BUILTIN\Users) are
+  language-independent by definition. util:PermissionEx with User="S-1-..."
+  is NOT valid: it resolves names via LookupAccountName at install time and
+  fails with 0x80070534 on any account string that is not a resolvable name.
+  The SDDL sets a protected DACL (D:P, the icacls /inheritance:r
+  equivalent) with object+container inheritance (OICI) on every ACE.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package
+    Name="Privacy Guardrail Company Secrets Host"
+    Manufacturer="Deutsches Forschungszentrum fuer Kuenstliche Intelligenz GmbH"
+    Version="$(var.MsiVersion)"
+    UpgradeCode="B7E2A4C1-93D5-4F6E-8A21-5C0E9B3D7F42"
+    Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of Privacy Guardrail is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="INSTALLDIR" Name="PrivacyGuardrail">
+        <Directory Id="PACKSDIR" Name="packs">
+          <Component Id="PackFiles" Guid="*">
+            <File Id="PackFile" Source="$(var.StageDir)\packs\company-secrets.json" />
+            <File Id="PackSignature" Source="$(var.StageDir)\packs\company-secrets.json.sig" />
+            <File Id="PackPointer" Source="$(var.StageDir)\packs\active.json" />
+            <CreateFolder>
+              <PermissionEx Sddl="O:SYG:SYD:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;GRGX;;;BU)" />
+            </CreateFolder>
+          </Component>
+        </Directory>
+        <Directory Id="TRUSTEDKEYSDIR" Name="trusted-keys" />
+
+        <Component Id="HostExecutable" Guid="*">
+          <File Id="CompanySecretsHostExe" Source="$(var.StageDir)\CompanySecretsHost.exe" />
+          <CreateFolder>
+            <PermissionEx Sddl="O:SYG:SYD:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;GRGX;;;BU)" />
+          </CreateFolder>
+        </Component>
+
+        <Component Id="NmhManifest" Guid="*">
+          <File Id="NmhManifestFile" Source="$(var.StageDir)\com.privacyguardrail.secrets.json" />
+        </Component>
+
+        <Component Id="RulesFiles" Guid="*">
+          <File Id="CompanyRulesFile" Source="$(var.StageDir)\company-secrets.json" />
+          <File Id="CompanyRulesSignature" Source="$(var.StageDir)\company-secrets.json.sig" />
+        </Component>
+
+      </Directory>
+    </StandardDirectory>
+  </Package>
+</Wix>

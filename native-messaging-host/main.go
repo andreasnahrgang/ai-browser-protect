@@ -35,6 +35,13 @@ var siemSpoolPathOverride = ""
 var siemSend = siem.HTTPSender
 
 func main() {
+	// Operator path: `CompanySecretsHost.exe -verify <pack> [-keys <dir>]`
+	// verifies a staged package before a rollout and exits. Chrome never
+	// passes arguments; the first argument is the extension origin.
+	if len(os.Args) > 1 && os.Args[1] == "-verify" {
+		os.Exit(runVerify(os.Args[2:], os.Stdout))
+	}
+
 	logger := slog.New(slog.NewJSONHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
 
 	origin := ""

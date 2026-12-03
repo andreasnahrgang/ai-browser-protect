@@ -4,6 +4,18 @@ All notable public changes to Privacy Guardrail will be documented in this file.
 
 The project follows public beta release notes for `0.x` versions.
 
+## [Unreleased]
+
+- An offline (air-gap) bundle assembler ships with the release tooling: `npm run package:offline-bundle` folds the built host staging, the signed pack with its trust root, and the reviewed extension ZIP into one folder with a per-file `SHA256SUMS` (covering the packaged detection models through the ZIP checksum) and an offline install README. The build workflow can assemble the same bundle on dispatch via `extension_zip_url`.
+- The native messaging host now also ships as an MSI (`build-msi.ps1`, WiX): silent install, upgrade, and uninstall through `msiexec`, the same ProgramData layout, registry keys, detection values, and least-privilege ACLs as `install.ps1` (language-independent SDDL). The CI verify job exercises the silent paths; the package job uploads the MSI next to the `.intunewin`. Scope limits (build-time extension id, signed packs only) are documented in the deployment guide.
+- The host gained an offline verifier: `CompanySecretsHost.exe -verify <pack> [-keys <trust-root>]` runs the same trust-root, revocation, and signature checks as the rules request, prints a JSON summary, and reports the verdict in the exit code. It closes the pre-deployment gap listed in the deployment guide and ships in the offline bundle README.
+- The Windows integration test now covers pack rotation and the endpoint-side rollback, with a timer asserting the one-hour budget; the deployment guide documents the staged rollout ring model (pilot, ring 1, ring 2, broad, with exit gates and pinning) and the full rollback runbook.
+- A migration test pins the upgrade from public 0.5.0: a full 0.5.0 storage state (settings, plaintext vault, feedback, conversation records) loads into the current build with no field loss, and enabling vault encryption migrates every record into the envelope. Downgrading after encryption is documented as unsupported: remove encryption or export plaintext before installing an older tag.
+- The CI chain now runs an ESLint correctness gate (`npm run lint`, wired into `validate.js ci` and `release-strict`). Formatting stays out of the gate: introducing a formatter would re-churn every file without a behaviour change.
+- A manifest test now pins the extension CSP for both builds: local scripts only (`'self'` plus WASM), identical in the public and enterprise manifests, and not forokable through the enterprise overlay.
+- The DPO and legal review package reflects the implemented SIEM stage 2a (opt-in, metadata-only, default off, host-side bearer webhook; mTLS remains open), and `PRIVACY.md` states that the public store build ships no forwarding.
+- A works-council briefing (`docs/security/betriebsrat-briefing.md`) documents the monitoring-relevant points for employee representations before an enterprise rollout.
+
 ## [0.6.0] - Public Beta
 
 - A company's own rules now arrive as a signed pack that the machine verifies before any rule is applied. The Intune package installs the pack, its signature, and the tenant's public key in one step; the build refuses a package whose pack has no verifying key, and a failed rollout can be undone by pointing back at the previous pack file. Rotation, key installation, and revocation stay local file operations owned by the administrator.
