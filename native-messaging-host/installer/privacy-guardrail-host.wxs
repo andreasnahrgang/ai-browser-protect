@@ -41,13 +41,17 @@
     <StandardDirectory Id="CommonAppDataFolder">
       <Directory Id="INSTALLDIR" Name="PrivacyGuardrail">
         <Directory Id="PACKSDIR" Name="packs">
-          <Component Id="PackFiles" Guid="*">
+          <Component Id="PackFileComponent" Guid="*">
             <File Id="PackFile" Source="$(var.StageDir)\packs\company-secrets.json" />
-            <File Id="PackSignature" Source="$(var.StageDir)\packs\company-secrets.json.sig" />
-            <File Id="PackPointer" Source="$(var.StageDir)\packs\active.json" />
             <CreateFolder>
               <PermissionEx Sddl="O:SYG:SYD:P(A;OICI;FA;;;BA)(A;OICI;FA;;;SY)(A;OICI;GRGX;;;BU)" />
             </CreateFolder>
+          </Component>
+          <Component Id="PackSignatureComponent" Guid="*">
+            <File Id="PackSignature" Source="$(var.StageDir)\packs\company-secrets.json.sig" />
+          </Component>
+          <Component Id="PackPointerComponent" Guid="*">
+            <File Id="PackPointer" Source="$(var.StageDir)\packs\active.json" />
           </Component>
         </Directory>
         <Directory Id="TRUSTEDKEYSDIR" Name="trusted-keys" />
@@ -63,8 +67,11 @@
           <File Id="NmhManifestFile" Source="$(var.StageDir)\com.privacyguardrail.secrets.json" />
         </Component>
 
-        <Component Id="RulesFiles" Guid="*">
+        <Component Id="RulesFileComponent" Guid="*">
           <File Id="CompanyRulesFile" Source="$(var.StageDir)\company-secrets.json" />
+        </Component>
+
+        <Component Id="RulesSignatureComponent" Guid="*">
           <File Id="CompanyRulesSignature" Source="$(var.StageDir)\company-secrets.json.sig" />
         </Component>
 
