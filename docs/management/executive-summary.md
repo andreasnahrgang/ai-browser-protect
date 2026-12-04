@@ -3,9 +3,9 @@
 
 | Feld | Wert |
 |---|---|
-| Stand | 3. Dezember 2026 |
+| Stand | 4. Dezember 2026 |
 | Produktversion | 0.6.0 (Public Beta) |
-| Grundlage | Release-Stand v0.6.0; Projekt-Board mit 187 Arbeitspaketen, 72 erledigt |
+| Grundlage | Release-Stand v0.6.0, Hauptstand nach Abschluss der Verteilungswelle; Projekt-Board mit 187 Arbeitspaketen, 78 erledigt |
 | Verfasser | Principal Reviewer (Entwicklungsbegleitung) |
 | Zielgruppe | Geschäftsführung; nicht-technisch |
 
@@ -15,14 +15,18 @@ Privacy Guardrail verhindert, dass Beschäftigte unbeabsichtigt personenbezogene
 Betriebsgeheimnisse in KI-Chats einfügen. Die Software prüft den Text lokal im Browser, bevor
 er bei ChatGPT, Claude oder Gemini landet, schlägt geschützte Ersatzschreibweisen vor und
 protokolliert Vorfälle nachvollziehbar. Der Grundmechanismus funktioniert und ist mit
-1.683 automatisierten Tests abgesichert. Der Enterprise-Ausbau hat in diesem Jahr die
+1.697 automatisierten Tests abgesichert. Der Enterprise-Ausbau hat in diesem Jahr die
 Firmensteuerung über Richtlinien, signierte Firmenregeln, den Rollout über Microsoft Intune
-und die Weiterleitung von Prüfprotokollen an Security-Systeme erreicht. Bis zum
-Markteintritt fehlen sechs geordnete Schritte: die vollständige Windows-Verteilung, das
-Rechtspaket, der externe Sicherheitstest, die ISO-27001-Vorbereitung, das Lizenzmodell und
-ein Pilotkunde. Die ersten Käufer sind Windows-geführte Organisationen ab rund 200
-Beschäftigten in regulierten Branchen. macOS- und Linux-Installation sind bewusst
-zurückgestellt; die Entscheidung, ihre Gefahren und ihre Reaktivierung sind dokumentiert.
+und die Weiterleitung von Prüfprotokollen an Security-Systeme erreicht; die
+Windows-Verteilung ist seit dem 4. Dezember vollständig und maschinell bewiesen (still
+installierbares MSI-Paket für SCCM- und GPO-Umgebungen, Offline-Bündel für luftgetrennte
+Netze, Rückroll-Runbook mit getesteter Ein-Stunden-Vorgabe). Bis zum Markseintritt fehlen
+fünf geordnete Schritte: das Rechtspaket, der externe Sicherheitstest, die
+ISO-27001-Vorbereitung, das Lizenzmodell und ein Pilotkunde. Die ersten Käufer sind
+Organisationen, deren KI-Nutzung ein hohes Datenschutz-Risiko trägt: regulierte Branchen,
+Beratungen mit Mandanten- und Kundendaten, Forschungseinrichtungen. Die Installation startet
+unter Windows; macOS- und Linux-Installation sind bewusst zurückgestellt, mit dokumentierten
+Gefahren und Reaktivierungs-Triggern.
 
 ## 1. Entwicklung von der Erweiterung bis heute
 
@@ -54,8 +58,14 @@ Die wichtigsten Etappen in ihrer Reihenfolge:
 - Schutz des Speichers. Der Tresor ist mit AES-256-GCM verschlüsselt, sein Schlüssel
   optional im Betriebssystem-Schlüsselbund verwahrt. Ein Nothebel kann den Schutz im
   Fehlerfall abschalten, ohne Daten zu gefährden.
+- Verteilung und Qualität (Anfang Dezember). Neben dem Intune-Weg gibt es ein still
+  installierbares MSI-Paket für SCCM- und GPO-Umgebungen, ein Offline-Bündel für
+  luftgetrennte Netze, eine Vorab-Prüfung des Regelwerks durch den Host selbst, ein
+  gestufter Rollout-Plan mit Rückroll-Runbook, dessen Ein-Stunden-Vorgabe maschinell
+  getestet wird, sowie ein Betriebsrat-Briefing für die Einführung. Die Freigabekette
+  prüft automatisiert Code-Qualität und die Komponentenliste jedes Releases.
 
-Der Qualitätsstand ist messbar: 1.521 Anwendungs- und Oberflächentests plus 162 Tests des
+Der Qualitätsstand ist messbar: 1.535 Anwendungs- und Oberflächentests plus 162 Tests des
 signierten Unternehmens-Bausteins laufen ohne Fehler, ergänzt durch Rust-Tests in der
 Cloud-Pipeline. Der Testbericht wird maschinell erzeugt und darf nicht von Hand
 geschrieben werden. Release-Pakete sind kryptografisch signiert und mit einer
@@ -69,22 +79,24 @@ selbst ist plattformneutral.
 
 ## 2. Offene Schritte bis zum Markteintritt
 
-Das Projekt-Board führt 187 Arbeitspakete; 72 sind erledigt, 115 offen, davon 16 in
- unmittelbarer Angriffsreife. Die Reihenfolge für den Markteintritt ist entschieden:
+Das Projekt-Board führt 187 Arbeitspakete; 78 sind erledigt, 109 offen, davon 15 in
+unmittelbarer Angriffsreife. Die Reihenfolge für den Markteintritt ist entschieden:
 
 | Nr. | Schritt | Warum er vorn steht | Status |
 |---|---|---|---|
-| 1 | Windows-Verteilung vervollständigen: klassisches Installationsformat (MSI/MSIX), gestufter Rollout mit erprobtem Rückweg, Offline-Paket | Ohne erprobten Rückweg kauft keine IT-Abteilung. Banken und Behörden verlangen Offline-Installation | in Arbeit, Reihenfolge festgelegt |
+| 1 | Verteilung abschließen: Release-Artefakte signieren (Schlüsselinrichtung), manueller Rauchtest der markengeführten Browserpakete | Die Verteilungswege selbst sind fertig: Intune, MSI für SCCM/GPO, Offline-Bündel, Rollout-Ringe mit getestetem Rückweg | Wege am 4.12. maschinell bewiesen; Rest ist Schlüsselinrichtung und ein manueller Test |
 | 2 | Rechtspaket: Auftragsverarbeitungsvertrag, Datenschutzmaßnahmen, Einstufung nach dem EU AI Act, Nutzungsbedingungen und Exportprüfung | Ohne Auftragsverarbeitungsvertrag ist kein Enterprise-Abschluss rechtlich möglich. Der Datenenschutz-Folgenabschätzungsentwurf liegt bereit und wartet auf die Behörden- bzw. Datenschutzbeauftragten-Freigabe | Entwürfe vorhanden, Freigabe offen |
 | 3 | Externer Penetrationstest und Sicherheits-Whitepaper | Standard-Eintrittskarte jedes Sicherheitsreviews bei Enterprise-Kunden | zu beauftragen |
 | 4 | ISO 27001 Vorbereitung (Stufe 1): Geltungsbereich, Risikoregister, Erklärung zur Anwendbarkeit, Richtlinienset | In rund der Hälfte der Ausschreibungen ist ein undokumentiertes Informationssecurity-Managementsystem ein Ausschlusskriterium | Arbeitspakete liegen bereit |
 | 5 | Lizenz- und Preismodell, Supportstufen | Ohne Preismodell gibt es kein Angebot | offen |
-| 6 | Pilotkunde (Windows-geführt) | Erst der Pilot validiert, welche Ausbaustufen Kunden wirklich bezahlen | nach Schritt 1 bis 3 |
+| 6 | Pilotkunde aus der Zielgruppe | Erst der Pilot validiert, welche Ausbaustufen Kunden wirklich bezahlen | nach Schritt 2 bis 3 |
 
-Zeitskizze: Die Entwicklungsschritte 1 und 3 bis 5 lassen sich in etwa acht bis zwölf
-Wochen bis zur Pilotreife bringen; die ISO-Zertifizierung selbst dauert danach mit
-externem Auditor üblicherweise mehrere Monate. Die Produktdokumentation für
-Administratoren und Betrieb wird parallel ausgebaut, damit sie zum Pilotstart steht.
+Zeitskizze: Die Entwicklung ist bis auf die Schlüsselinrichtung fertig; bis zur Pilotreife
+bestimmen jetzt externe Vorlaufzeiten den Takt — Rechtspaket, Penetrationstest-Beauftragung
+und ISO-Vorbereitung lassen sich parallel in etwa sechs bis acht Wochen bis zur
+Pilotreife bringen; die ISO-Zertifizierung selbst dauert danach mit externem Auditor
+üblicherweise mehrere Monate. Die Produktdokumentation für Administratoren und Betrieb
+wird parallel ausgebaut, damit sie zum Pilotstart steht.
 
 ## 3. Wie das fertige Produkt funktionieren wird
 
@@ -108,10 +120,10 @@ Vorfallmeldeprozess hinzu (Abschnitt 5).
 
 ## 4. Für welche Kunden das Produkt geeignet ist
 
-Heute, mit dem Windows-Installationsweg (Stufe 1):
+Das Kaufkriterium ist das Datenschutz-Risiko, nicht das Betriebssystem. Wer Beschäftigte
+hat, die KI-Chats nutzen, und dabei personenbezogene Daten, Betriebsgeheimnisse oder
+Fremddaten bewegt, braucht diese Kontrolle — unabhängig von der IT-Landschaft:
 
-- Mittelständische und große Organisationen ab rund 200 Beschäftigten, die Microsoft
-  Windows mit Intune betreiben und Beschäftigte haben, die KI-Chats nutzen.
 - Regulierte Branchen mit besonderem Datenschutzdruck: Banken und Versicherungen,
   Gesundheitswesen, öffentliche Verwaltung. Sie brauchen das prüfsummenverkettete
   Protokoll, die Offline-Installation und den Nachweis der Verarbeitungskontrolle.
@@ -119,10 +131,16 @@ Heute, mit dem Windows-Installationsweg (Stufe 1):
   haftungsseitig kein Datenabflussrisiko eingehen dürfen.
 - Forschungseinrichtungen, die personenbezogene Studiendaten und schutzbedürftige
   Projektdaten von KI-Diensten fernhalten müssen.
+- Mittelständische und große Organisationen ab rund 200 Beschäftigten, deren Belegschaft
+  KI-Chats im Arbeitsalltag nutzt.
 
-Später, mit der zweiten Installationsstufe: Organisationen mit gemischten Flotten
-(Entwicklung, Produkt, Führungsebene auf macOS) und Linux-Arbeitsplätze in Forschung,
-im Trading und im Automobil-Ingenieurwesen.
+Zur Installation: Die erste Ausbaustufe installiert unter Windows — Intune für
+Microsoft-geführte Umgebungen, ein MSI-Paket für SCCM- und GPO-Verteilung, ein
+Offline-Bündel für luftgetrennte Netze. Die Browser-Erweiterung selbst ist
+plattformneutral. Organisationen mit gemischten Flotten (Entwicklung, Produkt,
+Führungsebene auf macOS, Linux-Arbeitsplätze in Forschung, Trading und
+Automobil-Ingenieurwesen) schließen mit der zweiten Installationsstufe an; sie ist
+dokumentiert zurückgestellt, mit benannten Reaktivierungs-Triggern.
 
 ## 5. Geplante Weiterentwicklungen, ihre Begründung und Zielkunden
 
@@ -148,6 +166,9 @@ Bereits verankert:
 - Belegte Aussagen. Eine zentrale Aussagenmatrix verknüpft jede öffentliche Behauptung mit
   Code, Test oder Arbeitspaket; der Build scheitert, wenn eine Aussage ohne Beleg dasteht
   oder eine tote Verweisung existiert. Übertreibende Formulierungen sind gesperrt.
+- Betriebsrat-Briefing. Die mitbestimmungsrelevanten Punkte (lokales Prüfprotokoll,
+  Rückhaltedauern, optionale zentrale Weiterleitung, Sperrmodi) sind offen benannt und mit
+  Empfehlungen für eine Betriebsvereinbarung dokumentiert.
 - Bedrohungsmodell und Datenschutz-Folgenabschätzung. Ein aktuelles Bedrohungsmodell und
   ein Folgeabschätzungsentwurf existieren; das Prüfpaket für den
   Datenschutzbeauftragten liegt bereit, dessen rechtliche Freigabe ist offen und als
