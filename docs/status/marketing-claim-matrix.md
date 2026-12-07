@@ -3,7 +3,7 @@
 | Feld | Wert |
 |---|---|
 | Datum | 2026-12-07 |
-| Basis | Privacy Guardrail 0.6.0 (Tag `v0.6.0`, main `3c13d32`), Public-Beta-Status |
+| Basis | Privacy Guardrail 0.6.0 (Tag `v0.6.0`, main `e70c54f`), Public-Beta-Status; Zeilen 19–26 spiegeln `[Unreleased]`-Fähigkeiten aus #255–#258 |
 | Status | Operative Kommunikations-Leitlinie; kein Belegdokument |
 | Verbindliche Quelle | `docs/status/claim-matrix.md` ist die autoritative Belegzuordnung. Diese Matrix übersetzt sie in Kommunikation — im Zweifel gewinnt die Claim-Matrix. |
 | Harter Rahmen | `scripts/check-docs.js` blockt tote Links, unzulässige Zertifikats-Formulierungen und unbelegte Superlative; `docs/release/**` verbietet das bloße Wort „compliant" |
@@ -50,7 +50,10 @@
 Legende: **OK** = belegt und kommunizierbar · **PARTIAL** = nur mit
 geschriebener Einschränkung · **MISSING** = existiert nicht · **GEPLANT** =
 Roadmap-Item mit Label. Beweis-Spalte verweist auszugsweise; vollständige
-Zuordnung in `claim-matrix.md`.
+Zuordnung in `claim-matrix.md`. Zeilen 19–26 sind `[Unreleased]`-Fähigkeiten
+(CHANGELOG-Oberfläche, Belege in der Claim-Matrix-Sektion „Unreleased
+capability claims") — extern erst ab der 0.7.0-Promotion ohne Label
+kommunizierbar, bis dahin nur mit „geplant/unveröffentlicht".
 
 | # | Claim | Status | Beweis (Kurzform) | **Sag so** | **Sag niemals** | Zielgruppe |
 |---|---|---|---|---|---|---|
@@ -71,7 +74,15 @@ Zuordnung in `claim-matrix.md`.
 | 15 | Supported Sites | **OK (4 Hosts + customSites Enterprise)** | Upstream-Scope, `site-coverage.md` | „vier Chat-Hosts out-of-the-box; eigene Hosts per Policy im Enterprise-Build" | „schützt jede Webseite" (ohne Grant-Mechanik zu nennen) | CISO, Admin |
 | 16 | „KI-gestützte Erkennung" | **PARTIAL** | lokale RE2-+NER-Pipeline | „muster- und NER-basiert, lokal im Browser" (Technik benennen) | „AI-powered document analysis", „LLM-basiert" | alle |
 | 17 | „Dokumenten-Scan" | **GEPLANT** | Roadmap `dateien-weiterentwicklung.md`, Evaluierung `dokumenten-scan-evaluierung.md` | „geplant: zellweise Tabellen-Erkennung beim Einfügen (Stufe A)" — immer mit „geplant" | „Dokumenten-Scanner", „DLP für Dateien", „schützt Excel/Word/PDF" (heute) | alle |
-| 18 | Test-Evidenz | **OK** | 1521/1521 Jest, Coverage-Gates, SAST/DAST, Windows-Install-CI | „CI-gate-getestet; laufender Report wird generiert" | „100 % grün, handgeschriebenes Testat" (exakt der frühere Fehl-Claim) | CISO, Admin |
+| 18 | Test-Evidenz | **OK** | 1521/1521 Jest (Stand v0.6.0), Coverage-Gates, ESLint-Korrektheits-Gate (#255), SAST/DAST, Windows-Install-CI | „CI-gate-getestet; laufender Report wird generiert" | „100 % grün, handgeschriebenes Testat" (exakt der frühere Fehl-Claim) | CISO, Admin |
+| 19 | Offline-Bundle (Air-Gap) | **OK (unreleased)** | `package:offline-bundle`, per-file `SHA256SUMS` | „luftspaltbare Auslieferung: Host-Staging, signierter Pack mit Trust-Root und geprüftes Extension-ZIP in einem Ordner mit Prüfsummen" | „ein Klick für jede Umgebung" | Admin, CISO |
+| 20 | MSI-Installationspfad | **OK (unreleased)** | `build-msi.ps1`, msiexec-Silent-Pfade in CI getestet | „MSI: stille Installation, Upgrade und Deinstallation per `msiexec`, gleiche ACLs wie `install.ps1`" | „plattformübergreifender Installer" (Windows-only) | Admin |
+| 21 | Offline Pack-Verifier vor dem Rollout | **OK (unreleased)** | `CompanySecretsHost.exe -verify`, `verify.go::runVerify` | „denselben Code, der den Pack später validiert, führen Sie vor dem Rollout aus — JSON-Summary, Urteil im Exit-Code" | „verhindert fehlerhafte Regeln vollständig" (prüft Vertrauen und Signatur, nicht Regel-Semantik) | Admin, CISO |
+| 22 | Rollout-Ringe + Rollback-Drill | **OK (unreleased)** | Windows-Integrationstest mit Budget-Timer, Ring-Modell + Runbook im Deployment-Guide | „gestufter Rollout mit dokumentierten Exit-Gates; Rollback ist ein aktiver, geübter Schritt (Pointer zurücksetzen)" | „Rollback garantiert / nur ein Klick" | Admin, CISO |
+| 23 | Migration von 0.5.0 | **OK (unreleased)** | `tests/migration/v0.5.0-storage.test.ts` | „0.5.0-Zustände laden ohne Feldverlust; Aktivierung der Vault-Verschlüsselung migriert die Datensätze in das Envelope" | „Downgrades jederzeit unterstützt" (nach Verschlüsselung dokumentiert nicht unterstützt) | Admin, DPO |
+| 24 | CSP-Invariant-Test | **OK (unreleased)** | `build-manifest.test.js` pinnt CSP in beiden Builds | „Manifest-CSP per Test gepinnt: nur lokale Skripte (`'self'` + WASM), identisch in Public- und Enterprise-Build" | „garantiert sicher gegen jede Injection" | CISO |
+| 25 | DPO-Paket spiegelt SIEM stage 2a; PRIVACY.md-Aussage | **OK (unreleased; Entscheidung läuft)** | `dpo-review-package.md`, `PRIVACY.md` | „SIEM-Weiterleitung ist opt-in und metadaten-only; der Public-Store-Build liefert keine Weiterleitung — in PRIVACY.md dokumentiert" | „DPO-geprüft / freigegeben" (Entscheidung offen, #23) | DPO, CISO |
+| 26 | Betriebsrat-Briefing | **OK (unreleased)** | `docs/security/betriebsrat-briefing.md` | „Betriebsrat-Briefing dokumentiert die monitoring-relevanten Punkte vor dem Enterprise-Rollout" | „betriebsratskonform abgenommen" (es ist eine Vorlage, keine Abnahme) | DPO, Admin |
 
 ## 4. Wortliste — verboten ohne verlinkten Beleg / empfohlene Ersatzform
 

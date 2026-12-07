@@ -7,6 +7,7 @@ tracked feature issue. Claims that map to nothing are removed or marked as plann
 |---|---|
 | Snapshot | `aed940f` plus the documentation cleanup in #19 |
 | Date | 2026-11-26 |
+| Backfill | 2026-12-07, main `e70c54f`: "Unreleased capability claims" section added after #255–#258 |
 | Legend | **OK** = implemented and tested · **PARTIAL** = partially implemented · **MISSING** = not implemented · **REMOVED** = no longer claimed · **CONTRADICTED** = documentation contradicts code or another doc |
 
 The `scripts/check-docs.js` guard fails CI on dead links, stale package-manager/script references,
@@ -65,6 +66,25 @@ authoritative record of what it may say.
 | OS-wrapped vault key / idle auto-lock | **OK** | DPAPI/Keychain/libsecret via NMH; idle alarm in the background; #185 |
 | Typing / IME / drag-and-drop interception | **MISSING** | ADR 0003; `failClosed` covers paste only |
 | Compliance certification (ISO, EU AI Act, KRITIS/BSI, SOC 2) | **MISSING** | No certification, audit report, or conformity assessment exists |
+
+## Unreleased capability claims (CHANGELOG surface, pending 0.7.0 promotion)
+
+The 0.7.0 promotion will move these `[Unreleased]` bullets onto the README and
+store surface. The rows and evidence exist now, so promotion cannot outrun the
+record. Until 0.7.0 ships, external communication must label them
+**planned / unreleased**.
+
+| Claim | Status | Evidence |
+|---|---|---|
+| Offline (air-gap) bundle assembler | **OK** | `npm run package:offline-bundle` (`scripts/package-offline-bundle.js`): host staging, signed pack with trust root, reviewed extension ZIP, per-file `SHA256SUMS`, offline install README; build workflow `extension_zip_url` |
+| Native host MSI packaging | **OK** | `native-messaging-host/build-msi.ps1` (WiX): silent install, upgrade, and uninstall via `msiexec`, same ProgramData layout, registry keys, detection values, and least-privilege ACLs as `install.ps1`; CI verify job exercises the silent paths; package job uploads the MSI next to the `.intunewin` |
+| Host offline pack verifier | **OK** | `CompanySecretsHost.exe -verify <pack> [-keys <trust-root>]` runs the same trust-root, revocation, and signature checks as the rules request (`native-messaging-host/verify.go::runVerify`); JSON summary, verdict in the exit code |
+| Pack rotation and rollback drill | **OK** | Windows integration test covers pack rotation and the endpoint-side rollback with a timer asserting the one-hour budget; `docs/release/company-secrets-deployment.md` documents the staged ring model (pilot, ring 1, ring 2, broad, exit gates, pinning) and the rollback runbook |
+| 0.5.0-to-current migration pinned | **OK** | `tests/migration/v0.5.0-storage.test.ts` (#75): a full 0.5.0 storage state (settings, plaintext vault, feedback, conversation records) loads with no field loss; enabling vault encryption migrates records into the envelope; downgrading after encryption is documented as unsupported |
+| ESLint correctness gate | **OK** | `npm run lint` wired into `validate.js ci` and `release-strict`; formatting deliberately out of the gate |
+| Manifest CSP invariant | **OK** | `tests/scripts/build-manifest.test.js` pins the extension CSP for both builds: local scripts only (`'self'` plus WASM), identical in the public and enterprise manifests, not forokable through the enterprise overlay |
+| DPO package reflects SIEM stage 2a; PRIVACY.md public-build statement | **OK (docs; decision pending)** | `docs/security/dpo-review-package.md` states opt-in, metadata-only, default off, host-side bearer webhook (mTLS open); `PRIVACY.md` states the public store build ships no forwarding; the DPO/legal decision itself remains gap #6 |
+| Works-council briefing | **OK** | `docs/security/betriebsrat-briefing.md` documents the monitoring-relevant points for employee representations before an enterprise rollout |
 
 ## Corrected documentation claims
 
