@@ -1,9 +1,9 @@
 #!/bin/bash
 # Syncs the GitHub Project board "Privacy Guardrail — Enterprise & Compliance"
-# (andreasnahrgang/projects/3) with issue state: an issue closed on GitHub
-# moves to board column Done. Run manually or via automation.
-# shortcut: only closed->Done, no downgrade when an issue reopens; upgrade:
-# a GitHub workflow with a PAT secret (projects:write) for server-side sync.
+# (andreasnahrgang/projects/3) with issue state in both directions:
+#   issue closed   -> Status Done
+#   issue reopened -> Status Backlog
+# Run manually or via automation.
 set -uo pipefail
 
 OWNER="andreasnahrgang"
@@ -22,8 +22,9 @@ query{ user(login:"'"$OWNER"'"){ projectV2(number:'"$PROJECT_NUMBER"'){
 PROJECT_ID="$(jq -r '.data.user.projectV2.id' <<<"$meta")"
 STATUS_FIELD_ID="$(jq -r '[.data.user.projectV2.fields.nodes[] | select(.name=="Status")][0].id' <<<"$meta")"
 DONE_OPTION_ID="$(jq -r '[.data.user.projectV2.fields.nodes[] | select(.name=="Status")][0].options[] | select(.name=="Done").id' <<<"$meta")"
+BACKLOG_OPTION_ID="$(jq -r '[.data.user.projectV2.fields.nodes[] | select(.name=="Status")][0].options[] | select(.name=="Backlog").id' <<<"$meta")"
 
-if [ -z "$PROJECT_ID" ] || [ "$PROJECT_ID" = "null" ] || [ -z "$DONE_OPTION_ID" ] || [ "$DONE_OPTION_ID" = "null" ]; then
+if [ -z "$PROJECT_ID" ] || [ "$PROJECT_ID" = "null" ] || [ -z "$DONE_OPTION_ID" ] || [ "$DONE_OPTION_ID" = "null" ] || [ -z "$BACKLOG_OPTION_ID" ] || [ "$BACKLOG_OPTION_ID" = "null" ]; then
   echo "sync-board: project metadata incomplete"
   exit 1
 fi
@@ -52,19 +53,24 @@ query($first:Int!$after:String){ user(login:"'"$OWNER"'"){ projectV2(number:'"$P
   hasNext="$(jq -r '.data.user.projectV2.items.pageInfo.hasNextPage' <<<"$page")"
   cursor="$(jq -r '.data.user.projectV2.items.pageInfo.endCursor' <<<"$page")"
 
-  while IFS=$'\t' read -r item_id repo num; do
+  while IFS=$'\t' read -r item_id repo num target; do
+    if [ "$target" = "done" ]; then
+      option_id="$DONE_OPTION_ID"; label="Done"
+    else
+      option_id="$BACKLOG_OPTION_ID"; label="Backlog"
+    fi
     if [ "$DRY" = "--dry-run" ]; then
-      echo "would move $repo#$num -> Done"
+      echo "would move $repo#$num -> $label"
       moved=$((moved+1))
     else
       if gh api graphql -f projectId="$PROJECT_ID" -f itemId="$item_id" \
-           -f fieldId="$STATUS_FIELD_ID" -f optionId="$DONE_OPTION_ID" -f query='
+           -f fieldId="$STATUS_FIELD_ID" -f optionId="$option_id" -f query='
 mutation($projectId:ID!$itemId:ID!$fieldId:ID!$optionId:String!){
   updateProjectV2ItemFieldValue(input:{
     projectId:$projectId, itemId:$itemId, fieldId:$fieldId,
     value:{ singleSelectOptionId:$optionId }
   }){ projectV2Item{ id } } }' >/dev/null 2>&1; then
-        echo "moved $repo#$num -> Done"
+        echo "moved $repo#$num -> $label"
         moved=$((moved+1))
       else
         echo "FAILED $repo#$num" >&2
@@ -72,12 +78,14 @@ mutation($projectId:ID!$itemId:ID!$fieldId:ID!$optionId:String!){
     fi
   done < <(jq -r '
     .data.user.projectV2.items.nodes[]
-    | select(.content.__typename=="Issue" and .content.state=="CLOSED")
+    | select(.content.__typename=="Issue")
     | ([.fieldValues.nodes[] | select(.field.name=="Status") | .name][0] // "NO-STATUS") as $s
-    | select($s != "Done")
-    | [.id, .content.repository.nameWithOwner, (.content.number|tostring)] | @tsv' <<<"$page")
+    | (if (.content.state=="CLOSED" and $s != "Done") then "done"
+       elif (.content.state=="OPEN" and $s == "Done") then "backlog"
+       else empty end) as $target
+    | [.id, .content.repository.nameWithOwner, (.content.number|tostring), $target] | @tsv' <<<"$page")
 
   [ "$hasNext" = "false" ] && break
 done
 
-echo "sync-board: $moved item(s) $([ "$DRY" = "--dry-run" ] && echo 'to move' || echo 'moved') to Done"
+echo "sync-board: $moved item(s) $([ "$DRY" = "--dry-run" ] && echo 'to align' || echo 'aligned')"

@@ -79,7 +79,7 @@ selbst ist plattformneutral.
 
 ## 2. Offene Schritte bis zum Markteintritt
 
-Das Projekt-Board führt 187 Arbeitspakete; 78 sind erledigt, 109 offen, davon 15 in
+Das Projekt-Board führt 187 Arbeitspakete; 78 sind erledigt, 109 offen, davon 12 in
 unmittelbarer Angriffsreife. Die Reihenfolge für den Markteintritt ist entschieden:
 
 | Nr. | Schritt | Warum er vorn steht | Status |
