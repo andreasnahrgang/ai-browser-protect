@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Browser and OS coverage matrix
 
 The pilot must not assume that an extension that works in one browser/OS pair

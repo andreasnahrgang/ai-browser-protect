@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Rule lifecycle and four eyes
 
 Company-rule changes can silence detection, so a single person must not be able

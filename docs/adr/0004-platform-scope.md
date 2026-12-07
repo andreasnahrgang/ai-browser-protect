@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Platform scope: Windows and macOS first, Linux best-effort, Chrome and Edge first
 
 - **Status:** Accepted — 2026-11-26

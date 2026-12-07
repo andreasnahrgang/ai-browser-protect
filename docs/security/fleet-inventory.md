@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Fleet inventory status
 
 Enterprises need to answer three questions without reading user content: which

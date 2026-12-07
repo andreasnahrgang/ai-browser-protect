@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # DPIA draft — Privacy Guardrail
 
 | Field | Value |

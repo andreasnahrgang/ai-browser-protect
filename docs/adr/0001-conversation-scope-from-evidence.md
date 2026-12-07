@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Conversation scope is derived from evidence, not from URLs
 
 ## Context

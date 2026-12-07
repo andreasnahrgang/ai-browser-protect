@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Kritische Marketing-Claim-Matrix — Kommunikation am Markt und Zielgruppen
 
 | Feld | Wert |

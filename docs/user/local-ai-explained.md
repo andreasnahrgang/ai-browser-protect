@@ -1,3 +1,4 @@
+<!-- doc-face: external -->
 # Local AI Explained
 
 Privacy Guardrail has two local detection layers:

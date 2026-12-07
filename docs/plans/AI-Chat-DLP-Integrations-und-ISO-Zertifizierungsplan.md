@@ -1,3 +1,5 @@
+<!-- doc-face: internal -->
+> Interner Arbeitsplan (ADR 0013) — keine externen Claims. Begriffe wie „DLP-Integration“ und „ISO-Zertifizierung“ beschreiben Ziele dieser Planung, nicht den Ist-Zustand des Produkts.
 # AI Chat DLP — Integrations- und ISO-Zertifizierungsplan
 
 | Feld | Wert |

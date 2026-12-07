@@ -5,9 +5,11 @@
  * Checks:
  *  - required documents exist,
  *  - every relative Markdown link resolves,
+ *  - every docs/ Markdown file declares its doc face (ADR 0013),
+ *  - external-face docs contain no unsupported certification or
+ *    performance claims,
+ *  - no external doc links to an internal doc,
  *  - npm script references in README exist in package.json,
- *  - public-facing docs contain no unsupported certification or performance
- *    claims,
  *  - TEST_REPORT.md is generated and does not carry manual sign-off or
  *    compliance-evidence tables.
  *
@@ -16,6 +18,7 @@
 
 const fs = require('fs');
 const path = require('path');
+const { execSync } = require('child_process');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -52,27 +55,26 @@ const SKIP_DIRS = new Set([
   'playwright-report',
 ]);
 
-/** Public-facing docs that must not carry unsupported claims. */
-const CLAIM_SCAN_PREFIXES = [
+/**
+ * Doc faces (ADR 0013): every Markdown file under docs/ declares in line 1
+ * how it may be used externally. "external" is claim surface (word guard),
+ * "evidence" is publicly linkable supporting material that deliberately
+ * discusses claims (no word guard), "internal" must never be linked from a
+ * non-internal doc. The marker wins over the zone defaults; a docs/ file with
+ * neither is an error, never silently unscanned.
+ */
+
+/** Root files that are public claim surface by definition. */
+const ROOT_EXTERNAL_FILES = new Set([
   'README.md',
-  'TEST_REPORT.md',
+  'CHANGELOG.md',
   'PRIVACY.md',
   'SECURITY.md',
   'TERMS.md',
-  'docs/user/',
-  'docs/release/',
-  'docs/developer/',
-];
+  'TEST_REPORT.md',
+]);
 
-/**
- * The claim matrix, ADRs, and internal security analyses discuss false or
- * planned claims on purpose. They are the evidence trail, not marketing copy.
- */
-const CLAIM_SCAN_EXCLUDE = [
-  'docs/status/',
-  'docs/adr/',
-  'docs/security/',
-];
+const FACE_MARKER = /^<!--\s*doc-face:\s*(internal|external|evidence)\s*-->\s*$/i;
 
 const FORBIDDEN_CLAIMS = [
   { pattern: /\benterprise-grade\b/i, message: '"enterprise-grade" is an unsupported marketing claim' },
@@ -116,15 +118,35 @@ function walk(dir, out = []) {
   return out;
 }
 
+/**
+ * Repository files only: tracked plus untracked-but-not-ignored. Ignored
+ * scratch files (for example the gitignored docs/*.md) are not repo content
+ * and are not checked; an untracked file is checked so its lane must declare
+ * a face before it can commit (ADR 0013).
+ */
+function listRepoFiles() {
+  try {
+    const out = execSync('git ls-files --cached --others --exclude-standard -z', {
+      cwd: ROOT,
+      encoding: 'utf8',
+    });
+    return new Set(out.split('\0').filter(Boolean));
+  } catch {
+    return null;
+  }
+}
+
 function read(relative) {
   return fs.readFileSync(path.join(ROOT, relative), 'utf8');
 }
 
-function shouldScanClaims(relative) {
-  if (CLAIM_SCAN_EXCLUDE.some((prefix) => relative === prefix || relative.startsWith(prefix))) {
-    return false;
-  }
-  return CLAIM_SCAN_PREFIXES.some((prefix) => relative === prefix || relative.startsWith(prefix));
+function resolveFace(relative, firstLine) {
+  const match = firstLine ? firstLine.match(FACE_MARKER) : null;
+  if (match) return match[1].toLowerCase();
+  if (ROOT_EXTERNAL_FILES.has(relative)) return 'external';
+  if (relative.startsWith('docs/release/')) return 'external';
+  if (relative.startsWith('docs/')) return 'undeclared';
+  return 'out-of-scope';
 }
 
 function checkRequiredFiles(errors) {
@@ -154,18 +176,21 @@ function normalizeLinkTarget(raw) {
   return target;
 }
 
-function checkLinks(markdownFiles, errors) {
+function resolveLinkPath(file, target) {
+  return target.startsWith('/')
+    ? path.join(ROOT, target)
+    : path.resolve(path.dirname(path.join(ROOT, file)), target);
+}
+
+function checkLinks(markdownFiles, contents, errors) {
   for (const file of markdownFiles) {
-    const content = read(file);
+    const content = contents.get(file);
     for (const link of extractLinks(content)) {
       if (!link || link.startsWith('#')) continue;
       if (/^(https?:|mailto:|tel:|data:)/i.test(link)) continue;
       const target = normalizeLinkTarget(link);
       if (!target) continue;
-      const resolved = target.startsWith('/')
-        ? path.join(ROOT, target)
-        : path.resolve(path.dirname(path.join(ROOT, file)), target);
-      if (!fs.existsSync(resolved)) {
+      if (!fs.existsSync(resolveLinkPath(file, target))) {
         errors.push(`${file}: dead link -> ${link}`);
       }
     }
@@ -186,10 +211,10 @@ function checkReadmeScripts(errors) {
   }
 }
 
-function checkClaims(markdownFiles, errors) {
+function checkClaims(markdownFiles, contents, faces, errors) {
   for (const file of markdownFiles) {
-    if (!shouldScanClaims(file)) continue;
-    const lines = read(file).split('\n');
+    if (faces.get(file) !== 'external') continue;
+    const lines = contents.get(file).split('\n');
     lines.forEach((line, index) => {
       if (NEGATION.test(line)) return;
       for (const rule of FORBIDDEN_CLAIMS) {
@@ -198,6 +223,33 @@ function checkClaims(markdownFiles, errors) {
         }
       }
     });
+  }
+}
+
+function checkDeclarations(faces, errors) {
+  for (const [file, face] of faces) {
+    if (face === 'undeclared') {
+      errors.push(
+        `${file}: missing doc-face declaration; add "<!-- doc-face: internal -->", "<!-- doc-face: evidence -->", or "<!-- doc-face: external -->" as line 1 (ADR 0013)`,
+      );
+    }
+  }
+}
+
+function checkFaceReferences(markdownFiles, contents, faces, errors) {
+  for (const file of markdownFiles) {
+    const face = faces.get(file);
+    if (face !== 'external' && face !== 'evidence') continue;
+    for (const link of extractLinks(contents.get(file))) {
+      if (!link || link.startsWith('#')) continue;
+      if (/^(https?:|mailto:|tel:|data:)/i.test(link)) continue;
+      const target = normalizeLinkTarget(link);
+      if (!target || !target.endsWith('.md')) continue;
+      const referenced = path.relative(ROOT, resolveLinkPath(file, target));
+      if (faces.get(referenced) === 'internal') {
+        errors.push(`${file}: external doc links internal doc -> ${link} (ADR 0013)`);
+      }
+    }
   }
 }
 
@@ -221,11 +273,19 @@ function main() {
   checkRequiredFiles(errors);
 
   const files = walk(ROOT);
-  const markdownFiles = files.filter((file) => file.endsWith('.md'));
-  checkLinks(markdownFiles, errors);
+  const repoFiles = listRepoFiles();
+  const inRepo = (file) => !repoFiles || repoFiles.has(file);
+  const markdownFiles = files.filter((file) => file.endsWith('.md') && inRepo(file));
+  const contents = new Map(markdownFiles.map((file) => [file, read(file)]));
+  const faces = new Map(
+    markdownFiles.map((file) => [file, resolveFace(file, contents.get(file).split('\n')[0])]),
+  );
+  checkDeclarations(faces, errors);
+  checkLinks(markdownFiles, contents, errors);
   checkReadmeScripts(errors);
-  checkClaims(markdownFiles, errors);
+  checkClaims(markdownFiles, contents, faces, errors);
   checkTestReport(errors);
+  checkFaceReferences(markdownFiles, contents, faces, errors);
 
   if (errors.length > 0) {
     console.error('Documentation checks failed:');
@@ -244,6 +304,9 @@ if (require.main === module) {
 module.exports = {
   REQUIRED_FILES,
   FORBIDDEN_CLAIMS,
+  ROOT_EXTERNAL_FILES,
+  resolveFace,
+  checkFaceReferences,
   extractLinks,
   normalizeLinkTarget,
 };

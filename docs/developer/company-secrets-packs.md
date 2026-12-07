@@ -1,3 +1,4 @@
+<!-- doc-face: external -->
 # Company Secrets pack lifecycle
 
 A Company Secrets pack is a local, signed artifact. The host verifies it against

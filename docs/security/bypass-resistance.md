@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Bypass resistance
 
 Enforcement is only meaningful if the obvious non-paste paths are covered too.

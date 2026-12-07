@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Licensing: Apache-2.0 for the repository, commercial terms for the enterprise layer
 
 - **Status:** Accepted — 2026-11-26

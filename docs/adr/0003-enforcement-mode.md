@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Enforcement is a policy-controlled mode, not a fixed product behaviour
 
 - **Status:** Accepted — 2026-11-26

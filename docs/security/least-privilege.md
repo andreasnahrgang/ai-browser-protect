@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Native host least privilege
 
 The native messaging host reads company rules and optionally wraps the vault

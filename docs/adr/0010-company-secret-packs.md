@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Company Secrets packs: signed tenant artifacts with a file-based trust root
 
 - **Status:** Accepted — 2026-11-27 (amended 2026-12-02: points 11–13)

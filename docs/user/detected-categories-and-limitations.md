@@ -1,3 +1,4 @@
+<!-- doc-face: external -->
 # Detected Categories And Limitations
 
 Privacy Guardrail detects a beta set of structured and free-text personal or sensitive data categories before paste.

@@ -1,3 +1,4 @@
+<!-- doc-face: external -->
 # Troubleshooting
 
 Privacy Guardrail public beta support is scoped to Chrome desktop stable and:

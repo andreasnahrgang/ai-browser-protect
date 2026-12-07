@@ -1,3 +1,4 @@
+<!-- doc-face: internal -->
 # OS-Coverage-Weiterentwicklung: macOS/Linux-Installer — Entscheidung und Plan
 
 | Feld | Wert |

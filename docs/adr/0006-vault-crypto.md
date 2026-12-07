@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Vault encryption: AES-256-GCM with an OS-wrapped data key and passphrase fallback
 
 - **Status:** Accepted — 2026-11-26

@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Distribution: private Chrome Web Store as primary, self-hosted CRX for regulated fleets
 
 - **Status:** Accepted — 2026-11-26

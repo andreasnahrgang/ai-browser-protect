@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Merge discipline on the free plan: the merge gate replaces branch protection
 
 - **Status:** Accepted — 2026-12-01

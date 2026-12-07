@@ -1,3 +1,4 @@
+<!-- doc-face: external -->
 # How To Use Privacy Guardrail
 
 Privacy Guardrail reviews pasted text locally before it is inserted into a supported LLM chat page.

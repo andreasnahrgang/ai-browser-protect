@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Company rule signing and key rotation
 
 Company rules decide what a tenant treats as sensitive. A local attacker who can

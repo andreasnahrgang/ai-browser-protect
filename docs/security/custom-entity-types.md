@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Custom entity types for company rules
 
 A company rule can carry a custom label so operators see `EMPLOYEE_ID` or

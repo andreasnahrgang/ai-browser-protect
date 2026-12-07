@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Threat Model v2 — Enterprise Deployment
 
 | Field | Value |

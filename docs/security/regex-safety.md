@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Regex safety and ReDoS limits
 
 Company rules contain regexes written by an administrator. The extension must

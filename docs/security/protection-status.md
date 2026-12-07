@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Page protection status and fail-closed
 
 The content script derives one page-level protection state and shows it in the

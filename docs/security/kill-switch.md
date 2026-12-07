@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Emergency kill switch
 
 The kill switch is a managed-policy field that stops detection and clears

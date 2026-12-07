@@ -1,3 +1,4 @@
+<!-- doc-face: external -->
 # Reporting Issues Safely
 
 Use GitHub Issues for public beta bugs, supported-site compatibility reports, false positives, false negatives, documentation problems, feature requests, and questions.

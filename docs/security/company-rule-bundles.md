@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Company rule bundles: atomic apply, LKG, rollback
 
 Company rules can disable part of a tenant's protection if they are applied

@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Audit is local and content-free by default; SIEM forwarding is opt-in
 
 - **Status:** Accepted — 2026-11-26
