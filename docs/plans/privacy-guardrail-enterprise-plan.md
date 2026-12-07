@@ -1,3 +1,5 @@
+<!-- doc-face: internal -->
+> Interner Arbeitsplan (ADR 0013) — keine externen Claims. Begriffe in diesem Plan beschreiben Ziele und Backlog, nicht den Ist-Zustand des Produkts.
 # Privacy Guardrail — Enterprise-Readiness-Plan und GitHub-Issue-Backlog
 
 | Feld | Wert |

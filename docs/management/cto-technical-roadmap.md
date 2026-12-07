@@ -1,3 +1,4 @@
+<!-- doc-face: internal -->
 <!-- Intern: nicht Teil der kuratierten öffentlichen Repo-Veröffentlichung. -->
 # Privacy Guardrail: Technische Roadmap für den CTO
 

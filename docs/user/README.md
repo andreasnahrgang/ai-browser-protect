@@ -1,3 +1,4 @@
+<!-- doc-face: external -->
 # Privacy Guardrail — User Guide
 
 These pages cover everything an end user needs to install, use, and troubleshoot the Privacy Guardrail Chrome extension. For an overview of the project, see the [main README](../../README.md).

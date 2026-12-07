@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Enforcement modes and per-site policy
 
 Enforcement decides what happens when the review overlay detects personal data.

@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Enterprise Definition of Done
 
 Every enterprise feature issue must satisfy the global criteria below before it can be closed.

@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Rule test console
 
 The options page includes a local sample tester for company rules. Operators can

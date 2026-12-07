@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Policy admin CLI
 
 `scripts/admin-cli.ts` is the operator entry point for managed policy. It

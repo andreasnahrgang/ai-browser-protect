@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # CI minutes budget
 
 | Field | Value |

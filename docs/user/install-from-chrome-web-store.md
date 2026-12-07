@@ -1,3 +1,4 @@
+<!-- doc-face: external -->
 # Install From Chrome Web Store
 
 Privacy Guardrail is distributed through the Chrome Web Store. Use the Web Store listing as the primary install and update path.

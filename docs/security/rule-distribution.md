@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Rule distribution and offline grace
 
 Company rules can arrive through three channels. All of them end in the same

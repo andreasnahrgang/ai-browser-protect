@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Licensing: keep the public core open, sell the enterprise layer under a commercial licence
 
 > **Superseded by [ADR 0009](0009-license-apache-2.md).** The repository remains under

@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Signed policy bundles
 
 A signed policy bundle lets an administrator deliver managed settings without

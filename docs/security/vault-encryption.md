@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Identity vault encryption
 
 | Field | Value |

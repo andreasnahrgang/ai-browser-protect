@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Refactor → Enterprise Integration Log
 
 Status: **in progress**

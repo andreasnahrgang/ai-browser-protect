@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Baseline Report
 
 Snapshot of the repository state before the enterprise-readiness work starts.

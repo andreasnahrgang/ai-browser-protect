@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Site coverage and custom domains
 
 Privacy Guardrail ships adapters for four chat hosts across three providers

@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Rule status and hit counters
 
 The options page shows a local diagnostics card for company rules: rule count,

@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # URL- und Origin-Matching
 
 Die Extension entscheidet an mehreren Stellen, ob eine Seite ein unterstützter Chat ist: Toolbar-Icon, Local-AI-Warmup, Idle-Unload und Policy-Entscheidungen. Diese Entscheidungen dürfen nicht auf `startsWith` über die rohe URL basieren.

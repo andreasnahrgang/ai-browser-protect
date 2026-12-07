@@ -1,3 +1,4 @@
+<!-- doc-face: external -->
 # Releasing
 
 This guide describes the intended public beta release workflow for `git@github.com:dfki-dsa/pii-guardrail-browser-extension.git`. Public beta releases should be published as GitHub pre-releases before the same reviewed artifact is uploaded manually to the Chrome Web Store.

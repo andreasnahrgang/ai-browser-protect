@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Company rule validation and dry run
 
 Rule authors need to find broken or conflicting rules before a bundle reaches a

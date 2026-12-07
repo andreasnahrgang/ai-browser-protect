@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Site adapter health
 
 Each supported chat page reports whether its adapter still finds a composer.

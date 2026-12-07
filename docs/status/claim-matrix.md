@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Claim Matrix — Documentation vs. Implementation
 
 Purpose: every enterprise or compliance claim in this repository must map to code, a test, or a

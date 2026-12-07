@@ -1,3 +1,4 @@
+<!-- doc-face: internal -->
 # Dateien-Weiterentwicklung: Word, PDF, Excel — Analyse und Roadmap
 
 | Feld | Wert |

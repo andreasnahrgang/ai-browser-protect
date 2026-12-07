@@ -1,3 +1,4 @@
+<!-- doc-face: internal -->
 # Entwicklungsplan — Privacy Guardrail Enterprise AI-Dokumenten-Scan
 
 # Schritt-für-Schritt mit Herausforderungen und Gefahren je Schritt · Principal Reviewer

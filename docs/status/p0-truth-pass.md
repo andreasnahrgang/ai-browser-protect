@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # P0 truth pass — 2026-11-26
 
 Purpose: reconcile the program board with what the repository actually contains. The board showed

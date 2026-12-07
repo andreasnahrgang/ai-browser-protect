@@ -1,3 +1,4 @@
+<!-- doc-face: internal -->
 # Privacy Guardrail Enterprise mit Dokumenten-Scan-Funktionalität — Evaluierung
 
 | Feld | Wert |

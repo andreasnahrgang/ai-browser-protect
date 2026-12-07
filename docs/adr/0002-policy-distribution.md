@@ -1,3 +1,4 @@
+<!-- doc-face: evidence -->
 # Policy distribution: managed storage for settings, signed bundles for rules, HTTPS optional
 
 - **Status:** Accepted — 2026-11-26

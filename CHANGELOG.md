@@ -15,6 +15,7 @@ The project follows public beta release notes for `0.x` versions.
 - A manifest test now pins the extension CSP for both builds: local scripts only (`'self'` plus WASM), identical in the public and enterprise manifests, and not forokable through the enterprise overlay.
 - The DPO and legal review package reflects the implemented SIEM stage 2a (opt-in, metadata-only, default off, host-side bearer webhook; mTLS remains open), and `PRIVACY.md` states that the public store build ships no forwarding.
 - A works-council briefing (`docs/security/betriebsrat-briefing.md`) documents the monitoring-relevant points for employee representations before an enterprise rollout.
+- Documentation files under `docs/` now declare their doc face in line 1 (`internal`, `evidence`, or `external`, ADR 0013), enforced by `npm run check:docs`: the claim word guard follows the external face, and no external or evidence document may link to an internal one, so planning vocabulary cannot be cited as a product claim.
 
 ## [0.6.0] - Public Beta
 
