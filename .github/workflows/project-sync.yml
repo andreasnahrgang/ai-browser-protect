@@ -28,7 +28,9 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      # Pinned by SHA: this job carries a credential, so the one third-party
+      # action in it must not be able to move under us via a mutable tag.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
 
       - name: Check credential
         id: cred
