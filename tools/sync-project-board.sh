@@ -31,6 +31,7 @@ fi
 
 cursor=""
 moved=0
+failed=0
 while :; do
   if [ -z "$cursor" ]; then
     ARGS=(-F first=100)
@@ -74,6 +75,7 @@ mutation($projectId:ID!$itemId:ID!$fieldId:ID!$optionId:String!){
         moved=$((moved+1))
       else
         echo "FAILED $repo#$num" >&2
+        failed=$((failed+1))
       fi
     fi
   done < <(jq -r '
@@ -89,3 +91,9 @@ mutation($projectId:ID!$itemId:ID!$fieldId:ID!$optionId:String!){
 done
 
 echo "sync-board: $moved item(s) $([ "$DRY" = "--dry-run" ] && echo 'to align' || echo 'aligned')"
+
+# A failed mutation must turn the job red: green has to mean "board is consistent".
+if [ "$failed" -gt 0 ]; then
+  echo "sync-board: $failed item(s) failed" >&2
+  exit 1
+fi

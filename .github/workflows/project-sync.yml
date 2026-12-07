@@ -1,0 +1,51 @@
+name: Project board sync
+
+# Single writer for "Privacy Guardrail — Enterprise & Compliance" (projects/3):
+#   issue closed   -> Status Done
+#   issue reopened -> Status Backlog
+# Runs server-side so the invariant holds with every laptop closed. The scheduled
+# run is also the alarm for an expired credential: a dead token turns the job red
+# within a day instead of letting the board drift silently.
+#
+# Needs a classic PAT with only the `project` scope, stored as PROJECT_TOKEN.
+# Without it the job is a green no-op, not a failure.
+
+on:
+  issues:
+    types: [closed, reopened]
+  schedule:
+    - cron: "17 5 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: project-board-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      # Pinned by SHA: this job carries a credential, so the one third-party
+      # action in it must not be able to move under us via a mutable tag.
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Check credential
+        id: cred
+        env:
+          PROJECT_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+        run: |
+          if [ -z "$PROJECT_TOKEN" ]; then
+            echo "::notice::PROJECT_TOKEN is not set; skipping the board sync."
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sync
+        if: steps.cred.outputs.ready == 'true'
+        env:
+          GH_TOKEN: ${{ secrets.PROJECT_TOKEN }}
+        run: bash tools/sync-project-board.sh
