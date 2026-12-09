@@ -4,10 +4,10 @@
 
 | Feld | Wert |
 |---|---|
-| Stand | 4. Dezember 2026 |
-| Produktversion | 0.6.0 (Public Beta); Hauptstand `6c5e885` nach Abschluss der Verteilungswelle |
+| Stand | 9. Dezember 2026 |
+| Produktversion | 0.6.0 (Public Beta); Hauptstand `ca890cb` — Verteilungswelle abgeschlossen, seither Prozess- und Kommunikationsmerges (#259–#264) |
 | Zielgruppe | CTO; technisch, planungsorientiert |
-| Grundlage | Projekt-Board (187 Arbeitspakete, 78 erledigt), Claim-Matrix, CI-Budget-Dokument, ADRs 0001–0011 |
+| Grundlage | Projekt-Board (187 Arbeitspakete, 78 erledigt, 12 bereit), Claim-Matrix und Marketing-Claim-Matrix, CI-Budget-Dokument, ADRs 0001–0011 und 0013 |
 | Schwesterdokument | `docs/management/executive-summary.md` (Geschäftsführung, nicht-technisch) |
 
 ## Kurzfassung für den CTO
@@ -17,8 +17,8 @@ Das Produkt ist ein dreistufiges lokales System: eine TypeScript/Svelte-Browser-
 NER-Modellen, und ein Go-Native-Messaging-Host für signierte Regelwerke, OS-Schlüsselbund und
 SIEM-Spool. Kein Bestandteil sendet Inhalte nach außen; eine CI-Prüfung erzwingt das. Die
 Windows-Verteilung ist abgeschlossen und maschinell bewiesen (Intune, MSI, Offline-Bündel,
-Rückroll-Runbook mit getesteter Ein-Stunden-Vorgabe, Host-Prüfc CLI für Regelwerke). Die
-Qualitätsinfrastruktur trägt 1.535 Jest-Tests, 162 Go-Tests und Rust-Tests in der Pipeline
+Rückroll-Runbook mit getesteter Ein-Stunden-Vorgabe, Host-Prüf-CLI für Regelwerke). Die
+Qualitätsinfrastruktur trägt 1.539 Jest-Tests, 167 Go-Tests und Rust-Tests in der Pipeline
 mit Abdeckungsgates, Lint-Gate, SAST/DAST, Sigstore-Signatur und SBOM. Die nächste
 Entwicklungsphase ist Betrieb und Integration, nicht Kernfunktionen. Ein zweiter
 Gang-of-to-Market-Kanal — Vertriebspartner wie Internetdienstanbieter — ist technisch
@@ -29,9 +29,9 @@ Lizenz-Entscheidung; die Voraussetzungen stehen in Abschnitt 5 und sind planbar.
 
 | Baustein | Stand | Beweis |
 |---|---|---|
-| Erweiterung (MV3, Svelte) | Produktionsreif: Policy > lokal > Defaults, Enforcement-Modi assistiv/warn/block, Fail-Closed-Paste-Gate | 1.535 Jest-Tests, Coverage-Gates, DAST-Matrix (Linux/Windows) |
+| Erweiterung (MV3, Svelte) | Produktionsreif: Policy > lokal > Defaults, Enforcement-Modi assistiv/warn/block, Fail-Closed-Paste-Gate | 1.539 Jest-Tests, Coverage-Gates, DAST-Matrix (Linux/Windows) |
 | Erkennung (Rust/WASM + lokale NER-Modelle) | RE2-only mit Muster-/Regel-/Match-/Zeit-Budgets; Modelle gepackt, kein Netzabruf | Rust-Tests in CI, Privacy-Boundary-Prüfung im Build |
-| Native-Messaging-Host (Go) | Ed25519-signierte Regelwerke (Schema v2, keyId, Ablauf, Rollback-Zähler), Trust-Root-Dateisystem, OS-Schlüsselbund (DPAPI/Keychain/libsecret), Fleet-Status-Datei, SIEM-Spool mit Bearer-Webhook (opt-in) | 162 Go-Tests, Windows-Installationsintegrationstest in CI |
+| Native-Messaging-Host (Go) | Ed25519-signierte Regelwerke (Schema v2, keyId, Ablauf, Rollback-Zähler), Trust-Root-Dateisystem, OS-Schlüsselbund (DPAPI/Keychain/libsecret), Fleet-Status-Datei, SIEM-Spool mit Bearer-Webhook (opt-in) | 167 Go-Tests, Windows-Installationsintegrationstest in CI |
 | Verteilung (Windows) | `.intunewin` (Intune, two-track mit Browser-Zwangsinstall per Richtlinie), MSI (WiX 6.0.2, SDDL-ACLs, alle acht Native-Messaging-Registry-Schlüssel, Detection-Werte), Offline-Bündel mit `SHA256SUMS`, `-verify`-CLI zur Vorab-Prüfung | Silent-Install/Reinstall/Uninstall maschinell bewiesen (Windows-Runner), Rollback-Timer unter Budget |
 | Prüfprotokoll | Hash-Kette + HMAC-Checkpunkt, nur Metadaten, Offline-Verifizierer | Manipulationstest-Matrix, DPO-Review-Paket aktualisiert für SIEM-Stufe 2a |
 | Tresor | AES-256-GCM-Hülle, PBKDF2 (600.000 Iterationen), Idle-Autolock, optionale OS-Wicklung | Krypto-Tests, 0.5.0-Migrationstest verlustfrei bewiesen |
@@ -52,7 +52,7 @@ Status jeweils aus dem Board: **aktiv** (Ready/In Progress), **geplant** (Backlo
 | Schritt | Status | Abhängigkeit / Risiko für die Planung |
 |---|---|---|
 | Benchmark-Gates in CI (OpenPIE-Korpus existiert, nur das Gate fehlt) | geplant, klein | Vor jeder Tuning-Arbeit nötig, sonst regressiert Erkennungsqualität unbemerkt |
-| Strukturierte Inhalte: Stufe A Excel-Zellen präzise, Stufe B Word-HTML, Stufe C-1 PDF-Vorprüfung | konzipiert (`docs/status/dateien-weiterentwicklung.md`), eigener ADR vorgesehen | Stufe A ist ein sauberer Inkrement im bestehenden Paste-Flow (2–3 Wochen); C-2 (Datei-Interceptor) wäre ein Produkt-Pivot und bleibt bewusst außen |
+| Strukturierte Inhalte: Stufe A Excel-Zellen präzise, Stufe B Word-HTML, Stufe C-1 PDF-Vorprüfung | konzipiert; Evaluierung und Stufenplan mit Exit-Kriterien liegen vor (`docs/status/dokumenten-scan-evaluierung.md`, `docs/status/ai-dokumenten-scan-entwicklungsplan.md`); Schritt 0 ist ADR 0012 vor jedem Code | Stufe A ist ein sauberer Inkrement im bestehenden Paste-Flow (2–3 Wochen); C-2 (Datei-Interceptor) wäre ein Produkt-Pivot und bleibt bewusst außen |
 | Mehrsprachige Erkennung (G2), Kontext-/Custom-Recognizer (G6), Drift/Model Cards (G5), Performance-Budgets (G7) | geplant | Reihenfolge: Gates → Struktur (A) → dann G2/G6; Per-Tenant-Tuning (G3) und FP/FN-Feedback-Loop (G4) geparkt bis Pilotfeedback |
 
 ### 2.2 Betrieb und Integration
@@ -63,7 +63,7 @@ Status jeweils aus dem Board: **aktiv** (Ready/In Progress), **geplant** (Backlo
 | Vorfall-Meldeprozess (DLP-6) | geplant | Erst nach Pilot klar, welche Meldewege Kunden wirklich wollen; SIEM-Weiterleitung liefert bereits die Rohereignisse |
 | SIEM-Rest: mTLS, CEF/OCSF-Formate (C5-Rest / INT-2) | geplant | mTLS ist Voraussetzung für Banken-/Behörden-Pilots mit Zentraleinspeisung |
 | SIEM-Konnektoren (Sentinel/Splunk/QRadar, INT-6), Identitätsadapter (Entra/Okta, INT-4), Policy-Mapper (Purview/Google, INT-3), Integrations-Gateway (INT-1) | geparkt | Kanal für Konzerne mit Security-Center; Erwartung: Pilotvalidierung vor dem Bau |
-| Grafische Verwaltungskonsole (DLP-7) | teilweise (CLI + Lifecycle existieren, in Review) | Offener Rest: RBAC-Rollen, Publish-UI, Fleet-Ansicht, Audit-Ansicht |
+| Grafische Verwaltungskonsole (DLP-7) | teilweise (CLI + Lifecycle existieren; Board-Karte zurück im Backlog) | Offener Rest: RBAC-Rollen, Publish-UI, Fleet-Ansicht, Audit-Ansicht; der GUI-Teil folgt nach Pilotnähe |
 
 ### 2.3 Plattform und Oberfläche
 
@@ -89,9 +89,10 @@ Rechtspaket derselben Welle.
   für NMH-only-Änderungen. Regeln: `docs/status/ci-minutes-budget.md`.
 - **Testbericht:** maschinell erzeugt (`npm run test:report`), nie von Hand; Stand je Merge
   in `TEST_REPORT.md`.
-- **Board-Wahrheit:** Status einer Karte folgt dem Issue-Zustand automatisch
-  (`tools/sync-project-board.sh`, alle 6 Stunden); Evidenzregel: geschlossen nur mit
-  Code-, Test- oder Laufzeitnachweis.
+- **Board-Wahrheit:** Status einer Karte folgt dem Issue-Zustand automatisch und in beide
+  Richtungen (geschlossen → erledigt, wieder geöffnet → zurück ins Backlog); der Sync läuft
+  serverseitig in GitHub Actions (`tools/sync-project-board.sh`, bei Issue-Events und im
+  Zeitplan). Evidenzregel: geschlossen nur mit Code-, Test- oder Laufzeitnachweis.
 - **Aussagendisziplin:** die Claim-Matrix erzwingt belegte öffentliche Aussagen im Build;
   neue Kundenversprechen laufen über sie, sonst scheitert der Build.
 - **Single-Maintainer-Risiko:** Merges laufen über das Gate, aber Wissen liegt bei einer
@@ -141,7 +142,7 @@ Verkaufsargument; es ist bereits heute belegbar (Privacy-Boundary-Prüfung im Bu
 
 | Quelle | Was sie zeigt | Takt |
 |---|---|---|
-| Projekt-Board (GitHub Project, 187 Arbeitspakete) | Status je Arbeitspaket; geschlossen == erledigt, automatisch synchronisiert | jederzeit; Automation alle 6 Stunden |
+| Projekt-Board (GitHub Project, 187 Arbeitspakete) | Status je Arbeitspaket; geschlossen == erledigt, serverseitig synchronisiert (GitHub Actions, bidirektional) | jederzeit; bei Issue-Events und im Zeitplan |
 | `TEST_REPORT.md` | maschinell erzeugter Teststand je Merge | je Merge |
 | `docs/status/claim-matrix.md` | die belegte Aussagenfläche; Repository-Status „OK/PARTIAL/MISSING" je Anspruch | je Release-Änderung |
 | `docs/status/ci-minutes-budget.md` | verbrauchte CI-Minuten und Push-Regeln | je Zyklus |
