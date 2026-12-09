@@ -4,9 +4,9 @@
 
 | Feld | Wert |
 |---|---|
-| Stand | 4. Dezember 2026 |
+| Stand | 9. Dezember 2026 |
 | Produktversion | 0.6.0 (Public Beta) |
-| Grundlage | Release-Stand v0.6.0, Hauptstand nach Abschluss der Verteilungswelle; Projekt-Board mit 187 Arbeitspaketen, 78 erledigt |
+| Grundlage | Release-Stand v0.6.0; Hauptstand vom 9.12.2026 (seit der Verteilungswelle Ergänzungen für Kommunikation und Prozess, #259–#264); Projekt-Board mit 187 Arbeitspaketen, 78 erledigt, 12 bereit |
 | Verfasser | Principal Reviewer (Entwicklungsbegleitung) |
 | Zielgruppe | Geschäftsführung; nicht-technisch |
 
@@ -16,7 +16,7 @@ Privacy Guardrail verhindert, dass Beschäftigte unbeabsichtigt personenbezogene
 Betriebsgeheimnisse in KI-Chats einfügen. Die Software prüft den Text lokal im Browser, bevor
 er bei ChatGPT, Claude oder Gemini landet, schlägt geschützte Ersatzschreibweisen vor und
 protokolliert Vorfälle nachvollziehbar. Der Grundmechanismus funktioniert und ist mit
-1.697 automatisierten Tests abgesichert. Der Enterprise-Ausbau hat in diesem Jahr die
+1.706 automatisierten Tests abgesichert. Der Enterprise-Ausbau hat in diesem Jahr die
 Firmensteuerung über Richtlinien, signierte Firmenregeln, den Rollout über Microsoft Intune
 und die Weiterleitung von Prüfprotokollen an Security-Systeme erreicht; die
 Windows-Verteilung ist seit dem 4. Dezember vollständig und maschinell bewiesen (still
@@ -66,7 +66,7 @@ Die wichtigsten Etappen in ihrer Reihenfolge:
   getestet wird, sowie ein Betriebsrat-Briefing für die Einführung. Die Freigabekette
   prüft automatisiert Code-Qualität und die Komponentenliste jedes Releases.
 
-Der Qualitätsstand ist messbar: 1.535 Anwendungs- und Oberflächentests plus 162 Tests des
+Der Qualitätsstand ist messbar: 1.539 Anwendungs- und Oberflächentests plus 167 Tests des
 signierten Unternehmens-Bausteins laufen ohne Fehler, ergänzt durch Rust-Tests in der
 Cloud-Pipeline. Der Testbericht wird maschinell erzeugt und darf nicht von Hand
 geschrieben werden. Release-Pakete sind kryptografisch signiert und mit einer
@@ -147,7 +147,7 @@ dokumentiert zurückgestellt, mit benannten Reaktivierungs-Triggern.
 
 | Ausbaustufe | Was sie bringt | Warum sie geplant ist | Adressierte Kunden |
 |---|---|---|---|
-| Strukturierte Inhalte: zuerst Excel-Zellen, dann Word-Absätze | Zellgenaue Prüfung von Tabellen statt Fließtext-Analyse | Enterprise-Beschäftigte fügen häufig Tabellen in Chats ein; Zellgrenzen machen die Erkennung präziser und reduzieren Fehlalarme | praktisch alle Enterprise-Nutzer; besonders Daten- und Controlling-Teams |
+| Strukturierte Inhalte: zuerst Excel-Zellen, dann Word-Absätze | Zellgenaue Prüfung von Tabellen statt Fließtext-Analyse | Enterprise-Beschäftigte fügen häufig Tabellen in Chats ein; Zellgrenzen machen die Erkennung präziser und reduzieren Fehlalarme. Der Stufenplan mit prüfbaren Exit-Kriterien je Schritt liegt vor; der Datei-Interceptor (Stufe C-2) ist als bewusster Produkt-Pivot außen vor | praktisch alle Enterprise-Nutzer; besonders Daten- und Controlling-Teams |
 | Berichtswesen und Flotten-Blick | Grafische Auswertung der Prüfprotokolle und ein Dashboard für den Gerätestatus | Sicherheits- und Datenschutzteams wollen Muster erkennen, nicht Rohprotokolle lesen | Security Operations, Datenschutzbeauftragte |
 | Vorfall-Meldeprozess | Vom Protokolleintrag zum gemeldeten und bearbeiteten Vorfall | Der ISO-Betrieb verlangt einen erprobten Vorfallprozess | regulierte Kunden, Behörden, Banken |
 | Anbindung an zentrale Sicherheitssysteme (Sentinel, Splunk, QRadar) und Identitätsverzeichnisse (Entra ID, Okta) | Vordefinierte Einspeisung statt individueller Webhook-Konfiguration | Konzerne kaufen Anschlüsse, keine Bausätze | Konzerne mit Security-Center |
@@ -166,7 +166,13 @@ Bereits verankert:
 
 - Belegte Aussagen. Eine zentrale Aussagenmatrix verknüpft jede öffentliche Behauptung mit
   Code, Test oder Arbeitspaket; der Build scheitert, wenn eine Aussage ohne Beleg dasteht
-  oder eine tote Verweisung existiert. Übertreibende Formulierungen sind gesperrt.
+  oder eine tote Verweisung existiert. Übertreibende Formulierungen sind gesperrt. Eine
+  zweite Matrix übersetzt die belegten Aussagen in marktfähige Formulierungen für den
+  DACH-B2B-Bereich; unveröffentlichte Fähigkeiten sind dort ausdrücklich als unveröffentlicht
+  markiert.
+- Dokumentenordnung. Jedes Dokument deklariert in seiner ersten Zeile seinen
+  Verwendungszweck (intern, belegend oder öffentlich); ein automatischer Prüfschritt
+  verhindert, dass interne Arbeitspapiere in öffentliche Kommunikationspfade geraten.
 - Betriebsrat-Briefing. Die mitbestimmungsrelevanten Punkte (lokales Prüfprotokoll,
   Rückhaltedauern, optionale zentrale Weiterleitung, Sperrmodi) sind offen benannt und mit
   Empfehlungen für eine Betriebsvereinbarung dokumentiert.
