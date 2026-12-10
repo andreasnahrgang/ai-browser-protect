@@ -1,0 +1,36 @@
+# Privacy Guardrail CI gate — copy to `.github/workflows/privacy-guardrail.yml`.
+#
+# Prerequisites:
+#   1. Copy `pre-commit.mjs` to `.privacy-guardrail/pre-commit.mjs` and commit it.
+#   2. Make `pgscan` available and point the repository variable `PGSCAN_PATH`
+#      at it (settings → Actions → Variables). Build it from the Privacy
+#      Guardrail repository with `cargo build --release --bin pgscan`, or use a
+#      published release artifact. The binary is distributed separately.
+#
+# The gate fails the job on findings at or above `PG_GATE_DENY_ON` (default high).
+name: Privacy Guardrail
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  privacy-guardrail:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Privacy Guardrail gate
+        env:
+          PGSCAN_PATH: ${{ vars.PGSCAN_PATH }}
+          PG_GATE_DENY_ON: high
+        run: |
+          test -n "$PGSCAN_PATH" || { echo "PGSCAN_PATH repository variable is not set"; exit 1; }
+          test -x "$PGSCAN_PATH" || { echo "pgscan is not executable at $PGSCAN_PATH"; exit 1; }
+          BASE="${{ github.base_ref || 'main' }}"
+          node .privacy-guardrail/pre-commit.mjs --diff "origin/$BASE...HEAD"

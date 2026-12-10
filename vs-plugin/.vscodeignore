@@ -1,0 +1,6 @@
+src/**
+scripts/**
+spike/**
+tsconfig.json
+package-lock.json
+**/*.map

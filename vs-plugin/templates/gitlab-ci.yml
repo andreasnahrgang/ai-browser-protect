@@ -1,0 +1,19 @@
+# Privacy Guardrail CI gate — include from `.gitlab-ci.yml`.
+#
+# Prerequisites:
+#   1. Copy `pre-commit.mjs` to `.privacy-guardrail/pre-commit.mjs` and commit it.
+#   2. Put `pgscan` in the image (or in the repository) and set `PGSCAN_PATH`.
+#      Build it from the Privacy Guardrail repository with
+#      `cargo build --release --bin pgscan`, or use a published release artifact.
+#
+# The gate fails the job on findings at or above `PG_GATE_DENY_ON` (default high).
+privacy-guardrail:
+  image: node:20
+  variables:
+    GIT_DEPTH: "0"
+    PGSCAN_PATH: "$CI_PROJECT_DIR/bin/pgscan"
+    PG_GATE_DENY_ON: high
+  script:
+    - test -x "$PGSCAN_PATH" || { echo "pgscan is not executable at $PGSCAN_PATH"; exit 1; }
+    - BASE="${CI_MERGE_REQUEST_DIFF_BASE_SHA:-HEAD~1}"
+    - node .privacy-guardrail/pre-commit.mjs --diff "$BASE...$CI_COMMIT_SHA"

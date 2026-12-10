@@ -1,0 +1,82 @@
+{
+  "name": "privacy-guardrail-vs",
+  "displayName": "Privacy Guardrail",
+  "description": "Local PII findings for VS Code (on open/save), typed placeholders as quick fixes, and the Privacy Guardrail MCP tools for Copilot.",
+  "version": "0.1.0",
+  "publisher": "privacy-guardrail-dev",
+  "license": "Apache-2.0",
+  "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets.git"
+  },
+  "engines": {
+    "vscode": "^1.102.0"
+  },
+  "categories": [
+    "Linters",
+    "Other"
+  ],
+  "keywords": [
+    "pii",
+    "privacy",
+    "local"
+  ],
+  "main": "./dist-vs/vs-plugin/src/extension.js",
+  "activationEvents": [
+    "onStartupFinished"
+  ],
+  "contributes": {
+    "commands": [
+      {
+        "command": "privacyGuardrail.scanWorkspace",
+        "title": "Privacy Guardrail: Scan Workspace"
+      },
+      {
+        "command": "privacyGuardrail.installCopilotHook",
+        "title": "Privacy Guardrail: Install Copilot Hook (consent)"
+      },
+      {
+        "command": "privacyGuardrail.installPreCommit",
+        "title": "Privacy Guardrail: Install Pre-Commit Check (consent)"
+      }
+    ],
+    "configuration": {
+      "title": "Privacy Guardrail",
+      "properties": {
+        "privacyGuardrail.minConfidence": {
+          "type": "number",
+          "default": 0.5,
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Minimum engine confidence (0..1) for a finding to be reported."
+        },
+        "privacyGuardrail.enforcementMode": {
+          "type": "string",
+          "enum": [
+            "assistive",
+            "warn",
+            "block"
+          ],
+          "enumDescriptions": [
+            "Report findings as warnings (default).",
+            "Report findings as warnings.",
+            "Report findings as errors. Nothing in the editor is blocked."
+          ],
+          "default": "assistive",
+          "description": "assistive/warn report findings as warnings; block reports them as errors."
+        }
+      }
+    },
+    "mcpServerDefinitionProviders": [
+      {
+        "id": "privacyGuardrailMcp",
+        "label": "Privacy Guardrail"
+      }
+    ]
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
+  }
+}
