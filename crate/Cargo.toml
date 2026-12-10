@@ -7,6 +7,10 @@ description = "WASM-based PII detection engine for the Privacy Guardrail browser
 [lib]
 crate-type = ["cdylib", "rlib"]
 
+[[bin]]
+name = "pgscan"
+path = "src/bin/pgscan.rs"
+
 [dependencies]
 wasm-bindgen = "=0.2.129"
 serde = { version = "1", features = ["derive"] }

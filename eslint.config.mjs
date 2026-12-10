@@ -6,7 +6,7 @@ import tseslint from 'typescript-eslint';
 export default tseslint.config(
   {
     ignores: [
-      'dist/**', 'dist-admin/**', 'coverage/**', 'node_modules/**',
+      'dist/**', 'dist-admin/**', 'dist-mcp/**', 'vs-plugin/dist-vs/**', 'vs-plugin/mcp-dist/**', 'coverage/**', 'node_modules/**',
       'crate/pkg/**', 'packs/**', 'examples/**', '**/*.svelte',
       '**/*.d.ts', 'sbom.cyclonedx.json',
     ],
@@ -37,6 +37,21 @@ export default tseslint.config(
       // Tests deliberately use require() for CJS interop with fixtures and
       // jest.mock hoisting; forcing ESM rewrites here is behaviour risk.
       '@typescript-eslint/no-require-imports': 'off',
+    },
+  },
+  {
+    files: ['vs-plugin/src/**/*.mjs', 'vs-plugin/templates/**/*.mjs'],
+    languageOptions: {
+      sourceType: 'module',
+      ecmaVersion: 2023,
+      globals: {
+        process: 'readonly',
+        console: 'readonly',
+      },
+    },
+    rules: {
+      'no-undef': 'error',
+      'no-unused-vars': 'error',
     },
   },
   {

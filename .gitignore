@@ -5,11 +5,21 @@ node_modules/
 # Build output
 dist/
 dist-admin/
+dist-mcp/
+dist-vs/
+
+# Local Privacy Guardrail hook audit log (per-user state)
+.pg-guardrail/
 coverage/
 generated/
 .model-sources/
 # One-shot scratch dirs (e.g. optimum-cli ONNX exports staged for the prep script)
 tmp/
+# VS Code extension: staged runtime pieces and packaged artifacts
+vs-plugin/dist-vs/
+vs-plugin/wasm-src/
+vs-plugin/mcp-dist/
+*.vsix
 # Packaged extension archives produced for manual install
 privacy-guardrail-*.zip
 release/*.zip
@@ -20,6 +30,7 @@ sbom.cyclonedx.json.sha256
 # Rust and WebAssembly artifacts
 crate/target/
 crate/pkg/
+crate/pkg-node/
 *.wasm
 *.pdb
 **/*.rs.bk

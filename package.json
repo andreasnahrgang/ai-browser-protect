@@ -5,7 +5,7 @@
   "license": "Apache-2.0",
   "description": "Chrome extension that detects and replaces PII before pasting into LLM chats",
   "scripts": {
-    "build:wasm": "cd crate && cargo build --release --target wasm32-unknown-unknown && wasm-bindgen --target web --out-dir pkg --out-name privacy_guardrail_wasm target/wasm32-unknown-unknown/release/privacy_guardrail_wasm.wasm",
+    "build:wasm": "cd crate && cargo build --release --target wasm32-unknown-unknown && wasm-bindgen --target web --out-dir pkg --out-name privacy_guardrail_wasm target/wasm32-unknown-unknown/release/privacy_guardrail_wasm.wasm && wasm-bindgen --target nodejs --out-dir pkg-node --out-name privacy_guardrail_wasm target/wasm32-unknown-unknown/release/privacy_guardrail_wasm.wasm",
     "build:ext": "webpack --mode production",
     "build:ext:enterprise": "webpack --mode production --env enterprise=true",
     "build": "npm run build:wasm && npm run build:ext",
@@ -47,6 +47,12 @@
     "build:admin": "tsc -p tsconfig.admin.json",
     "admin": "node dist-admin/scripts/admin-cli.js",
     "admin:smoke": "npm run build:admin && npm run admin -- validate examples/sample-tenant/policy.json && npm run admin -- validate examples/sample-tenant/policy-kill-switch.json && npm run admin -- diff examples/sample-tenant/policy.json examples/sample-tenant/policy-next.json --json && npm run admin -- simulate examples/sample-tenant/policy.json --corpus examples/sample-tenant/corpus --json && node scripts/admin-cli-sign-smoke.js && node scripts/rule-lifecycle-smoke.js",
+    "build:mcp": "tsc -p tsconfig.mcp.json",
+    "build:vs": "npm run build:mcp && node vs-plugin/scripts/sync-runtime.js && tsc -p tsconfig.vs.json",
+    "start:mcp": "node dist-mcp/mcp-server/src/server.js",
+    "test:mcp": "jest --config jest.config.js tests/mcp-server",
+    "test:vs": "jest --config jest.config.js tests/vs-plugin",
+    "package:vs": "npm run build:vs && npm --prefix vs-plugin install --omit=dev --no-audit --no-fund && cd vs-plugin && npx --yes @vscode/vsce package",
     "benchmark:openpii": "node scripts/run-openpii-benchmark.js",
     "benchmark:openpii:download": "node scripts/download-openpii-dataset.js",
     "benchmark:openpii:build": "node scripts/build-openpii-corpus.js",
@@ -61,6 +67,7 @@
   "devDependencies": {
     "@playwright/test": "^1.62.1",
     "@types/jest": "^30.0.0",
+    "@types/vscode": "~1.102.0",
     "adm-zip": "^0.5.17",
     "chrome-types": "^0.1.297",
     "copy-webpack-plugin": "^14.0.0",
@@ -83,6 +90,8 @@
     "webpack-cli": "^5.1.4"
   },
   "dependencies": {
-    "@huggingface/transformers": "4.2.0"
+    "@huggingface/transformers": "4.2.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "zod": "^4.6.7"
   }
 }

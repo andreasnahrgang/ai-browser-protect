@@ -1,7 +1,7 @@
 const fs = require('fs');
 const path = require('path');
 
-const SOURCE_DIRS = ['src'];
+const SOURCE_DIRS = ['src', 'mcp-server/src', 'vs-plugin/src'];
 
 const FORBIDDEN_RUNTIME_PATTERNS = [
   { id: 'fetch', regex: /\bfetch\s*\(/g },
@@ -51,7 +51,7 @@ function walkFiles(rootDir, relativeDir) {
     const relativePath = path.join(relativeDir, entry.name);
     if (entry.isDirectory()) {
       files.push(...walkFiles(rootDir, relativePath));
-    } else if (/\.(ts|js|svelte|html|css)$/.test(entry.name)) {
+    } else if (/\.(ts|js|mjs|svelte|html|css)$/.test(entry.name)) {
       files.push(posixPath(relativePath));
     }
   }

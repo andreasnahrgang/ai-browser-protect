@@ -272,11 +272,17 @@ export interface SetLocalAiDetectionRequest {
 }
 
 export interface WasmCompanyRule {
+  /** Required by the engine (crate/src/regex_recognizers.rs::WasmCompanyRule). */
+  id: string;
   pattern: string;
   entity_type: string;
   replacement: string;
   priority: number;
   source: 'company-secret';
+  custom_entity_type?: string;
+  allowlist?: string[];
+  display_label?: string;
+  severity?: string;
 }
 
 export interface WarmUpLocalAiRequest {
