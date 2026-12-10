@@ -151,6 +151,21 @@ The managed policy schema is the source of truth for available keys. Frequently 
 | `failClosed` | Block pastes into editable targets that cannot be verified |
 | `auditEnabled`, `auditRetentionDays`, `auditMaxEntries` | Local audit log and retention |
 
+## Ongoing development and maintenance
+
+Two additional channels are being developed in this repository alongside the browser
+extension. Their roadmaps, gates, and maintenance routines are documented in German:
+
+- **MCP server (Channel A)** — a local stdio MCP server for CLI agents; A1 is running.
+  Roadmap and maintenance: [docs/status/mcp-server-weiterentwicklung-maintenance.md](docs/status/mcp-server-weiterentwicklung-maintenance.md)
+- **VS Code extension (Channel B)** — B0–B2 implemented as of 2026-12-10 (ADR 0015);
+  39/39 tests, VSIX built, editor E2E open per the owner test plan.
+  Roadmap and maintenance: [docs/status/vs-plugin-weiterentwicklung-maintenance.md](docs/status/vs-plugin-weiterentwicklung-maintenance.md)
+
+The A1 status and evidence record is [docs/status/mcp-server-a1-status.md](docs/status/mcp-server-a1-status.md).
+Both channels share the WASM engine, the engine contract, and the guard chain, and every
+public claim follows the [claim matrix](docs/status/claim-matrix.md).
+
 ## Documentation
 
 | Document | Description |

@@ -1,0 +1,192 @@
+<!-- doc-face: internal -->
+<!-- Intern: nicht Teil der kuratierten öffentlichen Repo-Veröffentlichung. -->
+# Masterdokument Weiterentwicklung — Privacy Guardrail Enterprise
+
+| Feld | Wert |
+|---|---|
+| Stand | 2026-12-08 |
+| Basis | v0.6.0 (Public Beta); Board 187 Arbeitspakete, 78 erledigt |
+| Zweck | Einheitliche, deduplizierte Übersicht über alle geplanten Weiterentwicklungen und deren Schritte |
+| Quellen | Siehe §12; die Quelldokumente bleiben unverändert und sind die Detail-Referenz |
+| Status | Konsolidierung (Planungsdokument) — trifft keine Produktentscheidungen |
+
+---
+
+## 1. Lesart und Konsolidierungsregeln
+
+- **Statusvokabular:** `aktiv` (in Arbeit) · `geplant` (ohne externen Trigger) · `geparkt` (mit Reaktivierungs-Trigger) · `konditional` (nur bei externer Nachfrage/Partner-Commit) · `bewusst nicht geplant` (Negative Abgrenzung, §11).
+- **Konfliktregel:** Bei Widersprüchen zwischen Quellen gilt das **neuere Dokument**. Die beiden Großpläne vom 26.11.2026 (Basis 0.5.0, Issue-Backlog #3–#127) sind Rückgrat für Issue-IDs und ISO-Abläufe; für aktuelle Prioritäten und Status zählen die Dokumente vom 03.–07.12.2026. Aufgelöste Konflikte stehen in §10.
+- **Aufwandsangaben:** `T` = Personentage, `PW` = Personenwochen, `PM` = Personenmonate. Die 26.11.-Pläne rechnen in PM-Blöcken, die 12/2026-Pläne in inkrementellen Wochen-/Tagesbudgets; Streuung ±30 % je Quelle.
+- **Claim-Disziplin:** Alles hier ist intern. Nach außen gilt: Unveröffentlichtes nur mit Wortlaut **„geplant“**, und vor jeder Kommunikation eine neue Zeile in `docs/status/marketing-claim-matrix.md`. Planungsvokabular ist nicht als Produkt-Claim zitierbar (ADR 0013).
+- **Entscheidungsdisziplin:** Eigentümer-Entscheidungen (u. a. C-2-Pivot, Lizenzmodell M1, Kanalwahl, MSIX) trifft dieses Dokument **nicht**; sie bleiben in §9 als offen markiert.
+
+## 2. Ausgangslage (Kurzfassung)
+
+Paste-Interceptor für Chrome/Edge: erkennt und ersetzt PII vor dem Einfügen in LLM-Chats. Erkennung läuft lokal, deterministisch (RE2-Muster + NER, 50-ms-Budget), kein Netz-Egress. Bewusste heutige Grenzen: kein Eintippen/Drag&Drop, SIEM ohne mTLS, keine grafische Konsole, UI nur Englisch, Enterprise nur Windows. Nächste Phase laut Roadmap: **Betrieb & Integration, nicht Kernfunktionen**. Operativ unmittelbar offen: Konfiguration der Signier-Schlüssel (`PG_RULES_SIGNING_KEY`/`PG_RULES_PUBLIC_KEY`).
+
+## 3. Gesamtreihenfolge (Wellenmodell)
+
+Die Quellen legen die Reihenfolge je Arbeitsstrom fest; über die Ströme hinweg ist nur teilweise geordnet. Vereinheitlicht ergibt sich:
+
+| Welle | Inhalt | Status | Quelle |
+|---|---|---|---|
+| W0 | Wahrheit/Claims aktuell halten (Truth-Pass, Claim-Matrix-Pflege) | laufende Disziplin | open-limits, roadmap |
+| W1 | **Stufe A Excel/TSV** (inkl. ADR 0012) — erste Priorität; parallel **Typing-Kern** (S2, Schritte 1.0–1.6) | geplant | scan-eval („sofort“), open-limits |
+| W2 | **SIEM-mTLS** (S3) — zu W1 parallel möglich (disjunkte Dateien); **Stufe B Word** als Folgerelease | geplant | open-limits, scan-plan |
+| W3 | **Grafische Konsole** (S4) | geplant, nach Piloterfahrung | open-limits |
+| W4 | **Typing-Ausbau** (Rich-Editor-Adapter, Restrisiken; S2 zweite Welle) | geplant | open-limits |
+| W5 | **Konsole-Ausbau** (Mandanten/Partner nach erstem Partnervertrag; Reporting/Fleet vertiefen) | konditional | open-limits, roadmap |
+
+*Abgeleitet (keine Quelle ordnet dies abschließend): Stufe A und Typing-Kern lassen sich in W1 sequenziell oder parallel fahren; die Ein-Stream-Regel (§8) verbietet nur parallele **Neukanal**-Streams, nicht parallele In-Product-Stränge.*
+
+## 4. S1 — Strukturierte Inhalte (Excel → Word → PDF-Vorprüfung)
+
+**Pfad 1 (Paste-Schutz A+B) ≠ Pfad 2 (Datei-Pre-Scan C = Pivot, anderes Privacy-Modell).** Bindend vor jedem Code: **Schritt 0 — ADR 0012 „Structured paste detection“** (1–2 T): trennt A+B von C; C-2 ausdrücklich ausgeschlossen bis eigene Folge-ADR; neue GEPLANT-Zeilen in der Claim-Matrix. Danach gilt: **eine Stufe pro Feature-PR/Release.**
+
+### Stufe A — Excel/TSV zellweise (Status: geplant · erste Priorität · 2–3 Wo → Release 0.7.0)
+
+| Schritt | Inhalt | Aufwand | Exit-Kriterium |
+|---|---|---|---|
+| A1 | Clipboard-Realitäts-Spike: synthetische Fixtures ≥4 Quellsysteme (Excel/LibreOffice/Google Sheets/Numbers) | 2–3 T | Fixtures + Erkenntnisse dokumentiert |
+| A2 | Tabellen-Parser via `DOMParser`, keine neue Dependency; Größen-Caps; Fallback nur mit Kennzeichnung | 3–4 T | Parser + Caps + gekennzeichneter Fallback |
+| A3 | WASM-API `detect_company_cells`: zellweise Company-Rules, globales Zeitbudget mit Partial-Scan-Flag; keine neuen kanonischen Audit-Felder | 4–5 T | API + Budget-Flag grün |
+| A4 | Overlay-Tabellenansicht: zellweise Freigabe/Ablehnen, Severity-Lock pro Zelle, a11y | 4–5 T | Review-UI nutzbar |
+| A5 | Redaktion pro Zelle + Round-Trip (Ersetzung beim Paste) | 3–4 T | Redigierter Paste nachvollziehbar |
+| A6 | Guards/Pack-Checker/E2E | 2–3 T | Checks in CI |
+| A7 | Docs/Claims/Versionierung | — | Claim-Zeilen + Doku aktualisiert |
+
+Code-Touchpoints: `paste-interceptor.ts::processPaste`, `wasm-bridge.ts`, `overlay-model.ts`, `company-rule-bundle.ts`. Wert: Zellgrenzen = präzisere Erkennung, weniger Fehlalarme (Zielgruppe: Daten-/Controlling-Teams, alle Enterprise-Nutzer).
+
+### Stufe B — Word/HTML struktur-bewusst (Status: geplant · 2–4 Wo → Release 0.8.0)
+
+| Schritt | Inhalt | Aufwand |
+|---|---|---|
+| B1 | Word-HTML-Korpus: ≥4 Quell-Varianten × ≥8 Fragment-Typen (Textfelder, Fußnoten, Kopfzeilen …) | 2–3 T |
+| B2 | Block-Extraktion + blockweise Detektion | 4–5 T |
+| B3 | Overlay-Block-Ansicht mit Sanitization | 4–5 T |
+| B4/B5 | Guards + Docs/Claims | — |
+
+Kernnutzen: versteckte Fragmente (Textfelder, Fußnoten, Kopfzeilen) werden sichtbar.
+
+### Stufe C-1 — PDF-Pre-Scan (Status: konditional, nur bei Tenant-Nachfrage · 4–6 Wo → Release 0.9.0)
+
+C1.1 pdf.js-Spike 3–4 T (Go/No-Go, Offscreen-Document) · C1.2 Textextraktion mit Ehrlichkeits-Anzeige („keine Textebene“-Kennzeichnung Pflicht) · C1.3 separate Aktion, **kein** Upload-Interceptor · C1.4 Speicher-Handling + Privacy-Garantie-Erweiterung 3–4 T · C1.5/6 Tests/Docs. Warnt, redigiert **nicht** die Datei.
+
+### Stufe C-2 — Datei-Interceptor/Dokumenten-Gateway: **bewusst NICHT geplant** (~2–3 Monate, hoher Aufwand). Produkt-Pivot mit anderem Privacy-Modell; nur als bewusste Eigentümer-Entscheidung mit eigener ADR. Nie als „Erweiterung“ kommunizieren.
+
+**Nicht geprüft (ausdrücklich offen):** pdf.js-CSP-Spike, Word-HTML-Varianten, ob LLM-Chats Tabellen sinnvoll annehmen. Größte Bedrohung laut Evaluierung: Scope-Creep.
+
+## 5. S2 — Eintippen/Drag&Drop (Strang 1, Public Build, CWS-Prüfung · Status: geplant · 10–14 PW)
+
+Ziel: Review-vor-Senden statt nur Paste-Schutz. **Der eigentliche Sicherheitsgewinn ist das Pre-Send-Gate**; DnD und Rich-Editor sind zweite Welle (W4).
+
+| Schritt | Inhalt |
+|---|---|
+| 1.0 | Truth-Pass/Claim-Abgleich (was darf „geplant“ heißen) |
+| 1.1 | ADR „Typing Review“ — **kein Keylogging**, nur Entprellen + lokale Vorschau |
+| 1.2 | Composer-Beobachtung (textarea/contenteditable) |
+| 1.3 | Entprellte Erkennung DETECT_PII, lokale Vorschau (400–600 ms) |
+| 1.4 | **Pre-Send-Gate** (Kerngewinn) |
+| 1.5 | Text-Ersetzung (setRangeText/execCommand) |
+| 1.6 | Datei-/Text-DnD mit Größenlimit; Bilder erst warnen/blocken — OCR als eigenes Inkrement |
+| 1.7 | Rich-Editor-Adapter ProseMirror/Lexical/Quill (W4) |
+| 1.8 | Restrisiken dokumentieren: Autofill, Diktat, programmatische Inserts |
+| 1.9 | Policy/Settings/Audit-Anbindung |
+| 1.10 | Testmatrix |
+| 1.11 | Rollout/CWS-Prüfung |
+
+Querschnitt: Bypass-Resistenz (D2/D3: beforeinput/input/drop/IME/Kontextmenü) ist Teil des Strangs und deckt sich mit iso-plan C.2 (6–10 PM, älterer Blockansatz). *Überholt durch die C-2-Entscheidung vom 07.12.: iso-plan C.5 „Datei-/OCR-Prüfung via Upload-Interception“ (10–15 PM) — siehe §10.*
+
+## 6. S3 — SIEM-mTLS (Strang 2, Enterprise Build, host-seitig · Status: geplant · 4–6 PW + Pilot)
+
+Off-store (nativeMessaging + `https://*/*` → nicht bei CWS einreichen). Voraussetzung für Banken-/Behörden-Pilots. Schritte: 2.0 ADR/Threat-Model → tls-Config (`certFile`/`keyFile`/`caFile`) → ACL-Custody (Keys nie durch Extension/chrome.storage) → TLS-Transport → Fehlertaxonomie/Backoff/Spool-Cap → Settings-UI ohne Secrets → `GET_SIEM_STATUS`/`VALIDATE_SIEM_CONFIG` → Rotation mit <30-Tage-Warnung → Testmatrix → Doku/DPO → Bank-/Behörden-Pilot. Bearer-Token bleibt **expliziter** Fallback, kein stilles Downgrade.
+
+## 7. S4 — Grafische Verwaltungskonsole (Strang 3 · Status: geplant, 10–16 PW)
+
+**Separates Produkt**, nicht Teil der Extension. Empfehlung: kundengehostete Svelte-Web-Konsole + OIDC-RBAC (lokale Single-Admin-Variante 5–7 Wo nur für Piloten). Rollen: viewer/author/reviewer/approver/publisher/admin; Vier-Augen-Prinzip API-enforced. **Harte Grenze: verarbeitet nur Policy/Regelwerke/Ledger/Fleet-/Audit-Metadaten — KEINE Prompts, PII oder Vault-Inhalte.** Signaturschlüssel im HSM/OS-Keystore. Schritte: 3.0 ADR → 3.1 Core-Extraktion (aus `admin-cli.ts`/`rule-lifecycle.ts`) → 3.2–3.4 Backend/AuthN/AuthZ/CSRF → 3.5 RBAC + Vier-Augen → 3.6 Policy-Editor + Simulator → 3.7 Lifecycle-UI → 3.8 Signieren/Publizieren → Fleet-Ansicht via status.json-Import → Audit-Ansicht mit Hash-Chain-Verify → 3.9 Mandanten/Partner (konditional, erst nach erstem Partnervertrag) → Deployment → Pen-Test → Rollout/Doku. Heute aus DLP-7 offen: RBAC-Rollen, Publish-UI, Fleet-Ansicht, Audit-Ansicht.
+
+## 8. S9 — Neue Kanäle: MCP, IDE-Plugins, AI-Gateway (Status: konditional · Ein-Stream-Regel)
+
+**Gemeinsames Phase-0-Fundament (vor jedem Kanal-Code):**
+
+| Schritt | Inhalt | Aufwand | Gate |
+|---|---|---|---|
+| S0.1 | Design-Partner & Kanal-ADR (mit Alternativen + Kill-Datum) | 2–4 PW | **G0: 2 schriftliche Pilot-Commits** — ohne G0 kein Code |
+| S0.2 | Engine-Extraktion: Detection-Core als versioniertes Artefakt (CLI `pgscan` + HTTP-Service, Semver) | 3–4 PW | — |
+| S0.3 | Code-PII-Korpus + FP/FN-Baseline (synthetisch; „Laborkorpus, keine Feldgarantie“) | 2 PW | — |
+
+**Ein-Stream-Regel:** nur ein Adapter/Kanal gleichzeitig aktiv. Kill-Kriterien im 8-Wochen-Rhythmus; G0 scheitert → gesamte Initiative stoppt. Kanal-Coverage-Matrix (mcp-eval Anhang A) ist pflichtgehaltenes Artefakt.
+
+| Kanal | Bedingung | Kern-Schritte | Kill |
+|---|---|---|---|
+| MCP-Server (advisory: „Kanal ja, Produkt nein“) | G0 + G1 | A1 stdio-MVP 2–3 PW (scan_text/scan_files, redact, policy_check; metadata-only) → A2 deterministische Gates 3–4 PW (Claude-Code-Hooks, Pre-Commit, CI-Actions; Fail-open/closed je Hook schriftlich) → A3 Enterprise 4–6 PW (Remote-MCP OAuth 2.1, EU-Hosting/AVV, signierte Bundles, SIEM) → A4 Distribution 1 PW | Kein zahlender Pilot nach GA2+8 Wo → kein A3/A4 |
+| VS-Code-Extension | G0 + G1 | B1 MVP 4–6 PW (on-save <150 ms ohne NER, Quick-Fix-Redaktion; ADR WASM-vs-CLI, Empfehlung CLI) → B2 Gates 3 PW (Hook-Installer mit Team-Consent, CI-Template; vorher klären: DocumentPasteEditProvider blockbar? Terminal umgeht Hooks) → B3 Enterprise 3–4 PW (Managed-Settings schwächer als Chrome; .vsix/Intune; Fork-Matrix Cursor/Windsurf) | Kein Pilot nach GB2 oder Microsoft natives Masking (vscode#304930) → kein B3 |
+| JetBrains (Enterprise-Java-Lane) | **≥2 schriftliche Java-lastige Design-Partner-Commits** | C0 Spike 2 PW (Kotlin, CheckinHandler-Prototyp, macOS-Notarisierung; ohne Go: Stream endet) → C1 Plugin-MVP 5–7 PW (IDEA zuerst) → C2 Commit-Gate 2–3 PW → C3 Marketplace 3 PW (Junie-Cross-Listing-Synergie) | Keine Konversion nach GC2 → einstellen |
+| AI-Gateway (LiteLLM/Bifrost) | G0 (≥1 LiteLLM **oder** 1 Bifrost) | G1 LiteLLM zuerst (Tier-Grenze verifizieren) → G2 Bifrost via Presidio-Provider (Enterprise-Lizenz, Cache-Isolation, fail_closed) → G3 Kong/Portkey nur bei weiteren Commits; **Stream H** (Server-Vault, Round-Trip-Restorer, Streaming-Restorer, MCP-Hooks, Policy-Compiler, Audit-Emitter) **nur wenn ≥2 Partner Client-De-Anonymisierung als Pflicht bestätigen**; **Stream I** (Azure) nur nach I0-Go mit Azure-Shop-Partner (Absorptionsrisiko) | 8-Wochen-Rhythmus; Bifrost-Stufenplan (0 Entscheidung → 1 Detektionsservice/Presidio-Fassade 4–8 Wo → 2 Go-Plugin reversible Pseudonymisierung 8–16 Wo nur bei De-Anonymisierungs-Nachfrage → 3 Enterprise-Provider-Partnerschaft) |
+
+**Update 2026-12-10 (ADR 0015/0016):** Stream B (VS-Code) ist seit dem 2026-12-10 aktiv; B0–B2 sind umgesetzt — das Editor-E2E bleibt offen (Owner-Testplan). Die Kill-Kalender beider Streams sind per Eigentümerentscheidung aufgehoben (ADR 0016; bestehende Kundencommitments); die Beweis-Logik der Gates bleibt unverändert. A1 (MCP-Server) läuft; `pgscan` existiert als verifizierte Rust-CLI (cargo test ohne Fehlschläge; Hook-Demo).
+
+**Korrektur zur Paste-API (2026-12-10):** Die Frage „DocumentPasteEditProvider blockbar?" ist beantwortet: Die API — stabil seit VS Code 1.97 — ersetzt eingefügten Inhalt und hat **keinen Deny-Pfad**; die früher zitierte Issue-Nummer #312890 war falsch (anderes, geschlossenes Issue zu Read-only-Dateien). „Blockt Paste" ist nie claimbar.
+
+Offene Fragen hierzu: DPO/Legal #23 (LLM-basierte Klassifikation) gilt für alle Kanal-Claims; Codex-Sandbox × Hook-Spawn; Naming/Markenschutz `pgscan`; Remote-MCP AVV + EU-Hosting; DPIA vor G1-Produktivsetzung.
+
+## 9. Offene Eigentümer-Entscheidungen (dieses Dokument entscheidet NICHT)
+
+1. **C-2 Datei-Interceptor/Dokumenten-Gateway** — Pivot ja/nein; braucht Votum + eigene ADR (§4).
+2. **M1 Lizenzmodell & -Durchsetzung** — Grundsatzentscheidung **vor** jedem Partner-/ISP-Vertrag. Optionen: signierte Lizenzstufe im Regelwerk / Build-Variante / Vertragsbasis ohne technische Sperre. No-Regret jetzt: Lizenz-Durchsetzungs-ADR.
+3. **Kanalwahl** (S9) — via G0-Pilot-Commits, nicht vorab.
+4. **MSIX** — offen bis MSI-Feldexperience (§7-Deployment).
+5. **Typing-Modell** — Empfehlung: entprellt + Pre-Send-Gate (open-limits §6).
+6. **mTLS-Custody** — Datei+ACL für Pilot, HSM für Banken (open-limits §6).
+7. **Konsole-Hosting** — Empfehlung: kundengehostet (open-limits §6); **Konsole-Auth** — Empfehlung: OIDC.
+8. **CWS-Enterprise-Build** — off-store (§6 begründet).
+
+## 10. Dedupe & aufgelöste Konflikte (Regel: neueres Dokument gewinnt)
+
+| Konflikt | Auflösung |
+|---|---|
+| iso-plan C.5 „Datei-/OCR-Prüfung via Upload-Interception“ (10–15 PM, 26.11.) | **Überholt** durch C-2-Urteil vom 07.12.: Upload-Interceptor ist Pivot, bewusst nicht geplant (§4). |
+| iso-plan D.1 „SIEM-Partnerzertifizierungen Sentinel/Splunk/QRadar“ (2–4 PM, 26.11.) | **Überholt** durch INT-6-Parkung vom 04.12.: Konnektoren geparkt; jetzt gilt S3 SIEM-mTLS zuerst. |
+| ent-plan Ph0–Ph2 P0-Blocker/Policy-Plattform (26.11., 0.5.0-Basis) | Largely abgearbeitet im Board (78/187); als Issue-Backlog-Referenz (IDs #3–#127) weiter gültig, nicht als Reihenfolge. |
+| Stufe-A-Beschreibungen in dateien/roadmap/scan-plan | **Dedupliziert** zu einer kanonischen Schrittliste (§4 Stufe A); scan-plan ist Detail-Referenz. |
+| Aufwand Doppelnennungen (G-Items vs. Phasenblöcke) | Beide behalten, klar getrennt: G-/INT-/DLP-/J-/H-/L-IDs = Board-Arbeitspakete (roadmap); PM-Blöcke = iso-plan Workstreams. |
+
+## 11. Negative Abgrenzung (bewusst NICHT geplant)
+
+- **C-2 Datei-Interceptor** — bis Eigentümer-Votum (§9.1).
+- **LLM-basierte Klassifikation** — im Evaluierungszeitraum nicht; nur on-device denkbar; DPO offen #23.
+- **Full-DLP-Eigenbau/Netzwerksensor** — verworfen (26.11.); Positionierung: Ergänzung zu Netzwerk-DLP/CASB und LLM-Gateways, kein Ersatz.
+- **ISP-Bausteine vor verbindlicher Anfrage** — Provisioning-Konnektoren, Abrechnung (M1/M2), Partner-Zertifizierung (INT-7/MISA).
+- **Parallele Adapter-Streams** (S9) — Ein-Stream-Regel.
+- **macOS/Linux vor Trigger** — siehe §7-Plattform; keine Architekturarbeit vor Reaktivierung.
+- **Claims vor Umsetzung** — „Dokumenten-Scan“ nur mit Wortlaut „geplant“ (mkt-claims, Claim 17 GEPLANT).
+
+## 12. Weitere geparkte/geplante Blöcke (Kurzfassung mit IDs)
+
+- **Erkennungsqualität:** Benchmark-Gates in CI (geplant, klein, zuerst) → G2 Mehrsprachigkeit + G6 Kontext-/Custom-Recognizer (geplant, nach Stufe A) → G5 Drift/Model Cards + G7 Performance-Budgets (geplant) → G3 Per-Tenant-Tuning + G4 FP/FN-Feedback-Loop (geparkt bis Pilotfeedback). EDM gehashte Kundendaten-Sets: iso-plan C.4, 8–12 PM (konditional).
+- **Betrieb:** Reporting/Dashboards DLP-8 + Fleet-Übersicht C6-1 (geplant); Vorfall-Meldeprozess DLP-6 (geplant, erst nach Pilot); GEPARKT: INT-1 Integrations-Gateway, INT-3 Policy-Mapper (Purview/Google), INT-4 Identitätsadapter (Entra/Okta), INT-6 SIEM-Konnektoren — Reaktivierung bei Pilot-/Ausschreibungsbedarf („Konzerne kaufen Anschlüsse, keine Bausätze“).
+- **Plattform/UI/Tests:** macOS/Linux **geparkt** mit Triggern (>~20 Apple-Geräte im Gespräch, Audit-Vorgabe, erster Linux-Kunde; je ~2–3 Wo; .pkg/Notarisierung/Jamf/Kandji bzw. .deb/.rpm/Ansible; oswrap-Tests bleiben grün). MSIX offen nach MSI-Feldexperience. J1 UI DE/EN + J2 WCAG 2.2 AA (geplant; Ausschreibungs-Voraussetzung). H6 Fuzzing, L3–L7 E2E-/Chaos-/Upgrade-Matrizen (geplant).
+- **Sicherheit:** externer Pen-Test H7 + Security-Whitepaper I5 (zu beauftragen, Standard-Eintrittskarte); intern LGPL-Review der 10 SBOM-Bildverarbeitungs-Komponenten + 5 Lizenz-ungeklärte.
+- **Compliance/Markteintritt (exec-summary §2, Reihenfolge entschieden):** ① Verteilung abschließen (Signier-Schlüssel; Verteilungswege am 4.12. maschinell bewiesen) → ② Rechtspaket (AVV, DSMS, EU-AI-Act-Einstufung, Exportprüfung; DPIA-Entwurf wartet auf Behörden-/DSB-Freigabe; ohne AVV kein Enterprise-Abschluss) → ③ externer Pen-Test + Whitepaper → ④ ISO-27001-Vorbereitung Stufe 1 (Geltungsbereich, Risikoregister, SoA, Richtlinienset) → ⑤ Lizenz-/Preismodell + Supportstufen → ⑥ Pilotkunde. Bis Pilotreife ~6–8 Wochen parallel. **ISO-Zertifizierung = Organisation (ISMS/AIMS), nicht das Produkt:** ISO 27001 Monat 1–12 (53–90 PM, DAkkS, ISMS-Plattform Vanta/Drata EU prüfen, Eramba), ISO 42001 Monat 13–21 (38–62 PM); iso-plan-Gesamtsumme 206–330 PM / 24 Mo ≈ 5–8 FTE Eng + 2–4 GRC + 1–2 Product; Reihenfolge 27001→42001; Microsoft-Integration zuerst.
+- **Vertrieb ISP (roadmap §4, 2. Gang-to-Market):** Voraussetzungen A10 Mandantenfähigkeit (geparkt; Pack-Schema trägt bereits `tenantId`; Scoping-Design offen), J5 White-Label (geparkt), M1 Lizenzmodell (§9.2, VOR Partnervertrag), Partner-Publish-Oberfläche (INT-1), self-hosted CRX + Paketmirror für ISP-Portale. No-Regret jetzt: Lizenz-Durchsetzungs-ADR + Mandanten-Scoping-Design-Sketch. M3 Partner-/Reseller-Programm = Geschäftspaket.
+
+## 13. Quellen (allesamt unverändert; Detail-Referenz)
+
+| Kürzel | Pfad |
+|---|---|
+| roadmap | `docs/management/cto-technical-roadmap.md` (Stand 2026-12-04) |
+| open-limits | `docs/management/development-plans-open-limits.md` (Stränge 1–3, Wellen, offene Entscheidungen) |
+| exec-summary | `docs/management/executive-summary.md` (Schritte ①–⑥, §5-Ausbaustufen) |
+| scan-plan | `docs/status/ai-dokumenten-scan-entwicklungsplan.md` (A1–A7/B/C1-Schritte, 2026-12-07) |
+| scan-eval | `docs/status/dokumenten-scan-evaluierung.md` (Principal-Urteil Pfad 1 vs 2, 2026-12-07) |
+| dateien | `docs/status/dateien-weiterentwicklung.md` (2026-12-03, Analyse) |
+| os-coverage | `docs/status/os-coverage-weiterentwicklung.md` (macOS/Linux-Trigger) |
+| mkt-claims | `docs/status/marketing-claim-matrix.md` (Claim-Disziplin, Claim 17 GEPLANT) |
+| mcp-eval | `docs/strategy/mcp-server-vs-plugin-evaluierung.md` (Kanäle A/B/C, Phase 0) |
+| gw-eval | `docs/strategy/ai-gateway-plugin-evaluierung.md` (Streams G/H/I, Phase 0) |
+| bifrost | `privacy guardrail enterprise bifrost plugin.md` (Bifrost-Stufenplan) |
+| ent-plan | `docs/plans/privacy-guardrail-enterprise-plan.md` (26.11., 10 Phasen, Issue-IDs) |
+| iso-plan | `docs/plans/AI-Chat-DLP-Integrations-und-ISO-Zertifizierungsplan.md` (26.11., Phasen A–D, ISO-Zeitpläne) |
+| owner-test | `docs/release/owner-test-plan.md` (Pilot-Evidenz-Priorisierung aus Realität) |
+
+*ADR 0012 (geplant) ist Voraussetzung für §4; ADR 0013 regelt die Doc-Klassifikation dieses Dokuments.*

@@ -4,7 +4,7 @@
 
 | Feld | Wert |
 |---|---|
-| Stand | 9. Dezember 2026 |
+| Stand | 10. Dezember 2026 |
 | Produktversion | 0.6.0 (Public Beta) |
 | Grundlage | Release-Stand v0.6.0; Hauptstand vom 9.12.2026 (seit der Verteilungswelle Ergänzungen für Kommunikation und Prozess, #259–#264); Projekt-Board mit 187 Arbeitspaketen, 78 erledigt, 12 bereit |
 | Verfasser | Principal Reviewer (Entwicklungsbegleitung) |
@@ -154,6 +154,8 @@ dokumentiert zurückgestellt, mit benannten Reaktivierungs-Triggern.
 | macOS- und Linux-Installation | Gleiche Firmensteuerung auf allen Plattformen | Zurückgestellt am 3.12.2026, damit der Windows-Einstieg nicht gebremst wird; Reaktivierung bei erstem Kundengespräch mit mehr als rund 20 Apple-Geräten, bei Audit-Anforderungen oder beim ersten Linux-Kunden. Der zugrunde liegende Baustein ist plattformneutral und bleibt gepflegt | gemischte Flotten, Linux-Arbeitsplätze |
 | ISO 42001 (Managementsystem für KI) | Zertifizierbarer KI-Governance-Rahmen | Kombiniert mit ISO 27001 zur Glaubwürdigkeitsfrage in öffentlichen Ausschreibungen | öffentliche Hand, AI-governance-getriebene Kunden |
 | Mehrsprachige Oberfläche und Barrierefreiheit (WCAG 2.2 AA) | Deutsch und Englisch, geprüfte Bedienbarkeit | Voraussetzung für internationale Kunden und öffentliche Ausschreibungen | internationale Kunden, öffentliche Hand |
+
+Zwei neue Kanäle kommen hinzu (Stand 2026-12-10): Der lokale MCP-Server (Kanal A) macht die Erkennungs-Engine für KI-Agenten in der Kommandozeile nutzbar und läuft; die VS-Code-Erweiterung (Kanal B) prüft im Editor beim Öffnen und Speichern, schlägt typisierte Platzhalter vor und ist in den Phasen B0–B2 umgesetzt — die Prüfung im laufenden Editor (Ende-zu-Ende) steht noch aus. Für beide Kanäle liegen Pilot-Zusagen vor (die Belege bleiben vertraulich beim Eigentümer); die ursprünglichen Stopp-Termine (Kill-Kalender) sind per Eigentümerentscheidung vom 2026-12-10 (ADR 0016) aufgehoben. Die Empfehlungen dieses Berichts bleiben davon unberührt.
 
 ## 6. Dokumentation und Sicherheitsmaßnahmen für ISO-Zertifizierungen, EU AI Act und kommende Pflichten
 

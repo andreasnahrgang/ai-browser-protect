@@ -1,0 +1,113 @@
+<!-- doc-face: external -->
+<!-- Wird an Vertriebspartner (IT-Systemhäuser, MSP, ISP) weitergegeben; ohne Repository-Zugang lesbar. -->
+# Privacy Guardrail Enterprise — Überblick für Vertriebspartner
+
+Stand: Dezember 2026 · Produktversion 0.6.0 (Public Beta) · Für IT-Systemhäuser, Managed Service Provider und ISPs, die Privacy Guardrail Enterprise an Unternehmenskunden weiterverkaufen.
+
+## 1. Das Produkt in einem Absatz
+
+Privacy Guardrail Enterprise prüft Text, den Mitarbeitende in einen KI-Chat einfügen wollen, lokal im Browser auf personenbezogene Daten (z. B. E-Mail-Adressen, IBANs, Namen, Adressen) und auf firmenspezifische Kennungen (Kunden-, Personal-, Projektnummern). Gefundene Werte erscheinen in einem Review-Overlay; auf Bestätigung werden sie durch typisierte Platzhalter (`[PERSON_1]`) oder realistische synthetische Werte ersetzt. Platzhalter in der Antwort des KI-Dienstes können im Browser rückübersetzt werden, sodass die echten Werte nie beim KI-Anbieter landen müssen. Alles läuft lokal: Inhalte verlassen das Gerät nicht, es gibt kein Hersteller-Backend, und das lokale Prüfprotokoll speichert nur Metadaten. Die Enterprise-Fassung ergänzt verwaltete Richtlinien (Managed Policy), signierte Firmen-Regelwerke und ein lokales Audit-Protokoll mit Hash-Kette.
+
+Ehrliche Einordnung: Es ist ein Hilfsmittel (assistive tool) in der Public Beta, kein zertifiziertes Compliancesystem. Die Erkennung kann Fehler machen — deshalb bleibt Mitarbeitenden mit dem Review-Overlay immer die Letztentscheidung.
+
+## 2. Technologischer Hintergrund (für technische Verkaufsgespräche)
+
+| Baustein | Fakten |
+|---|---|
+| Erkennung | Lokal und deterministisch: Muster-Erkennung (RE2-Regeln) plus lokales NER-Modell, direkt im Browser; Zeitbudget ~50 ms pro Prüfung; kein Cloud-Dienst, kein LLM im Erkennungspfad |
+| Architektur | Browser-Erweiterung für Chrome und Edge (Manifest V3); optionaler Native-Messaging-Host für signierte, validierte Firmen-Regelwerke und OS-Keystore-Anbindung |
+| Privacy-Modell | Keine Inhalts-Telemetrie; optionaler Identitäts-Vault, verschlüsselt mit AES-256-GCM; Audit-Protokoll nur Metadaten (Zeit, Art, Anzahl) mit Hash-Kette; Richtlinien-optionales fail-closed Paste-Gate für nicht verifizierbare Ziele |
+| Deployment | Windows 10/11: MSI (SCCM/GPO), Microsoft Intune, Offline-Bündel für getrennte Netze, Rollout-Ringe mit getestetem Rückweg |
+
+Grenzen, die Sie kennen sollten, bevor Sie verkaufen (Stand heute): kein Schutz für getippten Text und kein Drag-and-drop (bewusst offengelegt, folgt als geplante Erweiterung); der SIEM-Export der Enterprise-Fassung nutzt heute kein mTLS; die Verwaltung erfolgt heute über CLI und Richtlinien-Dateien, nicht über eine grafische Konsole; die Oberfläche ist heute englischsprachig.
+
+## 3. Weitere Einsatzformen (Pilotphase, Stand Dezember 2026)
+
+Neben der Browser-Erweiterung gibt es zwei weitere Einsatzformen — beide laufen auf
+derselben lokalen Erkennungs-Engine wie die Erweiterung: Inhalte verlassen das Gerät
+nicht, es gibt kein Hersteller-Backend, und alle Ausgaben enthalten nur Metadaten (Art,
+Anzahl, Position), nie die gefundenen Werte selbst. Beide Formen werden über das
+Pilot-Bündel ausgeliefert.
+
+**MCP-Server für CLI-Coding-Agenten.** Ein lokaler Server (Standard-Ein-/Ausgabe), den
+Coding-Agenten wie Claude Code, Codex oder Cursor per Konfiguration einbinden. Er meldet
+vier Werkzeuge — `scan_text`, `scan_files`, `redact` und `policy_check`; die Richtlinie
+wird per Umgebungsvariable gesetzt und fail-closed gelesen. Die Registrierungsanleitung
+wird mit dem Pilot-Bündel ausgeliefert.
+
+**VS-Code-Extension (Version 0.1.0).** Prüft Dateien lokal beim Öffnen und Speichern,
+zeigt Funde im Problems-Panel und ersetzt sie per Klick durch typisierte Platzhalter
+(`[TYP_N]`); ein Befehl „Scan workspace" prüft den ganzen Arbeitsbereich. Für GitHub
+Copilot werden dieselben Werkzeuge (Scannen, Redigieren, Richtlinien-Prüfung) gemeldet.
+Optional und nur nach ausdrücklicher Zustimmung aktivierbar: ein Copilot-Hook, der die
+Übergabe von Funden der Stufe „hoch" an ein Werkzeug ablehnt (Begründung nur mit
+Metadaten); ein Pre-Commit-Check, der Commits mit Funden der Stufe „hoch" verweigert;
+und CI-Vorlagen für GitHub Actions und GitLab. Die Veröffentlichung im Marketplace ist
+geplant; Herstellerentscheidungen zu Konto und Namensgebung stehen noch aus.
+
+Einordnung für Verkaufsgespräche: Die Browser-Erweiterung bleibt der Kern und deckt den
+KI-Chat-Kanal ab; die beiden Pilotformen ergänzen sie für CLI-Coding-Agenten und die
+IDE. Die Gates (Pre-Commit-Check, CI, Copilot-Hook) greifen nur, wo sie konfiguriert
+wurden — die Werkzeuge selbst bleiben Hilfsmittel. Ehrlicher Status: beide Formen sind
+automatisiert getestet, die Feldvalidierung mit Pilotkunden läuft.
+
+## 4. Kommende Produktfunktionalitäten — geplant, ohne verbindliche Termine
+
+Alle folgenden Punkte sind geplant. Kommunizieren Sie sie ausschließlich als „geplant“; keine Termin- oder Umfangszusagen gegenüber Endkunden.
+
+| Geplante Funktion | Nutzen für den Endkunden |
+|---|---|
+| Strukturierte Inhalte: Excel-Tabellen (zellweise), danach Word-Dokumente (blockweise) | Schutz für Tabellen- und Dokumenteninhalte; weniger Fehlalarme durch Zell- und Blockgrenzen |
+| Eintippen-Review und Drag-and-drop-Prüfung | Prüfung vor dem Senden getippter Texte; Schutz über den Paste-Kanal hinaus |
+| SIEM-Export mit mTLS (Syslog-TLS) | Anbindung an Security Operations; Voraussetzung für streng regulierte Kunden |
+| Grafische Verwaltungskonsole (vom Kunden gehostet) | Rollen und Freigabe-Workflow (Vier-Augen-Prinzip), Fleet-Übersicht, Audit-Ansicht |
+| Dashboards und Reporting | Berichte für Sicherheitsverantwortliche und Datenschutzbeauftragte |
+| Vorfall-Meldeprozess | Erprobter Prozess für den Ernstfall |
+| Oberfläche DE/EN und Barrierefreiheit (WCAG 2.2 AA) | Internationale Nutzung, Ausschreibungsfähigkeit |
+| macOS-/Linux-Installation | Aktivierung an konkreter Kundennachfrage gekoppelt |
+| White-Label und Mandantenfähigkeit; Verteilung über Partnerportale | Grundlagen werden gelegt; Aktivierung bei verbindlicher Partnernachfrage |
+| Optional: Anbindung an AI-Gateways | Neue Nutzergruppen (Entwickler- und Platform-Teams); Start nur mit Pilotpartnern. Die ersten Entwickler-Werkzeuge (MCP-Server, VS-Code-Extension) sind als Pilotformen umgesetzt — siehe Abschnitt 3 |
+
+Zudem in Vorbereitung (beim Hersteller): externer Penetrationstest, Security-Whitepaper und die Vorbereitung von ISO-27001-/ISO-42001-Zertifizierungen der Herstellerorganisation. Bis Zertifikate vorliegen, ist das Produkt nicht als zertifiziert darzustellen.
+
+## 5. Empfehlungen zum Weiterverkauf
+
+**Positionierung**
+- Ergänzung, kein Ersatz: Privacy Guardrail Enterprise deckt den KI-Chat-Kanal ab und ergänzt bestehende Netzwerk-DLP-, CASB- oder Proxy-Lösungen (z. B. Microsoft Purview, Netskope). Nie als vollständigen DLP-Ersatz positionieren.
+- Kernsatz für Gespräche: „Die Schatten-Nutzung von KI-Chats wird kontrollierbar — ohne dass Inhalte das Gerät verlassen."
+
+**Zielkunden (priorisiert)**
+1. Regulierte Branchen: Banken, Versicherungen, Behörden, Gesundheitswesen, Kanzleien, KRITIS-Betreiber — höchster Druck durch Aufsicht und interne Richtlinien.
+2. Mittelständische Unternehmen mit Datenschutz-Verantwortung und Richtlinien zur KI-Nutzung; Abteilungen mit sensiblen Daten (Controlling, HR, Recht, Vertrieb).
+3. Konzerne mit Microsoft-Landschaft: bestehendes Intune-/Purview-Umfeld macht die Einführung besonders schnell.
+4. Eigene Bestandskunden des Systemhauses: Mehrwert auf vorhandenen Microsoft-Deployment-Wegen.
+
+**Verkaufsargumente**
+- Inhalte verlassen das Gerät nicht; kein Hersteller-Backend; Prüfprotokoll nur mit Metadaten.
+- Sofortiger Effekt: Einführung über Intune/MSI in Stunden bis Tagen, Rollout-Ringe mit getestetem Rückweg.
+- Mitarbeitende behalten die Letztentscheidung (Review-Overlay) — hohe Akzeptanz, geringe Reibung in der Fläche.
+- Rückübersetzung von Platzhaltern: Der Nutzen von KI-Chats bleibt erhalten, echte Werte bleiben draußen.
+
+**Nicht versprechen (Glaubwürdigkeit schützen)**
+- Keine Termine oder garantierten Umfänge für geplante Funktionen.
+- Keinen Datei-Interceptor oder „Dokumenten-DLP“ (bewusst nicht geplant).
+- Keine LLM-basierten Erkennungsfeatures.
+- Keine Zertifikatszusagen; die Zertifizierungsvorbereitung der Herstellerorganisation läuft, Zertifikate liegen noch nicht vor.
+- Kein macOS/Linux und keine deutschsprachige Oberfläche vor offizieller Ankündigung.
+
+**Pilot-Empfehlung**
+- 2–4 Wochen, 5–20 Arbeitsplätze, eine sensible Abteilung (z. B. Controlling).
+- Gemeinsam ein Firmen-Regelwerk definieren (Kunden-, Personal-, Projektkennungen); damit wird die Erkennung auf das Unternehmen zugeschnitten.
+- Ergebnisse und Feature-Wünsche an den Hersteller zurückmelden: Pilotfeedback priorisiert direkt die nächsten Ausbaustufen (Excel-Schutz, SIEM-mTLS, Konsole).
+
+**Partner-Trigger frühzeitig melden**
+Konkrete Kundengespräche zu SIEM-mTLS-Anbindung, Mandantenfähigkeit/White-Label (für ISP-/MSP-Portale) oder macOS-/Linux-Volumen sind Reaktivierungs-Trigger beim Hersteller. Melden Sie solche Anfragen früh — sie beschleunigen die betreffenden Ausbaustufen.
+
+## 6. Nächste Schritte
+
+1. Ansprechpartner beim Hersteller benennen; Partnerkonditionen anfragen (Preis-/Lizenzmodell in Vorbereitung).
+2. Pilot nach Abschnitt 5 mit einer Zielabteilung vereinbaren.
+3. Nach erfolgreichem Pilot: Rollout über Intune/MSI mit Rollout-Ringen.
+4. Erweiterungswünsche sammeln und an den Hersteller zurückmelden.
+
+*Dieses Dokument beschreibt den Stand Dezember 2026 (v0.6.0 Public Beta). Geplante Funktionen können sich ändern oder entfallen.*
