@@ -4,34 +4,40 @@
 
 | Feld | Wert |
 |---|---|
-| Stand | 9. Dezember 2026 |
+| Stand | 13. Dezember 2026 |
 | Produktversion | 0.6.0 (Public Beta); Hauptstand `ca890cb` — Verteilungswelle abgeschlossen, seither Prozess- und Kommunikationsmerges (#259–#264) |
 | Zielgruppe | CTO; technisch, planungsorientiert |
-| Grundlage | Projekt-Board (187 Arbeitspakete, 78 erledigt, 12 bereit), Claim-Matrix und Marketing-Claim-Matrix, CI-Budget-Dokument, ADRs 0001–0011 und 0013 |
+| Grundlage | Projekt-Board (187 Arbeitspakete, 78 erledigt, 12 bereit), Claim-Matrix und Marketing-Claim-Matrix, CI-Budget-Dokument, ADRs 0001–0019 (0018 Accepted, 0019 G0/G1-Eigentümerdeklaration), Gateway-Evidenz-Ledger |
 | Schwesterdokument | `docs/management/executive-summary.md` (Geschäftsführung, nicht-technisch) |
 
 ## Kurzfassung für den CTO
 
-Das Produkt ist ein dreistufiges lokales System: eine TypeScript/Svelte-Browser-Erweiterung
+Die Leitvariante V1 ist ein dreistufiges lokales System: eine TypeScript/Svelte-Browser-Erweiterung
 (MV3), eine Rust/WASM-Erkennungs-Engine (RE2-only, ReDoS-Budgets) mit gepackten lokalen
 NER-Modellen, und ein Go-Native-Messaging-Host für signierte Regelwerke, OS-Schlüsselbund und
 SIEM-Spool. Kein Bestandteil sendet Inhalte nach außen; eine CI-Prüfung erzwingt das. Die
 Windows-Verteilung ist abgeschlossen und maschinell bewiesen (Intune, MSI, Offline-Bündel,
 Rückroll-Runbook mit getesteter Ein-Stunden-Vorgabe, Host-Prüf-CLI für Regelwerke). Die
-Qualitätsinfrastruktur trägt 1.539 Jest-Tests, 167 Go-Tests und Rust-Tests in der Pipeline
+Qualitätsinfrastruktur trägt 1.648 Jest-Tests, 170 Go-Tests und Rust-Tests in der Pipeline
 mit Abdeckungsgates, Lint-Gate, SAST/DAST, Sigstore-Signatur und SBOM. Die nächste
 Entwicklungsphase ist Betrieb und Integration, nicht Kernfunktionen. Ein zweiter
 Gang-of-to-Market-Kanal — Vertriebspartner wie Internetdienstanbieter — ist technisch
 möglich, hängt aber an fünf bewusst geparkten Arbeitspaketen und einer offenen
 Lizenz-Entscheidung; die Voraussetzungen stehen in Abschnitt 5 und sind planbar.
 
+Seit dem 10. Dezember 2026 ist die Produktfamilie per ADR 0017 festgelegt: V1
+Browser-Erweiterung bleibt Leitvariante; V2 MCP-Server/Claude-Hook, V3 VS-Code-Extension und
+V4 AI-Gateway-Plugin sind Varianten mit eigenen Adaptern, Zielgruppen und Claims. Für V4 gilt
+der Claim „self-hosted/tenant-local“, nie „device-local“; das Gateway ist eine Variante, nicht
+das Produkt.
+
 ## 1. Architekturstand (was fertig ist)
 
 | Baustein | Stand | Beweis |
 |---|---|---|
-| Erweiterung (MV3, Svelte) | Produktionsreif: Policy > lokal > Defaults, Enforcement-Modi assistiv/warn/block, Fail-Closed-Paste-Gate | 1.539 Jest-Tests, Coverage-Gates, DAST-Matrix (Linux/Windows) |
+| Erweiterung (MV3, Svelte) | Produktionsreif: Policy > lokal > Defaults, Enforcement-Modi assistiv/warn/block, Fail-Closed-Paste-Gate | 1.648 Jest-Tests, Coverage-Gates, DAST-Matrix (Linux/Windows) |
 | Erkennung (Rust/WASM + lokale NER-Modelle) | RE2-only mit Muster-/Regel-/Match-/Zeit-Budgets; Modelle gepackt, kein Netzabruf | Rust-Tests in CI, Privacy-Boundary-Prüfung im Build |
-| Native-Messaging-Host (Go) | Ed25519-signierte Regelwerke (Schema v2, keyId, Ablauf, Rollback-Zähler), Trust-Root-Dateisystem, OS-Schlüsselbund (DPAPI/Keychain/libsecret), Fleet-Status-Datei, SIEM-Spool mit Bearer-Webhook (opt-in) | 167 Go-Tests, Windows-Installationsintegrationstest in CI |
+| Native-Messaging-Host (Go) | Ed25519-signierte Regelwerke (Schema v2, keyId, Ablauf, Rollback-Zähler), Trust-Root-Dateisystem, OS-Schlüsselbund (DPAPI/Keychain/libsecret), Fleet-Status-Datei, SIEM-Spool mit Bearer-Webhook (opt-in) | 170 Go-Tests, Windows-Installationsintegrationstest in CI |
 | Verteilung (Windows) | `.intunewin` (Intune, two-track mit Browser-Zwangsinstall per Richtlinie), MSI (WiX 6.0.2, SDDL-ACLs, alle acht Native-Messaging-Registry-Schlüssel, Detection-Werte), Offline-Bündel mit `SHA256SUMS`, `-verify`-CLI zur Vorab-Prüfung | Silent-Install/Reinstall/Uninstall maschinell bewiesen (Windows-Runner), Rollback-Timer unter Budget |
 | Prüfprotokoll | Hash-Kette + HMAC-Checkpunkt, nur Metadaten, Offline-Verifizierer | Manipulationstest-Matrix, DPO-Review-Paket aktualisiert für SIEM-Stufe 2a |
 | Tresor | AES-256-GCM-Hülle, PBKDF2 (600.000 Iterationen), Idle-Autolock, optionale OS-Wicklung | Krypto-Tests, 0.5.0-Migrationstest verlustfrei bewiesen |
@@ -52,7 +58,7 @@ Status jeweils aus dem Board: **aktiv** (Ready/In Progress), **geplant** (Backlo
 | Schritt | Status | Abhängigkeit / Risiko für die Planung |
 |---|---|---|
 | Benchmark-Gates in CI (OpenPIE-Korpus existiert, nur das Gate fehlt) | geplant, klein | Vor jeder Tuning-Arbeit nötig, sonst regressiert Erkennungsqualität unbemerkt |
-| Strukturierte Inhalte: Stufe A Excel-Zellen präzise, Stufe B Word-HTML, Stufe C-1 PDF-Vorprüfung | konzipiert; Evaluierung und Stufenplan mit Exit-Kriterien liegen vor (`docs/status/dokumenten-scan-evaluierung.md`, `docs/status/ai-dokumenten-scan-entwicklungsplan.md`); Schritt 0 ist ADR 0012 vor jedem Code | Stufe A ist ein sauberer Inkrement im bestehenden Paste-Flow (2–3 Wochen); C-2 (Datei-Interceptor) wäre ein Produkt-Pivot und bleibt bewusst außen |
+| Strukturierte Inhalte: Stufe A Excel-Zellen präzise, Stufe B Word-HTML, Stufe C-1 PDF-Vorprüfung | konzipiert; Evaluierung und Stufenplan mit Exit-Kriterien liegen vor (`docs/archive/dokumenten-scan-evaluierung.md`, `docs/status/ai-dokumenten-scan-entwicklungsplan.md`); Schritt 0 ist ADR 0012 vor jedem Code | Stufe A ist ein sauberer Inkrement im bestehenden Paste-Flow (2–3 Wochen); C-2 (Datei-Interceptor) wäre ein Produkt-Pivot und bleibt bewusst außen |
 | Mehrsprachige Erkennung (G2), Kontext-/Custom-Recognizer (G6), Drift/Model Cards (G5), Performance-Budgets (G7) | geplant | Reihenfolge: Gates → Struktur (A) → dann G2/G6; Per-Tenant-Tuning (G3) und FP/FN-Feedback-Loop (G4) geparkt bis Pilotfeedback |
 
 ### 2.2 Betrieb und Integration
@@ -69,7 +75,7 @@ Status jeweils aus dem Board: **aktiv** (Ready/In Progress), **geplant** (Backlo
 
 | Schritt | Status | Abhängigkeit / Risiko |
 |---|---|---|
-| macOS/Linux-Installation (Stufe 2) | dokumentiert geparkt (`docs/status/os-coverage-weiterentwicklung.md`) mit Triggern: Kundengespräch > ~20 Apple-Geräte, Audit-Vorgabe, erster Linux-Kunde | Go-Basis ist portabel und bleibt gepflegt (`oswrap_darwin`/`oswrap_linux` grün in CI); Umsetzungsschätzung 2–3 Wochen je Plattform nach Trigger |
+| macOS/Linux-Installation (Stufe 2) | dokumentiert geparkt (`docs/archive/os-coverage-weiterentwicklung.md`) mit Triggern: Kundengespräch > ~20 Apple-Geräte, Audit-Vorgabe, erster Linux-Kunde | Go-Basis ist portabel und bleibt gepflegt (`oswrap_darwin`/`oswrap_linux` grün in CI); Umsetzungsschätzung 2–3 Wochen je Plattform nach Trigger |
 | MSIX-Entscheidung | offen, bewusst nach MSI-Feldexperience | AppContainer würde ACL-Modell und Native-Messaging-Pfadkonventionen neu verhandeln; WiX auf 6.0.2 gepinnt (v7 verlangt die OSMF-Wartungsgebühr-EULA, eine Lizenzentscheidung, die nicht vom Tooling getroffen wird) |
 | Oberfläche Deutsch/Englisch, WCAG 2.2 AA (J1/J2) | geplant | Voraussetzung für internationale und öffentliche Ausschreibungen |
 | Fuzzing (H6), E2E-/Chaos-/Upgrade-Testmatrizen (L3–L7) | geplant | L7 (Upgrade-/Rollback-Tests) teilweise durch den Windows-Integrationstest vorbereitet |
@@ -149,12 +155,13 @@ Verkaufsargument; es ist bereits heute belegbar (Privacy-Boundary-Prüfung im Bu
 | `CHANGELOG.md` | öffentliche Änderungen unter [Unreleased] bis zum nächsten Release | je Merge |
 | Dieses Dokument | Arbeitsströme, Kanalvoraussetzungen, Überwachungsgrößen | je Welle; nächste Aktualisierung nach der Rechtspaket- bzw. Pilot-Entscheidung |
 
-## 6. Neue Kanäle (Stand 2026-12-10)
+## 6. Produktvarianten und neue Kanäle (Stand 2026-12-11)
 
 - **Kanal A — MCP-Server A1 (läuft):** lokaler stdio-Node-Server auf der offiziellen MCP-SDK; vier Tools (`scan_text`, `scan_files`, `redact`, `policy_check`); Ausgaben metadata-only (kein Originalwert in irgendeinem Response-Feld, per Test erzwungen); `PG_MCP_POLICY` wird fail-closed gelesen; 13/13 Tests inkl. echtem stdio-Protocol-Smoke; Perf-Logging pro Aufruf (`engine_init` separat, warm/kalt) mit `node scripts/latency-report.js <log>`; Engine-Vertrag: `schemas/engine.contract.md`.
 - **`pgscan` (Rust-CLI):** scannt stdin/Dateien mit `--min-confidence`, Ausgabe metadata-only JSON, Exit-Konvention 0 = clean / 2 = Funde / 1 = Fehler; cargo test ohne Fehlschläge (97 lib + 3 bin + 4 Integrationstests). Gate-Binary für Hook-, Pre-Commit- und CI-Gates.
 - **Kanal B — VS-Code-Extension v0.1.0 (B0–B2 umgesetzt):** On-open/On-save-Scan mit der WASM-Engine in-process; Diagnostics + Quick-Fix mit typisierten Platzhaltern; „Scan workspace"-Kommando + Status-Item; registriert denselben stdio-MCP-Server für Copilot (VS Code ≥ 1.102). Copilot-PreToolUse-Hook-Gate (`vs-plugin/src/hook/pg-hook.mjs`): `permissionDecision` allow/deny, deny bei High-Severity per Default, Grund metadata-only, immer Exit 0, internes 4-s-Deny vor dem Plattform-Timeout (`timeoutSec: 10`), Consent-Installer-Kommando, JSONL-Audit metadata-only (`.pg-guardrail/audit.jsonl`). Pre-Commit-Consent-Installer (lefthook/husky, QuickPick) + Templates (`pre-commit.mjs` mit Exit 1 bei High-Severity, `github-workflow.yml`, `gitlab-ci.yml`, fail-on-severity). Paste-Redaktion per `DocumentPasteEditProvider` („Einfügen mit Privacy Guardrail") — angeboten, nie erzwungen; die API ersetzt eingefügten Inhalt und hat keinen Deny-Pfad. 39/39 Tests (10 Suiten); VSIX gebaut (`privacy-guardrail-vs-0.1.0.vsix`, ~5 MB, inkl. Hook + Templates + LICENSE) — Publikation wartet auf Eigentümer-Schritte (Publisher-Konto, Naming). Editor-E2E offen: echter Copilot-Agent-Deny, echte lefthook/husky-Installation, Paste-Widget-Verhalten, CI als Required-Check.
-- **Entscheidungen (ADR 0015/0016):** eine WASM-Engine, ein Engine-Vertrag für alle Kanäle — Editor in-process (Spike: 5 KB ≈ 2,8 ms vs. 8 ms per Spawn; ~47 KB ≈ 150–170 ms; das 150-ms-Save-Budget ist realistisch bis ca. 40 KB bei wenigen Funden, als Budget dokumentiert), Gates via `pgscan`. Kill-Kalender beider Streams per ADR 0016 aufgehoben (bestehende Kundencommitments); die Beweis-Logik der Gates (Befehl + Exit + Artefakt) bleibt unverändert.
+- **V4 — AI-Gateway-Plugin (Spike, keine Release-Zusage):** Node-HTTP-Detektionsdienst in `gateway-service/` (`/v1/analyze`, `/v1/anonymize`, `/v1/health`, `/v1/ready`, `/metrics`; Presidio-kompatible Fassade `/analyze`/`/anonymize` nur für die dokumentierte Oberfläche). Nutzt dieselbe WASM-Engine wie V1/V2, antwortet metadata-only und loggt keinen Text; echte NER über Transformers.js/BardsAI auf Node/CPU (kein „wasm“-Device, fest „cpu“), Warmup vor dem Listen fail-closed. Bench: p95 ≈ 148 ms, 1 KiB max 156 ms (300-ms-Gate erfüllt; 250 ms p95 Alarm). OpenPII-NER: P 40,3 %, R 65,6 %, F1 49,9 %, Typgenauigkeit 76,1 %, 6/34 Negativbeispiele; PERSON/PHONE/ORGANIZATION sind im Korpus nicht gelabelt (Typraum-Mismatch), echte Schwächen sind DATE-Recall und LOCATION-Präzision. Presidio-Kompatibilität nur für die dokumentierte Matrix; Live-Abgleich auf drei Texten zeigte identische Offsets und Antwortform (Presidio liefert zusätzlich überlappende Funde), Benchmark auf dem 6-Text-Korpus: exakt 9 / unsere 10 / Presidio 15 → Präzision 90 %, Recall 60 %; LiteLLM-Adapter-Spike gegen Mock-Upstream für 1.112.4/1.113.0/1.113.2, keine Aussage darüber hinaus, kein Lasttest. Nightly-CI konfiguriert, noch nicht auf GitHub gelaufen. Evidenz: `docs/status/gateway-evidence-ledger.md`; G0 und G1 per Eigentümerdeklaration erfüllt (ADR 0019).
+- **Entscheidungen (ADR 0015/0016/0017):** eine WASM-Engine, ein Engine-Vertrag für alle Kanäle — Editor in-process (Spike: 5 KB ≈ 2,8 ms vs. 8 ms per Spawn; ~47 KB ≈ 150–170 ms; das 150-ms-Save-Budget ist realistisch bis ca. 40 KB bei wenigen Funden, als Budget dokumentiert), Gates via `pgscan`. Kill-Kalender beider Streams per ADR 0016 aufgehoben (bestehende Kundencommitments); die Beweis-Logik der Gates (Befehl + Exit + Artefakt) bleibt unverändert.
 
 ## Nicht geprüft / offene Punkte
 

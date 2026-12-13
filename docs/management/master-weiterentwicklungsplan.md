@@ -4,8 +4,8 @@
 
 | Feld | Wert |
 |---|---|
-| Stand | 2026-12-08 |
-| Basis | v0.6.0 (Public Beta); Board 187 Arbeitspakete, 78 erledigt |
+| Stand | 2026-12-13 |
+| Basis | v0.6.0 (Public Beta); Board 187 Arbeitspakete, 78 erledigt; Produktfamilie per ADR 0017 (2026-12-10) |
 | Zweck | Einheitliche, deduplizierte Übersicht über alle geplanten Weiterentwicklungen und deren Schritte |
 | Quellen | Siehe §12; die Quelldokumente bleiben unverändert und sind die Detail-Referenz |
 | Status | Konsolidierung (Planungsdokument) — trifft keine Produktentscheidungen |
@@ -22,7 +22,7 @@
 
 ## 2. Ausgangslage (Kurzfassung)
 
-Paste-Interceptor für Chrome/Edge: erkennt und ersetzt PII vor dem Einfügen in LLM-Chats. Erkennung läuft lokal, deterministisch (RE2-Muster + NER, 50-ms-Budget), kein Netz-Egress. Bewusste heutige Grenzen: kein Eintippen/Drag&Drop, SIEM ohne mTLS, keine grafische Konsole, UI nur Englisch, Enterprise nur Windows. Nächste Phase laut Roadmap: **Betrieb & Integration, nicht Kernfunktionen**. Operativ unmittelbar offen: Konfiguration der Signier-Schlüssel (`PG_RULES_SIGNING_KEY`/`PG_RULES_PUBLIC_KEY`).
+Privacy Guardrail ist eine Produktfamilie mit gemeinsamem Erkennungskern (ADR 0017); Leitvariante V1 ist der Paste-Interceptor für Chrome/Edge: erkennt und ersetzt PII vor dem Einfügen in LLM-Chats. Erkennung läuft lokal, deterministisch (RE2-Muster + NER, 50-ms-Budget), kein Netz-Egress. Bewusste heutige Grenzen der Leitvariante: kein Eintippen/Drag&Drop, SIEM ohne mTLS, keine grafische Konsole, UI nur Englisch, Enterprise nur Windows. V2 MCP-Server/Claude-Hook und V3 VS-Code-Extension ergänzen die Familie; V4 AI-Gateway-Plugin ist als Spike umgesetzt, ohne Release-Zusage, mit tenant-local statt device-local. Nächste Phase laut Roadmap: **Betrieb & Integration, nicht Kernfunktionen**. Operativ unmittelbar offen: Konfiguration der Signier-Schlüssel (`PG_RULES_SIGNING_KEY`/`PG_RULES_PUBLIC_KEY`).
 
 ## 3. Gesamtreihenfolge (Wellenmodell)
 
@@ -105,36 +105,38 @@ Off-store (nativeMessaging + `https://*/*` → nicht bei CWS einreichen). Voraus
 
 **Separates Produkt**, nicht Teil der Extension. Empfehlung: kundengehostete Svelte-Web-Konsole + OIDC-RBAC (lokale Single-Admin-Variante 5–7 Wo nur für Piloten). Rollen: viewer/author/reviewer/approver/publisher/admin; Vier-Augen-Prinzip API-enforced. **Harte Grenze: verarbeitet nur Policy/Regelwerke/Ledger/Fleet-/Audit-Metadaten — KEINE Prompts, PII oder Vault-Inhalte.** Signaturschlüssel im HSM/OS-Keystore. Schritte: 3.0 ADR → 3.1 Core-Extraktion (aus `admin-cli.ts`/`rule-lifecycle.ts`) → 3.2–3.4 Backend/AuthN/AuthZ/CSRF → 3.5 RBAC + Vier-Augen → 3.6 Policy-Editor + Simulator → 3.7 Lifecycle-UI → 3.8 Signieren/Publizieren → Fleet-Ansicht via status.json-Import → Audit-Ansicht mit Hash-Chain-Verify → 3.9 Mandanten/Partner (konditional, erst nach erstem Partnervertrag) → Deployment → Pen-Test → Rollout/Doku. Heute aus DLP-7 offen: RBAC-Rollen, Publish-UI, Fleet-Ansicht, Audit-Ansicht.
 
-## 8. S9 — Neue Kanäle: MCP, IDE-Plugins, AI-Gateway (Status: konditional · Ein-Stream-Regel)
+## 8. S9 — Produktvarianten und neue Kanäle: MCP (V2), IDE-Plugin (V3), AI-Gateway (V4) (Status: konditional · Ein-Stream-Regel)
 
 **Gemeinsames Phase-0-Fundament (vor jedem Kanal-Code):**
 
 | Schritt | Inhalt | Aufwand | Gate |
 |---|---|---|---|
-| S0.1 | Design-Partner & Kanal-ADR (mit Alternativen + Kill-Datum) | 2–4 PW | **G0: 2 schriftliche Pilot-Commits** — ohne G0 kein Code |
+| S0.1 | Design-Partner & Kanal-ADR (mit Alternativen + Kill-Datum) | 2–4 PW | **G0: 2 schriftliche Pilot-Commits** (per Eigentümerdeklaration erfüllt, ADR 0019) — ohne G0 kein Code |
 | S0.2 | Engine-Extraktion: Detection-Core als versioniertes Artefakt (CLI `pgscan` + HTTP-Service, Semver) | 3–4 PW | — |
 | S0.3 | Code-PII-Korpus + FP/FN-Baseline (synthetisch; „Laborkorpus, keine Feldgarantie“) | 2 PW | — |
 
-**Ein-Stream-Regel:** nur ein Adapter/Kanal gleichzeitig aktiv. Kill-Kriterien im 8-Wochen-Rhythmus; G0 scheitert → gesamte Initiative stoppt. Kanal-Coverage-Matrix (mcp-eval Anhang A) ist pflichtgehaltenes Artefakt.
+**Ein-Stream-Regel:** nur ein Adapter/Kanal gleichzeitig aktiv. Kill-Kriterien je Variante: für V2/V3 per ADR 0016 aufgehoben, für V4 gilt ein eigener Rhythmus; G0 scheitert → keine neue Variante. Kanal-Coverage-Matrix (mcp-eval Anhang A) ist pflichtgehaltenes Artefakt.
 
 | Kanal | Bedingung | Kern-Schritte | Kill |
 |---|---|---|---|
-| MCP-Server (advisory: „Kanal ja, Produkt nein“) | G0 + G1 | A1 stdio-MVP 2–3 PW (scan_text/scan_files, redact, policy_check; metadata-only) → A2 deterministische Gates 3–4 PW (Claude-Code-Hooks, Pre-Commit, CI-Actions; Fail-open/closed je Hook schriftlich) → A3 Enterprise 4–6 PW (Remote-MCP OAuth 2.1, EU-Hosting/AVV, signierte Bundles, SIEM) → A4 Distribution 1 PW | Kein zahlender Pilot nach GA2+8 Wo → kein A3/A4 |
-| VS-Code-Extension | G0 + G1 | B1 MVP 4–6 PW (on-save <150 ms ohne NER, Quick-Fix-Redaktion; ADR WASM-vs-CLI, Empfehlung CLI) → B2 Gates 3 PW (Hook-Installer mit Team-Consent, CI-Template; vorher klären: DocumentPasteEditProvider blockbar? Terminal umgeht Hooks) → B3 Enterprise 3–4 PW (Managed-Settings schwächer als Chrome; .vsix/Intune; Fork-Matrix Cursor/Windsurf) | Kein Pilot nach GB2 oder Microsoft natives Masking (vscode#304930) → kein B3 |
+| MCP-Server (advisory: „Kanal ja, Produkt nein“) | G0 erfüllt (ADR 0014/0016) | A1 stdio-MVP 2–3 PW (scan_text/scan_files, redact, policy_check; metadata-only) → A2 deterministische Gates 3–4 PW (Claude-Code-Hooks, Pre-Commit, CI-Actions; Fail-open/closed je Hook schriftlich) → A3 Enterprise 4–6 PW (Remote-MCP OAuth 2.1, EU-Hosting/AVV, signierte Bundles, SIEM) → A4 Distribution 1 PW | Kein zahlender Pilot nach GA2+8 Wo → kein A3/A4 |
+| VS-Code-Extension | G0 erfüllt (ADR 0014/0016) | B1 MVP 4–6 PW (on-save <150 ms ohne NER, Quick-Fix-Redaktion; ADR WASM-vs-CLI, Empfehlung CLI) → B2 Gates 3 PW (Hook-Installer mit Team-Consent, CI-Template; vorher klären: DocumentPasteEditProvider blockbar? Terminal umgeht Hooks) → B3 Enterprise 3–4 PW (Managed-Settings schwächer als Chrome; .vsix/Intune; Fork-Matrix Cursor/Windsurf) | Kein Pilot nach GB2 oder Microsoft natives Masking (vscode#304930) → kein B3 |
 | JetBrains (Enterprise-Java-Lane) | **≥2 schriftliche Java-lastige Design-Partner-Commits** | C0 Spike 2 PW (Kotlin, CheckinHandler-Prototyp, macOS-Notarisierung; ohne Go: Stream endet) → C1 Plugin-MVP 5–7 PW (IDEA zuerst) → C2 Commit-Gate 2–3 PW → C3 Marketplace 3 PW (Junie-Cross-Listing-Synergie) | Keine Konversion nach GC2 → einstellen |
-| AI-Gateway (LiteLLM/Bifrost) | G0 (≥1 LiteLLM **oder** 1 Bifrost) | G1 LiteLLM zuerst (Tier-Grenze verifizieren) → G2 Bifrost via Presidio-Provider (Enterprise-Lizenz, Cache-Isolation, fail_closed) → G3 Kong/Portkey nur bei weiteren Commits; **Stream H** (Server-Vault, Round-Trip-Restorer, Streaming-Restorer, MCP-Hooks, Policy-Compiler, Audit-Emitter) **nur wenn ≥2 Partner Client-De-Anonymisierung als Pflicht bestätigen**; **Stream I** (Azure) nur nach I0-Go mit Azure-Shop-Partner (Absorptionsrisiko) | 8-Wochen-Rhythmus; Bifrost-Stufenplan (0 Entscheidung → 1 Detektionsservice/Presidio-Fassade 4–8 Wo → 2 Go-Plugin reversible Pseudonymisierung 8–16 Wo nur bei De-Anonymisierungs-Nachfrage → 3 Enterprise-Provider-Partnerschaft) |
+| AI-Gateway (V4; LiteLLM/Bifrost) | G0: per Eigentümerdeklaration erfüllt (ADR 0019); D1 LiteLLM zuerst | G1 LiteLLM zuerst (Tier-Grenze verifizieren) → G2 Bifrost via Presidio-Provider (Enterprise-Lizenz, Cache-Isolation, fail_closed) → G3 Kong/Portkey nur bei weiteren Commits; **Stream H** (Server-Vault, Round-Trip-Restorer, Streaming-Restorer, MCP-Hooks, Policy-Compiler, Audit-Emitter) **freigegeben, da D2 per Eigentümerdeklaration auf „Ja" geändert wurde (ADR 0019)**; **Stream I** (Azure) nur nach I0-Go mit Azure-Shop-Partner (Absorptionsrisiko) | 8-Wochen-Rhythmus; Bifrost-Stufenplan (0 Entscheidung → 1 Detektionsservice/Presidio-Fassade 4–8 Wo → 2 Go-Plugin reversible Pseudonymisierung 8–16 Wo (D2=Ja, ADR 0019) → 3 Enterprise-Provider-Partnerschaft) |
 
 **Update 2026-12-10 (ADR 0015/0016):** Stream B (VS-Code) ist seit dem 2026-12-10 aktiv; B0–B2 sind umgesetzt — das Editor-E2E bleibt offen (Owner-Testplan). Die Kill-Kalender beider Streams sind per Eigentümerentscheidung aufgehoben (ADR 0016; bestehende Kundencommitments); die Beweis-Logik der Gates bleibt unverändert. A1 (MCP-Server) läuft; `pgscan` existiert als verifizierte Rust-CLI (cargo test ohne Fehlschläge; Hook-Demo).
 
 **Korrektur zur Paste-API (2026-12-10):** Die Frage „DocumentPasteEditProvider blockbar?" ist beantwortet: Die API — stabil seit VS Code 1.97 — ersetzt eingefügten Inhalt und hat **keinen Deny-Pfad**; die früher zitierte Issue-Nummer #312890 war falsch (anderes, geschlossenes Issue zu Read-only-Dateien). „Blockt Paste" ist nie claimbar.
 
-Offene Fragen hierzu: DPO/Legal #23 (LLM-basierte Klassifikation) gilt für alle Kanal-Claims; Codex-Sandbox × Hook-Spawn; Naming/Markenschutz `pgscan`; Remote-MCP AVV + EU-Hosting; DPIA vor G1-Produktivsetzung.
+**Update 2026-12-11 (ADR 0017):** Das AI-Gateway ist Variante V4 der Produktfamilie, nicht das Produkt; V1 Browser-Extension bleibt Leitvariante. Für V4 gilt „tenant-local/self-hosted“, nie „device-local“. G0 und G1 gelten per Eigentümerdeklaration als erfüllt (ADR 0019); D1–D4 sind angenommen (LiteLLM zuerst, De-Anonymisierung per ADR 0019 freigegeben, kundengebetriebener Dienst mit Helm/Support durch PGE, DE+EN mit IBAN/Personalausweis/Steuer-ID, NER gemessen, aber kein Gate). Der Detektionsservice ist als Spike umgesetzt: dieselbe WASM-Engine, metadata-only, echte NER; Bench p95 ≈ 148 ms, OpenPII F1 49,9 % (Labelraum-Einschränkung: PERSON/PHONE/ORGANIZATION nicht gelabelt), Presidio-Fassade nur für die dokumentierte Oberfläche, LiteLLM-Spike für 1.112.4/1.113.0/1.113.2, Nightly-CI noch nicht auf GitHub gelaufen. G1 (Vault/Round-Trip) gilt per Eigentümerdeklaration als erfüllt (ADR 0019); der In-Memory-Vault ist umgesetzt, externes KMS offen. Evidenz: `docs/status/gateway-evidence-ledger.md`.
+
+Offene Fragen hierzu: DPO/Legal #23 (LLM-basierte Klassifikation) gilt für alle Kanal-Claims; Codex-Sandbox × Hook-Spawn; Naming/Markenschutz `pgscan`; Remote-MCP AVV + EU-Hosting; DPIA vor Produktivsetzung (G3).
 
 ## 9. Offene Eigentümer-Entscheidungen (dieses Dokument entscheidet NICHT)
 
 1. **C-2 Datei-Interceptor/Dokumenten-Gateway** — Pivot ja/nein; braucht Votum + eigene ADR (§4).
 2. **M1 Lizenzmodell & -Durchsetzung** — Grundsatzentscheidung **vor** jedem Partner-/ISP-Vertrag. Optionen: signierte Lizenzstufe im Regelwerk / Build-Variante / Vertragsbasis ohne technische Sperre. No-Regret jetzt: Lizenz-Durchsetzungs-ADR.
-3. **Kanalwahl** (S9) — via G0-Pilot-Commits, nicht vorab.
+3. **Kanalwahl** (S9) — nicht vorab; G0/G1 sind per Eigentümerdeklaration erfüllt (ADR 0019).
 4. **MSIX** — offen bis MSI-Feldexperience (§7-Deployment).
 5. **Typing-Modell** — Empfehlung: entprellt + Pre-Send-Gate (open-limits §6).
 6. **mTLS-Custody** — Datei+ACL für Pilot, HSM für Banken (open-limits §6).
@@ -174,13 +176,13 @@ Offene Fragen hierzu: DPO/Legal #23 (LLM-basierte Klassifikation) gilt für alle
 
 | Kürzel | Pfad |
 |---|---|
-| roadmap | `docs/management/cto-technical-roadmap.md` (Stand 2026-12-04) |
+| roadmap | `docs/management/cto-technical-roadmap.md` (Stand 2026-12-11) |
 | open-limits | `docs/management/development-plans-open-limits.md` (Stränge 1–3, Wellen, offene Entscheidungen) |
 | exec-summary | `docs/management/executive-summary.md` (Schritte ①–⑥, §5-Ausbaustufen) |
 | scan-plan | `docs/status/ai-dokumenten-scan-entwicklungsplan.md` (A1–A7/B/C1-Schritte, 2026-12-07) |
-| scan-eval | `docs/status/dokumenten-scan-evaluierung.md` (Principal-Urteil Pfad 1 vs 2, 2026-12-07) |
-| dateien | `docs/status/dateien-weiterentwicklung.md` (2026-12-03, Analyse) |
-| os-coverage | `docs/status/os-coverage-weiterentwicklung.md` (macOS/Linux-Trigger) |
+| scan-eval | `docs/archive/dokumenten-scan-evaluierung.md` (Principal-Urteil Pfad 1 vs 2, 2026-12-07) |
+| dateien | `docs/archive/dateien-weiterentwicklung.md` (2026-12-03, Analyse) |
+| os-coverage | `docs/archive/os-coverage-weiterentwicklung.md` (macOS/Linux-Trigger) |
 | mkt-claims | `docs/status/marketing-claim-matrix.md` (Claim-Disziplin, Claim 17 GEPLANT) |
 | mcp-eval | `docs/strategy/mcp-server-vs-plugin-evaluierung.md` (Kanäle A/B/C, Phase 0) |
 | gw-eval | `docs/strategy/ai-gateway-plugin-evaluierung.md` (Streams G/H/I, Phase 0) |

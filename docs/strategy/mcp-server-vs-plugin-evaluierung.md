@@ -34,7 +34,7 @@ Enterprise-Module ([ADR 0009](../adr/0009-license-apache-2.md)). Herkunft: DFKI.
 - Detection-Core (Rust/WASM, Pattern + NER) — siehe [Claim-Matrix](../status/claim-matrix.md), „Local PII detection".
 - Rule-Schema, Signierung (Ed25519), Lifecycle mit Vier Augen, Konflikt-Validierung
   ([company-rule-bundles](../security/company-rule-bundles.md), [rule-signing](../security/rule-signing.md)).
-- Policy-Modell inkl. Enforcement-Modes ([enforcement-modes](../security/enforcement-modes.md)),
+- Policy-Modell inkl. Enforcement-Modes ([enforcement-modes](../security/operations.md)),
   signierte Policy-Bundles ([signed-policy](../security/signed-policy.md)), Admin-CLI.
 - Audit-Disziplin: metadata-only, Hash-Chain ([audit-log](../security/audit-log.md)).
 - Claim-Matrix-Disziplin inkl. `check-docs`-CI-Guard als Kulturgut — ein Vertriebsvorteil
@@ -199,7 +199,7 @@ Legende: **✅ Belegbar** (mit angegebener Einschränkung kommunizierbar) · **�
 | 1 | „Erkennt personenbezogene Daten lokal, bevor sie an ein KI-Modell gesendet werden." | ⚠️ | Belegbar für den Browser-Paste-Flow (Claim-Matrix: Local PII detection **OK**; Fail-closed paste gate **OK (paste only)**). Für MCP/IDE gilt: Agent muss das Tool nutzen; Copilot-Kontext ist nicht prüfbar (keine Kontext-Gating-API für Extensions; Korrektur zur falsch zitierten Nummer #312890 siehe Teil 1, Abschnitt 1.4). | Kanalweise formulieren. „Bevor … gesendet" nur für den Browser-Flow; sonst „erkennt und unterstützt beim Entfernen, bevor Inhalte geteilt werden". |
 | 2 | „Alle Daten bleiben auf Ihrem Gerät." | ✅/⚠️ | Claim-Matrix: „No network egress for detection, telemetry, or audit" **OK** (`scripts/check-privacy-boundary.js`); SIEM-Export und Remote-MCP sind opt-in und metadata-only; NMH-HTTPS-Rules-Fetch sendet Metadaten. | „Standardmäßig verlässt nichts Ihr Gerät" plus benannte Ausnahmen (SIEM: metadata-only, opt-in). Remote-MCP immer als bewusste Enterprise-Ausnahme mit AVV kennzeichnen. |
 | 3 | „Blockiert das Versenden/Committen von personenbezogenen Daten." | ⚠️ | Fail-closed-Paste-Gate (paste only), Pre-Commit/CI-Gates (geplant, Stream A/B), IntelliJ-CheckinHandler (geplant, Stream C). Typing/Drag&Drop out of scope (ADR 0003); Terminal-Commit umgeht lokale Gates; `--no-verify` bleibt möglich. | „Blockt in konfigurierten Gates; Grenzen öffentlich dokumentiert" — nur mit Gate-Scope. Nie pauschal „verhindert Leaks". |
-| 4 | „Unternehmensrichtlinien zentral verwaltet und per MDM ausgerollt." | ✅ (Chrome) / ⚠️ (neue Kanäle) | Managed Policy inkl. Locks **OK** (Chrome Managed Storage, Intune-Reader, [fleet-inventory](../security/fleet-inventory.md)). Für VS Code/JetBrains existiert kein gleichwertiger Zustellungsweg. | Rollout-Matrix kommunizieren (Chrome heute, neue Kanäle roadmap-gekennzeichnet). Nicht „MDM-fähig überall" behaupten. |
+| 4 | „Unternehmensrichtlinien zentral verwaltet und per MDM ausgerollt." | ✅ (Chrome) / ⚠️ (neue Kanäle) | Managed Policy inkl. Locks **OK** (Chrome Managed Storage, Intune-Reader, [fleet-inventory](../security/operations.md)). Für VS Code/JetBrains existiert kein gleichwertiger Zustellungsweg. | Rollout-Matrix kommunizieren (Chrome heute, neue Kanäle roadmap-gekennzeichnet). Nicht „MDM-fähig überall" behaupten. |
 | 5 | „DSGVO-konformes / EU-AI-Act-konformes Arbeiten mit KI-Agenten." | ❌ | Claim-Matrix: „Compliance certification" **MISSING**; die historischen Compliance-Claims wurden **REMOVED** und durch „unterstützt, zertifiziert nichts" ersetzt. | Niemals als Produkteigenschaft. Korrekt: „Unterstützt Ihre DSFA und Datenschutzprozesse (Vorlagen: [DPIA-Entwurf](../security/dpia-draft.md), [DPO-Paket](../security/dpo-review-package.md)). Verantwortung bleibt beim Betreiber." |
 | 6 | „Zertifiziert / geprüft / auditiert." | ❌ | Keine Zertifizierung, kein Audit-Report, keine Konformitätsbewertung (Claim-Matrix: **MISSING**); `check-docs.js` blockt die Phrasen. | Statt Zertifikatsversprechen: Transparenz-Evidence — „öffentliche Testabdeckung, Coverage-Gates, Claim-Matrix, Sigstore + SBOM ([verifying-artifacts](../release/verifying-artifacts.md))". |
 | 7 | „Manipulationssichere / fälschungssichere Audit-Log." | ⚠️ | Hash-Chain + HMAC-Checkpoint **OK**, Offline-Verifier existieren; aber: keine Public-Key-Signatur (Claim-Matrix). „Immutable audit log" wurde **REMOVED**. | „Tamper-evidente Audit-Spur mit HMAC-Checkpoint und Offline-Verifier; keine externe Verankerung (Lücke ist getrackt)". Wort „manipulationssicher" vermeiden. |
@@ -423,7 +423,7 @@ Aufwände sind Größenordnungen in Personen-Wochen (PW) und gelten pro erfahren
 
 - **Ziel:** Managed-Settings-Rollout, `.vsix`-Deployment per Skript/Intune, Open-VSX-Publishing
   inkl. Kompatibilitätstests Cursor/Windsurf/VSCodium, Fleet-Status (redacted, Muster aus
-  [fleet-inventory](../security/fleet-inventory.md)), SIEM-Anbindung.
+  [fleet-inventory](../security/operations.md)), SIEM-Anbindung.
 - **Herausforderungen:** Managed Settings sind schwächer als Chrome Managed Storage (kein
   gleichwertiges 3rd-party-Policy-Äquivalent); Forks behandeln Settings/Policy unterschiedlich;
   kein natives privates Gallery-Deployment.

@@ -4,19 +4,20 @@
 
 | Feld | Wert |
 |---|---|
-| Stand | 10. Dezember 2026 |
+| Stand | 13. Dezember 2026 |
 | Produktversion | 0.6.0 (Public Beta) |
-| Grundlage | Release-Stand v0.6.0; Hauptstand vom 9.12.2026 (seit der Verteilungswelle Ergänzungen für Kommunikation und Prozess, #259–#264); Projekt-Board mit 187 Arbeitspaketen, 78 erledigt, 12 bereit |
+| Grundlage | Release-Stand v0.6.0; Produktfamilie mit gemeinsamem Erkennungskern per ADR 0017 (10.12.2026); Gateway-Variante V4 als Spike umgesetzt, G0/G1 per Eigentümerdeklaration erfüllt (ADR 0019; Evidenz: `docs/status/gateway-evidence-ledger.md`); Projekt-Board mit 187 Arbeitspaketen, 78 erledigt, 12 bereit |
 | Verfasser | Principal Reviewer (Entwicklungsbegleitung) |
 | Zielgruppe | Geschäftsführung; nicht-technisch |
 
 ## Kurzfassung
 
-Privacy Guardrail verhindert, dass Beschäftigte unbeabsichtigt personenbezogene Daten und
-Betriebsgeheimnisse in KI-Chats einfügen. Die Software prüft den Text lokal im Browser, bevor
-er bei ChatGPT, Claude oder Gemini landet, schlägt geschützte Ersatzschreibweisen vor und
-protokolliert Vorfälle nachvollziehbar. Der Grundmechanismus funktioniert und ist mit
-1.706 automatisierten Tests abgesichert. Der Enterprise-Ausbau hat in diesem Jahr die
+Privacy Guardrail ist eine Produktfamilie mit gemeinsamem Erkennungskern; die Leitvariante
+ist die Browser-Erweiterung (V1, Public Beta). Sie verhindert, dass Beschäftigte
+unbeabsichtigt personenbezogene Daten und Betriebsgeheimnisse in KI-Chats einfügen: Die
+Software prüft den Text lokal im Browser, bevor er bei ChatGPT, Claude oder Gemini landet,
+schlägt geschützte Ersatzschreibweisen vor und protokolliert Vorfälle nachvollziehbar. Der Grundmechanismus funktioniert und ist mit
+1.648 automatisierten Tests abgesichert. Der Enterprise-Ausbau hat in diesem Jahr die
 Firmensteuerung über Richtlinien, signierte Firmenregeln, den Rollout über Microsoft Intune
 und die Weiterleitung von Prüfprotokollen an Security-Systeme erreicht; die
 Windows-Verteilung ist seit dem 4. Dezember vollständig und maschinell bewiesen (still
@@ -28,6 +29,13 @@ Organisationen, deren KI-Nutzung ein hohes Datenschutz-Risiko trägt: regulierte
 Beratungen mit Mandanten- und Kundendaten, Forschungseinrichtungen. Die Installation startet
 unter Windows; macOS- und Linux-Installation sind bewusst zurückgestellt, mit dokumentierten
 Gefahren und Reaktivierungs-Triggern.
+
+Als vierte Variante (V4) ist das AI-Gateway-Plugin als Spike umgesetzt, ohne
+Release-Zusage. Ein selbst betriebener Detektionsdienst im Tenant-Netz läuft mit
+echter NER-Erkennung, hält das 300-ms-Latenzziel (p95 ≈ 148 ms) und ist mit LiteLLM in drei
+getesteten Versionen gegen ein Mock-Upstream verifiziert; das Bifrost-Go-Plugin ist als
+dünner Shim umgesetzt. G0 und G1 gelten per Eigentümerdeklaration als erfüllt (ADR 0019),
+die Nachweise sind vertraulich und liegen beim Eigentümer; die NER-Qualität ist noch begrenzt.
 
 ## 1. Entwicklung von der Erweiterung bis heute
 
@@ -66,6 +74,14 @@ Die wichtigsten Etappen in ihrer Reihenfolge:
   getestet wird, sowie ein Betriebsrat-Briefing für die Einführung. Die Freigabekette
   prüft automatisiert Code-Qualität und die Komponentenliste jedes Releases.
 
+Seit dem 10. Dezember 2026 ist die Produktfamilie ausdrücklich festgelegt (ADR 0017): Die
+Browser-Erweiterung bleibt Leitvariante (V1); MCP-Server mit Claude-Hook (V2),
+VS-Code-Erweiterung (V3) und AI-Gateway-Plugin (V4) sind Varianten mit eigenem Adapter,
+eigener Zielgruppe und eigenen Claims. Keine Variante definiert die Architektur;
+familienweite Fähigkeiten werden zuerst im gemeinsamen Kern aus Erkennungs-Engine,
+Engine-Vertrag, Guard-Kette und Policy-Schema entschieden. Für V4 gilt der Claim
+„self-hosted/tenant-local“; „device-local“ bleibt der Leitvariante V1 vorbehalten.
+
 Der Qualitätsstand ist messbar: 1.539 Anwendungs- und Oberflächentests plus 167 Tests des
 signierten Unternehmens-Bausteins laufen ohne Fehler, ergänzt durch Rust-Tests in der
 Cloud-Pipeline. Der Testbericht wird maschinell erzeugt und darf nicht von Hand
@@ -99,16 +115,29 @@ Pilotreife bringen; die ISO-Zertifizierung selbst dauert danach mit externem Aud
 üblicherweise mehrere Monate. Die Produktdokumentation für Administratoren und Betrieb
 wird parallel ausgebaut, damit sie zum Pilotstart steht.
 
+Für die Gateway-Variante (V4) gelten G0 und G1 per Eigentümerdeklaration als erfüllt
+(ADR 0019); die Nachweise sind vertraulich und liegen beim Eigentümer. Für den
+ersten Pilot sind vier Entscheidungen getroffen (D1–D4): LiteLLM zuerst, De-Anonymisierung
+freigegeben (D2 von „Nein" auf „Ja" geändert, ADR 0019), kundengebetriebener Dienst (PGE
+liefert Helm und Support), Deutsch und Englisch mit IBAN, Personalausweis und Steuer-ID; NER
+wird gemessen, ist aber kein Gate. Der Server-Vault mit Round-Trip und SSE-Restore ist
+in-memory umgesetzt (AES-256-GCM, per-Tenant-HKDF, TTL); externes KMS und die
+Adapter-Verdrahtung sind offen. G3 (Recht: DPIA, AVV, Betriebsrat) bleibt Release-Kriterium.
+Der Gateway-Markteintritt ist damit nicht Teil der sechs Schritte oben und hat keine
+Release-Zusage.
+
 ## 3. Wie das fertige Produkt funktionieren wird
 
-Aus Sicht einer Beschäftigten: Sie fügt einen Text in den Chat ein. Die Software prüft ihn
+Aus Sicht einer Beschäftigten in der Leitvariante V1: Sie fügt einen Text in den Chat ein. Die Software prüft ihn
 lokal im Browser auf personenbezogene Daten und Firmenmuster, zeigt eine Übersicht der
 Funde mit Vorschlägen, ersetzt auf Bestätigung die echten Werte durch Platzhalter und fügt
 die bereinigte Fassung ein. Die KI-Antwort wird im Browser umgekehrt und die Platzhalter
 wieder mit echten Werten versehen, wenn die Beschäftigte das wünscht. Bei
 hochkritischen Funden verlangt der Modus das bewusste Bestätigen; im härtesten Modus wird
 das Einfügen des unveränderten Originals gemäß Firmenrichtlinie verweigert. Es verlässt
-zu keinem Zeitpunkt ein Chat-Inhalt oder ein erkannter Datensatz das Gerät.
+zu keinem Zeitpunkt ein Chat-Inhalt oder ein erkannter Datensatz das Gerät. Für die
+Gateway-Variante (V4) gilt stattdessen: Der Dienst läuft im Tenant-Netz; der Claim ist
+tenant-lokal/self-hosted, nicht geräte-lokal.
 
 Aus Sicht der Verwaltung: Die Firma definiert ihre Schutzziele als Richtlinie und ihre
 eigenen Muster als signiertes Regelwerk. Ein Administrator prüft und veröffentlicht es,
@@ -143,6 +172,11 @@ Führungsebene auf macOS, Linux-Arbeitsplätze in Forschung, Trading und
 Automobil-Ingenieurwesen) schließen mit der zweiten Installationsstufe an; sie ist
 dokumentiert zurückgestellt, mit benannten Reaktivierungs-Triggern.
 
+Für die Gateway-Variante (V4) sind die Käufer Gateway- und Plattform-Operatoren in
+Unternehmen, die LLM-Traffic zentral über ein selbst betriebenes Gateway routen. Sie
+brauchen die Prüfung im eigenen Tenant-Netz, nicht auf dem Endgerät; die Koexistenz von V1
+und V4 bleibt die Standard-Empfehlung, weil kein Kanal alle Leak-Pfade abdeckt.
+
 ## 5. Geplante Weiterentwicklungen, ihre Begründung und Zielkunden
 
 | Ausbaustufe | Was sie bringt | Warum sie geplant ist | Adressierte Kunden |
@@ -154,8 +188,11 @@ dokumentiert zurückgestellt, mit benannten Reaktivierungs-Triggern.
 | macOS- und Linux-Installation | Gleiche Firmensteuerung auf allen Plattformen | Zurückgestellt am 3.12.2026, damit der Windows-Einstieg nicht gebremst wird; Reaktivierung bei erstem Kundengespräch mit mehr als rund 20 Apple-Geräten, bei Audit-Anforderungen oder beim ersten Linux-Kunden. Der zugrunde liegende Baustein ist plattformneutral und bleibt gepflegt | gemischte Flotten, Linux-Arbeitsplätze |
 | ISO 42001 (Managementsystem für KI) | Zertifizierbarer KI-Governance-Rahmen | Kombiniert mit ISO 27001 zur Glaubwürdigkeitsfrage in öffentlichen Ausschreibungen | öffentliche Hand, AI-governance-getriebene Kunden |
 | Mehrsprachige Oberfläche und Barrierefreiheit (WCAG 2.2 AA) | Deutsch und Englisch, geprüfte Bedienbarkeit | Voraussetzung für internationale Kunden und öffentliche Ausschreibungen | internationale Kunden, öffentliche Hand |
+| AI-Gateway-Plugin (V4): Detektionsdienst und Gateway-Adapter | PII-Prüfung zentral vor dem LLM-Gateway; metadatenbasierte Antworten, Logging ohne Textinhalte | Viele Kunden routen LLM-Traffic bereits über ein Gateway; ein zentraler Dienst erreicht Pfade, die der Browser nicht sieht. Als Spike umgesetzt, keine Release-Zusage; G0/G1 per Eigentümerdeklaration erfüllt (ADR 0019) | Gateway-/Plattform-Operatoren, regulierte Unternehmen mit eigenem Gateway |
 
-Zwei neue Kanäle kommen hinzu (Stand 2026-12-10): Der lokale MCP-Server (Kanal A) macht die Erkennungs-Engine für KI-Agenten in der Kommandozeile nutzbar und läuft; die VS-Code-Erweiterung (Kanal B) prüft im Editor beim Öffnen und Speichern, schlägt typisierte Platzhalter vor und ist in den Phasen B0–B2 umgesetzt — die Prüfung im laufenden Editor (Ende-zu-Ende) steht noch aus. Für beide Kanäle liegen Pilot-Zusagen vor (die Belege bleiben vertraulich beim Eigentümer); die ursprünglichen Stopp-Termine (Kill-Kalender) sind per Eigentümerentscheidung vom 2026-12-10 (ADR 0016) aufgehoben. Die Empfehlungen dieses Berichts bleiben davon unberührt.
+Die Produktfamilie umfasst heute vier Varianten (Stand 2026-12-13): V1 Browser-Erweiterung (Public Beta, Leitvariante, assistiv, geräte-lokal, Paste-only), V2 MCP-Server mit Claude-Hook, V3 VS-Code-Erweiterung und V4 AI-Gateway-Plugin. V2 und V3 sind weitere Auslieferungsformen auf derselben Engine; für beide liegen Pilot-Zusagen vor (Belege vertraulich beim Eigentümer), die Kill-Kalender sind per ADR 0016 aufgehoben, die Editor-E2E-Prüfung steht noch aus. V4 ist als Spike umgesetzt, ohne Release-Zusage: Der Node-Detektionsdienst in `gateway-service/` nutzt dieselbe WASM-Engine, liefert nur Metadaten und loggt keine Textinhalte; echte NER läuft über Transformers.js mit dem BardsAI-Modell auf CPU. Gemessene Latenz: p95 ≈ 148 ms, 1 KiB max 156 ms (300-ms-Ziel). Die NER-Qualität auf OpenPII liegt bei F1 49,9 %; der Korpus labelt PERSON, PHONE und ORGANIZATION nicht, daher sind deren 0-%-Zeilen ein Typraum-Mismatch, keine gemessenen Fehlschläge. Ein LiteLLM-Adapter-Spike ist gegen ein Mock-Upstream für die Versionen 1.112.4, 1.113.0 und 1.113.2 verifiziert; darüber hinaus gibt es keine Kompatibilitätsaussage. Die Presidio-Fassade ist nur für die dokumentierte Oberfläche zugesagt; ein Live-Abgleich auf drei Texten zeigte identische Offsets und Antwortform, Presidio liefert zusätzlich überlappende Funde. G0 und G1 gelten per Eigentümerdeklaration als erfüllt (ADR 0019), die Nachweise sind vertraulich beim Eigentümer; die nächtliche Gateway-Messung ist konfiguriert, aber noch nicht auf GitHub gelaufen.
+
+Ergänzend zu den Auslieferungsvarianten V2 und V3 (aus dem englischen Spiegel): Der MCP-Server (Stufe A1, laufend) registriert die vier Tools `scan_text`, `scan_files`, `redact` und `policy_check` per Konfiguration für CLI-Coding-Agenten wie Claude Code, Codex und Cursor; die Policy wird fail-closed aus einer Umgebungsvariable gelesen, 13 von 13 automatisierten Tests bestehen. Die VS-Code-Erweiterung v0.1.0 (Stufen B0–B2 umgesetzt) prüft Dateien lokal beim Öffnen und Speichern, zeigt Funde im Problems-Panel mit Ein-Klick-Quickfix auf typisierte Platzhalter, registriert dieselben Tools für GitHub Copilot und ergänzt optionale, zustimmungsbasierte Gates (ein Copilot-Hook, der das Weitergeben hochschwerer Funde an ein Tool verweigert, ein Pre-Commit-Installer, CI-Templates); 39 von 39 automatisierten Tests bestehen und das VSIX-Paket ist gebaut, während die Feldvalidierung in echten Editoren und Agenten offen bleibt und die Marketplace-Veröffentlichung auf Eigentümer-Schritte zu Konto und Namensgebung wartet.
 
 ## 6. Dokumentation und Sicherheitsmaßnahmen für ISO-Zertifizierungen, EU AI Act und kommende Pflichten
 
@@ -203,6 +240,11 @@ Auf dem Weg:
 - EU AI Act: schriftliche Einstufung des Produkts und der Kundeneinsätze mit den
   Transparenzpflichten; das Produkt unterstützt Kunden zudem bei der beherrschbaren
   Nutzung fremder KI-Dienste und wird so Teil deren KI-Governance.
+- Gateway-Variante (V4): Evidenz-Ledger, NER-Qualitätsbericht und Design-Partner-Kit
+  liegen vor; Kompatibilitätsaussagen gelten nur für die dokumentierte
+  Presidio-Oberfläche bzw. die getesteten LiteLLM-Versionen. G0 und G1 sind per
+  Eigentümerdeklaration erfüllt (ADR 0019), G3 (Recht) bleibt Release-Kriterium; eine
+  Release-Zusage besteht nicht.
 - NIS2 und BSI-Grundschutz: Zuordnung der bestehenden Maßnahmen zu den
   Lieferketten- und Risikodokumentationspflichten, die unsere Kunden dort nachweisen müssen.
 - DSGVO: Fertigstellung der Folgenabschätzung, der technischen und organisatorischen

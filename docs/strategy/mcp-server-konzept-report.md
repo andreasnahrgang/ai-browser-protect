@@ -6,7 +6,7 @@
 | Status | Entwurf **v2** — überarbeitet: Positionierung als Risiko-Reduktion + Nachweisbarkeit (statt „Zaun"), MCP-Marketing-Claim-Matrix, optimierter Build, Schritt-für-Schritt-Bauanleitung; nicht für externe Verteilung freigegeben |
 | Datum | 2026-12-10 |
 | Auftrag | Konzept-Report zu (1) Aufwand, (2) Vorteilen je Kundengruppe, (3) Funktionalitäten; v2-Überarbeitung gemäß Besprechung: Vergleichsmaßstab „Status quo ohne Controls", Art.-32-Framing, optimierte Bauanleitung |
-| Bezug | [mcp-server-vs-plugin-evaluierung.md](mcp-server-vs-plugin-evaluierung.md) (2026-12-07) · [master-weiterentwicklungsplan.md](../management/master-weiterentwicklungsplan.md) §8 (S9) · [executive-summary-weiterentwicklung-cto.md](../management/executive-summary-weiterentwicklung-cto.md) · [executive-summary-weiterentwicklung-ceo.md](../management/executive-summary-weiterentwicklung-ceo.md) · [claim-matrix](../status/claim-matrix.md) |
+| Bezug | [mcp-server-vs-plugin-evaluierung.md](mcp-server-vs-plugin-evaluierung.md) (2026-12-07) · [master-weiterentwicklungsplan.md](../management/master-weiterentwicklungsplan.md) §8 (S9) · [executive-summary-weiterentwicklung-cto.md](../management/executive-summary-cto.md) · [executive-summary-weiterentwicklung-ceo.md](../management/executive-summary-ceo.md) · [claim-matrix](../status/claim-matrix.md) |
 | Vertraulichkeit | Enthält Wettbewerbs- und Schwächenanalyse. Marktfakten Stand 2026-12; vor externer Verwendung erneut prüfen. |
 
 > Es gilt die Claim-Disziplin der [Claim-Matrix](../status/claim-matrix.md): keine Aussage ohne
