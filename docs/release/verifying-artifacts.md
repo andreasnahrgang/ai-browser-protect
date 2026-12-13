@@ -82,3 +82,20 @@ not a CRX. A self-hosted CRX must be signed with the extension private key descr
 The build is not yet bit-for-bit reproducible. The signature binds the exact artifact that this
 workflow produced; it does not allow an independent rebuild to prove byte equality. Reproducible
 builds remain a separate improvement.
+
+## Supply-chain invariants (K6)
+
+`npm run check:supply-chain` (also part of `check:docs`) verifies automatically:
+
+- the SBOM script and the release packaging script exist,
+- CI signs and verifies the release ZIP and the SBOM with Sigstore (cosign),
+- the Sigstore bundles are uploaded as artifacts,
+- the native host protocol keeps the anti-downgrade rollback counter,
+- no credential or private-key files are tracked.
+
+What it does not prove: that a published artifact was built from this commit (the Sigstore
+identity attests the CI workflow), that the SBOM is complete (Syft output is dependency-level), or
+that a customer verified a signature. Per-variant status: the V1 extension ZIP is signed in CI;
+the V2 tarball and the V3 VSIX are distributed through the partner channel without a signature
+today; V4 container images are not signed in this repository. Treat those as open items, not as
+claims.

@@ -151,19 +151,25 @@ The managed policy schema is the source of truth for available keys. Frequently 
 | `failClosed` | Block pastes into editable targets that cannot be verified |
 | `auditEnabled`, `auditRetentionDays`, `auditMaxEntries` | Local audit log and retention |
 
-## Ongoing development and maintenance
+## Product family and ongoing development
 
-Two additional channels are being developed in this repository alongside the browser
-extension. Their roadmaps, gates, and maintenance routines are documented in German:
+Privacy Guardrail is a product family with one shared detection core. The browser extension is
+the current lead product; additional variants build on the same WASM engine, engine contract,
+and guard chain. Roadmaps, gates, and maintenance routines are documented in German:
 
 - **MCP server (Channel A)** — a local stdio MCP server for CLI agents; A1 is running.
   Roadmap and maintenance: [docs/status/mcp-server-weiterentwicklung-maintenance.md](docs/status/mcp-server-weiterentwicklung-maintenance.md)
 - **VS Code extension (Channel B)** — B0–B2 implemented as of 2026-12-10 (ADR 0015);
   39/39 tests, VSIX built, editor E2E open per the owner test plan.
   Roadmap and maintenance: [docs/status/vs-plugin-weiterentwicklung-maintenance.md](docs/status/vs-plugin-weiterentwicklung-maintenance.md)
+- **AI gateway plugin (in development, not released)** — a deployment variant for enterprises
+  that route LLM traffic through a gateway (LiteLLM, Bifrost, Azure APIM). The tenant-local
+  detection service is a spike; the Bifrost Go plugin is implemented as a thin shim, with
+  response restore and MCP hook still open. There is no release commitment; gateway claims are
+  separate from the extension's device-local claims (tenant-local, not device-local).
 
 The A1 status and evidence record is [docs/status/mcp-server-a1-status.md](docs/status/mcp-server-a1-status.md).
-Both channels share the WASM engine, the engine contract, and the guard chain, and every
+Every variant shares the WASM engine, the engine contract, and the guard chain, and every
 public claim follows the [claim matrix](docs/status/claim-matrix.md).
 
 ## Documentation
@@ -172,10 +178,10 @@ public claim follows the [claim matrix](docs/status/claim-matrix.md).
 |---|---|
 | [Claim matrix](docs/status/claim-matrix.md) | Every enterprise claim and its evidence |
 | [Baseline](docs/status/baseline.md) | Measured test and build baseline |
-| [P0 truth pass](docs/status/p0-truth-pass.md) | Board vs. implementation reconciliation |
+| [P0 truth pass](docs/archive/p0-truth-pass.md) | Board vs. implementation reconciliation |
 | [Test strategy](docs/status/test-strategy.md) | Test pyramid, CI matrix, coverage gates |
 | [Threat model v2](docs/security/threat-model-v2.md) | Enterprise deployment threats and controls |
-| [Protection status](docs/security/protection-status.md) | Page states and the fail-closed paste gate |
+| [Protection status](docs/security/operations.md) | Page states and the fail-closed paste gate |
 | [Vault encryption](docs/security/vault-encryption.md) | Envelope, key custody, lock/unlock, limits |
 | [Audit log](docs/security/audit-log.md) | Event schema, hash chain, export, offline verifier |
 | [Regex safety](docs/security/regex-safety.md) | RE2 subset, ReDoS limits, corpus |
@@ -183,7 +189,7 @@ public claim follows the [claim matrix](docs/status/claim-matrix.md).
 | [Company rule bundles](docs/security/company-rule-bundles.md) | Schema v2, migration, atomic apply, LKG, rollback |
 | [Rule validation](docs/security/rule-validation.md) | CLI, dry-run corpus, conflict detection |
 | [Rule signing](docs/security/rule-signing.md) | Ed25519, key-aware signatures, rotation runbook |
-| [Fleet inventory](docs/security/fleet-inventory.md) | Redacted local status for MDM, no PII |
+| [Fleet inventory](docs/security/operations.md) | Redacted local status for MDM, no PII |
 | [Policy admin CLI](docs/security/policy-admin.md) | Validate, sign, diff, simulate, sample tenant |
 | [Signed policy bundles](docs/security/signed-policy.md) | Signature, key ID, expiry, rollback counter |
 | [Emergency kill switch](docs/security/kill-switch.md) | Disable detection and clear rules within one policy sync |
@@ -191,11 +197,11 @@ public claim follows the [claim matrix](docs/status/claim-matrix.md).
 | [Rule distribution](docs/security/rule-distribution.md) | MDM, NMH, HTTPS, 7-day offline grace, LKG |
 | [Rule diagnostics](docs/security/rule-diagnostics.md) | Local per-rule hit counters, last sync, error count |
 | [Custom entity types](docs/security/custom-entity-types.md) | Custom labels through WASM, placeholders, overlay, diagnostics |
-| [Enforcement modes](docs/security/enforcement-modes.md) | assistive/warn/block, per-site policy, locks |
+| [Enforcement modes](docs/security/operations.md) | assistive/warn/block, per-site policy, locks |
 | [Bypass resistance](docs/security/bypass-resistance.md) | Paste, drop, IME, context menu coverage and limits |
 | [Rule test console](docs/security/rule-test-console.md) | Local synthetic sample, matches, no upload |
 | [Site coverage](docs/security/site-coverage.md) | Eight bundled hosts, policy custom domains, access grants |
-| [Adapter health](docs/security/adapter-health.md) | Local selector canaries and stale-report view |
+| [Adapter health](docs/security/operations.md) | Local selector canaries and stale-report view |
 | [Browser/OS matrix](docs/status/browser-os-matrix.md) | Chrome/Edge/Chromium and three OS in CI, limits |
 | [Native host least privilege](docs/security/least-privilege.md) | ProgramData ACL, optional rules service account |
 | [DPIA draft](docs/security/dpia-draft.md) | Data-protection impact assessment draft |
@@ -220,7 +226,7 @@ summarizes the current state. The claim matrix is authoritative.
 | Review overlay and restoration | Implemented | `src/ui/`, tests |
 | Managed policy and locks | Implemented | `src/shared/managed-policy.ts`, test plan |
 | Company rules via NMH | Implemented | `native-messaging-host/`, Go tests |
-| Fail-closed paste gate | Implemented (paste only) | `docs/security/protection-status.md` |
+| Fail-closed paste gate | Implemented (paste only) | `docs/security/operations.md` |
 | Vault encryption | Implemented (passphrase + optional OS keystore) | `docs/security/vault-encryption.md` |
 | Local audit log | Implemented (metadata only) | `docs/security/audit-log.md` |
 | Sender-bound message validation | Implemented (extension ID, URL context, payload schema) | `src/background/message-validation.ts`, `tests/background/message-validation.test.ts` |
@@ -231,7 +237,7 @@ summarizes the current state. The claim matrix is authoritative.
 | Company rule schema v2 and v1 migration | Implemented | `src/shared/company-rule-schema.ts`, native host `loadRules` |
 | Rule validation CLI and dry run | Implemented | `native-messaging-host/cmd/validate-rules`, `rules/`, `docs/security/rule-validation.md` |
 | Signed company rules with key rotation | Implemented | Ed25519 key ring, `rulesKeyId`, rotation runbook; `docs/security/rule-signing.md` |
-| Fleet inventory for MDM | Implemented | Redacted per-user status snapshot, `REPORT_STATUS`, Intune reader script; `docs/security/fleet-inventory.md` |
+| Fleet inventory for MDM | Implemented | Redacted per-user status snapshot, `REPORT_STATUS`, Intune reader script; `docs/security/operations.md` |
 | Policy admin CLI and simulator | Implemented | `scripts/admin-cli.ts`, sample tenant, redacted diff, signature tools; `docs/security/policy-admin.md` |
 | Signed policy bundles | Implemented | Host-verified Ed25519 bundle with key ID, expiry, rollback counter; `docs/security/signed-policy.md` |
 | Emergency kill switch | Implemented | `killSwitch` policy disables detection, clears rules, writes a critical audit event; `docs/security/kill-switch.md` |
@@ -246,11 +252,11 @@ summarizes the current state. The claim matrix is authoritative.
 | Signed pack installer and rollback | Implemented | `install-pack.ps1` plus Windows CI `test-install.ps1`; `docs/release/company-secrets-deployment.md` |
 | Pack lifecycle audit events | Implemented | `pack.applied` / `pack.rejected` in the metadata-only audit log; `docs/security/audit-log.md` |
 | Configurable signed-policy sync interval | Implemented | `policySyncIntervalMinutes`; `docs/security/kill-switch.md` |
-| Enforcement modes and per-site policy | Implemented | assistive/warn/block, exact-host overrides, policy locks, audit; `docs/security/enforcement-modes.md` |
+| Enforcement modes and per-site policy | Implemented | assistive/warn/block, exact-host overrides, policy locks, audit; `docs/security/operations.md` |
 | Bypass resistance | Implemented (paste/drop/IME/context menu) | Capture-phase interception, warn/block, fail-closed, audit; typing remains out of scope; `docs/security/bypass-resistance.md` |
 | Rule test console | Implemented | Local WASM sample, rule matches/placeholders, no upload or audit; `docs/security/rule-test-console.md` |
 | Additional sites and custom domains | Implemented (grant per origin, enterprise build) | Policy `customSites`, dynamic registration after a per-origin user grant; custom hosts use the generic selector adapter; `docs/security/site-coverage.md` |
-| Adapter health canary | Implemented | Local per-host reports, missing-input audit, options view; `docs/security/adapter-health.md` |
+| Adapter health canary | Implemented | Local per-host reports, missing-input audit, options view; `docs/security/operations.md` |
 | Browser/OS matrix | Implemented for Chromium across Windows/macOS/Linux; Chrome/Edge manual | CI matrix; branded Chrome/Edge not automated; `docs/status/browser-os-matrix.md` |
 | Native-host least privilege | Implemented | Installer ACLs, optional rules service account, `docs/security/least-privilege.md` |
 | Release artifacts and SBOM | Implemented (Sigstore keyless + CycloneDX) | `docs/release/verifying-artifacts.md` |

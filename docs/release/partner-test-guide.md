@@ -1,6 +1,10 @@
 <!-- Begleitblatt für Partnertests; wird ohne Repository-Zugang verschickt. -->
 # Privacy Guardrail — Kurzanleitung für den Praxistest
 
+## Company Secrets im Partnertest
+
+Company Secrets ist die zentrale Enterprise-Funktion: signierte Firmenregeln (Ed25519, Schema v2) werden zentral ausgerollt (Intune, MSI oder Offline-Bundle) und können per Vier-Augen-Prinzip freigegeben, rotiert, zurückgerollt oder per Kill-Switch gestoppt werden. Das Audit ist metadata-only (Hash-Kette, HMAC, optional SIEM). Beim Testen keine Produktionsdaten verwenden; das Paste-Gate ist fail-closed.
+
 Stand: Dezember 2026, Version 0.6.0 (Public Beta). Danke, dass Sie mittesten.
 
 ## Was das Werkzeug tut — und was ehrlich nicht

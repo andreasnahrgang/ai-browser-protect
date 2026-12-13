@@ -2,11 +2,15 @@
 <!-- Wird an Vertriebspartner (IT-Systemhäuser, MSP, ISP) weitergegeben; ohne Repository-Zugang lesbar. -->
 # Privacy Guardrail Enterprise — Überblick für Vertriebspartner
 
+## Company Secrets – zentrale Enterprise-Funktion
+
+Company Secrets macht Privacy Guardrail zentral verwaltbar: signierte Firmenregeln (Ed25519), Ausrollung über Intune, MSI oder Offline-Bundle, Vier-Augen-Freigabe, Schlüsselrotation, Rollback, Kill-Switch und metadata-only Audit mit optionalem SIEM-Versand. Damit lassen sich Datenschutzregeln unternehmensweit einheitlich ausrollen und Änderungen nachvollziehen.
+
 Stand: Dezember 2026 · Produktversion 0.6.0 (Public Beta) · Für IT-Systemhäuser, Managed Service Provider und ISPs, die Privacy Guardrail Enterprise an Unternehmenskunden weiterverkaufen.
 
 ## 1. Das Produkt in einem Absatz
 
-Privacy Guardrail Enterprise prüft Text, den Mitarbeitende in einen KI-Chat einfügen wollen, lokal im Browser auf personenbezogene Daten (z. B. E-Mail-Adressen, IBANs, Namen, Adressen) und auf firmenspezifische Kennungen (Kunden-, Personal-, Projektnummern). Gefundene Werte erscheinen in einem Review-Overlay; auf Bestätigung werden sie durch typisierte Platzhalter (`[PERSON_1]`) oder realistische synthetische Werte ersetzt. Platzhalter in der Antwort des KI-Dienstes können im Browser rückübersetzt werden, sodass die echten Werte nie beim KI-Anbieter landen müssen. Alles läuft lokal: Inhalte verlassen das Gerät nicht, es gibt kein Hersteller-Backend, und das lokale Prüfprotokoll speichert nur Metadaten. Die Enterprise-Fassung ergänzt verwaltete Richtlinien (Managed Policy), signierte Firmen-Regelwerke und ein lokales Audit-Protokoll mit Hash-Kette.
+Privacy Guardrail Enterprise ist eine Produktfamilie mit gemeinsamem Erkennungskern; die Leitvariante V1 ist die Browser-Erweiterung. Sie prüft Text, den Mitarbeitende in einen KI-Chat einfügen wollen, lokal im Browser auf personenbezogene Daten (z. B. E-Mail-Adressen, IBANs, Namen, Adressen) und auf firmenspezifische Kennungen (Kunden-, Personal-, Projektnummern). Gefundene Werte erscheinen in einem Review-Overlay; auf Bestätigung werden sie durch typisierte Platzhalter (`[PERSON_1]`) oder realistische synthetische Werte ersetzt. Platzhalter in der Antwort des KI-Dienstes können im Browser rückübersetzt werden, sodass die echten Werte nie beim KI-Anbieter landen müssen. Alles läuft lokal: Inhalte verlassen das Gerät nicht, es gibt kein Hersteller-Backend, und das lokale Prüfprotokoll speichert nur Metadaten. Die Enterprise-Fassung ergänzt verwaltete Richtlinien (Managed Policy), signierte Firmen-Regelwerke und ein lokales Audit-Protokoll mit Hash-Kette. Weitere Varianten sind der MCP-Server mit Claude-Hook (V2), die VS-Code-Extension (V3) und das AI-Gateway-Plugin (V4, Spike, keine Release-Zusage); für V4 gilt tenant-local/self-hosted.
 
 Ehrliche Einordnung: Es ist ein Hilfsmittel (assistive tool) in der Public Beta, kein zertifiziertes Compliancesystem. Die Erkennung kann Fehler machen — deshalb bleibt Mitarbeitenden mit dem Review-Overlay immer die Letztentscheidung.
 
@@ -51,6 +55,12 @@ IDE. Die Gates (Pre-Commit-Check, CI, Copilot-Hook) greifen nur, wo sie konfigur
 wurden — die Werkzeuge selbst bleiben Hilfsmittel. Ehrlicher Status: beide Formen sind
 automatisiert getestet, die Feldvalidierung mit Pilotkunden läuft.
 
+Das AI-Gateway-Plugin (V4) ist eine weitere Variante, derzeit ohne Release-Zusage:
+Ein Detektionsdienst im Tenant-Netz ist als Spike mit echter NER umgesetzt, dazu ein
+Bifrost-Go-Plugin als dünner Adapter. G0 und G1 gelten per Eigentümerdeklaration als
+erfüllt (ADR 0019), die Nachweise sind vertraulich beim Eigentümer. Kommunizieren Sie es
+weiterhin ausschließlich als „geplant“.
+
 ## 4. Kommende Produktfunktionalitäten — geplant, ohne verbindliche Termine
 
 Alle folgenden Punkte sind geplant. Kommunizieren Sie sie ausschließlich als „geplant“; keine Termin- oder Umfangszusagen gegenüber Endkunden.
@@ -66,7 +76,7 @@ Alle folgenden Punkte sind geplant. Kommunizieren Sie sie ausschließlich als �
 | Oberfläche DE/EN und Barrierefreiheit (WCAG 2.2 AA) | Internationale Nutzung, Ausschreibungsfähigkeit |
 | macOS-/Linux-Installation | Aktivierung an konkreter Kundennachfrage gekoppelt |
 | White-Label und Mandantenfähigkeit; Verteilung über Partnerportale | Grundlagen werden gelegt; Aktivierung bei verbindlicher Partnernachfrage |
-| Optional: Anbindung an AI-Gateways | Neue Nutzergruppen (Entwickler- und Platform-Teams); Start nur mit Pilotpartnern. Die ersten Entwickler-Werkzeuge (MCP-Server, VS-Code-Extension) sind als Pilotformen umgesetzt — siehe Abschnitt 3 |
+| AI-Gateway-Plugin (V4) | Zentrale PII-Prüfung vor einem selbst betriebenen LLM-Gateway; der Dienst bleibt im Tenant-Netz (tenant-local/self-hosted). Als Spike umgesetzt, keine Release-Zusage; G0/G1 per Eigentümerdeklaration erfüllt (ADR 0019), Nachweise vertraulich beim Eigentümer. Die Entwickler-Werkzeuge MCP-Server (V2) und VS-Code-Extension (V3) sind als Pilotformen umgesetzt — siehe Abschnitt 3 |
 
 Zudem in Vorbereitung (beim Hersteller): externer Penetrationstest, Security-Whitepaper und die Vorbereitung von ISO-27001-/ISO-42001-Zertifizierungen der Herstellerorganisation. Bis Zertifikate vorliegen, ist das Produkt nicht als zertifiziert darzustellen.
 
@@ -93,6 +103,7 @@ Zudem in Vorbereitung (beim Hersteller): externer Penetrationstest, Security-Whi
 - Keinen Datei-Interceptor oder „Dokumenten-DLP“ (bewusst nicht geplant).
 - Keine LLM-basierten Erkennungsfeatures.
 - Keine Zertifikatszusagen; die Zertifizierungsvorbereitung der Herstellerorganisation läuft, Zertifikate liegen noch nicht vor.
+- Keine Gateway-Kompatibilität ohne versionierte Test-Matrix: LiteLLM nur für 1.112.4/1.113.0/1.113.2; Presidio nur für die dokumentierte Oberfläche.
 - Kein macOS/Linux und keine deutschsprachige Oberfläche vor offizieller Ankündigung.
 
 **Pilot-Empfehlung**

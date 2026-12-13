@@ -47,7 +47,7 @@ GA1 ist der Pilot-Betrieb des A1-Servers. Drei Owner-Aktionen, kein Code:
 
 3. **GA1-Deklaration.** Nach Feld-Validierung; die Pilot-Commits sind beim Eigentümer dokumentiert (vertraulich).
 
-### 2.2 A2 — Rampe zu GA2 (geplant)
+### 2.2 A2 — Rampe zu GA2 (A2.1 umgesetzt 2026-12-10)
 
 Die A2-Rampe macht aus der Assistenz deterministische Gates. Bausteine bis GA2:
 
@@ -56,7 +56,7 @@ Die A2-Rampe macht aus der Assistenz deterministische Gates. Bausteine bis GA2:
 3. **Bypass-Doku und Severity-Tuning** (assistive → warn → block) je Pilot-Feedback.
 4. **Offene Plattform-Klärungen:** Codex `exec`-Modus lädt Hooks evtl. nicht (openai/codex #24211); Windows/MXC ungeklärt.
 
-**Stand 2026-12-10:** `pgscan` ist vorhanden und verifiziert — cargo test ohne Fehlschläge (97 lib + 3 bin + 4 Integrationstests); die Hook-Demo bestätigt den Gate-Pfad mit metadata-only Deny-Output. Die A2-Schritte oben bleiben unverändert.
+**Stand 2026-12-10:** `pgscan` ist vorhanden und verifiziert — cargo test ohne Fehlschläge (97 lib + 3 bin + 4 Integrationstests); die Hook-Demo bestätigt den Gate-Pfad mit metadata-only Deny-Output. **A2.1 (Claude-Code-Hook) ist umgesetzt:** `mcp-server/src/hook/pg-hook-claude.mjs` (standalone, kanonisches `hookSpecificOutput`-Deny-JSON, deterministisch fail-closed bei unlesbarem Input/Scanner-Timeout/Scanner-fehlt, JSONL-Audit metadata-only) plus Consent-Installer `scripts/install-claude-hook.mjs` (idempotent, Backup, `onFailure:block`, Timeout 10 s > internes 4-s-Budget); Tests 26/26 (13 neue Hook-/Installer-Fälle), README-Abschnitt „Gates (A2) — Claude Code" mit Bypass-Matrix und Ausbaustufen (Stop/updatedInput/ask dokumentiert, PreCompact bewusst Nicht-Ziel). **GA2 bleibt offen:** Owner-E2E im echten Claude Code (Deny im Dialog, Permission-Modi inkl. bypassPermissions), Kalibrierung der Deny-Schwelle (interne Typ-Map stuft EMAIL/PHONE als medium ein — Default-Deny-Schwelle ist high), `pgscan`-Signierung/Distributables (Schritt 1 oben) sowie Codex-Hook (Schritt 2 oben) stehen aus.
 
 ### 2.3 GA2 — Gate-Nachweis (geplant)
 

@@ -49,3 +49,23 @@ Do not include real user content in commits, tests, fixtures, screenshots, or is
 ## Good First Issues
 
 The `good-first-issue` label is reserved for genuinely small, low-risk, well-scoped work.
+
+## Dokumentationssprache
+
+- Interne Dokumentation wird auf Deutsch gepflegt. Ausnahmen: Code-Kommentare, Bezeichner und Zitate aus Code oder Fremdsystemen bleiben in ihrer Originalsprache.
+- Externe Partnerdokumente werden auf Deutsch erstellt, wenn die Zielgruppe deutschsprachig ist; englische Fassungen nur, wenn ein Partner sie ausdrücklich braucht.
+- Es gibt keine dauerhaften DE/EN-Spiegel: Eine Sprache ist kanonisch, Übersetzungen ersetzen das Original oder werden bei Bedarf neu erzeugt.
+
+## Dokument-Konsolidierungen (Merge-Review-Protokoll)
+
+Jede Zusammenführung mehrerer Dokumente wird nach dieser Checkliste geprüft:
+
+1. **Mapping vollständig:** Quelle → Ziel für jede Datei, inklusive Abschnitten.
+2. **Einzigartige Aussagen übernommen:** Zahlen, Tabellen, IDs, Beispiele, Grenzen.
+3. **Widersprüche markiert, nicht stillschweigend aufgelöst:** abweichende Zahlen werden gegen die Quelle verifiziert oder als offen dokumentiert.
+4. **IDs eindeutig:** `npm run check:docs` (Duplicate-ID-Check).
+5. **Metriken aus einer Quelle:** `npm run docs:metrics`, danach `npm run check:docs`.
+6. **Sprache kanonisch:** nach der Sprachpolitik oben, keine dauerhaften Spiegel.
+7. **Quellen kurzfristig als Redirect-Stub:** erst nach Review löschen, danach alle Links nachziehen und `npm run check:docs`.
+8. **Diff-Review:** pro Zieldokument `git diff` prüfen; bei großen Merges eine Stichprobe der Quellen gegenlesen.
+9. **Keine Löschung ohne Abnahme:** Archivierung (verschieben) statt Löschen, wenn Evidenz enthalten sein könnte.

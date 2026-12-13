@@ -93,8 +93,8 @@ CONTEXT.md
 native-messaging-host/installer/generated-trusted-keys.wxs
 .bifrost/
 # Gateway build/runtime output and MCP packaging staging
-dist-gateway/
-mcp-server/engine/
-mcp-server/install/
-release/
-models
+/dist-gateway/
+/mcp-server/engine/
+/mcp-server/install/
+/release/
+/models

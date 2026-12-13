@@ -3,7 +3,7 @@
 
 ## Layers
 
-Current measured baseline: **1,286 Jest tests in 122 suites**, **93 Rust tests**, **93 Go tests**, and **18 Playwright harness tests**. `TEST_REPORT.md` is the generated record.
+Current measured baseline: **1,648 Jest tests in 179 suites**, **93 Rust tests**, **170 Go tests**, and **18 Playwright harness tests**. `TEST_REPORT.md` is the generated record.
 
 CI runs in cost tiers so the private repository stays inside its included
 Actions minutes; the tiers, estimates, and push rules are in
