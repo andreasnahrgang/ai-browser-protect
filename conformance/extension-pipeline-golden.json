@@ -1,0 +1,78 @@
+[
+  {
+    "id": "person-location",
+    "text": "Anna Müller wohnt in München.",
+    "nerProvider": "off",
+    "spans": []
+  },
+  {
+    "id": "email-iban",
+    "text": "Kontakt: max@example.com, IBAN DE89 3704 0044 0532 0130 00.",
+    "nerProvider": "off",
+    "spans": [
+      {
+        "entity_type": "EMAIL",
+        "start": 9,
+        "end": 24,
+        "source": "regex"
+      },
+      {
+        "entity_type": "IBAN",
+        "start": 31,
+        "end": 58,
+        "source": "regex"
+      }
+    ]
+  },
+  {
+    "id": "org-location",
+    "text": "Die Beispiel GmbH sitzt in Berlin.",
+    "nerProvider": "off",
+    "spans": []
+  },
+  {
+    "id": "phone",
+    "text": "Ruf +49 30 12345678 an.",
+    "nerProvider": "off",
+    "spans": [
+      {
+        "entity_type": "PHONE",
+        "start": 4,
+        "end": 19,
+        "source": "regex"
+      }
+    ]
+  },
+  {
+    "id": "credit-card",
+    "text": "Karte 4111 1111 1111 1111 ist gesperrt.",
+    "nerProvider": "off",
+    "spans": [
+      {
+        "entity_type": "CREDIT_CARD",
+        "start": 6,
+        "end": 25,
+        "source": "regex"
+      }
+    ]
+  },
+  {
+    "id": "ip-date",
+    "text": "Server 192.168.0.1 am 03.04.2025.",
+    "nerProvider": "off",
+    "spans": [
+      {
+        "entity_type": "IP_ADDRESS",
+        "start": 7,
+        "end": 18,
+        "source": "regex"
+      },
+      {
+        "entity_type": "DATE",
+        "start": 22,
+        "end": 32,
+        "source": "regex"
+      }
+    ]
+  }
+]

@@ -8,7 +8,7 @@ const BROWSER_CHANNEL = REQUESTED_BROWSER === 'chrome' || REQUESTED_BROWSER === 
   ? REQUESTED_BROWSER
   : 'chromium';
 import { LiveE2EError } from './classifier';
-import type { Settings } from '../../src/shared/message-types';
+import type { DetectionOptions, PiiSpan, Settings } from '../../src/shared/message-types';
 
 export interface ExtensionHarnessOptions {
   buildDir: string;
@@ -94,6 +94,66 @@ export class ExtensionHarness {
         if (actual[key] !== value) throw new Error(`Extension setting ${key} did not persist`);
       }
     }, settings);
+  }
+
+  /**
+   * Runs the full extension detection pipeline through the production
+   * DETECT_PII message contract (background router → offscreen document) and
+   * returns its spans. Opens the options page because the service worker
+   * cannot receive its own runtime message.
+   */
+  async detectPii(
+    text: string,
+    config?: DetectionOptions,
+  ): Promise<{ spans: PiiSpan[]; timings?: { totalMs: number; nerMs?: number } }> {
+    const extensionPage = await this.context.newPage();
+    try {
+      await extensionPage.goto(`chrome-extension://${this.extensionId}/options/options.html`);
+      const requestId = `harness-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+      const response = await extensionPage.evaluate(
+        async (request) => {
+          const runtime = (
+            globalThis as {
+              chrome?: {
+                runtime?: {
+                  lastError?: { message?: string };
+                  sendMessage: (message: unknown, callback: (response: unknown) => void) => void;
+                };
+              };
+            }
+          ).chrome?.runtime;
+          if (!runtime) throw new Error('chrome.runtime is not available on the extension page');
+          // Callback form: the promise form can resolve with a listener's
+          // boolean "keep the channel open" return value instead of the reply.
+          return await new Promise<unknown>((resolve, reject) => {
+            runtime.sendMessage(request, (response: unknown) => {
+              const error = runtime.lastError;
+              if (error) reject(new Error(error.message ?? 'runtime.lastError'));
+              else resolve(response);
+            });
+          });
+        },
+        { type: 'DETECT_PII', payload: { text, requestId, config, testConsole: true } },
+      );
+      const result = response as
+        | {
+            type?: string;
+            error?: string;
+            payload?: { spans?: PiiSpan[]; timings?: { totalMs: number; nerMs?: number } };
+          }
+        | undefined;
+      if (result?.type !== 'PII_RESULT' || !Array.isArray(result.payload?.spans)) {
+        throw new LiveE2EError(
+          'harness-error',
+          'detection',
+          result?.error ?? `Unexpected detection response: ${JSON.stringify(response)}`,
+        );
+      }
+      if (result.error) throw new LiveE2EError('harness-error', 'detection', result.error);
+      return { spans: result.payload.spans, timings: result.payload.timings };
+    } finally {
+      await extensionPage.close();
+    }
   }
 
   async browserVersion(): Promise<string> {

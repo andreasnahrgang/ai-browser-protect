@@ -1,0 +1,8 @@
+[
+  { "id": "person-location", "text": "Anna Müller wohnt in München." },
+  { "id": "email-iban", "text": "Kontakt: max@example.com, IBAN DE89 3704 0044 0532 0130 00." },
+  { "id": "org-location", "text": "Die Beispiel GmbH sitzt in Berlin." },
+  { "id": "phone", "text": "Ruf +49 30 12345678 an." },
+  { "id": "credit-card", "text": "Karte 4111 1111 1111 1111 ist gesperrt." },
+  { "id": "ip-date", "text": "Server 192.168.0.1 am 03.04.2025." }
+]

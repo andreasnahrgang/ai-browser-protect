@@ -31,7 +31,7 @@ const REQUIRED_FILES = [
   'docs/status/claim-matrix.md',
   'docs/status/baseline.md',
   'docs/security/threat-model-v2.md',
-  'docs/security/protection-status.md',
+  'docs/security/operations.md',
   'docs/security/vault-encryption.md',
   'docs/security/audit-log.md',
   'docs/security/dpia-draft.md',

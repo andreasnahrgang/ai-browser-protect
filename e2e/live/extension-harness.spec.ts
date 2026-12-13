@@ -1,3 +1,4 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { access } from 'node:fs/promises';
 import path from 'node:path';
 import { expect, test } from '@playwright/test';
@@ -48,5 +49,92 @@ test('gives each browser harness a fresh temporary profile', async () => {
     expect(second.profileDir).not.toBe(firstProfile);
   } finally {
     await second.close();
+  }
+});
+
+test('freezes the full extension detection pipeline output', async () => {
+  const harness = await ExtensionHarness.launch({
+    buildDir: path.resolve('dist'),
+    headless: true,
+    viewport: { width: 1200, height: 800 },
+    locale: 'en-US',
+    timezoneId: 'Europe/Berlin',
+    deepDiagnostics: false,
+    recordTrace: false,
+  });
+  try {
+    await harness.configure({ nerProvider: 'off', enabled: true });
+    const corpus = JSON.parse(
+      readFileSync(path.resolve('conformance/corpus.json'), 'utf8'),
+    ) as Array<{ id: string; text: string }>;
+    const records = [];
+    for (const entry of corpus) {
+      const { spans } = await harness.detectPii(entry.text, {
+        ner_enabled: false,
+        ner_provider: 'off',
+      });
+      records.push({
+        id: entry.id,
+        text: entry.text,
+        nerProvider: 'off',
+        spans: spans
+          .map(({ entity_type, start, end, source }) => ({ entity_type, start, end, source }))
+          .sort((a, b) => a.start - b.start || a.end - b.end),
+      });
+    }
+
+    const goldenPath = path.resolve('conformance/extension-pipeline-golden.json');
+    if (process.env.PG_UPDATE_GOLDEN === '1') {
+      mkdirSync(path.dirname(goldenPath), { recursive: true });
+      writeFileSync(goldenPath, `${JSON.stringify(records, null, 2)}\n`);
+    }
+    expect(existsSync(goldenPath)).toBe(true);
+    expect(records).toEqual(JSON.parse(readFileSync(goldenPath, 'utf8')));
+  } finally {
+    await harness.close();
+  }
+});
+
+test('freezes the full extension NER pipeline output', async () => {
+  test.setTimeout(180_000);
+  const harness = await ExtensionHarness.launch({
+    buildDir: path.resolve('dist'),
+    headless: true,
+    viewport: { width: 1200, height: 800 },
+    locale: 'en-US',
+    timezoneId: 'Europe/Berlin',
+    deepDiagnostics: false,
+    recordTrace: false,
+  });
+  try {
+    await harness.configure({ nerProvider: 'transformers', enabled: true });
+    const corpus = JSON.parse(
+      readFileSync(path.resolve('conformance/corpus.json'), 'utf8'),
+    ) as Array<{ id: string; text: string }>;
+    const records = [];
+    for (const entry of corpus) {
+      const { spans } = await harness.detectPii(entry.text, {
+        ner_enabled: true,
+        ner_provider: 'transformers',
+      });
+      records.push({
+        id: entry.id,
+        text: entry.text,
+        nerProvider: 'transformers',
+        spans: spans
+          .map(({ entity_type, start, end, source }) => ({ entity_type, start, end, source }))
+          .sort((a, b) => a.start - b.start || a.end - b.end),
+      });
+    }
+
+    const goldenPath = path.resolve('conformance/extension-pipeline-ner-golden.json');
+    if (process.env.PG_UPDATE_GOLDEN === '1') {
+      mkdirSync(path.dirname(goldenPath), { recursive: true });
+      writeFileSync(goldenPath, `${JSON.stringify(records, null, 2)}\n`);
+    }
+    expect(existsSync(goldenPath)).toBe(true);
+    expect(records).toEqual(JSON.parse(readFileSync(goldenPath, 'utf8')));
+  } finally {
+    await harness.close();
   }
 });

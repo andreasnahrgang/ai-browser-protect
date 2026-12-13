@@ -1,0 +1,102 @@
+{
+  "description": "Hand-labelled DE/EN smoke corpus for entity types the OpenPII benchmark does not label (PERSON, ORGANIZATION, PHONE). Labels were written in-repo; this is not an external benchmark and not a certified evaluation.",
+  "version": 1,
+  "examples": [
+    {
+      "id": "de-person-org-location",
+      "language": "de",
+      "text": "Anna Müller wohnt in München und arbeitet bei der Beispiel GmbH.",
+      "spans": [
+        { "entity_type": "PERSON", "value": "Anna Müller" },
+        { "entity_type": "LOCATION", "value": "München" },
+        { "entity_type": "ORGANIZATION", "value": "Beispiel GmbH" }
+      ]
+    },
+    {
+      "id": "de-person-phone",
+      "language": "de",
+      "text": "Kontaktieren Sie David Smith unter +49 30 12345678.",
+      "spans": [
+        { "entity_type": "PERSON", "value": "David Smith" },
+        { "entity_type": "PHONE", "value": "+49 30 12345678" }
+      ]
+    },
+    {
+      "id": "en-org-location",
+      "language": "en",
+      "text": "Acme Corp has its headquarters in Berlin.",
+      "spans": [
+        { "entity_type": "ORGANIZATION", "value": "Acme Corp" },
+        { "entity_type": "LOCATION", "value": "Berlin" }
+      ]
+    },
+    {
+      "id": "en-person-username-url",
+      "language": "en",
+      "text": "Ada Lovelace wrote to alice_admin about https://portal.example/private.",
+      "spans": [
+        { "entity_type": "PERSON", "value": "Ada Lovelace" },
+        { "entity_type": "USERNAME", "value": "alice_admin" },
+        { "entity_type": "URL", "value": "https://portal.example/private" }
+      ]
+    },
+    {
+      "id": "de-person-iban-phone",
+      "language": "de",
+      "text": "Max Mustermann, IBAN DE89 3704 0044 0532 0130 00, Tel. 030 1234567.",
+      "spans": [
+        { "entity_type": "PERSON", "value": "Max Mustermann" },
+        { "entity_type": "IBAN", "value": "DE89 3704 0044 0532 0130 00" },
+        { "entity_type": "PHONE", "value": "030 1234567" }
+      ]
+    },
+    {
+      "id": "de-person-university",
+      "language": "de",
+      "text": "Dr. Erika Mustermann arbeitet bei der Technischen Universität Darmstadt.",
+      "spans": [
+        { "entity_type": "PERSON", "value": "Erika Mustermann" },
+        { "entity_type": "ORGANIZATION", "value": "Technischen Universität Darmstadt" }
+      ]
+    },
+    {
+      "id": "en-person-email-card",
+      "language": "en",
+      "text": "John Doe's email is john.doe@example.com and his card is 4111 1111 1111 1111.",
+      "spans": [
+        { "entity_type": "PERSON", "value": "John Doe" },
+        { "entity_type": "EMAIL", "value": "john.doe@example.com" },
+        { "entity_type": "CREDIT_CARD", "value": "4111 1111 1111 1111" }
+      ]
+    },
+    {
+      "id": "de-org-location-bank",
+      "language": "de",
+      "text": "Die Deutsche Bank AG hat eine Filiale in Frankfurt am Main.",
+      "spans": [
+        { "entity_type": "ORGANIZATION", "value": "Deutsche Bank AG" },
+        { "entity_type": "LOCATION", "value": "Frankfurt am Main" }
+      ]
+    },
+    {
+      "id": "de-person-location-phone-at",
+      "language": "de",
+      "text": "Maria Schmidt lebt in Wien und ruft +43 1 2345678 an.",
+      "spans": [
+        { "entity_type": "PERSON", "value": "Maria Schmidt" },
+        { "entity_type": "LOCATION", "value": "Wien" },
+        { "entity_type": "PHONE", "value": "+43 1 2345678" }
+      ]
+    },
+    {
+      "id": "de-org-person-location",
+      "language": "de",
+      "text": "Beispiel GmbH, z. Hd. Peter Pan, Berlin.",
+      "spans": [
+        { "entity_type": "ORGANIZATION", "value": "Beispiel GmbH" },
+        { "entity_type": "PERSON", "value": "Peter Pan" },
+        { "entity_type": "LOCATION", "value": "Berlin" }
+      ]
+    }
+  ]
+}
