@@ -123,6 +123,8 @@ export const COMPANY_SECRET_STORAGE_KEYS = {
    * parser below; it never carries rule patterns or matched text.
    */
   STATUS: 'companySecretsStatus',
+  /** Developer-mode bundle applied from the options page (unsigned, local). */
+  DEV_RULES: 'companySecretsDevRules',
 } as const;
 
 /** How a pack's detached signature was established. */

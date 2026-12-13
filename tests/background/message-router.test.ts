@@ -2,6 +2,10 @@ import { DEFAULT_SETTINGS } from '../../src/shared/constants';
 import { SYSTEM_CHECK_STORAGE_KEY, buildSystemCheckResult } from '../../src/shared/system-check-storage';
 import { ADAPTER_HEALTH_STORAGE_KEY } from '../../src/shared/adapter-health';
 
+jest.mock('../../src/background/company-secrets-sync', () => ({
+  rollbackCompanyRules: jest.fn(),
+}));
+
 type MessageListener = (
   message: any,
   sender: any,
@@ -196,6 +200,63 @@ describe('background message router', () => {
     expect(h.store[FEEDBACK_KEY]).toEqual([
       expect.objectContaining({ text: 'Alice', correctedType: 'NOT_PII' }),
     ]);
+  });
+
+  test('rejects company rule rollback when the kill switch is active', async () => {
+    const h = await setupHarness({ settings: { enabled: false } });
+    const rollback = jest.requireMock('../../src/background/company-secrets-sync')
+      .rollbackCompanyRules as jest.Mock;
+
+    const response = await h.send({ type: 'ROLLBACK_COMPANY_RULES' });
+
+    expect(response).toMatchObject({
+      type: 'ROLLBACK_COMPANY_RULES_RESULT',
+      payload: {
+        success: false,
+        applied: 0,
+        error: 'Company rules are disabled or locked by the kill switch.',
+      },
+    });
+    expect(rollback).not.toHaveBeenCalled();
+  });
+
+  test('rolls back company rules on the admin path and audits the change', async () => {
+    const h = await setupHarness({ settings: { companySecrets: { enabled: true } } });
+    const rollback = jest.requireMock('../../src/background/company-secrets-sync')
+      .rollbackCompanyRules as jest.Mock;
+    rollback.mockResolvedValue({ applied: 2, skipped: 1 });
+
+    const response = await h.send({ type: 'ROLLBACK_COMPANY_RULES' });
+
+    expect(rollback).toHaveBeenCalledTimes(1);
+    expect(response).toEqual({
+      type: 'ROLLBACK_COMPANY_RULES_RESULT',
+      payload: { success: true, applied: 2, skipped: 1 },
+    });
+    const audit = h.store['pg_audit_log'] as
+      | { events?: Array<{ reasonCode?: string }> }
+      | undefined;
+    expect(audit?.events?.some((event) => event.reasonCode === 'company-rules-rollback')).toBe(
+      true,
+    );
+  });
+
+  test('returns a rollback failure as a payload error', async () => {
+    const h = await setupHarness({ settings: { companySecrets: { enabled: true } } });
+    const rollback = jest.requireMock('../../src/background/company-secrets-sync')
+      .rollbackCompanyRules as jest.Mock;
+    rollback.mockRejectedValue(new Error('No cached rules available for rollback'));
+
+    const response = await h.send({ type: 'ROLLBACK_COMPANY_RULES' });
+
+    expect(response).toMatchObject({
+      type: 'ROLLBACK_COMPANY_RULES_RESULT',
+      payload: {
+        success: false,
+        applied: 0,
+        error: 'No cached rules available for rollback',
+      },
+    });
   });
 
   test('opens the requested options URL in a new tab', async () => {

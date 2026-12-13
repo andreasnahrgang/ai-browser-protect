@@ -193,6 +193,31 @@ describe('company secrets sync', () => {
     );
   });
 
+  test('keeps the last known good cache when a sync returns no rules', async () => {
+    store[CACHE_KEY] = {
+      rules: [cachedRule()],
+      lastSuccessfulSync: Date.now(),
+      configVersion: 0,
+    };
+    managed[MANAGED_KEY] = { enabled: true, rules: [] };
+
+    await new CompanySecretsSync().initialize();
+
+    expect((store[CACHE_KEY] as { rules: CompanySecretRule[] }).rules).toHaveLength(1);
+  });
+
+  test('reports corrupt cached rules without deleting the cache', async () => {
+    const corrupt = {
+      rules: [null],
+      lastSuccessfulSync: Date.now(),
+      configVersion: 0,
+    };
+    store[CACHE_KEY] = corrupt as never;
+
+    await expect(rollbackCompanyRules()).rejects.toThrow(/Cached rules are invalid/);
+    expect(store[CACHE_KEY]).toEqual(corrupt);
+  });
+
   test('logs an empty sync instead of returning silently', async () => {
     managed[MANAGED_KEY] = { enabled: true, rules: [] };
 

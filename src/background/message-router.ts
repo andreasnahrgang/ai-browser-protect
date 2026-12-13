@@ -1,5 +1,8 @@
 import type {
+  ApplyDevCompanyRulesResponse,
+  ClearDevCompanyRulesResponse,
   CompanySecretsStatusResponse,
+  RollbackCompanyRulesResponse,
   DetectPiiRequest,
   DetectionCanceledResponse,
   GetNerStatusRequest,
@@ -23,7 +26,11 @@ import { MAX_DETECTION_TEXT_LENGTH } from "../shared/constants";
 import { senderContext, validateBackgroundMessage } from "./message-validation";
 import { ADAPTER_HEALTH_STORAGE_KEY, parseAdapterHealth } from "../shared/adapter-health";
 import { COMPANY_SECRET_STORAGE_KEYS, parseCompanySecretsPackStatus } from "../shared/company-secrets";
+import { normalizeCompanyRuleBundle } from "../shared/company-rule-schema";
+import { CompanyRuleBundleError } from "../shared/company-rule-bundle";
 import { syncCustomSites } from "./custom-sites";
+import { applyCompanyRules, rollbackCompanyRules } from "./company-secrets-sync";
+import { runCompanySecretsSync } from "./company-secrets-lifecycle";
 import { touchVaultAutoLock } from "./vault-autolock";
 import { persistWarmupOutcome, recordSupportedPageActivity } from "./local-ai-warmup";
 import {
@@ -31,6 +38,7 @@ import {
   canceledResponse,
   closeOffscreenBestEffort,
   consumeCanceledDetection,
+  ensureOffscreen,
   rememberCanceledDetection,
   withOffscreenOperation,
 } from "./offscreen-lifecycle";
@@ -112,6 +120,20 @@ async function recordAudit(input: AuditEventInput): Promise<void> {
     // outside the audit schema's guarantees.
     console.warn("[PG:audit] append failed:", error instanceof Error ? error.name : "unknown");
   }
+}
+
+/** True when two rule lists contain the same rule IDs. */
+function sameRuleIds(left: unknown, right: unknown): boolean {
+  const ids = (rules: unknown): string => {
+    if (!Array.isArray(rules)) return "";
+    return rules
+      .map((rule) => (
+        rule && typeof rule === "object" && "id" in rule ? String((rule as { id: unknown }).id) : ""
+      ))
+      .sort()
+      .join("|");
+  };
+  return ids(left) === ids(right);
 }
 
 async function recordDetectionAudit(
@@ -246,6 +268,126 @@ async function handleMessage(
         type: "COMPANY_SECRETS_STATUS",
         payload: parseCompanySecretsPackStatus(stored[COMPANY_SECRET_STORAGE_KEYS.STATUS]),
       } satisfies CompanySecretsStatusResponse);
+      break;
+    }
+
+    case "ROLLBACK_COMPANY_RULES": {
+      const settings = await loadSettings();
+      if (!settings.enabled || settings.killSwitch === true || !settings.companySecrets?.enabled) {
+        sendResponse({
+          type: "ROLLBACK_COMPANY_RULES_RESULT",
+          payload: {
+            success: false,
+            applied: 0,
+            error: "Company rules are disabled or locked by the kill switch.",
+          },
+        } satisfies RollbackCompanyRulesResponse);
+        break;
+      }
+      try {
+        const result = await rollbackCompanyRules();
+        await appendConfiguredAuditEvent({
+          type: "policy.changed",
+          severity: "warning",
+          source: "background",
+          reasonCode: "company-rules-rollback",
+        }).catch(() => undefined);
+        sendResponse({
+          type: "ROLLBACK_COMPANY_RULES_RESULT",
+          payload: { success: true, applied: result.applied, skipped: result.skipped },
+        } satisfies RollbackCompanyRulesResponse);
+      } catch (error) {
+        sendResponse({
+          type: "ROLLBACK_COMPANY_RULES_RESULT",
+          payload: {
+            success: false,
+            applied: 0,
+            error: error instanceof Error ? error.message : String(error),
+          },
+        } satisfies RollbackCompanyRulesResponse);
+      }
+      break;
+    }
+
+    case "APPLY_DEV_COMPANY_RULES": {
+      const settings = await loadSettings();
+      if (!settings.enabled || settings.killSwitch === true || !settings.companySecrets?.enabled) {
+        sendResponse({
+          type: "APPLY_DEV_COMPANY_RULES_RESULT",
+          payload: {
+            success: false,
+            error: "Company rules are disabled or locked by the kill switch.",
+          },
+        } satisfies ApplyDevCompanyRulesResponse);
+        break;
+      }
+      try {
+        const normalized = normalizeCompanyRuleBundle(message.payload.bundle);
+        await chrome.storage.local.set({
+          [COMPANY_SECRET_STORAGE_KEYS.DEV_RULES]: normalized,
+        });
+        await ensureOffscreen();
+        const result = await applyCompanyRules(normalized.rules);
+        await appendConfiguredAuditEvent({
+          type: "policy.changed",
+          severity: "warning",
+          source: "background",
+          reasonCode: "company-rules-dev-applied",
+        }).catch(() => undefined);
+        sendResponse({
+          type: "APPLY_DEV_COMPANY_RULES_RESULT",
+          payload: { success: true, applied: result.applied, skipped: result.skipped },
+        } satisfies ApplyDevCompanyRulesResponse);
+      } catch (error) {
+        sendResponse({
+          type: "APPLY_DEV_COMPANY_RULES_RESULT",
+          payload: {
+            success: false,
+            error: error instanceof CompanyRuleBundleError
+              ? error.errors.join(" ")
+              : error instanceof Error ? error.message : String(error),
+          },
+        } satisfies ApplyDevCompanyRulesResponse);
+      }
+      break;
+    }
+
+    case "CLEAR_DEV_COMPANY_RULES": {
+      try {
+        const stored = await chrome.storage.local.get([
+          COMPANY_SECRET_STORAGE_KEYS.DEV_RULES,
+          COMPANY_SECRET_STORAGE_KEYS.CACHE,
+        ]);
+        const devRules = stored[COMPANY_SECRET_STORAGE_KEYS.DEV_RULES]?.rules;
+        const cachedRules = stored[COMPANY_SECRET_STORAGE_KEYS.CACHE]?.rules;
+        await chrome.storage.local.remove(COMPANY_SECRET_STORAGE_KEYS.DEV_RULES);
+        // The last applied bundle is also the rollback target. Drop it only
+        // when it is the dev bundle, so a company LKG survives a clear.
+        if (sameRuleIds(devRules, cachedRules)) {
+          await chrome.storage.local.remove(COMPANY_SECRET_STORAGE_KEYS.CACHE);
+        }
+        await ensureOffscreen();
+        await applyCompanyRules([]);
+        await runCompanySecretsSync();
+        await appendConfiguredAuditEvent({
+          type: "policy.changed",
+          severity: "warning",
+          source: "background",
+          reasonCode: "company-rules-dev-cleared",
+        }).catch(() => undefined);
+        sendResponse({
+          type: "CLEAR_DEV_COMPANY_RULES_RESULT",
+          payload: { success: true },
+        } satisfies ClearDevCompanyRulesResponse);
+      } catch (error) {
+        sendResponse({
+          type: "CLEAR_DEV_COMPANY_RULES_RESULT",
+          payload: {
+            success: false,
+            error: error instanceof Error ? error.message : String(error),
+          },
+        } satisfies ClearDevCompanyRulesResponse);
+      }
       break;
     }
 

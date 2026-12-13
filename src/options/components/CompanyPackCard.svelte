@@ -18,6 +18,22 @@
 
 	let status = $derived($packStatus);
 
+	let rollbackError = $state('');
+
+	async function rollback(): Promise<void> {
+		if (!confirm('Restore the last known good company rules?')) return;
+		rollbackError = '';
+		try {
+			const response = await chrome.runtime.sendMessage({ type: 'ROLLBACK_COMPANY_RULES' });
+			if (response?.type === 'ROLLBACK_COMPANY_RULES_RESULT' && !response.payload.success) {
+				rollbackError = response.payload.error ?? 'Rollback failed.';
+			}
+		} catch (error) {
+			rollbackError = error instanceof Error ? error.message : String(error);
+		}
+		await refresh();
+	}
+
 	let tone = $derived.by(() => {
 		if (!status) return 'muted';
 		return status.rejectionCode ? 'danger' : 'ok';
@@ -52,7 +68,12 @@
 
 		<div class="actions">
 			<button type="button" class="action-btn" onclick={refresh}>Refresh</button>
+			<button type="button" class="action-btn" onclick={rollback}>Roll back</button>
 		</div>
+
+		{#if rollbackError}
+			<p class="empty">{rollbackError}</p>
+		{/if}
 
 		{#if !status}
 			<p class="empty">

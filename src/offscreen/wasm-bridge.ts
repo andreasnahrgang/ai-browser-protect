@@ -30,9 +30,12 @@ export async function ensureWasm(): Promise<void> {
   }
 
   initPromise = (async () => {
-    // The generated wasm-bindgen JS wrapper is bundled into the offscreen entry.
-    // Load the compiled WASM from the extension's packaged asset path.
-    const mod = await import(/* webpackIgnore: true */ '../../crate/pkg/privacy_guardrail_wasm.js');
+    // The generated wasm-bindgen JS wrapper ships as a static asset next to the
+    // binary; load it from the extension URL at runtime (webpackIgnore keeps
+    // webpack from rewriting the specifier).
+    const mod = await import(
+      /* webpackIgnore: true */ chrome.runtime.getURL('wasm/privacy_guardrail_wasm.js')
+    );
     
     // Initialize the WASM module
     await mod.default({

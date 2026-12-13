@@ -547,6 +547,40 @@ export interface CompanySecretsStatusResponse {
   payload: CompanySecretsPackStatus | null;
 }
 
+/** Admin asks the background to restore the last known good company rules. */
+export interface RollbackCompanyRulesRequest {
+  type: 'ROLLBACK_COMPANY_RULES';
+}
+
+export interface RollbackCompanyRulesResponse {
+  type: 'ROLLBACK_COMPANY_RULES_RESULT';
+  payload: { success: boolean; applied: number; skipped?: number; error?: string };
+}
+
+/**
+ * Developer-mode company rules from the options page. The bundle is
+ * unsigned and stored only in this browser profile; it never leaves the
+ * machine and is not a production policy channel.
+ */
+export interface ApplyDevCompanyRulesRequest {
+  type: 'APPLY_DEV_COMPANY_RULES';
+  payload: { bundle: unknown };
+}
+
+export interface ApplyDevCompanyRulesResponse {
+  type: 'APPLY_DEV_COMPANY_RULES_RESULT';
+  payload: { success: boolean; applied?: number; skipped?: number; error?: string };
+}
+
+export interface ClearDevCompanyRulesRequest {
+  type: 'CLEAR_DEV_COMPANY_RULES';
+}
+
+export interface ClearDevCompanyRulesResponse {
+  type: 'CLEAR_DEV_COMPANY_RULES_RESULT';
+  payload: { success: boolean; error?: string };
+}
+
 export type Message =
   | DetectPiiRequest
   | CancelDetectionRequest
@@ -585,4 +619,10 @@ export type Message =
   | AuditExportResponse
   | GetCompanySecretsStatusRequest
   | CompanySecretsStatusResponse
+  | RollbackCompanyRulesRequest
+  | RollbackCompanyRulesResponse
+  | ApplyDevCompanyRulesRequest
+  | ApplyDevCompanyRulesResponse
+  | ClearDevCompanyRulesRequest
+  | ClearDevCompanyRulesResponse
   | VaultActivityRequest;

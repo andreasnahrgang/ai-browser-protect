@@ -30,8 +30,10 @@ function canceledResponse(requestId: string): DetectionCanceledResponse {
  * Offscreen document — receives DETECT_PII messages from the service worker,
  * runs the WASM detection pipeline, and returns results.
  */
+// Not async: Chrome treats a returned Promise as the response, which would
+// resolve the sender with `true` before the asynchronous sendResponse runs.
 chrome.runtime.onMessage.addListener(
-  async (message: Message, _sender, sendResponse) => {
+  (message: Message, _sender, sendResponse) => {
     if (message.type === 'OFFSCREEN_PING') {
       const pong: OffscreenPongResponse = { type: 'OFFSCREEN_PONG' };
       sendResponse(pong);
@@ -65,16 +67,15 @@ chrome.runtime.onMessage.addListener(
     if (message.type === 'UPDATE_COMPANY_RULES') {
       const { rules } = message.payload ?? {};
       if (Array.isArray(rules)) {
-        try {
-          await wasmUpdateCompanyRules(rules as WasmCompanyRule[]);
-          sendResponse({ success: true });
-        } catch (e) {
-          console.error('[PG:offscreen] Failed to update company rules:', e);
-          sendResponse({ success: false, error: String(e) });
-        }
-      } else {
-        sendResponse({ success: false, error: 'Invalid rules payload' });
+        wasmUpdateCompanyRules(rules as WasmCompanyRule[])
+          .then(() => sendResponse({ success: true }))
+          .catch((e: unknown) => {
+            console.error('[PG:offscreen] Failed to update company rules:', e);
+            sendResponse({ success: false, error: String(e) });
+          });
+        return true;
       }
+      sendResponse({ success: false, error: 'Invalid rules payload' });
       return false;
     }
 
@@ -116,6 +117,7 @@ chrome.runtime.onMessage.addListener(
         console.error('[PG:offscreen] Detection error:', err);
         sendResponse({
           type: 'PII_RESULT',
+          error: err instanceof Error ? err.message : String(err),
           payload: { requestId, spans: [], timings: { totalMs: 0 } },
         });
       });

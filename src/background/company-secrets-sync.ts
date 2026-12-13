@@ -169,10 +169,17 @@ export async function rollbackCompanyRules(): Promise<{ applied: number; skipped
   const stored = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.CACHE);
   const cache = stored[COMPANY_SECRET_STORAGE_KEYS.CACHE];
   if (!cache?.rules?.length) throw new Error('No cached rules available for rollback');
-  const cachedRules = normalizeCompanyRuleBundle({
-    schemaVersion: cache.schemaVersion,
-    rules: cache.rules,
-  }).rules;
+  let cachedRules;
+  try {
+    cachedRules = normalizeCompanyRuleBundle({
+      schemaVersion: cache.schemaVersion,
+      rules: cache.rules,
+    }).rules;
+  } catch (error) {
+    // Keep the corrupt cache for forensics; never delete it silently.
+    const message = error instanceof Error ? error.message : String(error);
+    throw new Error(`Cached rules are invalid and cannot be rolled back: ${message}`);
+  }
   const result = await applyCompanyRules(cachedRules);
   return { applied: result.applied, skipped: result.skipped };
 }
@@ -275,7 +282,13 @@ export class CompanySecretsSync {
         console.warn('[CompanySecrets] Pack requires a newer extension:', fetched.pack.minExtensionVersion);
       } else if (fetched.rules.length === 0) {
         await applyCompanyRules([]);
-        await this.cacheRules([]);
+        // An empty sync must not destroy the rollback target. Keep the last
+        // known good bundle; it keeps its timestamp and expires on the normal
+        // cache schedule.
+        const cached = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.CACHE);
+        if (!cached[COMPANY_SECRET_STORAGE_KEYS.CACHE]?.rules?.length) {
+          await this.cacheRules([]);
+        }
         packStatus = fetched.pack ? this.statusFromPack(fetched.pack, 0, 0) : null;
         console.log('[CompanySecrets] Sync returned no rules; cleared the matcher');
       } else {
@@ -482,6 +495,21 @@ export class CompanySecretsSync {
   }
 
   private async fetchRules(): Promise<FetchedRules | null> {
+    // Developer-mode bundle from the options page. It is local and unsigned,
+    // so it deliberately wins over managed policy for a test profile.
+    const devStored = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.DEV_RULES);
+    const devBundle = devStored[COMPANY_SECRET_STORAGE_KEYS.DEV_RULES];
+    const devRules = devBundle?.rules;
+    if (Array.isArray(devRules) && devRules.length > 0) {
+      return {
+        source: 'intune',
+        rules: normalizeCompanyRuleBundle({
+          schemaVersion: devBundle?.schemaVersion,
+          rules: devRules,
+        }).rules,
+      };
+    }
+
     const managedArea = chrome.storage?.managed;
     const managed = managedArea?.get
       ? await managedArea.get(COMPANY_SECRET_STORAGE_KEYS.MANAGED)

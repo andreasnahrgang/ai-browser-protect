@@ -35,6 +35,9 @@ const ALLOWED_CONTEXTS: Record<string, readonly SenderContext[]> = {
   SYNC_CUSTOM_SITES: ['options'],
   ADAPTER_HEALTH: ['content'],
   GET_COMPANY_SECRETS_STATUS: ['popup', 'options'],
+  ROLLBACK_COMPANY_RULES: ['options'],
+  APPLY_DEV_COMPANY_RULES: ['options'],
+  CLEAR_DEV_COMPANY_RULES: ['options'],
 };
 
 export interface MessageValidationResult {
@@ -108,6 +111,8 @@ function validPayload(type: string, payload: unknown, runtimeId: string): boolea
         && typeof payload.userMessageCount === 'number'
         && typeof payload.checkedAt === 'number';
     }
+    case 'APPLY_DEV_COMPANY_RULES':
+      return isRecord(payload) && payload.bundle !== undefined;
     case 'CANCEL_DETECTION':
       return isRecord(payload) && typeof payload.requestId === 'string' && payload.requestId.length > 0;
     case 'LOG_FEEDBACK':
