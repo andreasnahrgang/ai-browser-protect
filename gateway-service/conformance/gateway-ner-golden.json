@@ -1,0 +1,98 @@
+[
+  {
+    "id": "person-location",
+    "text": "Anna Müller wohnt in München.",
+    "findings": [
+      {
+        "entity_type": "PERSON",
+        "start_byte": 0,
+        "end_byte": 12,
+        "source": "ner"
+      },
+      {
+        "entity_type": "LOCATION",
+        "start_byte": 22,
+        "end_byte": 30,
+        "source": "ner"
+      }
+    ]
+  },
+  {
+    "id": "email-iban",
+    "text": "Kontakt: max@example.com, IBAN DE89 3704 0044 0532 0130 00.",
+    "findings": [
+      {
+        "entity_type": "EMAIL",
+        "start_byte": 9,
+        "end_byte": 24,
+        "source": "regex"
+      },
+      {
+        "entity_type": "IBAN",
+        "start_byte": 31,
+        "end_byte": 58,
+        "source": "regex"
+      }
+    ]
+  },
+  {
+    "id": "org-location",
+    "text": "Die Beispiel GmbH sitzt in Berlin.",
+    "findings": [
+      {
+        "entity_type": "ORGANIZATION",
+        "start_byte": 4,
+        "end_byte": 17,
+        "source": "ner"
+      },
+      {
+        "entity_type": "LOCATION",
+        "start_byte": 27,
+        "end_byte": 33,
+        "source": "ner"
+      }
+    ]
+  },
+  {
+    "id": "phone",
+    "text": "Ruf +49 30 12345678 an.",
+    "findings": [
+      {
+        "entity_type": "PHONE",
+        "start_byte": 4,
+        "end_byte": 19,
+        "source": "regex"
+      }
+    ]
+  },
+  {
+    "id": "credit-card",
+    "text": "Karte 4111 1111 1111 1111 ist gesperrt.",
+    "findings": [
+      {
+        "entity_type": "CREDIT_CARD",
+        "start_byte": 6,
+        "end_byte": 25,
+        "source": "regex"
+      }
+    ]
+  },
+  {
+    "id": "ip-date",
+    "text": "Server 192.168.0.1 am 03.04.2025.",
+    "findings": [
+      {
+        "entity_type": "IP_ADDRESS",
+        "start_byte": 7,
+        "end_byte": 18,
+        "source": "regex"
+      },
+      {
+        "entity_type": "DATE",
+        "start_byte": 22,
+        "end_byte": 32,
+        "source": "regex"
+      }
+    ]
+  }
+]

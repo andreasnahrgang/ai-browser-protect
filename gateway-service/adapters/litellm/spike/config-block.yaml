@@ -1,0 +1,21 @@
+model_list:
+  - model_name: mock-gpt
+    litellm_params:
+      model: openai/mock-gpt
+      api_base: http://127.0.0.1:4010/v1
+      api_key: sk-mock
+
+general_settings:
+  master_key: sk-litellm
+
+guardrails:
+  - guardrail_name: pge-presidio-block
+    litellm_params:
+      guardrail: presidio
+      mode: pre_call
+      default_on: true
+      presidio_analyzer_api_base: http://127.0.0.1:8787/
+      presidio_anonymizer_api_base: http://127.0.0.1:8787/
+      pii_entities_config:
+        EMAIL_ADDRESS: BLOCK
+        PERSON: BLOCK

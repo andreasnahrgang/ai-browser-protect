@@ -1,0 +1,39 @@
+replicaCount: 1
+
+image:
+  repository: privacy-guardrail/gateway-service
+  tag: "0.6.0"
+  pullPolicy: IfNotPresent
+
+auth:
+  # Recommended: existing Secret with key PG_GATEWAY_TOKEN.
+  existingSecret: ""
+  # Dev only: when set (and existingSecret is empty), the chart creates a Secret.
+  token: ""
+
+service:
+  type: ClusterIP
+  port: 8787
+
+rateLimit:
+  max: 120
+  windowMs: 60000
+
+requestBudgetMs: 5000
+accessLog: true
+
+audit:
+  # Empty disables the metadata-only JSONL audit file.
+  file: ""
+  maxBytes: 5242880
+  maxFiles: 5
+  # Directory mounted from an emptyDir; `file` must live under it when enabled.
+  mountPath: /var/lib/privacy-guardrail
+
+resources:
+  requests:
+    cpu: 100m
+    memory: 128Mi
+  limits:
+    cpu: "1"
+    memory: 512Mi

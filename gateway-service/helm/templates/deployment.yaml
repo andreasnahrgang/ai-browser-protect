@@ -1,0 +1,83 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "gateway-service.fullname" . }}
+  labels:
+    {{- include "gateway-service.labels" . | nindent 4 }}
+spec:
+  replicas: {{ .Values.replicaCount }}
+  selector:
+    matchLabels:
+      {{- include "gateway-service.selectorLabels" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "gateway-service.selectorLabels" . | nindent 8 }}
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+      containers:
+        - name: gateway-service
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          ports:
+            - name: http
+              containerPort: 8787
+          env:
+            - name: PG_GATEWAY_HOST
+              value: 0.0.0.0
+            - name: PG_GATEWAY_PORT
+              value: "8787"
+            - name: PG_GATEWAY_RATE_LIMIT_MAX
+              value: {{ .Values.rateLimit.max | quote }}
+            - name: PG_GATEWAY_RATE_LIMIT_WINDOW_MS
+              value: {{ .Values.rateLimit.windowMs | quote }}
+            - name: PG_GATEWAY_REQUEST_BUDGET_MS
+              value: {{ .Values.requestBudgetMs | quote }}
+            - name: PG_GATEWAY_ACCESS_LOG
+              value: {{ ternary "1" "0" .Values.accessLog | quote }}
+            {{- if .Values.audit.file }}
+            - name: PG_GATEWAY_AUDIT_FILE
+              value: {{ .Values.audit.file | quote }}
+            - name: PG_GATEWAY_AUDIT_MAX_BYTES
+              value: {{ .Values.audit.maxBytes | quote }}
+            - name: PG_GATEWAY_AUDIT_MAX_FILES
+              value: {{ .Values.audit.maxFiles | quote }}
+            {{- end }}
+            {{- if or .Values.auth.existingSecret .Values.auth.token }}
+            - name: PG_GATEWAY_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: {{ .Values.auth.existingSecret | default (printf "%s-auth" (include "gateway-service.fullname" .)) }}
+                  key: PG_GATEWAY_TOKEN
+            {{- end }}
+          readinessProbe:
+            httpGet:
+              path: /v1/ready
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /v1/health
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 20
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          {{- if .Values.audit.file }}
+          volumeMounts:
+            - name: audit
+              mountPath: {{ .Values.audit.mountPath | quote }}
+          {{- end }}
+      {{- if .Values.audit.file }}
+      volumes:
+        - name: audit
+          emptyDir: {}
+      {{- end }}
