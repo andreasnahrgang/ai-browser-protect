@@ -181,6 +181,12 @@ module.exports = (_env = {}) => {
             to: 'wasm/[name][ext]',
             noErrorOnMissing: true,
           },
+          // The JS glue is loaded at runtime (webpackIgnore), so it must ship too.
+          {
+            from: 'crate/pkg/privacy_guardrail_wasm.js',
+            to: 'wasm/[name][ext]',
+            noErrorOnMissing: true,
+          },
           ...(enterprise ? [{ from: 'schemas', to: 'schemas' }] : []),
           ...getNerAssetCopyPatterns(__dirname),
         ],
