@@ -9,8 +9,17 @@ export function normalizeKey(text: string): string {
 }
 
 /** Generate an id without depending on `crypto.randomUUID` (which is
- *  available in modern Chromium but not in older test runners). */
+ *  available in modern Chromium but not in older test runners). Uses Web
+ *  Crypto when present so vault record ids are not predictable. */
 function makeId(): string {
+  const cryptoObj = globalThis.crypto;
+  if (cryptoObj?.getRandomValues) {
+    const bytes = new Uint8Array(8);
+    cryptoObj.getRandomValues(bytes);
+    const rand = Array.from(bytes, (b) => b.toString(16).padStart(2, '0')).join('');
+    return `pg-${Date.now().toString(36)}-${rand}`;
+  }
+  // Fallback for runtimes without Web Crypto (older test runners).
   const rand = Math.random().toString(36).slice(2, 10);
   return `pg-${Date.now().toString(36)}-${rand}`;
 }

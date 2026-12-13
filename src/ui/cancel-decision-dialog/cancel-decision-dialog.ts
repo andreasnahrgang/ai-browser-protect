@@ -83,16 +83,16 @@ export class CancelDecisionDialog {
     shadow.innerHTML = `
       <style>${STYLES}</style>
       <div class="backdrop" part="backdrop">
-        <section class="dialog" data-theme="${this.theme}" role="dialog" aria-modal="true" aria-labelledby="pg-cancel-title" aria-describedby="pg-cancel-body">
+        <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="pg-cancel-title" aria-describedby="pg-cancel-body">
           <div class="header">
-            <h2 id="pg-cancel-title">${this.options.title ?? 'Scan canceled'}</h2>
+            <h2 id="pg-cancel-title"></h2>
             <button class="close" type="button" aria-label="Close">×</button>
           </div>
-          <p id="pg-cancel-body">${this.options.body ?? 'Do you want to paste this text without checking for personal data?'}</p>
+          <p id="pg-cancel-body"></p>
           <label class="remember-row"><input class="remember" type="checkbox"> <span>Remember this choice</span></label>
           <div class="actions">
-            <button class="secondary" type="button">${this.options.cancelLabel ?? 'Don’t paste'}</button>
-            <button class="primary" type="button">${this.options.confirmLabel ?? 'Paste without checking'}</button>
+            <button class="secondary" type="button"></button>
+            <button class="primary" type="button"></button>
           </div>
         </section>
       </div>
@@ -105,6 +105,14 @@ export class CancelDecisionDialog {
     const primary = shadow.querySelector('.primary') as HTMLButtonElement;
     const secondary = shadow.querySelector('.secondary') as HTMLButtonElement;
     const close = shadow.querySelector('.close') as HTMLButtonElement;
+    dialog.dataset.theme = this.theme;
+    (shadow.getElementById('pg-cancel-title') as HTMLElement).textContent =
+      this.options.title ?? 'Scan canceled';
+    (shadow.getElementById('pg-cancel-body') as HTMLElement).textContent =
+      this.options.body ??
+      'Do you want to paste this text without checking for personal data?';
+    secondary.textContent = this.options.cancelLabel ?? 'Don’t paste';
+    primary.textContent = this.options.confirmLabel ?? 'Paste without checking';
     const rememberRow = shadow.querySelector('.remember-row') as HTMLElement;
     const allowRemember = this.options.remember !== false;
     if (!allowRemember) rememberRow.style.display = 'none';

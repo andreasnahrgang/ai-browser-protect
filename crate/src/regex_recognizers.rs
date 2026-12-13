@@ -188,7 +188,7 @@ pub fn update_company_rules(rules: Vec<WasmCompanyRule>) -> Result<usize, Vec<St
             .then(b.regex.as_str().len().cmp(&a.regex.as_str().len()))
     });
     let applied = compiled.len();
-    *COMPANY_RULES.lock().unwrap() = compiled;
+    *COMPANY_RULES.lock().unwrap_or_else(|e| e.into_inner()) = compiled;
     Ok(applied)
 }
 
@@ -201,7 +201,7 @@ pub fn detect_company_secrets(text: &str) -> Vec<PiiSpan> {
         return Vec::new();
     }
 
-    let rules = COMPANY_RULES.lock().unwrap();
+    let rules = COMPANY_RULES.lock().unwrap_or_else(|e| e.into_inner());
     let started = now_ms();
     let mut spans = Vec::new();
 

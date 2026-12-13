@@ -185,7 +185,7 @@ mod tests {
         entity_type: EntityType,
         score: f64,
     ) -> PiiSpan {
-        let start = text.find(matched_text).unwrap();
+        let start = text.find(matched_text).expect("matched_text must occur in text");
         let end = start + matched_text.len();
         PiiSpan::new(
             start,
@@ -203,6 +203,7 @@ mod tests {
         regex_entity_type: EntityType,
     ) {
         let spans = vec![external_span(text, matched_text, EntityType::Misc, 0.99)];
+        let start = text.find(matched_text).expect("matched_text must occur in text");
 
         let result = detect_with_external_spans(text, &default_config(), spans);
 
@@ -221,8 +222,8 @@ mod tests {
         assert!(
             !result.iter().any(|span| {
                 span.source == DetectionSource::Ner
-                    && span.start == text.find(matched_text).unwrap()
-                    && span.end == text.find(matched_text).unwrap() + matched_text.len()
+                    && span.start == start
+                    && span.end == start + matched_text.len()
             }),
             "expected same-range NER span to be removed, got {:?}",
             result

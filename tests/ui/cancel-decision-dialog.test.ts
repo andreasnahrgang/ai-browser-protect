@@ -54,6 +54,23 @@ describe('CancelDecisionDialog', () => {
     });
   });
 
+  it('renders option strings as text, never as markup', () => {
+    const payload = '<img src=x onerror="alert(1)">';
+    void new CancelDecisionDialog('dark', {
+      title: payload,
+      body: payload,
+      confirmLabel: payload,
+      cancelLabel: payload,
+    }).show();
+    const root = host().shadowRoot!;
+
+    expect(root.querySelector('img')).toBeNull();
+    expect(root.getElementById('pg-cancel-title')!.textContent).toBe(payload);
+    expect(root.getElementById('pg-cancel-body')!.textContent).toBe(payload);
+    expect(root.querySelector('.primary')!.textContent).toBe(payload);
+    expect(root.querySelector('.secondary')!.textContent).toBe(payload);
+  });
+
   it('treats Escape and backdrop dismissal as safe drop without remembering', async () => {
     const escapePromise = new CancelDecisionDialog('dark').show();
     (host().shadowRoot!.querySelector('.remember') as HTMLInputElement).checked = true;

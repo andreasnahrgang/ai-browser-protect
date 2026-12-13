@@ -123,13 +123,15 @@ export function attachDeAnonBanner(
 
   shadow.innerHTML = `
     <style>${BANNER_STYLES}</style>
-    <div class="pg-banner pg-design-surface" data-theme="${theme}" role="status" aria-live="polite">
+    <div class="pg-banner pg-design-surface" role="status" aria-live="polite">
       <span class="pg-banner-icon" aria-hidden="true"></span>
       <span class="pg-banner-text pg-design-muted"></span>
       <button class="pg-banner-btn pg-design-button" id="pg-reveal-btn">Reveal originals</button>
       <button class="pg-banner-btn pg-banner-copy pg-design-button pg-design-button-subtle" id="pg-copy-btn" title="Copy restored text">Copy</button>
     </div>
   `;
+
+  (shadow.querySelector('.pg-banner') as HTMLElement).dataset.theme = theme;
 
   const countEl = shadow.querySelector('.pg-banner-text') as HTMLElement;
   const revealBtn = shadow.getElementById('pg-reveal-btn')!;
