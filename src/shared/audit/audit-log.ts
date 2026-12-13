@@ -4,10 +4,10 @@
  * Storage is a single `chrome.storage.local` key containing the events and a
  * checkpoint. The checkpoint is HMAC'd with a device-local audit key; the
  * events form a SHA-256 chain. This detects edits, deletions in the middle,
- * reordering, and tail truncation relative to the checkpoint. A full rewrite
- * of both the events and the checkpoint by someone who also has the audit key
- * is not detectable without external anchoring; see
- * `docs/security/audit-log.md`.
+ * reordering, and tail truncation relative to the checkpoint. The native host
+ * also stores the checkpoint head outside `chrome.storage.local`, so a full
+ * rewrite of the events and the checkpoint is detectable unless the attacker
+ * can also rewrite the host data directory; see `docs/security/audit-log.md`.
  *
  * Events never contain prompt text, response text, original PII, or rule
  * patterns. The input schema has no free-text field.
@@ -29,6 +29,14 @@ import {
   type AuditSource,
   type AuditVerificationResult,
 } from './types';
+
+import {
+  getOsVaultKeyStatus,
+  unwrapVaultDataKeyWithOs,
+  wrapVaultDataKeyWithOs,
+} from '../crypto/os-vault-key';
+import type { OsWrapInfo } from '../crypto/vault-crypto';
+import { anchorAuditCheckpoint, readAuditAnchor } from './audit-anchor';
 
 export const AUDIT_STORAGE_KEY = 'pg_audit_log';
 export const AUDIT_KEY_STORAGE_KEY = 'pg_audit_key';
@@ -236,13 +244,44 @@ export function sanitizeAuditInput(input: AuditEventInput): AuditEventInput {
 interface AuditKeyRecord {
   version: number;
   keyId: string;
-  key: string;
+  /** Fallback when the OS keystore is unavailable: base64 raw key. */
+  key?: string;
+  /** Preferred: raw key wrapped by the native host OS keystore. */
+  osWrap?: OsWrapInfo;
 }
 
 interface AuditIdentityRecord {
   version: number;
   actorRaw: string;
   deviceRaw: string;
+}
+
+type AuditStorageArea = NonNullable<ReturnType<typeof storageArea>>;
+
+/**
+ * Prefer wrapping the audit key with the OS keystore (via the native host) so
+ * the HMAC key does not live next to the log. Falls back to the raw key when no
+ * host or keystore is available, which is recorded in the stored record.
+ */
+async function persistAuditKey(
+  area: AuditStorageArea,
+  keyId: string,
+  raw: Uint8Array<ArrayBuffer>
+): Promise<AuditKeyRecord> {
+  const status = await getOsVaultKeyStatus();
+  if (status.available) {
+    try {
+      const osWrap = await wrapVaultDataKeyWithOs(raw);
+      const record: AuditKeyRecord = { version: KEY_VERSION, keyId, osWrap };
+      await area.set({ [AUDIT_KEY_STORAGE_KEY]: record });
+      return record;
+    } catch {
+      // Fall through to the raw-key fallback.
+    }
+  }
+  const record: AuditKeyRecord = { version: KEY_VERSION, keyId, key: bytesToBase64(raw) };
+  await area.set({ [AUDIT_KEY_STORAGE_KEY]: record });
+  return record;
 }
 
 async function loadOrCreateAuditKey(): Promise<{
@@ -254,27 +293,34 @@ async function loadOrCreateAuditKey(): Promise<{
   if (!area) throw new Error('Extension storage is unavailable.');
   const result = await area.get(AUDIT_KEY_STORAGE_KEY);
   const stored = result[AUDIT_KEY_STORAGE_KEY] as Partial<AuditKeyRecord> | undefined;
-  if (
-    stored
-    && stored.version === KEY_VERSION
-    && typeof stored.keyId === 'string'
-    && typeof stored.key === 'string'
-  ) {
-    let raw: Uint8Array<ArrayBuffer>;
-    try {
-      raw = base64ToBytes(stored.key);
-    } catch {
-      throw new AuditChainError('Audit key is corrupted.');
+  if (stored && stored.version === KEY_VERSION && typeof stored.keyId === 'string') {
+    if (stored.osWrap) {
+      let raw: Uint8Array<ArrayBuffer>;
+      try {
+        raw = (await unwrapVaultDataKeyWithOs(stored.osWrap)) as Uint8Array<ArrayBuffer>;
+      } catch {
+        throw new AuditChainError('Audit key could not be unlocked from the OS keystore.');
+      }
+      cachedKey = { record: stored as AuditKeyRecord, raw };
+      return cachedKey;
     }
-    if (raw.length !== 32) throw new AuditChainError('Audit key has the wrong length.');
-    cachedKey = { record: stored as AuditKeyRecord, raw };
-    return cachedKey;
+    if (typeof stored.key === 'string') {
+      let raw: Uint8Array<ArrayBuffer>;
+      try {
+        raw = base64ToBytes(stored.key);
+      } catch {
+        throw new AuditChainError('Audit key is corrupted.');
+      }
+      if (raw.length !== 32) throw new AuditChainError('Audit key has the wrong length.');
+      const record = await persistAuditKey(area, stored.keyId, raw);
+      cachedKey = { record, raw };
+      return cachedKey;
+    }
   }
 
   const raw = crypto.getRandomValues(new Uint8Array(32));
   const keyId = (await sha256Hex(bytesToBase64(raw))).slice(0, 16);
-  const record: AuditKeyRecord = { version: KEY_VERSION, keyId, key: bytesToBase64(raw) };
-  await area.set({ [AUDIT_KEY_STORAGE_KEY]: record });
+  const record = await persistAuditKey(area, keyId, raw);
   cachedKey = { record, raw };
   return cachedKey;
 }
@@ -502,6 +548,13 @@ export async function appendAuditEvent(
     await area.set({
       [AUDIT_STORAGE_KEY]: { version: AUDIT_LOG_VERSION, events, checkpoint },
     });
+    // Best-effort: an unreachable host or an unwritable data directory must
+    // not fail the append that is already durable in chrome.storage.local.
+    try {
+      await anchorAuditCheckpoint(checkpoint);
+    } catch {
+      // Anchoring is a tamper signal, not a durability guarantee.
+    }
     return event;
   });
 }
@@ -602,22 +655,47 @@ export async function verifyAuditStore(
   return { ok: true, count: store.events.length, checkpointOk };
 }
 
+/**
+ * Compare the verified local head with the host's anchor. A missing host or an
+ * empty anchor on an empty log leaves the local result unchanged; a non-empty
+ * log with no anchor is a gap, and a different head is tampering.
+ */
+async function applyAuditAnchor(
+  store: AuditLogContainer & { checkpoint: AuditCheckpoint | null },
+  result: AuditVerificationResult,
+): Promise<AuditVerificationResult> {
+  if (!result.ok) return result;
+  const stored = await readAuditAnchor();
+  if (!stored.available) return result;
+  const { anchor } = stored;
+  if (!anchor) {
+    if (store.events.length === 0) return result;
+    return { ...result, ok: false, reason: 'anchor-missing' };
+  }
+  const checkpoint = store.checkpoint;
+  if (
+    !checkpoint
+    || anchor.count !== checkpoint.count
+    || anchor.headHash !== checkpoint.headHash
+    || anchor.keyId !== checkpoint.keyId
+  ) {
+    return { ...result, ok: false, reason: 'anchor-mismatch' };
+  }
+  return result;
+}
+
 export async function verifyAuditChain(): Promise<AuditVerificationResult> {
   const store = await loadStore();
   let rawKey: Uint8Array<ArrayBuffer> | null = null;
-  const area = storageArea();
-  if (area) {
-    const result = await area.get(AUDIT_KEY_STORAGE_KEY);
-    const stored = result[AUDIT_KEY_STORAGE_KEY] as Partial<AuditKeyRecord> | undefined;
-    if (stored?.key && typeof stored.key === 'string') {
-      try {
-        rawKey = base64ToBytes(stored.key);
-      } catch {
-        rawKey = null;
-      }
-    }
+  try {
+    // Handles both OS-keystore-wrapped and legacy raw keys. A missing key is
+    // created here only in a profile that has no audit key yet; the log then
+    // has no checkpoint to match anyway.
+    rawKey = (await loadOrCreateAuditKey()).raw;
+  } catch {
+    rawKey = null;
   }
-  return verifyAuditStore(store, rawKey);
+  return applyAuditAnchor(store, await verifyAuditStore(store, rawKey));
 }
 
 export async function loadAuditEvents(): Promise<AuditEvent[]> {

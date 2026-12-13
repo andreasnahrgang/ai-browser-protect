@@ -151,7 +151,9 @@ export interface AuditVerificationResult {
     | 'shape'
     | 'checkpoint-count'
     | 'checkpoint-first'
-    | 'checkpoint-head';
+    | 'checkpoint-head'
+    | 'anchor-missing'
+    | 'anchor-mismatch';
 }
 
 export interface AuditExport {

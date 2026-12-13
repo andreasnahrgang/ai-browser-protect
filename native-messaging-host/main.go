@@ -364,6 +364,64 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 			KeyID:           request.KeyID,
 		}
 
+	case "ANCHOR_AUDIT_CHECKPOINT":
+		if len(request.AuditAnchor) == 0 {
+			return failure("audit anchor is required")
+		}
+		anchor, err := parseAuditAnchor(request.AuditAnchor)
+		if err != nil {
+			logger.Warn("audit_anchor_rejected", "error", err)
+			return failure(err.Error())
+		}
+		path, err := resolveAuditAnchorPath()
+		if err != nil {
+			logger.Warn("audit_anchor_path_failed", "error", err)
+			return failure("audit anchor path is unavailable")
+		}
+		if err := writeAuditAnchor(path, anchor); err != nil {
+			logger.Warn("audit_anchor_write_failed", "error", err)
+			return failure("audit anchor could not be written")
+		}
+		encoded, err := json.Marshal(anchor)
+		if err != nil {
+			return failure("audit anchor could not be encoded")
+		}
+		return Response{
+			ProtocolVersion: protocolVersion,
+			Success:         true,
+			HostVersion:     hostVersion,
+			AuditAnchor:     encoded,
+		}
+
+	case "GET_AUDIT_ANCHOR":
+		path, err := resolveAuditAnchorPath()
+		if err != nil {
+			logger.Warn("audit_anchor_path_failed", "error", err)
+			return failure("audit anchor path is unavailable")
+		}
+		anchor, err := readAuditAnchor(path)
+		if err != nil {
+			if errors.Is(err, os.ErrNotExist) {
+				return Response{
+					ProtocolVersion: protocolVersion,
+					Success:         true,
+					HostVersion:     hostVersion,
+				}
+			}
+			logger.Warn("audit_anchor_read_failed", "error", err)
+			return failure("stored audit anchor is invalid")
+		}
+		encoded, err := json.Marshal(anchor)
+		if err != nil {
+			return failure("audit anchor could not be encoded")
+		}
+		return Response{
+			ProtocolVersion: protocolVersion,
+			Success:         true,
+			HostVersion:     hostVersion,
+			AuditAnchor:     encoded,
+		}
+
 	case "AUDIT_BATCH":
 		if len(request.Events) == 0 {
 			return failure("audit batch empty")

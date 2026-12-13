@@ -87,8 +87,168 @@ describe('audit log', () => {
     });
   });
 
-  test('stores counts and identifiers but no caller content', async () => {
-    const event = await appendAuditEvent(
+  test('wraps the audit key with the OS keystore when the native host offers one', async () => {
+    let wrappedDataKey = '';
+    const sendNativeMessage = jest.fn(
+      async (_host: string, request: Record<string, unknown>) => {
+        if (request.type === 'VAULT_KEY_STATUS') {
+          return { success: true, osKeystoreAvailable: true, provider: 'keychain' };
+        }
+        if (request.type === 'WRAP_VAULT_KEY') {
+          wrappedDataKey = String(request.dataKey);
+          return {
+            success: true,
+            provider: 'keychain',
+            keyId: request.keyId,
+            wrappedKey: 'wrapped-audit-key',
+          };
+        }
+        if (request.type === 'UNWRAP_VAULT_KEY') {
+          return { success: true, dataKey: wrappedDataKey };
+        }
+        return { success: false, error: 'unexpected request' };
+      },
+    );
+    const chromeMock = chrome as unknown as {
+      runtime?: { sendNativeMessage?: jest.Mock };
+    };
+    if (!chromeMock.runtime) chromeMock.runtime = {};
+    const original = chromeMock.runtime.sendNativeMessage;
+    chromeMock.runtime.sendNativeMessage = sendNativeMessage;
+    try {
+      await seed(1);
+
+      const keyRecord = backing[AUDIT_KEY_STORAGE_KEY] as { key?: string; osWrap?: unknown };
+      expect(keyRecord.osWrap).toEqual({
+        provider: 'keychain',
+        keyId: expect.any(String),
+        wrappedKey: 'wrapped-audit-key',
+      });
+      expect(keyRecord.key).toBeUndefined();
+      await expect(verifyAuditChain()).resolves.toMatchObject({ ok: true, checkpointOk: true });
+    } finally {
+      chromeMock.runtime.sendNativeMessage = original;
+    }
+  });
+
+  function mockNativeHost(
+    handler: (request: Record<string, unknown>) => unknown,
+  ): () => void {
+    const chromeMock = chrome as unknown as {
+      runtime?: { sendNativeMessage?: unknown };
+    };
+    if (!chromeMock.runtime) chromeMock.runtime = {};
+    const original = chromeMock.runtime.sendNativeMessage;
+    chromeMock.runtime.sendNativeMessage = jest.fn(
+      async (_host: string, request: Record<string, unknown>) => handler(request),
+    );
+    return () => {
+      chromeMock.runtime!.sendNativeMessage = original;
+    };
+  }
+
+  test('anchors the checkpoint head after each append', async () => {
+    const anchored: AuditCheckpoint[] = [];
+    const restore = mockNativeHost((request) => {
+      if (request.type === 'ANCHOR_AUDIT_CHECKPOINT') {
+        anchored.push(request.auditAnchor as AuditCheckpoint);
+        return { success: true, auditAnchor: request.auditAnchor };
+      }
+      return { success: false };
+    });
+    try {
+      await seed(2);
+
+      expect(anchored).toHaveLength(2);
+      expect(anchored[1]).toMatchObject({
+        count: 2,
+        headHash: store().checkpoint.headHash,
+        keyId: store().checkpoint.keyId,
+      });
+    } finally {
+      restore();
+    }
+  });
+
+  test('verifies when the stored anchor matches the checkpoint', async () => {
+    let anchor: AuditCheckpoint | null = null;
+    const restore = mockNativeHost((request) => {
+      if (request.type === 'ANCHOR_AUDIT_CHECKPOINT') {
+        anchor = request.auditAnchor as AuditCheckpoint;
+        return { success: true };
+      }
+      if (request.type === 'GET_AUDIT_ANCHOR') {
+        return { success: true, auditAnchor: anchor ?? undefined };
+      }
+      return { success: false };
+    });
+    try {
+      await seed(3);
+
+      await expect(verifyAuditChain()).resolves.toMatchObject({
+        ok: true,
+        count: 3,
+        checkpointOk: true,
+      });
+    } finally {
+      restore();
+    }
+  });
+
+  test('reports anchor-mismatch when the stored anchor head differs', async () => {
+    let anchor: AuditCheckpoint | null = null;
+    const restore = mockNativeHost((request) => {
+      if (request.type === 'ANCHOR_AUDIT_CHECKPOINT') {
+        anchor = request.auditAnchor as AuditCheckpoint;
+        return { success: true };
+      }
+      if (request.type === 'GET_AUDIT_ANCHOR') {
+        return { success: true, auditAnchor: { ...(anchor as AuditCheckpoint), headHash: 'f'.repeat(64) } };
+      }
+      return { success: false };
+    });
+    try {
+      await seed(2);
+
+      const result = await verifyAuditChain();
+      expect(result.ok).toBe(false);
+      expect(result.reason).toBe('anchor-mismatch');
+    } finally {
+      restore();
+    }
+  });
+
+  test('reports anchor-missing when the log has events but the host has none', async () => {
+    const restore = mockNativeHost((request) =>
+      request.type === 'GET_AUDIT_ANCHOR' ? { success: true } : { success: false },
+    );
+    try {
+      await seed(1);
+
+      const result = await verifyAuditChain();
+      expect(result.ok).toBe(false);
+      expect(result.reason).toBe('anchor-missing');
+    } finally {
+      restore();
+    }
+  });
+
+  test('appends and verifies without failing when the native host is missing', async () => {
+    const chromeMock = chrome as unknown as {
+      runtime?: { sendNativeMessage?: unknown };
+    };
+    const original = chromeMock.runtime?.sendNativeMessage;
+    if (chromeMock.runtime) delete chromeMock.runtime.sendNativeMessage;
+    try {
+      await seed(1);
+
+      await expect(verifyAuditChain()).resolves.toMatchObject({ ok: true, count: 1 });
+    } finally {
+      if (chromeMock.runtime) chromeMock.runtime.sendNativeMessage = original;
+    }
+  });
+
+  test('stores counts and identifiers but no caller content', async () => {    const event = await appendAuditEvent(
       {
         type: 'reveal',
         spanCount: 2,

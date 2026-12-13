@@ -39,6 +39,7 @@ type Request struct {
 	Events              []string        `json:"events,omitempty"`
 	LastSequence        int64           `json:"lastSequence,omitempty"`
 	Siem                json.RawMessage `json:"siem,omitempty"`
+	AuditAnchor         json.RawMessage `json:"auditAnchor,omitempty"`
 }
 
 // Response is the framed JSON body sent back to the extension.
@@ -80,6 +81,7 @@ type Response struct {
 	PackMinExtensionVersion string              `json:"packMinExtensionVersion,omitempty"`
 	Accepted                int                 `json:"accepted,omitempty"`
 	LastSequence            int64               `json:"lastSequence,omitempty"`
+	AuditAnchor             json.RawMessage     `json:"auditAnchor,omitempty"`
 }
 
 func failure(message string) Response {

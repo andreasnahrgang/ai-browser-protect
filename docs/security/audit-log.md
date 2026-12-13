@@ -3,8 +3,8 @@
 
 | Field | Value |
 |---|---|
-| Status | Stage 1 and stage 2a (opt-in SIEM forwarding, enterprise) implemented |
-| Date | 2026-12-01 |
+| Status | Stage 1, stage 2a (opt-in SIEM forwarding, enterprise), and external head anchoring implemented |
+| Date | 2026-12-12 |
 | ADR | [0007](../adr/0007-audit-telemetry.md) |
 | Issue | #22 |
 | Scope | Local append-only hash chain, HMAC checkpoint, JSON export, offline verifier |
@@ -14,6 +14,9 @@
 - A local audit log in `chrome.storage.local` under `pg_audit_log`.
 - A SHA-256 hash chain over metadata-only events.
 - An HMAC-SHA-256 checkpoint over the first anchor, count, and head hash.
+- An external anchor: after each append the extension hands the checkpoint to
+  the native messaging host, which stores the head in a per-user file outside
+  `chrome.storage.local`.
 - A single background writer, so concurrent tabs cannot race the chain.
 - Retention by age and maximum entries.
 - A JSON export and an offline verifier: `npm run audit:verify -- <file>`.
@@ -26,10 +29,14 @@
   the native messaging host over the local native messaging channel; SIEM
   forwarding happens host-side only (see below). No mTLS yet: stage 2a uses a
   bearer-authenticated webhook.
-- **No external anchoring.** The checkpoint is stored next to the log, so a
-  local attacker who can rewrite both the log and the checkpoint *and* has the
-  audit HMAC key can forge a consistent history. Detection covers edits,
-  deletions, reordering, and tail truncation relative to the checkpoint.
+- **No full external log replication.** The host anchors the head only (count,
+  head hash, key id, checkpoint HMAC), not the events. A local attacker who can
+  rewrite both the log and the checkpoint and also the anchor file can still
+  forge a consistent history. The HMAC key is wrapped by the OS keystore
+  through the native messaging host when one is available, so a storage-only
+  attacker no longer has it. Detection covers edits, deletions, reordering,
+  and tail truncation relative to the checkpoint, and a whole-log deletion
+  relative to the anchor, but a fully local attacker is not detectable.
 - **No incident reporter.** Nothing is sent anywhere.
 - **No public-key signature.** The export uses HMAC-SHA-256, a symmetric MAC.
   Verify it only with a key you trust, or verify the hash chain without a key.
@@ -96,6 +103,34 @@ Retention prunes the oldest events. The checkpoint's `firstSequence` and
 verifiable. Appending refuses to continue if the stored events no longer match
 the checkpoint.
 
+## External anchor
+
+After the checkpoint is written, the extension sends it to the native messaging
+host (`ANCHOR_AUDIT_CHECKPOINT`). The host validates the shape, keeps only the
+whitelisted checkpoint fields, and replaces the anchor file atomically (temp
+file in the same directory, `0600`, fsync, rename). `GET_AUDIT_ANCHOR` returns
+the stored anchor, or an empty success when there is none.
+
+- Default path: `<user config dir>/PrivacyGuardrail/audit-anchor.json`
+  (`~/Library/Application Support` on macOS, `%AppData%` on Windows,
+  `~/.config` on Linux), next to the fleet status file. `PG_AUDIT_ANCHOR_PATH`
+  overrides it for operators and tests.
+- The anchor holds the checkpoint only: count, first sequence and previous
+  hash, head hash, `updatedAt`, `keyId`, and the checkpoint HMAC. No events, no
+  prompt text, no PII.
+- Anchoring is best-effort. A missing host or an unwritable data directory
+  never fails the append, which is already durable in `chrome.storage.local`.
+- Verification compares `count`, `headHash`, and `keyId`. A different anchor
+  reports `anchor-mismatch`; a non-empty log with no anchor on a reachable host
+  reports `anchor-missing`. With no host, verification behaves exactly as
+  before. After an upgrade, the first verification before the next append
+  reports `anchor-missing`; the next append anchors the head.
+
+The anchor raises the bar from "rewrite the extension store" to "rewrite the
+extension store and the host data directory". It is not a remote log: an
+attacker who can write to the host data directory can rewrite it to match a
+forged history.
+
 ## Detected manipulation
 
 | Manipulation | Result |
@@ -106,20 +141,26 @@ the checkpoint.
 | Delete the tail | `checkpoint-count` / head mismatch |
 | Edit the checkpoint | `checkpoint-invalid` (HMAC) |
 | Delete the checkpoint | `checkpoint-missing` |
-| Delete the whole log and checkpoint | Indistinguishable from a fresh profile without external anchoring |
-| Rewrite everything with the HMAC key | Not detectable locally |
+| Delete the whole log and checkpoint | `anchor-mismatch` when the host still has the anchor; indistinguishable from a fresh profile on a profile that was never anchored |
+| Delete only the anchor | `anchor-missing` on a reachable host (a gap, not proof) |
+| Rewrite the log and checkpoint with the HMAC key | `anchor-mismatch` unless the anchor is rewritten too |
+| Rewrite the log, checkpoint, and anchor file | Not detectable locally |
 
 ## Storage and keys
 
 | Key | Contents |
 |---|---|
 | `pg_audit_log` | Events and checkpoint |
-| `pg_audit_key` | Random 32-byte HMAC key and `keyId` |
+| `pg_audit_key` | 32-byte HMAC key and `keyId`; the key is OS-keystore-wrapped via the native host, with a raw-key fallback when no host or keystore is available |
 | `pg_audit_identity` | Random local actor/device seeds, HMAC'd into each event |
+| `<user config dir>/PrivacyGuardrail/audit-anchor.json` | Host-side anchor: the checkpoint head only, `0600` |
 
-The HMAC key and identity seeds are local. An attacker who can read
-`chrome.storage.local` can read them; the HMAC provides pseudonymity and
-tamper-evidence, not secrecy against a local administrator.
+The identity seeds are local. The HMAC key is wrapped by the OS keystore
+(DPAPI, Keychain, libsecret) through the native messaging host when available;
+without a host or keystore the extension falls back to storing the raw key in
+`chrome.storage.local`. Even with the wrapped key, an attacker who controls the
+OS session can unwrap it, so the HMAC provides pseudonymity and tamper-evidence,
+not secrecy against a local administrator.
 
 ## Retention and deletion
 
@@ -193,8 +234,11 @@ audit data:
 ## Tests
 
 - `tests/shared/audit-log.test.ts` — append, verify, edit/delete/reorder/tail
-  detection, checkpoint tampering, retention, max entries, disabled mode,
+  detection, checkpoint tampering, external anchor write/match/mismatch/missing
+  and the missing-host fallback, retention, max entries, disabled mode,
   export, clear, and content-smuggling rejection.
+- `native-messaging-host/audit_anchor_test.go` — host-side anchor write, read,
+  overwrite, `0600`, malformed rejection, and no extra fields.
 - `tests/shared/audit-cli.test.ts` — the offline CLI agrees with the extension
   on a valid export and rejects an edited event and a wrong key.
 - `tests/background/siem-export.test.ts` — cursor advance on ack, no send when
