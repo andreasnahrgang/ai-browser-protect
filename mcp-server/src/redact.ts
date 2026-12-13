@@ -22,6 +22,8 @@ class PlaceholderMap {
   private byValue = new Map<string, string>();
   private counters = new Map<string, number>();
 
+  constructor(private readonly onMapping?: (placeholder: string, value: string) => void) {}
+
   add(span: PiiSpan): string {
     const existing = this.byValue.get(span.text);
     if (existing !== undefined) return existing;
@@ -29,18 +31,21 @@ class PlaceholderMap {
     this.counters.set(span.entity_type, idx + 1);
     const placeholder = `[${span.entity_type}_${idx}]`;
     this.byValue.set(span.text, placeholder);
+    this.onMapping?.(placeholder, span.text);
     return placeholder;
   }
 }
 
 export async function redactText(
   text: string,
-  options?: DetectionOptions
+  options?: DetectionOptions,
+  detector: (text: string, options?: DetectionOptions) => Promise<PiiSpan[]> = detectPii,
+  onMapping?: (placeholder: string, value: string) => void
 ): Promise<RedactResult> {
   const started = Date.now();
-  const spans = await detectPii(text, options);
+  const spans = await detector(text, options);
   const units = byteSpansToUtf16(text, spans);
-  const map = new PlaceholderMap();
+  const map = new PlaceholderMap(onMapping);
   const pieces: string[] = [];
   const usedSpans: PiiSpan[] = [];
   let cursor = 0;

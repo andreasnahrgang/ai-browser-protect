@@ -11,7 +11,8 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 
 import type { DetectionOptions, PiiSpan, WasmCompanyRule } from '../../src/shared/message-types';
-import { detectPii, isEngineReady, updateCompanyRules } from './engine';
+import { detectWithOptionalNer } from './detector';
+import { isEngineReady, updateCompanyRules } from './engine';
 import {
   McpFinding,
   countByType,
@@ -161,7 +162,7 @@ export async function scanTextHandler(params: {
   try {
     const policy: McpPolicy = { ...envPolicy, ...params };
     const appliedRules = policy.companyRules ? await updateCompanyRules(policy.companyRules) : 0;
-    const spans: PiiSpan[] = await detectPii(params.text, toOptions(policy.minConfidence));
+    const spans: PiiSpan[] = await detectWithOptionalNer(params.text, toOptions(policy.minConfidence));
     const findings = toMetadataFindings(spans);
     const mode = resolveMode(policy);
     const decision = decide(mode, findings);
@@ -210,7 +211,7 @@ async function scanOneFile(filePath: string, options?: DetectionOptions): Promis
     // Drop a possibly torn multi-byte character at the cut.
     text = text.replace(/\ufffd$/, '');
   }
-  const spans = await detectPii(text, options);
+  const spans = await detectWithOptionalNer(text, options);
   const findings = toMetadataFindings(spans);
   return {
     path: filePath,
@@ -265,7 +266,11 @@ export async function redactHandler(params: {
   try {
     const policy: McpPolicy = { ...envPolicy, ...params };
     if (policy.companyRules) await updateCompanyRules(policy.companyRules);
-    const result = await redactText(params.text, toOptions(policy.minConfidence));
+    const result = await redactText(
+      params.text,
+      toOptions(policy.minConfidence),
+      detectWithOptionalNer
+    );
     return ok({
       tool: 'redact',
       replaced: result.replaced,
@@ -302,7 +307,7 @@ export async function policyCheckHandler(params: {
     const appliedRules = policy.companyRules
       ? await updateCompanyRules(policy.companyRules)
       : 0;
-    const spans = await detectPii(params.text, toOptions(policy.minConfidence));
+    const spans = await detectWithOptionalNer(params.text, toOptions(policy.minConfidence));
     const findings = toMetadataFindings(spans);
     const decision = decide(mode, findings);
     return ok({
@@ -421,7 +426,7 @@ export function createServer(): McpServer {
 
 // --- Entry point -------------------------------------------------------------
 
-if (require.main === module) {
+export function startServer(): void {
   const server = createServer();
   const transport = new StdioServerTransport();
   process.stderr.write(`[pg-mcp] privacy-guardrail MCP server ${SERVER_VERSION} (stdio)\n`);
@@ -431,4 +436,8 @@ if (require.main === module) {
       process.stderr.write(`[pg-mcp] fatal: ${error instanceof Error ? error.message : String(error)}\n`);
       process.exitCode = 1;
     });
+}
+
+if (require.main === module) {
+  startServer();
 }

@@ -50,7 +50,9 @@ Registrierung (Beispiel Claude Code, `mcpServers`):
 Env: `PG_MCP_WASM_DIR` (Basis-Verzeichnis mit `pkg/` bzw. `pkg-node/`,
 Default: Repo-Wurzel; bevorzugt wird `pkg-node/`),
 `PG_MCP_POLICY` (Policy-JSON), `PG_MCP_MAX_FILE_BYTES` (Default 1048576),
-`PG_MCP_SCAN_BUDGET_MS` (Default 5000). Der Server schreibt nur auf stderr
+`PG_MCP_SCAN_BUDGET_MS` (Default 5000), `PG_MCP_NER` (`fixture` oder
+`transformers`, Default aus) und `PG_MCP_ASSET_ROOT` (Root mit `models/` und
+`vendor/onnxruntime-web/` für NER, Default cwd). Der Server schreibt nur auf stderr
 und nur metadata-only Meldungen.
 
 ## Latenzprotokoll (p95, GA1)
@@ -70,6 +72,205 @@ node scripts/latency-report.js <log-datei|->   # p50/p95/max je Tool (warm)
 
 Der erste Aufruf nach dem Start (warm=false) enthält den Engine-Init und
 wird separat ausgewiesen, nicht in die Perzentile gemischt.
+
+## Gates (A2) — Claude Code
+
+A2 kombiniert zwei Rollen: der stdio-Server oben bleibt **Assistenz** (der
+Agent entscheidet, ob er `scan_text`/`policy_check` ruft), der
+`PreToolUse`-Hook unten ist das **deterministische Gate**. „Blockt" bezieht
+sich ausschließlich auf konfigurierte Gates: den Hook, den Pre-Commit-Check
+und CI — nie auf den Editor oder auf Text, den der Agent ohne Tool-Call
+schreibt.
+
+### Hook-Vertrag
+
+Der Hook liest das Hook-Event als JSON von stdin und schreibt **genau ein**
+JSON-Objekt auf stdout, sonst nichts. Exit ist immer 0.
+
+```json
+{"hookSpecificOutput":{"hookEventName":"PreToolUse","permissionDecision":"deny","permissionDecisionReason":"Privacy Guardrail: 2 finding(s) at or above \"high\" in tool \"Bash\" (EMAIL:1, IBAN:1; max severity high). Metadata only; remove or redact the values before handing them to a tool."}}
+```
+
+Für Allow dieselbe Hülle mit `"permissionDecision":"allow"`; der Reason ist
+dort nur Debug. `permissionDecisionReason` ist bei Deny der einzige Kanal zum
+Modell; stderr ist ein menschenlesbarer Spiegel und wird dem Modell bei
+Exit 0 nicht gezeigt. Die Ausgabe enthält nur Typ-Zähler, Max-Severity und
+den Tool-Namen — nie einen Fundwert, nie einen Snippet.
+
+Zwei Konventionen, bewusst getrennt:
+
+- **Kanonisch (implementiert):** Exit 0 plus JSON-Deny wie oben. Mehrere
+  Entscheidungen werden restriktiv aufgelöst (deny > defer > ask > allow),
+  ein Deny setzt sich also durch — auch in `bypassPermissions`.
+- **Legacy (nicht genutzt):** Exit 2 blockt und schlägt jedes JSON auf
+  stdout. Wer diesen Weg wählt, muss ihn konsequent gehen und darf dann kein
+  Allow per JSON zurückgeben. Der Hook hier nutzt ausschließlich Exit 0.
+
+### Installation
+
+Zwei Wege, beide ohne Silent-Write:
+
+```bash
+node scripts/install-claude-hook.mjs          # <repo>/.claude/settings.json (Projekt, committbar)
+node scripts/install-claude-hook.mjs --user   # ~/.claude/settings.json
+```
+
+Der Installer fragt einmal nach (`y`), legt vor jeder Änderung ein Backup
+`settings.json.bak-<timestamp>` an, hängt den Eintrag idempotent an (gleicher
+`command` → nichts zu tun) und bricht bei unparsbarem JSON ab, statt die
+Datei zu überschreiben. Findet er `crate/target/release/pgscan`, schreibt er
+den Pfad als `env PGSCAN_PATH=… node …` in den `command`; sonst warnt er und
+`PGSCAN_PATH` muss beim Start von Claude Code gesetzt sein.
+
+Äquivalent von Hand in `settings.json` (Ebenen user/project/local werden
+listenweise gemerged; ein identischer Handler in zwei Dateien läuft nur
+einmal):
+
+```json
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "Bash|PowerShell|Edit|Write|NotebookEdit|WebFetch|Task|mcp__.*",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "env PGSCAN_PATH=/pfad/zu/pgscan node /pfad/zu/mcp-server/src/hook/pg-hook-claude.mjs",
+            "timeout": 10,
+            "onFailure": "block"
+          }
+        ]
+      }
+    ]
+  }
+}
+```
+
+Matcher-Semantik: `|`-Listen gelten als Namensliste nur, solange alle
+Einträge alphanumerisch sind. Dieser Matcher enthält `.`, `_` und `*`, wird
+deshalb als JavaScript-RegExp **unanchored** ausgewertet — `Edit` matcht damit
+auch `NotebookEdit`. Das ist beabsichtigt: NotebookEdit hat kein
+dokumentiertes `tool_input`-Schema und läuft im Hook über den generischen
+Fallback.
+
+`onFailure: "block"` ist Pflicht: der Plattform-Default ist fail-open bei
+Crash oder Timeout. `timeout: 10` (Sekunden, Plattform-Default wäre 600)
+lässt dem Hook Luft, selbst zu entscheiden.
+
+### Welche Felder gescannt werden
+
+| Tool | gescannt |
+|---|---|
+| `Bash`, `PowerShell` | `command`, `description` |
+| `Write` | `content` |
+| `Edit` | `new_string` — `old_string` bewusst nicht: er steht schon auf der Platte, ein Deny würde das Beheben vorhandener Daten blockieren statt ein Leck zu verhindern |
+| `Task` | `prompt`, `description` |
+| `WebFetch` | `prompt`, `url` (Query-Strings können personenbezogene Daten tragen) |
+| `mcp__*` und unbekannte Shapes | rekursive String-Extraktion aus `tool_input`, Tiefe ≤ 4, max. 20 Strings, 512 KiB Gesamt-Cap; Keys `file_path`/`path` werden ausgelassen (Pfad-False-Positives) |
+
+Jeder extrahierte String geht als eigener `pgscan --stdin`-Aufruf raus
+(`--min-confidence` aus `PG_MIN_CONFIDENCE`, falls gesetzt). Nach dem ersten
+Fund über der Schwelle bricht der Hook ab (Schnell-Deny) und schreibt
+trotzdem die Audit-Zeile. Der Scan-Budget ist über alle Strings **geteilt**,
+damit der Hook sein 4-s-Budget nicht mit n Aufrufen überschreitet.
+
+### Fail-closed
+
+Doppelt abgesichert, weil die Plattform selbst fail-open ist:
+
+- `onFailure: "block"` in der Settings-Konfiguration (v2.1.295+) fängt Crash
+  und Plattform-Timeout.
+- Der Hook antwortet selbst mit `deny` bei unlesbarem stdin, JSON-Parse-Fehler,
+  fehlendem, fehlerhaftem oder timeoutendem `pgscan`. Es gibt keinen Pfad,
+  der versehentlich `allow` liefert.
+
+### Umgebungsvariablen
+
+| Variable | Default | Wirkung |
+|---|---|---|
+| `PGSCAN_PATH` | `pgscan` (PATH) | Pfad zur `pgscan`-Binary; fehlt sie, deny |
+| `PG_HOOK_DENY_ON` | `high` | Schwelle (`critical`/`high`/`medium`/`low`), ab der denied wird |
+| `PG_HOOK_TIMEOUT_MS` | `4000` | internes, geteiltes Scan-Budget; danach deny |
+| `PG_MIN_CONFIDENCE` | — | `--min-confidence` für pgscan, falls gesetzt |
+| `PG_HOOK_LOG` | `<cwd>/.pg-guardrail/audit.jsonl` | metadata-only Audit-JSONL, fail-open |
+
+`pgscan` setzt `max_severity` nur für Company-Rules. Der Hook mappt fehlende
+Severities über eine Typ-Tabelle (`IBAN`/`CREDIT_CARD`/`BANK_ACCOUNT`/`SSN`/
+`PASSWORD`/`CUSTOM_SECRET` → high, u. a. `EMAIL`/`PHONE` → medium, sonst low).
+Diese Tabelle ist Kalibrierungsthema, keine Feldzusage. Mit Default `high`
+blockt also eine E-Mail allein nicht — dafür `PG_HOOK_DENY_ON=medium` setzen
+und die False-Positive-Rate beobachten.
+
+Audit-Zeile: `timestamp`, `tool_name`, `decision`, `counts {total, by_type}`,
+`max_severity`, `error_class` (`pgscan_unavailable`, `pgscan_timeout`,
+`scanner_error`, `input_unreadable`). Ein Log-Fehler bricht den Hook nie ab.
+
+### Latenz-Budget
+
+Intern 4 s (`PG_HOOK_TIMEOUT_MS`) vor dem Plattform-Timeout von 10 s. Der
+interne Deny kommt damit vor dem Plattform-Timeout; wird die Plattform
+trotzdem zuerst ungeduldig, greift `onFailure: "block"`. Gemessen ist der
+Regex-Pfad von `pgscan` Millisekunden-Bereich; die 4 s sind Reserve für
+kalte Starts und große Eingaben, kein Zielwert.
+
+### Bypass-Matrix
+
+Das Gate deckt Tool-Aufrufe ab, nicht den gesamten Rechner. Ehrliche Liste,
+was durchkommt:
+
+| Pfad | Warum das Gate nicht greift | Gegenmaßnahme |
+|---|---|---|
+| Agent schreibt PII direkt in seine Antwort | `PreToolUse` sieht nur Tool-Aufrufe; der Text bleibt im Transkript | dokumentierter Rest, kein Claim; Transkript-Scan ist Ausbau-Option (Stop-Hook) |
+| `@`-Datei-Referenzen | Injektion ohne Tool-Aufruf | CI + Pre-Commit als zweite Schicht |
+| Skill-injizierte Shell-Kommandos | laufen je nach Harness nicht als `Bash`-Tool-Aufruf | CI als zweite Schicht; läuft es als Tool-Aufruf, greift der Matcher |
+| Bash-Schreibumwege (`printf > datei`, `sed -i`, `tee`) | `Edit`/`Write` sind nicht der einzige Schreibpfad | `Bash`/`PowerShell` stehen im Matcher, der Kommando-Text wird gescannt |
+| `settings.json` editierbar, `disableAllHooks` | lokale Umgebung des Nutzers | CI-Gate + Pre-Commit, editor-agnostisch |
+| `git commit --no-verify`, Commits im Terminal | umgehen lokale Hooks | CI als zweite Schicht |
+| `if`-Filter in der Settings-Konfiguration | best effort der Plattform | nicht als Schutz gezählt |
+
+Zweite Schicht zum Kopieren (beide erwarten `.privacy-guardrail/pre-commit.mjs`
+und `PGSCAN_PATH`, siehe `../vs-plugin/templates/`):
+
+- `../vs-plugin/templates/github-workflow.yml` → `.github/workflows/privacy-guardrail.yml`
+- `../vs-plugin/templates/pre-commit.mjs` → `.privacy-guardrail/pre-commit.mjs`
+
+Beide funktionieren unabhängig vom Editor, weil sie nur auf `pgscan` setzen.
+CI blockt nur, wenn der Job als required check konfiguriert ist.
+
+### Ausbau-Optionen (dokumentiert, nicht implementiert)
+
+- **Stop-Hook:** Scan des Transkripts am Turn-Ende. Vertrag: Exit 0 plus
+  `{"decision":"block","reason":"…"}` im Top-Level, alternativ der Legacy-Weg
+  Exit 2 mit Reason auf stderr. Deckt den Fall „Agent schreibt PII in die
+  Antwort" ab, kostet aber eine zusätzliche Modell-Runde.
+- **`updatedInput`:** In-Place-Redaction statt Deny — der Hook gibt einen
+  ersetzten `tool_input` zurück, der Aufruf läuft mit Platzhaltern weiter.
+  Braucht eine Entscheidung zur Platzhalter-Semantik, bevor es sinnvoll ist.
+- **`ask`-Eskalation:** statt Deny ein `"ask"` für mittlere Schwere, damit
+  der Nutzer im Dialog entscheidet. Ist nur so gut wie die Aufmerksamkeit
+  am Dialog.
+- **PreCompact: bewusst nicht aktiviert.** Compaction zu blockieren kann den
+  Request fehlschlagen lassen; ein Gate dort schützt nichts, was der
+  PreToolUse-Hook nicht schon abdeckt. Das ist ein Nicht-Ziel, kein Versehen.
+
+### Windows
+
+Die Settings-Konfiguration nutzt die Shell-Form `node <script>` (kein
+`env`-Präfix, weil `env` auf cmd/PowerShell fehlt — `PGSCAN_PATH` dort in der
+Umgebung setzen). Ohne Git Bash interpretiert Claude Code einen Exit ≠ 0/2
+als Block. Der Hook endet planmäßig mit 0, ein echter Crash blockt dann
+„überraschend" — für dieses Gate ist fail-closed die richtige Richtung.
+
+### Prüfen
+
+```bash
+npm run test:mcp   # Hook-Entscheidungen, Fail-closed, Audit, Installer
+```
+
+`tests/mcp-server/claude-hook.test.ts` startet den Hook per `child_process`
+mit gefüttertem stdin und prüft, dass stdout exakt ein JSON-Objekt ist. Der
+Installer-Test läuft in einem Temp-Verzeichnis; echte `settings.json` werden
+nicht angefasst.
 
 ## Klebe-Texte für Agent-Projektdateien
 
