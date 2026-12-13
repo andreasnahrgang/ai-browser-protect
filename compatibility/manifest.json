@@ -1,0 +1,104 @@
+{
+  "schemaVersion": 1,
+  "updatedAt": "2026-12-13",
+  "supportWindow": {
+    "variants": "N and N-1",
+    "deprecation": "at least 2 minor releases or 90 days"
+  },
+  "core": {
+    "version": { "from": "crate/Cargo.toml" },
+    "compatibleRange": ">=0.1.0 <0.2.0"
+  },
+  "companySecrets": {
+    "schemaVersion": 2,
+    "bundleCoreRange": ">=0.1.0 <0.2.0"
+  },
+  "variants": [
+    {
+      "id": "v1-extension",
+      "name": "Browser extension",
+      "version": { "from": "package.json" },
+      "status": "public-beta",
+      "channels": ["chrome-web-store", "managed-policy"],
+      "evidence": [
+        { "path": "e2e/live/extension-harness.spec.ts", "command": "npm run test:e2e:harness" },
+        { "path": "tests/background", "command": "npm test" }
+      ]
+    },
+    {
+      "id": "v2-mcp",
+      "name": "MCP server",
+      "version": { "from": "mcp-server/package.json" },
+      "status": "pre-release",
+      "channels": ["partner-tarball"],
+      "evidence": [
+        { "path": "tests/mcp-server", "command": "npm run test:mcp" },
+        { "path": "scripts/mcp-tarball-e2e.mjs", "command": "node scripts/mcp-tarball-e2e.mjs" }
+      ]
+    },
+    {
+      "id": "v3-vscode",
+      "name": "VS Code extension",
+      "version": { "from": "vs-plugin/package.json" },
+      "status": "pre-release",
+      "channels": ["vsix"],
+      "evidence": [
+        { "path": "vs-plugin/package.json", "command": "npm run package:vs" },
+        {
+          "path": "vs-plugin/privacy-guardrail-vs-0.1.0.vsix",
+          "command": "code --install-extension vs-plugin/privacy-guardrail-vs-0.1.0.vsix"
+        }
+      ]
+    },
+    {
+      "id": "v4-gateway",
+      "name": "AI gateway plugin",
+      "version": { "literal": "0.1.0-spike" },
+      "status": "spike",
+      "channels": ["container", "helm"],
+      "evidence": [
+        { "path": "tests/gateway-service", "command": "npm run test:gateway" },
+        { "path": "scripts/gateway-conformance.mjs", "command": "npm run conformance:gateway" },
+        { "path": "scripts/gateway-ner-bench.mjs", "command": "npm run bench:gateway-ner" },
+        { "path": "scripts/litellm-e2e.mjs", "command": "npm run test:litellm" },
+        { "path": "bifrost-plugin/verify/main.go", "command": "go run ./verify <plugin.so>" }
+      ]
+    }
+  ],
+  "externalPlatforms": [
+    {
+      "id": "chrome",
+      "minimum": "111",
+      "tested": [],
+      "note": "Browser version is not recorded by the harness.",
+      "evidence": [
+        { "path": "e2e/live/extension-harness.spec.ts", "command": "npm run test:e2e:harness" }
+      ]
+    },
+    {
+      "id": "vscode",
+      "minimum": "1.102.0",
+      "tested": [],
+      "note": "VSIX installed locally; editor version is not recorded.",
+      "evidence": [
+        { "path": "vs-plugin/package.json", "command": "npm run package:vs" }
+      ]
+    },
+    {
+      "id": "litellm",
+      "tested": ["1.112.4", "1.113.0", "1.113.2"],
+      "evidence": [
+        { "path": "scripts/litellm-e2e.mjs", "command": "npm run test:litellm" },
+        { "path": "gateway-service/adapters/litellm/spike/VERSION-MATRIX.md", "command": "manual matrix" }
+      ]
+    },
+    {
+      "id": "bifrost",
+      "tested": ["1b9b36db030e7370cf0964d67373746f4c9c95d2"],
+      "evidence": [
+        { "path": "bifrost-plugin/verify/main.go", "command": "go run ./verify <plugin.so>" },
+        { "path": "docs/developer/bifrost-plugin-design.md", "command": "host E2E notes" }
+      ]
+    }
+  ]
+}

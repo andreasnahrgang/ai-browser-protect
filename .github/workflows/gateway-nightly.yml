@@ -1,0 +1,83 @@
+name: Gateway nightly
+
+on:
+  schedule:
+    - cron: '0 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  gateway-model:
+    name: Gateway NER conformance and benchmark
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Install model tooling
+        run: |
+          python -m pip install --upgrade pip
+          pip install "huggingface_hub[cli]" onnx onnxruntime onnx-ir sympy tokenizers
+
+      # Pinned revision: the same model the extension packages. Assets are
+      # release artifacts and stay out of git (see docs/developer/model-assets.md).
+      - name: Download model sources
+        run: |
+          mkdir -p .model-sources
+          hf download bardsai/eu-pii-anonimization-multilang \
+            --revision 6de9f686549277a3dd4233ebce14d8117ffbe128 \
+            --include config.json \
+            --include tokenizer.json \
+            --include tokenizer_config.json \
+            --include vocab.txt \
+            --include special_tokens_map.json \
+            --include onnx/model.onnx \
+            --include onnx/model_quantized.onnx \
+            --include onnx/model_fp16.onnx \
+            --local-dir .model-sources/bardsai-eu-pii-anonimization-multilang
+
+      - name: Prepare model assets
+        run: |
+          npm run prepare:model:bardsai -- --source-dir .model-sources/bardsai-eu-pii-anonimization-multilang --python python --force
+          npm run convert:model:external-data -- --model bardsai-fp16
+          npm run convert:model:q4f16:bardsai
+          ln -sfn generated/models models
+          npm run assets:gateway
+
+      - name: Build gateway service
+        run: npm run build:gateway
+
+      - name: Conformance against the frozen golden set
+        run: npm run conformance:gateway
+
+      - name: NER benchmark
+        run: npm run bench:gateway-ner | tee gateway-ner-bench.jsonl
+
+      - name: Upload benchmark artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gateway-ner-bench
+          path: gateway-ner-bench.jsonl
+          if-no-files-found: warn
