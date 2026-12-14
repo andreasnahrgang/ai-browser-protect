@@ -447,22 +447,6 @@ export interface SiemConfigValidation {
   warnings?: string[];
 }
 
-/** The only SIEM fields the extension may send with a native request. */
-export interface SiemWireConfig {
-  enabled: boolean;
-  authMode?: 'bearer' | 'mtls';
-}
-
-export interface GetSiemStatusRequest {
-  type: 'GET_SIEM_STATUS';
-  siem?: SiemWireConfig;
-}
-
-export interface ValidateSiemConfigRequest {
-  type: 'VALIDATE_SIEM_CONFIG';
-  siem?: SiemWireConfig;
-}
-
 export interface Settings {
   enabled: boolean;
   debug: boolean;
