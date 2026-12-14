@@ -50,4 +50,17 @@ describe('CriticalLocalAiModal', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(modal.isMounted()).toBe(false);
   });
+  test('treats a markup payload as a theme value, never as markup', () => {
+    const payload = '<img src=x onerror="alert(1)">';
+    const modal = new CriticalLocalAiModal(payload as 'dark', {
+      onDismiss: jest.fn(),
+      onOpenSettings: jest.fn(),
+    });
+    modal.show();
+
+    const shadow = document.getElementById('pg-critical-local-ai-modal-host')?.shadowRoot as ShadowRoot;
+    expect(shadow.querySelector('img')).toBeNull();
+    expect(shadow.querySelector('.pg-critical-modal')?.getAttribute('data-theme')).toBe(payload);
+  });
+
 });

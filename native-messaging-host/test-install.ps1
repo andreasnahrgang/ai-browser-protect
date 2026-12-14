@@ -103,10 +103,46 @@ try {
     Assert-Condition ($null -ne $serviceRulesEntry) "service-account ACE missing from rules file"
     Assert-Condition (Test-HasWriteRights $serviceRulesEntry) "service account cannot update the rules file"
 
+    # Custody (ADR 0021 §2, E1/E2): pki and the host-local SIEM config are
+    # closed to Users, and the config starts as an empty template.
+    $pkiDir = Join-Path $installDir "pki"
+    Assert-Condition (Test-Path $pkiDir) "pki directory missing"
+    $pkiUsersEntry = Get-AclEntries -Path $pkiDir | Where-Object {
+        (Get-EntrySid $_) -eq "S-1-5-32-545"
+    } | Select-Object -First 1
+    Assert-Condition ($null -eq $pkiUsersEntry) "Users must not have access to the pki directory"
+
+    $siemConfigPath = Join-Path $installDir "siem-host.json"
+    Assert-Condition (Test-Path $siemConfigPath) "siem-host.json missing"
+    $siemConfigUsersEntry = Get-AclEntries -Path $siemConfigPath | Where-Object {
+        (Get-EntrySid $_) -eq "S-1-5-32-545"
+    } | Select-Object -First 1
+    Assert-Condition ($null -eq $siemConfigUsersEntry) "Users must not have access to siem-host.json"
+    $siemTemplate = Get-Content -Path $siemConfigPath -Raw | ConvertFrom-Json
+    Assert-Condition ($siemTemplate.endpoint -eq "") "siem-host.json template must not name an endpoint"
+
+    # Spool (ADR 0021 §6/E6, T45): per-user under %LOCALAPPDATA%, not under
+    # the Users:RX install directory, and closed to group Users so audit
+    # metadata is not readable by other local users.
+    $spoolDir = Join-Path $env:LOCALAPPDATA "PrivacyGuardrail\siem"
+    Assert-Condition (Test-Path $spoolDir) "per-user spool directory missing"
+    Assert-Condition (-not $spoolDir.StartsWith($installDir, [StringComparison]::OrdinalIgnoreCase)) "spool directory must not live under the install directory"
+    $spoolUsersEntry = Get-AclEntries -Path $spoolDir | Where-Object {
+        (Get-EntrySid $_) -eq "S-1-5-32-545"
+    } | Select-Object -First 1
+    Assert-Condition ($null -eq $spoolUsersEntry) "Users must not have access to the spool directory"
+
+    # An operator's config survives a reinstall: no secret is overwritten.
+    $operatorConfig = '{"endpoint":"https://siem.example/ingest","authToken":"keep-me"}'
+    [System.IO.File]::WriteAllText($siemConfigPath, $operatorConfig)
+
     # Reinstall is idempotent with the same account.
     & (Join-Path $PSScriptRoot "install.ps1") -ExtensionId $ExtensionId `
         -RulesServiceAccount "NT AUTHORITY\LOCAL SERVICE"
     if ($LASTEXITCODE -ne 0) { throw "second install.ps1 exited with $LASTEXITCODE" }
+
+    $keptSiemConfig = Get-Content -Path $siemConfigPath -Raw | ConvertFrom-Json
+    Assert-Condition ($keptSiemConfig.authToken -eq "keep-me") "reinstall overwrote the operator's SIEM config"
 
     # Broad principals are rejected before any file is touched.
     $rejected = $false
@@ -173,6 +209,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "uninstall.ps1 exited with $LASTEXITCODE" }
     Assert-Condition (-not (Test-Path $installDir)) "install directory still present after uninstall"
     Assert-Condition (-not (Test-Path $statusDir)) "fleet status directory still present after uninstall"
+    Assert-Condition (-not (Test-Path $spoolDir)) "SIEM spool directory still present after uninstall"
     Assert-Condition ($null -eq [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($chromeKey)) "registry key still present"
 
     Write-Host "Windows integration test passed"

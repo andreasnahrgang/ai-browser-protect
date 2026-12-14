@@ -130,6 +130,7 @@ describe('PasteInterceptor on the current ChatGPT client', () => {
     onAnalyzing: jest.fn(),
     onNoPii: jest.fn(),
     onPiiDetected: jest.fn(),
+    onTableDetected: jest.fn(),
     onError: jest.fn(),
     onCanceled: jest.fn(),
     onComposerLookup: jest.fn(),

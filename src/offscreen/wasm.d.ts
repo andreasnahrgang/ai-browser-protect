@@ -11,6 +11,7 @@ interface WasmModuleExports {
   is_ner_ready: () => boolean;
   default_config: () => string;
   update_company_rules: (rules_json: string) => string;
+  detect_company_cells: (cells_json: string, rules_json: string) => string;
 }
 
 // Declare module for any path ending with privacy_guardrail_wasm.js
@@ -24,6 +25,7 @@ declare module '*privacy_guardrail_wasm.js' {
   export const is_ner_ready: WasmModuleExports['is_ner_ready'];
   export const default_config: WasmModuleExports['default_config'];
   export const update_company_rules: WasmModuleExports['update_company_rules'];
+  export const detect_company_cells: WasmModuleExports['detect_company_cells'];
 }
 
 // Also declare for the specific relative path
@@ -36,4 +38,5 @@ declare module '../../crate/pkg/privacy_guardrail_wasm.js' {
   export const is_ner_ready: WasmModuleExports['is_ner_ready'];
   export const default_config: WasmModuleExports['default_config'];
   export const update_company_rules: WasmModuleExports['update_company_rules'];
+  export const detect_company_cells: WasmModuleExports['detect_company_cells'];
 }

@@ -3,14 +3,13 @@
   "version": "0.1.0",
   "description": "Local stdio MCP server for Privacy Guardrail: metadata-only PII scanning and redaction.",
   "license": "Apache-2.0",
-  "private": false,
+  "private": true,
   "bin": {
-    "privacy-guardrail-mcp": "bin/pge-mcp.js",
-    "pgscan": "bin/pgscan.js"
+    "privacy-guardrail-mcp": "bin/pge-mcp.js"
   },
   "files": [
     "bin",
-    "dist",
+    "dist-mcp",
     "engine",
     "install",
     "src/hook",
@@ -24,6 +23,6 @@
     "zod": "^4.6.7"
   },
   "scripts": {
-    "prepack": "npm --prefix .. run build:mcp && rm -rf dist engine install && mkdir -p dist install && cp -R ../dist-mcp/. dist && cp -R ../crate/pkg-node engine && cp ../scripts/install-claude-hook.mjs install/"
+    "prepack": "npm --prefix .. run build:mcp && rm -rf dist-mcp engine && mkdir -p dist-mcp install && cp -R ../dist-mcp/. dist-mcp && cp -R ../crate/pkg-node engine && cp install-claude-hook.mjs install/"
   }
 }

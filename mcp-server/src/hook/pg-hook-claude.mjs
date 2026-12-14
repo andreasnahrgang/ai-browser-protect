@@ -17,11 +17,12 @@
  *            `onFailure: "block"` turns that into a deny).
  *
  * Fail-closed by design: unreadable stdin, a JSON parse error, a missing or
- * timed-out pgscan all answer `deny`. The audit line, the reason and stderr
+ * timed-out pgscan, and a truncated payload whose scanned prefix is clean all
+ * answer `deny`. The audit line, the reason and stderr
  * stay metadata-only; the original value never leaves this process.
  */
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { accessSync, appendFileSync, constants, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const SEVERITY_RANK = { critical: 4, high: 3, medium: 2, low: 1 };
@@ -52,7 +53,9 @@ const DENY_ON = String(process.env.PG_HOOK_DENY_ON ?? 'high').toLowerCase();
 const THRESHOLD = SEVERITY_RANK[DENY_ON] ? DENY_ON : 'high';
 const TIMEOUT_MS = Number(process.env.PG_HOOK_TIMEOUT_MS ?? 4000);
 const BUDGET_MS = Number.isFinite(TIMEOUT_MS) && TIMEOUT_MS > 0 ? TIMEOUT_MS : 4000;
-const PGSCAN_PATH = process.env.PGSCAN_PATH || 'pgscan';
+// No PATH fallback: the only gate binary is the Rust one, and a guessed
+// `pgscan` on PATH could be any other implementation (e.g. an inverted shim).
+const PGSCAN_PATH = (process.env.PGSCAN_PATH ?? '').trim();
 const MIN_CONFIDENCE = (process.env.PG_MIN_CONFIDENCE ?? '').trim();
 const LOG_PATH = process.env.PG_HOOK_LOG || join(process.cwd(), '.pg-guardrail', 'audit.jsonl');
 
@@ -80,6 +83,29 @@ function formatCounts(counts) {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([type, count]) => `${type}:${count}`)
     .join(', ');
+}
+
+/**
+ * Fail closed unless `PGSCAN_PATH` names an executable pgscan binary. A
+ * missing binary must never read as a clean scan, and the reason has to say
+ * what to fix instead of only "unavailable".
+ */
+function scannerProblem() {
+  if (!PGSCAN_PATH) {
+    return (
+      'Privacy Guardrail: scanner unavailable — PGSCAN_PATH is not set. Build the Rust gate CLI ' +
+      '(`cargo build --release --bin pgscan`) and point PGSCAN_PATH at the binary. Failing closed.'
+    );
+  }
+  try {
+    accessSync(PGSCAN_PATH, constants.X_OK);
+  } catch {
+    return (
+      `Privacy Guardrail: scanner unavailable — PGSCAN_PATH (${PGSCAN_PATH}) is not an executable ` +
+      'file. Failing closed.'
+    );
+  }
+  return null;
 }
 
 /**
@@ -237,6 +263,17 @@ function decide(report, toolName, truncated) {
       errorClass: null,
     };
   }
+  // Fail closed on truncation: the unscanned tail may carry what the clean
+  // prefix does not. An allow here would report a scan that never happened.
+  if (truncated) {
+    return {
+      decision: 'deny',
+      reason:
+        `Privacy Guardrail: tool "${toolName}" input was truncated before the whole payload could be ` +
+        `scanned (${total} finding(s) in the scanned prefix, max severity ${maxSeverity ?? 'none'}). Failing closed.`,
+      errorClass: 'input_truncated',
+    };
+  }
   return { decision: 'allow', reason: null, errorClass: null };
 }
 
@@ -267,30 +304,36 @@ function main() {
     if (typeof event.tool_name === 'string') toolName = event.tool_name;
     const extracted = extractText(toolName, event.tool_input ?? {});
 
-    const deadline = Date.now() + BUDGET_MS;
-    const counts = {};
-    let total = 0;
-    let maxSeverity = null;
+    const problem = scannerProblem();
+    if (problem) {
+      report = { error: 'unavailable' };
+      outcome = { decision: 'deny', reason: problem, errorClass: 'pgscan_unavailable' };
+    } else {
+      const deadline = Date.now() + BUDGET_MS;
+      const counts = {};
+      let total = 0;
+      let maxSeverity = null;
 
-    for (const text of extracted.strings) {
-      const result = scan(text, deadline);
-      if (result.error) {
-        report = { error: result.error };
-        break;
+      for (const text of extracted.strings) {
+        const result = scan(text, deadline);
+        if (result.error) {
+          report = { error: result.error };
+          break;
+        }
+        for (const finding of result.findings) {
+          total += 1;
+          const type = String(finding.type ?? 'UNKNOWN');
+          counts[type] = (counts[type] ?? 0) + 1;
+          const severity = severityOf(finding);
+          if (rank(severity) > rank(maxSeverity)) maxSeverity = severity;
+        }
+        // Fast deny: stop scanning once the threshold is already exceeded.
+        if (total > 0 && rank(maxSeverity) >= rank(THRESHOLD)) break;
       }
-      for (const finding of result.findings) {
-        total += 1;
-        const type = String(finding.type ?? 'UNKNOWN');
-        counts[type] = (counts[type] ?? 0) + 1;
-        const severity = severityOf(finding);
-        if (rank(severity) > rank(maxSeverity)) maxSeverity = severity;
-      }
-      // Fast deny: stop scanning once the threshold is already exceeded.
-      if (total > 0 && rank(maxSeverity) >= rank(THRESHOLD)) break;
+
+      report = report.error ? report : { total, counts, max_severity: maxSeverity };
+      outcome = decide(report, toolName, extracted.truncated);
     }
-
-    report = report.error ? report : { total, counts, max_severity: maxSeverity };
-    outcome = decide(report, toolName, extracted.truncated);
   } catch {
     // Malformed input still gets a deterministic decision, never a crash.
     outcome = {

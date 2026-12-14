@@ -1,7 +1,7 @@
 import type { ClipboardInterceptor } from './clipboard-interceptor';
 import type { ComposerMatch, PasteInterceptor } from './paste-interceptor';
 import type { PageStatusChip } from '../ui/page-status-chip/page-status-chip';
-import type { Settings, SystemCompatibilityStatus } from '../shared/message-types';
+import type { Settings, SystemCompatibilityStatus, TypingReviewMode } from '../shared/message-types';
 import { SYSTEM_CHECK_STORAGE_KEY } from '../shared/system-check-storage';
 import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
 import { resolveEnforcementMode } from '../shared/enforcement';
@@ -20,6 +20,8 @@ export type SettingsSyncDeps = {
   setSystemStatus: (status: SystemCompatibilityStatus | null) => void;
   loadManagedSettings: () => Promise<Settings>;
   getComposerMatch: () => ComposerMatch | null;
+  /** Pre-send typing review (ADR 0020); optional so existing callers stay valid. */
+  sendGate?: { setMode: (mode: TypingReviewMode) => void };
 };
 
 export type SettingsSync = {
@@ -37,6 +39,7 @@ export function createSettingsSync(deps: SettingsSyncDeps): SettingsSync {
     deps.interceptor.setEnabled(next.enabled);
     deps.interceptor.setFailClosed(next.failClosed);
     deps.interceptor.setEnforcementMode(resolveEnforcementMode(window.location.href, next));
+    deps.sendGate?.setMode(next.enabled ? next.typingReview : 'off');
     if (vaultToggled) void deps.reloadVaultAndScope();
     deps.clipboardInterceptor.setTheme(next.theme);
     deps.clipboardInterceptor.setEnabled(
@@ -67,7 +70,8 @@ export function createSettingsSync(deps: SettingsSyncDeps): SettingsSync {
       if (message.type === 'SETTINGS_UPDATED') {
         apply(message.payload);
         if (deps.getSettings()?.debug) {
-          console.log('[PG:content] Settings updated:', deps.getSettings());
+          // eslint-disable-next-line no-console -- reviewed metadata-only debug log
+          console.log('[PG:content] Settings updated:', Object.keys(message.payload));
         }
       }
       return undefined;
@@ -101,6 +105,7 @@ export function createSettingsSync(deps: SettingsSyncDeps): SettingsSync {
         void deps.loadManagedSettings().then((next) => {
           apply(next);
           if (deps.getSettings()?.debug) {
+            // eslint-disable-next-line no-console -- reviewed metadata-only debug log
             console.log('[PG:content] Settings reloaded from storage event');
           }
         });

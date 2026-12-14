@@ -11,7 +11,7 @@ import type {
 import { debugLog, initDebugFlag } from './debug';
 import { detectWithExternalNer, getNerStatus } from './detection';
 import type { WasmCompanyRule } from '../shared/company-secrets';
-import { updateCompanyRules as wasmUpdateCompanyRules } from './wasm-bridge';
+import { detectCompanyCells, updateCompanyRules as wasmUpdateCompanyRules } from './wasm-bridge';
 import { recordHitsFromSpans } from './rule-hit-recorder';
 
 initDebugFlag();
@@ -33,7 +33,15 @@ function canceledResponse(requestId: string): DetectionCanceledResponse {
 // Not async: Chrome treats a returned Promise as the response, which would
 // resolve the sender with `true` before the asynchronous sendResponse runs.
 chrome.runtime.onMessage.addListener(
-  (message: Message, _sender, sendResponse) => {
+  (message: Message, sender, sendResponse) => {
+    // runtime.sendMessage is a broadcast: content scripts (sender.tab set) can
+    // reach this listener directly as well as through the background router.
+    // Only the router may start detection or push rules, otherwise a paste runs
+    // twice, CANCEL aborts just one run, and the router's length guard and audit
+    // are bypassed. CANCEL_DETECTION stays open to content scripts on purpose.
+    if (sender.tab && (message.type === 'DETECT_PII' || message.type === 'UPDATE_COMPANY_RULES')) {
+      return false;
+    }
     if (message.type === 'OFFSCREEN_PING') {
       const pong: OffscreenPongResponse = { type: 'OFFSCREEN_PONG' };
       sendResponse(pong);
@@ -81,10 +89,43 @@ chrome.runtime.onMessage.addListener(
 
     if (message.type !== 'DETECT_PII') return false;
 
-    const { text, requestId, config } = (message as DetectPiiRequest).payload;
+    const { text, requestId, config, cells } = (message as DetectPiiRequest).payload;
     if (canceledDetections.delete(requestId)) {
       sendResponse(canceledResponse(requestId));
       return false;
+    }
+
+    // Structured paste (ADR 0012): the router forwarded a cell list, so scan
+    // the cells with the same offscreen WASM bridge and return per-cell spans
+    // plus the scan status instead of the flat-text pipeline.
+    if (cells && cells.length > 0) {
+      const cellStart = performance.now();
+      detectCompanyCells(cells)
+        .then((result) => {
+          // Flat spans only feed the metadata-only audit category counts; the
+          // content script reads the per-cell results.
+          const spans = result.cells.flatMap((cell) => cell.spans);
+          void recordHitsFromSpans(spans);
+          sendResponse({
+            type: 'PII_RESULT',
+            payload: {
+              requestId,
+              spans,
+              cells: result.cells,
+              cellsComplete: result.complete,
+              timings: { totalMs: Math.round(performance.now() - cellStart) },
+            },
+          } satisfies PiiResultResponse);
+        })
+        .catch((err: unknown) => {
+          console.error('[PG:offscreen] Cell scan error:', err);
+          sendResponse({
+            type: 'PII_RESULT',
+            error: err instanceof Error ? err.message : String(err),
+            payload: { requestId, spans: [], timings: { totalMs: 0 } },
+          } satisfies PiiResultResponse);
+        });
+      return true;
     }
 
     debugLog('[PG:offscreen] DETECT_PII received', {
@@ -126,4 +167,5 @@ chrome.runtime.onMessage.addListener(
   }
 );
 
+// eslint-disable-next-line no-console -- reviewed metadata-only debug log
 console.log('[PG:offscreen] Offscreen document ready');

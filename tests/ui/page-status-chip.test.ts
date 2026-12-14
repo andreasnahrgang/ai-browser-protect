@@ -151,4 +151,16 @@ describe('PageStatusChip', () => {
     new PageStatusChip('dark');
     expect(document.getElementById('pg-page-status-chip-host')).toBeNull();
   });
+  test('renders a markup payload as text, never as markup', () => {
+    const payload = '<img src=x onerror="alert(1)">';
+    const chip = new PageStatusChip('dark');
+    chip.update(payload, { title: payload, detail: payload });
+
+    const shadow = document.getElementById('pg-page-status-chip-host')?.shadowRoot as ShadowRoot;
+    expect(shadow.querySelector('img')).toBeNull();
+    expect(shadow.querySelector('.pg-chip-title')?.textContent).toBe(payload);
+    expect(shadow.querySelector('.pg-chip-detail')?.textContent).toBe(payload);
+    expect(shadow.querySelector('.pg-chip')?.getAttribute('data-reason')).toBe(payload);
+  });
+
 });

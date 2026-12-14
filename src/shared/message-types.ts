@@ -152,6 +152,22 @@ export interface FeedbackEntry {
 
 // --- Chrome runtime message types ---
 
+/** One pasted table cell on the DETECT_PII wire. The address is transport data, never a span field (ADR 0012 §3). */
+export interface CellScanInput {
+  index: number;
+  text: string;
+}
+
+/** Per-cell scan completeness of the cell mode (ADR 0012 §7). Only `complete` may be treated as clean. */
+export type CellScanStatus = 'complete' | 'partial' | 'skipped';
+
+/** One scanned table cell: spans keep their offsets inside the cell's own text. */
+export interface CellScanResult {
+  index: number;
+  spans: PiiSpan[];
+  status: CellScanStatus;
+}
+
 export interface DetectPiiRequest {
   type: 'DETECT_PII';
   payload: {
@@ -160,6 +176,13 @@ export interface DetectPiiRequest {
     config?: DetectionOptions;
     /** Local rule test console: do not write a detection audit event. */
     testConsole?: boolean;
+    /** Where the detection came from. Typing detections create no audit event (ADR 0020). */
+    origin?: 'paste' | 'typing' | 'pre-send';
+    /**
+     * Structured-paste cell mode (ADR 0012 §7): when set, the offscreen
+     * document scans these cells instead of the flat text.
+     */
+    cells?: CellScanInput[];
   };
 }
 
@@ -187,6 +210,10 @@ export interface PiiResultResponse {
       totalMs: number;
       nerMs?: number;
     };
+    /** Cell mode only: per-cell spans and scan status (ADR 0012 §7). */
+    cells?: CellScanResult[];
+    /** Cell mode only: false when at least one cell is not `complete`. */
+    cellsComplete?: boolean;
   };
 }
 
@@ -372,6 +399,8 @@ export type ThemeSetting = 'dark' | 'light';
 
 export type CancelDetectionBehavior = 'ask' | 'paste-original' | 'drop';
 export type EnforcementMode = 'assistive' | 'warn' | 'block';
+/** Pre-send typing review (ADR 0020). `off` keeps the gate completely quiet. */
+export type TypingReviewMode = 'off' | 'assistive' | 'warn' | 'block';
 export type LocalAiUnloadTimeoutMs = 60_000 | 300_000 | 600_000 | 1_800_000 | null;
 
 /**
@@ -381,8 +410,57 @@ export type LocalAiUnloadTimeoutMs = 60_000 | 300_000 | 600_000 | 1_800_000 | nu
  */
 export interface SiemConfig {
   enabled: boolean;
+  /** Managed policy only; host-local since ADR 0021 §2, never sent on the wire. */
   endpoint?: string;
+  /** Managed policy only; host-local since ADR 0021 §2, never sent on the wire. */
   authToken?: string;
+  /** ADR 0021 E3: the host defaults an omitted mode to "bearer". */
+  authMode?: 'bearer' | 'mtls';
+}
+
+/**
+ * Read-only host view of SIEM forwarding (ADR 0021 §8). Metadata only: the
+ * host never returns a token, key, certificate body, file path or endpoint
+ * path/query.
+ */
+export interface SiemStatus {
+  enabled: boolean;
+  authMode: 'bearer' | 'mtls';
+  /** Host and optional port; no path, query or userinfo. */
+  endpointHost?: string;
+  certPresent: boolean;
+  certSubject?: string;
+  certNotAfter?: string;
+  certDaysLeft: number;
+  /** True when the client certificate expires within 30 days (ADR 0021 §7). */
+  rotationWarning: boolean;
+  lastErrorKind?: string;
+  spoolEntries: number;
+  spoolDropped: number;
+  nextRetry?: string;
+}
+
+/** Host-local config check (ADR 0021 §8): stable error classes, no secrets. */
+export interface SiemConfigValidation {
+  valid: boolean;
+  errors?: string[];
+  warnings?: string[];
+}
+
+/** The only SIEM fields the extension may send with a native request. */
+export interface SiemWireConfig {
+  enabled: boolean;
+  authMode?: 'bearer' | 'mtls';
+}
+
+export interface GetSiemStatusRequest {
+  type: 'GET_SIEM_STATUS';
+  siem?: SiemWireConfig;
+}
+
+export interface ValidateSiemConfigRequest {
+  type: 'VALIDATE_SIEM_CONFIG';
+  siem?: SiemWireConfig;
 }
 
 export interface Settings {
@@ -419,6 +497,8 @@ export interface Settings {
   failClosed: boolean;
   /** Default enforcement mode; managed policy can lock it. */
   enforcementMode: EnforcementMode;
+  /** Pre-send typing review mode (ADR 0020); managed policy can lock it. */
+  typingReview: TypingReviewMode;
   /** Per-host overrides, e.g. { "chatgpt.com": "block" }. */
   siteEnforcement: Record<string, EnforcementMode>;
   /** Policy-provided extra hosts, registered after the user grants access. */

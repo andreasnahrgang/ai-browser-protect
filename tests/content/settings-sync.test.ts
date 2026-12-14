@@ -8,7 +8,7 @@ import { createSettingsSync } from '../../src/content/settings-sync';
 type Listener = (changes: any, areaName: string) => void;
 type MessageListener = (message: any, sender: any, sendResponse: (response: any) => void) => void;
 
-function setup() {
+function setup(extra: Record<string, unknown> = {}) {
   let settings = { ...DEFAULT_SETTINGS };
   let messageListener: MessageListener | undefined;
   let storageListener: Listener | undefined;
@@ -48,7 +48,7 @@ function setup() {
     },
   };
 
-  const sync = createSettingsSync(deps as any);
+  const sync = createSettingsSync({ ...deps, ...extra } as any);
   sync.registerMessageListener();
   sync.startStorageListener();
 
@@ -81,6 +81,17 @@ describe('content settings sync', () => {
     expect(h.chip.setTheme).toHaveBeenCalledWith('light');
     expect(h.deps.refreshPageStatusChip).toHaveBeenCalled();
     expect(h.deps.reportSupportedPageActivity).toHaveBeenCalledWith(false, true);
+  });
+
+  test('forwards the typing review mode to the send gate', () => {
+    const sendGate = { setMode: jest.fn() };
+    const h = setup({ sendGate });
+
+    h.sync.apply({ ...DEFAULT_SETTINGS, typingReview: 'warn' });
+    expect(sendGate.setMode).toHaveBeenCalledWith('warn');
+
+    h.sync.apply({ ...DEFAULT_SETTINGS, enabled: false, typingReview: 'warn' });
+    expect(sendGate.setMode).toHaveBeenLastCalledWith('off');
   });
 
   test('answers page protection state synchronously', async () => {

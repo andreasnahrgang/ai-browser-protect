@@ -29,6 +29,7 @@ function makeFlow() {
     adapter: {} as never,
     getSettings: () => ({ theme: 'dark' } as Settings),
     onPiiDetected: jest.fn(),
+    onTableDetected: jest.fn(),
     onComposerLookup: jest.fn(),
     waitForReady: jest.fn(async () => undefined),
     onBypassBlocked: jest.fn(),

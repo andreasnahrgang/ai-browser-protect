@@ -19,6 +19,20 @@
         "positive": ["PRJX-ALPHA"],
         "negative": ["PRJ-ALPHA"]
       }
+    },
+    {
+      "id": "org-suffix",
+      "name": "Org suffix (Fließtext-Beispiel)",
+      "description": "Bad example: the documented positive example is a table paste, and the pattern only matches across the cell boundary. Cell mode scans each cell alone, so this rule can never fire as documented (ADR 0012 §3).",
+      "pattern": "\\bMuster\\s+GmbH\\b",
+      "entityType": "CUSTOM_SECRET",
+      "replacementTemplate": "ORG",
+      "priority": 150,
+      "enabled": true,
+      "examples": {
+        "positive": ["Muster\tGmbH"],
+        "negative": ["Musterhaus GmbH"]
+      }
     }
   ]
 }

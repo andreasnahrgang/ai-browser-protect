@@ -45,13 +45,13 @@ export function buildHighlightedHtml(
     if (start < cursor) continue;
     result += escapeHtml(originalText.slice(cursor, start));
     const enabled = marker.kind === 'detected' ? marker.state.enabled : true;
-    const classes = ['pg-highlight', `pg-highlight-${type.toLowerCase()}`];
+    const classes = ['pg-highlight', `pg-highlight-${cssToken(type)}`];
     if (!enabled) classes.push('pg-highlight-off');
     const dataAttr =
       marker.kind === 'detected' ? ` data-pg-span-index="${marker.index}"` : '';
     result +=
       `<span class="${classes.join(' ')}"${dataAttr} ` +
-      `title="${type} (${(span.score * 100).toFixed(0)}%)">` +
+      `title="${escapeHtml(type)} (${(span.score * 100).toFixed(0)}%)">` +
       `${escapeHtml(span.text)}</span>`;
     cursor = end;
   }
@@ -83,13 +83,18 @@ export function buildPreview(
       ? resolver(span)
       : `[${label}_${counters[label]}]`;
     result +=
-      `<span class="pg-highlight pg-highlight-${span.entity_type.toLowerCase()}" ` +
-      `title="${label} (${(span.score * 100).toFixed(0)}%)">` +
+      `<span class="pg-highlight pg-highlight-${cssToken(span.entity_type)}" ` +
+      `title="${escapeHtml(label)} (${(span.score * 100).toFixed(0)}%)">` +
       `${escapeHtml(token)}</span>`;
     cursor = end;
   }
   result += escapeHtml(originalText.slice(cursor));
   return result;
+}
+
+/** Keep a type/label value safe inside a class attribute. */
+function cssToken(value: string): string {
+  return value.toLowerCase().replace(/[^a-z0-9_-]/g, '');
 }
 
 function escapeHtml(text: string): string {

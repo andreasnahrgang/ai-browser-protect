@@ -3,6 +3,7 @@ import type {
   DetectionCanceledResponse,
 } from "../shared/message-types";
 import { loadSettings } from "../shared/storage";
+import { reapplyCachedCompanyRules } from "./company-secrets-sync";
 import { recentForegroundSupportedPageActivityAt } from "./supported-page-activity";
 
 export {
@@ -131,6 +132,7 @@ async function waitForOffscreenReady(attempts = 20, delayMs = 50): Promise<void>
  */
 export async function ensureOffscreen(): Promise<void> {
   const existing = await (chrome.offscreen as any).hasDocument();
+  let created = false;
   if (!existing) {
     invalidateOffscreenReady();
     if (offscreenCreating) {
@@ -143,6 +145,7 @@ export async function ensureOffscreen(): Promise<void> {
       });
       try {
         await offscreenCreating;
+        created = true;
       } finally {
         offscreenCreating = null;
       }
@@ -153,6 +156,11 @@ export async function ensureOffscreen(): Promise<void> {
     offscreenReady = waitForOffscreenReady();
   }
   await offscreenReady;
+  if (created) {
+    // The WASM rule store is process-global and dies with the document; without
+    // this, enterprise rules stay off until the next sync (up to 60 min).
+    await reapplyCachedCompanyRules();
+  }
 }
 
 function timeout(ms: number): Promise<never> {

@@ -10,6 +10,7 @@ import AuditCard from './components/AuditCard.svelte';
 	import BlocklistCard from './components/BlocklistCard.svelte';
 	import CancelDetectionCard from './components/CancelDetectionCard.svelte';
 	import EnforcementCard from './components/EnforcementCard.svelte';
+	import TypingReviewCard from './components/TypingReviewCard.svelte';
 	import CustomSitesCard from './components/CustomSitesCard.svelte';
 	import AdapterHealthCard from './components/AdapterHealthCard.svelte';
 	import CompanyPackCard from './components/CompanyPackCard.svelte';
@@ -172,6 +173,12 @@ import AuditCard from './components/AuditCard.svelte';
 		<EnforcementCard
 			settings={model.settings}
 			setMode={model.setEnforcementMode}
+			locked={$managed.locked}
+		/>
+
+		<TypingReviewCard
+			settings={model.settings}
+			setMode={model.setTypingReview}
 			locked={$managed.locked}
 		/>
 

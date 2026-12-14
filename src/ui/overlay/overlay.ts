@@ -18,10 +18,11 @@ import {
   type OverlayCallbacks,
   type PreviewResolver,
   type PreviewResolverFactory,
+  type TableReview,
 } from './overlay-model';
 
 export const OVERLAY_ENTITY_TYPES = ENTITY_TYPES;
-export type { OverlayCallbacks, PreviewResolver, PreviewResolverFactory };
+export type { OverlayCallbacks, PreviewResolver, PreviewResolverFactory, TableReview };
 
 /**
  * Shadow DOM overlay for reviewing and correcting PII detections.
@@ -51,6 +52,7 @@ export class ReviewOverlay {
     _theme: 'dark' | 'light' = 'dark',
     previewResolverFactory?: PreviewResolverFactory,
     lockedResolver?: (span: PiiSpan) => boolean,
+    tableReview?: TableReview | null,
   ) {
     void _theme; // intentionally unused — single-style overlay.
 
@@ -60,9 +62,9 @@ export class ReviewOverlay {
     // destroy() itself.
     this.callbacks = {
       ...callbacks,
-      onConfirm: (approved) => {
+      onConfirm: (approved, cells) => {
         this.destroy();
-        callbacks.onConfirm(approved);
+        callbacks.onConfirm(approved, cells);
       },
       onPasteOriginal: async () => {
         const allowed = await callbacks.onPasteOriginal();
@@ -83,6 +85,7 @@ export class ReviewOverlay {
       timings,
       previewResolverFactory,
       lockedResolver,
+      tableReview,
     );
 
     this.host = document.createElement('div');

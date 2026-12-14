@@ -90,6 +90,8 @@ if (errors.length > 0) {
   process.exit(1);
 }
 
+const variantNotes = manifest.variants.filter((variant) => typeof variant.note === 'string');
+
 const lines = [
   '<!-- doc-face: external -->',
   '',
@@ -108,6 +110,8 @@ const lines = [
   'Evidenz verlinkt Tests oder Artefakte je Eintrag. Sie belegt nicht, dass jede',
   'gelistete Version jeden Lauf wiederholt hat.',
   '',
+  ...variantNotes.map((variant) => `- ${variant.name}: ${variant.note}`),
+  ...(variantNotes.length > 0 ? [''] : []),
   '## Core und Company Secrets',
   '',
   `- Core-Engine (\`crate/\`): ${coreVersion}, unterstützter Bereich ${manifest.core.compatibleRange}`,

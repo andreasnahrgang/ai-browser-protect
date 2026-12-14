@@ -126,4 +126,14 @@ describe('ClipboardToast', () => {
     jest.advanceTimersByTime(1500);
     expect(getHost()).toBeNull();
   });
+  it('treats a markup payload as a theme value, never as markup', () => {
+    const payload = '<img src=x onerror="alert(1)">';
+    const toast = new ClipboardToast(payload as 'dark', { onReplace: jest.fn() });
+    toast.show();
+
+    const shadow = getHost()?.shadowRoot as ShadowRoot;
+    expect(shadow.querySelector('img')).toBeNull();
+    expect(shadow.querySelector('.pg-toast')?.getAttribute('data-theme')).toBe(payload);
+  });
+
 });

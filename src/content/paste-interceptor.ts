@@ -2,6 +2,8 @@ import type { SiteAdapter } from './site-adapters/adapter-interface';
 import { isTextFormControl } from './site-adapters/adapter-interface';
 import type {
   CancelDetectionRequest,
+  CellScanInput,
+  CellScanResult,
   ComposerMatchState,
   DetectPiiRequest,
   DetectionCanceledResponse,
@@ -9,10 +11,13 @@ import type {
   PiiSpan,
 } from '../shared/message-types';
 import { MIN_PASTE_LENGTH } from '../shared/constants';
+import { blocksOriginalPaste, requiresPasteConfirmation } from '../shared/enforcement';
 import type { EnforcementMode } from '../shared/enforcement';
 import { detectionOptionsFromSettings } from '../shared/detection-config';
 import { loadSettings } from '../shared/storage';
 import { sendRuntimeMessageBestEffort } from './runtime-messaging';
+import { parsePastedTable, type ParsedTable } from './structured/table-parser';
+import { renderTableTsv } from './structured/table-redaction';
 
 function getErrorMessage(error: unknown): string {
   if (error instanceof Error) return error.message;
@@ -47,6 +52,19 @@ export interface PasteInterceptorCallbacks {
   onAnalyzing: () => void;
   onNoPii: (text: string) => void;
   onPiiDetected: (text: string, spans: PiiSpan[], timings?: { totalMs: number }) => void;
+  /**
+   * Structured paste (ADR 0012): the parsed table and the per-cell scan.
+   * `complete` mirrors the WASM flag — false means at least one cell is not
+   * fully checked and the table must never be presented as clean.
+   */
+  onTableDetected: (
+    table: ParsedTable,
+    cells: CellScanResult[],
+    complete: boolean,
+    timings?: { totalMs: number },
+  ) => void;
+  /** Visible label for a fallback; a fallback is never silent (ADR 0012 §6). */
+  onTableFallback?: (message: string) => void;
   onError: (error: string) => void;
   onCanceled: (explicitUserCancel?: boolean) => void;
   onExplicitCancelDecision?: (text: string) => Promise<CanceledPasteDecision> | CanceledPasteDecision;
@@ -62,10 +80,10 @@ export interface PasteInterceptorCallbacks {
   onComposerLookup?: (match: ComposerMatch) => void;
   /** Fail-closed blocked a paste because the message box could not be verified. */
   onFailClosedBlocked?: () => void;
-  /** Block mode refused an unreviewed bypass path (drop/IME). */
-  onBypassBlocked?: (kind: 'drop' | 'ime') => void;
+  /** Block mode refused an unreviewed bypass path (drop/IME) or a failed detection. */
+  onBypassBlocked?: (kind: 'drop' | 'ime' | 'detection-error') => void;
   /** Warn mode saw an unreviewed bypass path but allowed it. */
-  onBypassWarned?: (kind: 'drop' | 'ime') => void;
+  onBypassWarned?: (kind: 'drop' | 'ime' | 'detection-error') => void;
 }
 
 export interface PasteInterceptorOptions {
@@ -209,8 +227,16 @@ export class PasteInterceptor {
       return;
     }
 
-    const text = event.clipboardData?.getData('text/plain');
-    if (!text || text.length < MIN_PASTE_LENGTH) return;
+    const text = event.clipboardData?.getData('text/plain') ?? '';
+
+    // Same ClipboardEvent, same paste: Spreadsheet and Word sources ship
+    // text/html next to the flat text (ADR 0012 §2). Only a parsed table takes
+    // the cell path; everything else stays on today's text path. A small table
+    // can ship a short plain text, so the table check runs before the length
+    // gate (ADR 0012 §5 uses its own minimum size).
+    const html = event.clipboardData?.getData('text/html') ?? '';
+    const parsed = html ? parsePastedTable(html, text) : null;
+    if (parsed?.kind !== 'table' && (!text || text.length < MIN_PASTE_LENGTH)) return;
 
     if (degraded) this.callbacks.onComposerLookup?.('generic');
 
@@ -219,6 +245,20 @@ export class PasteInterceptor {
     // Block the default paste
     event.preventDefault();
     event.stopPropagation();
+
+    if (parsed?.kind === 'table') {
+      void this.processPaste(text, parsed);
+      return;
+    }
+
+    if (parsed?.kind === 'fallback' && parsed.reason !== 'no-table') {
+      if (blocksOriginalPaste(this.enforcementMode) && parsed.reason === 'parse-error') {
+        // Fail closed: an unreadable table must not become an unreviewed insert.
+        this.callbacks.onError('Table could not be read. Paste blocked by policy.');
+        return;
+      }
+      this.callbacks.onTableFallback?.(parsed.message);
+    }
 
     void this.processPaste(text);
   };
@@ -301,30 +341,31 @@ export class PasteInterceptor {
     }
   };
 
-  private async processPaste(text: string): Promise<void> {
+  private async processPaste(text: string, table?: ParsedTable): Promise<void> {
     try {
       await this.waitForReady();
     } catch (error) {
       this.callbacks.onError(getErrorMessage(error));
-      this.pasteOriginal(text);
+      this.handleFailedDetectionPaste(text);
       return;
     }
 
     // Settings can disable interception while the synchronous guard holds an
     // initial page-load paste. Restore that paste once the preference is known.
     if (!this.enabled) {
-      this.pasteOriginal(text);
+      this.pasteOriginal(table ? renderTableTsv(table, [], { annotate: false }) : text);
       return;
     }
 
     this.callbacks.onAnalyzing();
-    await this.analyze(text);
+    await this.analyze(text, table);
   }
 
-  private async analyze(text: string): Promise<void> {
+  private async analyze(text: string, table?: ParsedTable): Promise<void> {
     const requestId = `pg_${++this.requestCounter}_${Date.now()}`;
     this.activeRequestId = requestId;
-    this.activePasteText = text;
+    // The cancel path pastes this back, so a table has to come back as TSV.
+    this.activePasteText = table ? renderTableTsv(table, [], { annotate: false }) : text;
 
     try {
       const settings = await loadSettings();
@@ -334,7 +375,12 @@ export class PasteInterceptor {
 
       const request: DetectPiiRequest = {
         type: 'DETECT_PII',
-        payload: { text, requestId, config: detectionOptionsFromSettings(settings) },
+        payload: {
+          text,
+          requestId,
+          config: detectionOptionsFromSettings(settings),
+          ...(table ? { cells: cellScanInputs(table) } : {}),
+        },
       };
 
       const response: PiiResultResponse | DetectionCanceledResponse =
@@ -355,8 +401,9 @@ export class PasteInterceptor {
 
       if (!response || response.type !== 'PII_RESULT') {
         this.callbacks.onError('Invalid response from detection pipeline');
-        // Paste the original text on error so user isn't stuck
-        this.pasteOriginal(text);
+        // Assistive mode pastes the original so the user isn't stuck; block
+        // mode must still refuse.
+        this.handleFailedDetectionPaste(text);
         return;
       }
 
@@ -371,6 +418,23 @@ export class PasteInterceptor {
       }
 
       const { spans, timings } = response.payload;
+
+      if (table) {
+        const cells = response.payload.cells;
+        if (!cells) {
+          this.callbacks.onError('Invalid response from detection pipeline');
+          this.handleFailedDetectionPaste(text);
+          return;
+        }
+        const complete = response.payload.cellsComplete === true;
+        // An incomplete table is never "clean", even with zero findings (ADR 0012 §7).
+        if (spans.length === 0 && complete) {
+          this.callbacks.onNoPii(renderTableTsv(table, [], { annotate: false }));
+        } else {
+          this.callbacks.onTableDetected(table, cells, complete, timings);
+        }
+        return;
+      }
 
       if (spans.length === 0) {
         this.callbacks.onNoPii(text);
@@ -394,7 +458,7 @@ export class PasteInterceptor {
 
       console.error('[PG:content] Detection error:', err);
       this.callbacks.onError(errorMessage);
-      this.pasteOriginal(text);
+      this.handleFailedDetectionPaste(text);
     } finally {
       if (this.activeRequestId === requestId) {
         this.activeRequestId = null;
@@ -445,6 +509,21 @@ export class PasteInterceptor {
     }
   }
 
+  /**
+   * A failed detection must not bypass enforcement: block mode never inserts
+   * the original, warn mode only after an explicit warning.
+   */
+  private handleFailedDetectionPaste(text: string): void {
+    if (blocksOriginalPaste(this.enforcementMode)) {
+      this.callbacks.onBypassBlocked?.('detection-error');
+      return;
+    }
+    if (requiresPasteConfirmation(this.enforcementMode)) {
+      this.callbacks.onBypassWarned?.('detection-error');
+    }
+    this.pasteOriginal(text);
+  }
+
   /** Insert original text into input (fallback on error). */
   pasteOriginal(text: string): void {
     this.insertIntoComposer(text);
@@ -492,6 +571,14 @@ export class PasteInterceptor {
 function composedTarget(event: Event): EventTarget | null {
   const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
   return path[0] ?? event.target;
+}
+
+/** Cell address as transport data only; the PiiSpan never carries it (ADR 0012 §3). */
+function cellScanInputs(table: ParsedTable): CellScanInput[] {
+  return table.cells.map((cell) => ({
+    index: cell.row * table.cols + cell.col,
+    text: cell.text,
+  }));
 }
 
 /**

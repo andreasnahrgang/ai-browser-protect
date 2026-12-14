@@ -1,9 +1,12 @@
 const crypto = require('crypto');
+const fs = require('fs');
+const path = require('path');
 const {
   FEATURE_MIN_EXTENSION_VERSION,
   LIMITS,
   ERROR_CODES,
   exampleErrors,
+  cellSemanticsErrors,
   featureFloorErrors,
   validatePack,
   fingerprintOfPem,
@@ -11,6 +14,8 @@ const {
   verifyDetached,
   classifyPack,
 } = require('../../scripts/checks/check-company-packs');
+
+const ROOT = path.resolve(__dirname, '../..');
 
 function makeRule(overrides = {}) {
   return {
@@ -212,5 +217,55 @@ describe('company-secrets semantic gate', () => {
     });
     expect(featureFloorErrors(belowFloor).length).toBeGreaterThan(0);
     expect(FEATURE_MIN_EXTENSION_VERSION).toBe('0.6.0');
+  });
+});
+
+describe('company-secrets cell semantics', () => {
+  const crossCellRule = makeRule({
+    pattern: '\\bMuster\\s+GmbH\\b',
+    examples: { positive: ['Muster\tGmbH'], negative: ['Musterhaus GmbH'] },
+  });
+
+  test('flags a TSV example that only matches across the cell boundary', () => {
+    const errors = cellSemanticsErrors(makePack({ rules: [crossCellRule] }));
+
+    expect(errors).toHaveLength(1);
+    expect(errors[0]).toContain('positive[0] matches only across cell boundaries');
+    expect(errors[0]).toContain('ADR 0012 §3');
+  });
+
+  test('a cross-cell example is a hard rejection, not a warning', () => {
+    const bytes = Buffer.from(JSON.stringify(makePack({ rules: [crossCellRule] })));
+
+    const result = classifyPack(bytes, null);
+
+    expect(result.status).toBe('reject');
+    expect(result.code).toBe(ERROR_CODES.MALFORMED);
+    expect(result.detail).toContain('across cell boundaries');
+  });
+
+  test('accepts a TSV example that matches inside a single cell', () => {
+    const pack = makePack({
+      rules: [makeRule({ examples: { positive: ['PRJ-ALPHA\tPRJ-BETA'], negative: ['PRJ-'] } })],
+    });
+
+    expect(cellSemanticsErrors(pack)).toEqual([]);
+  });
+
+  test('leaves flow-text examples and non-example rules alone', () => {
+    const withFlowText = makePack({
+      rules: [makeRule({ examples: { positive: ['Projekt PRJ-ALPHA'], negative: ['PRJ-'] } })],
+    });
+
+    expect(cellSemanticsErrors(withFlowText)).toEqual([]);
+    expect(cellSemanticsErrors(makePack())).toEqual([]);
+  });
+
+  test('bad-examples fixture proves the gate', () => {
+    const pack = JSON.parse(
+      fs.readFileSync(path.join(ROOT, 'packs/fixtures/bad-examples.json'), 'utf8'),
+    );
+
+    expect(cellSemanticsErrors(pack).join('\n')).toContain('across cell boundaries');
   });
 });

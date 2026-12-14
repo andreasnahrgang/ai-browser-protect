@@ -11,9 +11,12 @@
  * PG_GATEWAY_ASSET_ROOT (models/ + vendor/onnxruntime-web/), and tests can
  * pass any NerProvider. Without a provider `/v1/ready` reports `ner: false`
  * and only regex/company-rule detection runs.
+ *
+ * This file is routing and wiring only: HTTP helpers live in `http-utils.ts`,
+ * Presidio compatibility in `presidio.ts`, NER provider selection in `ner.ts`.
  */
 import * as http from 'node:http';
-import { randomUUID, timingSafeEqual } from 'node:crypto';
+import { randomUUID } from 'node:crypto';
 import { StringDecoder } from 'node:string_decoder';
 
 import { CircuitBreaker, type CircuitBreakerOptions } from './circuit-breaker';
@@ -21,40 +24,34 @@ import { CircuitBreaker, type CircuitBreakerOptions } from './circuit-breaker';
 import { detectPii, isEngineReady } from '../../mcp-server/src/engine';
 import { byteSpansToUtf16 } from '../../mcp-server/src/findings';
 import { redactText } from '../../mcp-server/src/redact';
-import { createFixtureNerProvider } from '../../src/offscreen/ner/fixtures';
-import { createTransformersNerProvider } from '../../src/offscreen/ner/transformers-provider';
 import type { NerProvider } from '../../src/offscreen/ner/types';
 import { codePointIndexToUtf16, utf16IndexToCodePoint } from '../../src/shared/text-offsets';
 import { SseRestoringTransformer } from './sse-restorer';
 import { PlaceholderStreamRestorer } from './stream-restorer';
 import { createGatewayAuditEmitter } from './audit-emitter';
 import { scanMcpHookInput } from './mcp-hooks';
-import type { DetectionOptions, PiiSpan } from '../../src/shared/message-types';
+import type { DetectionOptions } from '../../src/shared/message-types';
 import { MappingVault, type MappingVaultOptions } from './vault';
+import { HttpError, authorized, json, parseObject, readBody } from './http-utils';
+import {
+  anonymizePresidio,
+  maskCharFor,
+  operatorFor,
+  toPresidioEntity,
+  type PresidioAnalyzerResult,
+  type PresidioAnonymizers,
+} from './presidio';
+import { detectorFor, resolveNerProvider, type NerOption } from './ner';
+
+export { anonymizePresidio, toPresidioEntity } from './presidio';
+export type { PresidioAnalyzerResult, PresidioAnonymizeItem } from './presidio';
+export type { NerOption } from './ner';
 
 const VERSION = '0.1.0-spike';
 const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
 
 /** Regex-only detection for now: NER is not wired into the service yet. */
 const REGEX_ONLY = { ner_enabled: false, ner_provider: 'off' } as DetectionOptions;
-
-/** PGE entity type → Presidio entity type. Unknown types pass through. */
-const PRESIDIO_ENTITY: Record<string, string> = {
-  EMAIL: 'EMAIL_ADDRESS',
-  PHONE: 'PHONE_NUMBER',
-  CREDIT_CARD: 'CREDIT_CARD',
-  IP_ADDRESS: 'IP_ADDRESS',
-  SSN: 'US_SSN',
-  IBAN: 'IBAN_CODE',
-  PERSON: 'PERSON',
-  ORGANIZATION: 'ORGANIZATION',
-  LOCATION: 'LOCATION',
-  DATE: 'DATE_TIME',
-};
-
-export function toPresidioEntity(entityType: string): string {
-  return PRESIDIO_ENTITY[entityType] ?? entityType;
-}
 
 /**
  * Metadata-only finding. `start`/`end` are UTF-16 code units (JS slicing),
@@ -74,22 +71,6 @@ export interface RawFinding {
 }
 
 /** Runs detection and normalizes byte offsets to UTF-16. Never returns values. */
-/** Regex/company-rule spans win over overlapping NER spans. */
-function mergeSpans(regexSpans: PiiSpan[], nerSpans: PiiSpan[]): PiiSpan[] {
-  const overlaps = (a: PiiSpan, b: PiiSpan): boolean => a.start < b.end && b.start < a.end;
-  const extra = nerSpans.filter((span) => !regexSpans.some((regex) => overlaps(regex, span)));
-  return [...regexSpans, ...extra].sort((a, b) => a.start - b.start);
-}
-
-/** Detection seam: regex/company rules plus optional NER, merged once. */
-function detectorFor(
-  nerProvider: NerProvider | null
-): (text: string, options?: DetectionOptions) => Promise<PiiSpan[]> {
-  if (!nerProvider) return detectPii;
-  return async (text, options) =>
-    mergeSpans(await detectPii(text, options), await nerProvider.detect(text));
-}
-
 export async function analyzeText(
   text: string,
   options: DetectionOptions = REGEX_ONLY,
@@ -114,114 +95,6 @@ export async function analyzeText(
       },
     ];
   });
-}
-
-export interface PresidioAnalyzerResult {
-  entity_type: string;
-  start: number;
-  end: number;
-  score?: number;
-}
-
-export interface PresidioAnonymizeItem {
-  start: number;
-  end: number;
-  entity_type: string;
-  operator: string;
-  text: string;
-}
-
-/**
- * Presidio-style anonymization over character offsets. Findings are applied
- * back to front; overlapping results are skipped instead of corrupting text.
- */
-export function anonymizePresidio(
-  text: string,
-  results: PresidioAnalyzerResult[],
-  operatorFor: (entityType: string) => 'replace' | 'mask' | 'redact' = () => 'replace',
-  maskChar = '*',
-  maskCharFor?: (entityType: string) => string
-): { text: string; items: PresidioAnonymizeItem[] } {
-  const applied: PresidioAnonymizeItem[] = [];
-  let out = text;
-  const sorted = results
-    .filter((r) => r.start >= 0 && r.end <= text.length && r.end > r.start)
-    .sort((a, b) => b.start - a.start);
-
-  for (const result of sorted) {
-    if (applied.some((item) => result.start < item.end && result.end > item.start)) continue;
-    const operator = operatorFor(result.entity_type);
-    let replacement: string;
-    if (operator === 'mask') {
-      const char = maskCharFor?.(result.entity_type) ?? maskChar;
-      replacement = char.repeat(result.end - result.start);
-    } else if (operator === 'redact') {
-      replacement = '';
-    } else {
-      replacement = `<${result.entity_type}>`;
-    }
-    out = out.slice(0, result.start) + replacement + out.slice(result.end);
-    applied.push({
-      start: result.start,
-      end: result.end,
-      entity_type: result.entity_type,
-      operator,
-      text: replacement,
-    });
-  }
-  return { text: out, items: applied.reverse() };
-}
-
-class HttpError extends Error {
-  constructor(readonly status: number) {
-    super(`http ${status}`);
-  }
-}
-
-function json(res: http.ServerResponse, status: number, body: unknown): void {
-  const data = JSON.stringify(body);
-  res.writeHead(status, {
-    'content-type': 'application/json; charset=utf-8',
-    'content-length': Buffer.byteLength(data),
-  });
-  res.end(data);
-}
-
-function readBody(req: http.IncomingMessage, limit: number): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const declared = Number(req.headers['content-length'] ?? 0);
-    if (declared > limit) {
-      reject(new HttpError(413));
-      return;
-    }
-    const chunks: Buffer[] = [];
-    let size = 0;
-    req.on('data', (chunk: Buffer) => {
-      size += chunk.length;
-      if (size > limit) {
-        reject(new HttpError(413));
-        return;
-      }
-      chunks.push(chunk);
-    });
-    req.on('end', () => resolve(Buffer.concat(chunks).toString('utf8')));
-    req.on('error', () => reject(new HttpError(400)));
-  });
-}
-
-function authorized(req: http.IncomingMessage, token: string | undefined): boolean {
-  if (!token) return true;
-  const header = req.headers.authorization ?? '';
-  const expected = Buffer.from(`Bearer ${token}`);
-  const actual = Buffer.from(header);
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
-}
-
-function parseObject(body: string): Record<string, unknown> {
-  if (!body) return {};
-  const value: unknown = JSON.parse(body);
-  if (typeof value !== 'object' || value === null || Array.isArray(value)) throw new HttpError(400);
-  return value as Record<string, unknown>;
 }
 
 interface Metrics {
@@ -434,18 +307,10 @@ async function routeRequest(
     const results = Array.isArray(body.analyzer_results)
       ? (body.analyzer_results as PresidioAnalyzerResult[])
       : [];
-    const anonymizers =
+    const anonymizers: PresidioAnonymizers =
       typeof body.anonymizers === 'object' && body.anonymizers !== null
-        ? (body.anonymizers as Record<string, { type?: string; masking_char?: string }>)
+        ? (body.anonymizers as PresidioAnonymizers)
         : {};
-    const configFor = (entityType: string) => anonymizers[entityType] ?? anonymizers.DEFAULT;
-    const operatorFor = (entityType: string): 'replace' | 'mask' | 'redact' => {
-      const type = configFor(entityType)?.type;
-      return type === 'mask' ? 'mask' : type === 'redact' ? 'redact' : 'replace';
-    };
-    const maskChar = anonymizers.DEFAULT?.masking_char ?? '*';
-    const maskCharFor = (entityType: string): string =>
-      configFor(entityType)?.masking_char ?? maskChar;
     // Presidio offsets are code points; the string operations need UTF-16.
     // Out-of-range or reversed results are ignored instead of clamped.
     const codePointLength = Array.from(text).length;
@@ -463,7 +328,13 @@ async function routeRequest(
         start: codePointIndexToUtf16(text, r.start),
         end: codePointIndexToUtf16(text, r.end),
       }));
-    const anonymized = anonymizePresidio(text, utf16Results, operatorFor, maskChar, maskCharFor);
+    const anonymized = anonymizePresidio(
+      text,
+      utf16Results,
+      operatorFor(anonymizers),
+      anonymizers.DEFAULT?.masking_char ?? '*',
+      maskCharFor(anonymizers)
+    );
     return json(res, 200, {
       text: anonymized.text,
       items: anonymized.items.map((item) => ({
@@ -531,31 +402,11 @@ export interface GatewayServerOptions {
   audit?: { file?: string };
   accessLog?: boolean;
   /** 'fixture' is a test double until the ONNX model assets are packaged. */
-  ner?: 'fixture' | 'transformers' | NerProvider;
+  ner?: NerOption;
   /** Enables reversible mapping storage (H1). Without it no mapping_id is issued. */
   vault?: MappingVaultOptions;
   tenantId?: string;
   circuitBreaker?: CircuitBreakerOptions;
-}
-
-/** NER is opt-in; 'fixture' is a test double until the ONNX assets are packaged. */
-function resolveNerProvider(option: GatewayServerOptions['ner']): NerProvider | null {
-  if (option && typeof option !== 'string') return option;
-  const mode = option ?? process.env.PG_GATEWAY_NER;
-  if (mode === 'fixture') return createFixtureNerProvider();
-  if (mode === 'transformers') {
-    const assetRoot = process.env.PG_GATEWAY_ASSET_ROOT ?? process.cwd();
-    const base = assetRoot.endsWith('/') ? assetRoot : `${assetRoot}/`;
-    return createTransformersNerProvider({
-      // Extension URLs are filesystem paths in Node; no remote models.
-      getExtensionUrl: (assetPath) => `${base}${assetPath}`,
-      detectWebGpu: async () => false,
-      // The Node build of transformers.js has no "wasm" device (cpu/coreml/webgpu);
-      // onnxruntime-node is used instead of the browser WASM backend.
-      deviceOverride: 'cpu',
-    });
-  }
-  return null;
 }
 
 function resolveVault(option?: MappingVaultOptions): MappingVault | null {
@@ -648,6 +499,14 @@ export async function startGateway(
   const host = options.host ?? process.env.PG_GATEWAY_HOST ?? '127.0.0.1';
   const port = options.port ?? Number(process.env.PG_GATEWAY_PORT ?? 8787);
   const warmup = options.warmup ?? process.env.PG_GATEWAY_WARMUP !== '0';
+  const token = options.token ?? process.env.PG_GATEWAY_TOKEN;
+  const loopback = host === '127.0.0.1' || host === 'localhost' || host === '::1';
+  if (!token && !loopback) {
+    // Fail closed: without a token every request is authorized (http-utils.ts
+    // authorized()), so a non-loopback bind would expose detection and the
+    // mapping vault to anyone who can reach the port.
+    throw new Error(`refusing to start without PG_GATEWAY_TOKEN on non-loopback host ${host}`);
+  }
   if (warmup) {
     // Load the WASM engine before accepting traffic; the first request should not pay the cold start.
     const started = Date.now();

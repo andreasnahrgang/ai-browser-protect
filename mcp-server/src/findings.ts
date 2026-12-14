@@ -17,33 +17,40 @@ export interface McpFinding {
   severity?: string;
 }
 
-/** PiiSpan (with original values) → McpFinding (metadata only). */
+/**
+ * PiiSpan (with original values) → McpFinding (metadata only).
+ * Sorted by offset so the same input yields the same response order.
+ */
 export function toMetadataFindings(spans: PiiSpan[]): McpFinding[] {
-  return spans.map((span) => {
-    const finding: McpFinding = {
-      type: span.entity_type,
-      // Offsets refer to the UTF-16 code units of the scanned text.
-      start: span.start,
-      end: span.end,
-      score: Math.round(span.score * 1000) / 1000,
-      source: span.source,
-    };
-    if (span.rule_id !== undefined && span.rule_id !== null) finding.rule_id = span.rule_id;
-    if (span.custom_entity_type !== undefined && span.custom_entity_type !== null) {
-      finding.custom_entity_type = span.custom_entity_type;
-    }
-    if (span.severity !== undefined && span.severity !== null) finding.severity = span.severity;
-    return finding;
-  });
+  return spans
+    .map((span) => {
+      const finding: McpFinding = {
+        type: span.entity_type,
+        // Offsets refer to the UTF-16 code units of the scanned text.
+        start: span.start,
+        end: span.end,
+        score: Math.round(span.score * 1000) / 1000,
+        source: span.source,
+      };
+      if (span.rule_id !== undefined && span.rule_id !== null) finding.rule_id = span.rule_id;
+      if (span.custom_entity_type !== undefined && span.custom_entity_type !== null) {
+        finding.custom_entity_type = span.custom_entity_type;
+      }
+      if (span.severity !== undefined && span.severity !== null) finding.severity = span.severity;
+      return finding;
+    })
+    .sort((a, b) => a.start - b.start || a.end - b.end || a.type.localeCompare(b.type));
 }
 
-/** Counts per entity type, sorted by type name for stable output. */
+/** Counts per entity type, keys sorted by type name for stable output. */
 export function countByType(findings: McpFinding[]): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const finding of findings) {
     counts[finding.type] = (counts[finding.type] ?? 0) + 1;
   }
-  return counts;
+  const sorted: Record<string, number> = {};
+  for (const type of Object.keys(counts).sort()) sorted[type] = counts[type];
+  return sorted;
 }
 
 /** Highest severity present, or null when nothing was found. */

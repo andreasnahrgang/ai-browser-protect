@@ -17,7 +17,11 @@
 #     not blocking
 set -euo pipefail
 
-REPO="andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets"
+REPO="${REPO:-$(git remote get-url origin 2>/dev/null | sed -E 's#.*github\.com[:/]([^/]+/[^/]+).*#\1#; s#\.git$##')}"
+if [[ -z "$REPO" ]]; then
+  echo "cannot determine GitHub repo (no origin remote); set REPO=<owner/name>" >&2
+  exit 2
+fi
 
 if [[ $# -lt 1 || $# -gt 2 ]]; then
   echo "usage: scripts/merge-gate.sh <PR-number> [--check]" >&2

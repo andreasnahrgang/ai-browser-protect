@@ -24,6 +24,8 @@ JSON, as required by Chrome. The host accepts protocol v1 requests (no
 | `{"type":"WRAP_VAULT_KEY","keyId":"<hex>","dataKey":"<base64 32 bytes>"}` | `provider`, `keyId`, `wrappedKey` (DPAPI only) |
 | `{"type":"UNWRAP_VAULT_KEY","keyId":"<hex>","wrappedKey":"<base64 DPAPI blob>"}` | `dataKey` (base64 32 bytes) |
 | `{"type":"DELETE_VAULT_KEY","keyId":"<hex>"}` | success |
+| `{"type":"GET_SIEM_STATUS","siem":{"enabled":true,"authMode":"mtls"}}` | `siemStatus`: `enabled`, `authMode`, `endpointHost`, `certPresent`, `certSubject`, `certNotAfter`, `certDaysLeft`, `rotationWarning`, `lastErrorKind`, `spoolEntries`, `spoolDropped`, `nextRetry` |
+| `{"type":"VALIDATE_SIEM_CONFIG","siem":{"enabled":true,"authMode":"mtls"}}` | `siemValidation`: `valid`, `errors` (error classes such as `cert_missing`), `warnings` (`cert_expiring`) |
 
 Limits: 1 MiB per frame, 8 KiB fleet status, 5000 rules, 2048 characters per
 pattern, 256 per replacement template, 32-byte vault data key, 16–64
@@ -141,6 +143,53 @@ signature state, and sync timestamps; it has no prompts, PII, URLs, patterns, or
 vault data. `mdm/Get-PrivacyGuardrailStatus.ps1` reads all profiles for Intune.
 See `docs/security/fleet-inventory.md`.
 
+## SIEM forwarding status and rotation
+
+Forwarding config is host-local (ADR 0021 §2): the extension sends only
+`enabled` and `authMode`, everything else comes from
+`%ProgramData%\PrivacyGuardrail\siem-host.json`:
+
+```json
+{"endpoint":"https://siem.example/ingest","authToken":"…","certFile":"pki\\client.crt","keyFile":"pki\\client.key","caFile":"pki\\ca.pem"}
+```
+
+Relative paths resolve against the file's directory. The installer creates an
+empty template only when the file is missing, so an upgrade never overwrites an
+operator's endpoint or token. `pki\` and `siem-host.json` carry an ACL for
+Administrators and SYSTEM only; the identity the host runs under needs an
+explicit read grant (open E2), just like the key material.
+
+The spool and its `.retry`/`.drops` state live in the per-user, non-roaming
+cache directory (`%LOCALAPPDATA%\PrivacyGuardrail\siem\`), not under the
+`Users:RX` install directory. That directory carries owner + SYSTEM +
+Administrators and no `Users` entry, so the host can write under the user token
+while other local users cannot read the audit metadata (ADR 0021 §6/E6, T45).
+The cap-drop counter is stored next to the spool, so a loss stays visible after
+a host restart.
+
+`GET_SIEM_STATUS` is read-only and returns metadata only: opt-in, auth mode,
+endpoint host (no path or query), certificate subject/expiry, the last error
+class, spool depth and the next retry. No token, key, certificate body or file
+path crosses the wire. `VALIDATE_SIEM_CONFIG` checks config and TLS material
+locally and returns error classes (`config_invalid`, `cert_missing`,
+`cert_expired`, `tls_handshake`, `ca_unknown`) without echoing anything secret.
+
+A client certificate that expires within 30 days sets `rotationWarning` and the
+`cert_expiring` validation warning; an expired certificate stays a terminal
+`cert_expired` failure with the events spooled, never a bearer downgrade. The
+host loads cert and key per audit batch, so rotation means replacing both files
+under `pki\` while old and new overlap — no host restart (E5).
+
+The sender enforces HTTPS, does not follow redirects, requires TLS 1.2 or newer,
+uses a per-attempt timeout and pins the server CA when `caFile` is set. Failures
+are classified as `config_invalid`, `cert_missing`, `cert_expired`,
+`tls_handshake`, `ca_unknown`, `redirect`, `dns`, `connect`, `http_429`,
+`http_5xx`, `http_4xx` or `spool_io`. Only `dns`, `connect`, `http_429` and
+`http_5xx` retry at the backoff cadence; terminal kinds stay spooled and are
+checked only at the capped cadence, never in a tight loop. ACLs and custody are
+in `docs/security/least-privilege.md`; the customer pilot checklist is
+`docs/security/siem-pilot.md`.
+
 ## Build and test
 
 ```powershell
@@ -183,6 +232,12 @@ optional public key, signs the rules when a key is configured, and creates the
   under `HKLM`,
 - sets an ACL on `%ProgramData%\PrivacyGuardrail` so only Administrators and
   SYSTEM can write, while Users can read and execute,
+- creates `pki\` (certificate, key, CA) and an empty `siem-host.json` with an
+  Administrators/SYSTEM-only ACL; an existing SIEM config is never overwritten,
+  so a reinstall cannot drop the tenant's endpoint or token (ADR 0021 §2),
+- creates the per-user spool directory with an owner/SYSTEM/Administrators ACL
+  (no `Users`) and closes a legacy machine-wide spool left under the install
+  directory,
 - optionally grants one rules service account modify rights on the rules file
   and signature only, with no write access to the executable or manifest
   (see `docs/security/least-privilege.md`),

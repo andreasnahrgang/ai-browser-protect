@@ -42,15 +42,12 @@ function settingsWithSiem(siem: Settings['siem']): Settings {
 }
 
 describe('exportAuditBatchToSiemHost', () => {
-  test('does nothing when siem is disabled or unconfigured', async () => {
+  test('does nothing when siem is missing or disabled', async () => {
     const missing = await exportAuditBatchToSiemHost(settingsWithSiem(undefined));
     expect(missing.sent).toBe(false);
 
     const off = await exportAuditBatchToSiemHost(settingsWithSiem({ enabled: false }));
     expect(off.sent).toBe(false);
-
-    const noEndpoint = await exportAuditBatchToSiemHost(settingsWithSiem({ enabled: true }));
-    expect(noEndpoint.sent).toBe(false);
 
     expect(sentMessages).toEqual([]);
     expect(loadAuditEventsSince).not.toHaveBeenCalled();
@@ -62,16 +59,38 @@ describe('exportAuditBatchToSiemHost', () => {
     nativeResponse = { success: true, lastSequence: 4 };
 
     const result = await exportAuditBatchToSiemHost(
-      settingsWithSiem({ enabled: true, endpoint: 'https://siem.example/ingest' }),
+      settingsWithSiem({
+        enabled: true,
+        endpoint: 'https://siem.example/ingest',
+        authToken: 'legacy-token',
+        authMode: 'bearer',
+      }),
     );
 
     expect(result.sent).toBe(true);
     expect(sentMessages).toHaveLength(1);
-    const message = sentMessages[0] as { type: string; events: string[]; lastSequence: number };
+    const message = sentMessages[0] as {
+      type: string;
+      events: string[];
+      lastSequence: number;
+      siem: Record<string, unknown>;
+    };
     expect(message.type).toBe('AUDIT_BATCH');
     expect(message.events).toEqual([JSON.stringify({ sequence: 3 }), JSON.stringify({ sequence: 4 })]);
     expect(message.lastSequence).toBe(4);
+    // ADR 0021 §2 (T50): endpoint and token are host-local, never on the wire.
+    expect(message.siem).toEqual({ enabled: true, authMode: 'bearer' });
     expect(storage.get('pg_audit_siem_cursor')).toBe(4);
+  });
+
+  test('exports when the endpoint is host-local only', async () => {
+    (loadAuditCheckpoint as jest.Mock).mockResolvedValue({ firstSequence: 1 });
+    (loadAuditEventsSince as jest.Mock).mockResolvedValue([{ sequence: 1 }]);
+
+    await exportAuditBatchToSiemHost(settingsWithSiem({ enabled: true }));
+
+    const message = sentMessages[0] as { siem: Record<string, unknown> };
+    expect(message.siem).toEqual({ enabled: true });
   });
 
   test('keeps the cursor when the host rejects the batch', async () => {

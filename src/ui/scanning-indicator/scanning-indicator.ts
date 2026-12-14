@@ -69,7 +69,7 @@ export class ScanningIndicator {
   private render(): void {
     this.shadow.innerHTML = `
       <style>${SCANNING_INDICATOR_STYLES}</style>
-      <div class="pg-indicator pg-design-surface" data-theme="${this.theme}" data-state="active" role="status" aria-live="polite" aria-atomic="true">
+      <div class="pg-indicator pg-design-surface" data-state="active" role="status" aria-live="polite" aria-atomic="true">
         <span class="pg-status-dot" aria-hidden="true"></span>
         <span class="pg-label pg-design-muted">Scanning for personal data</span>
         <span class="pg-counter"></span>
@@ -79,6 +79,8 @@ export class ScanningIndicator {
     `;
 
     this.indicatorEl = this.shadow.querySelector('.pg-indicator');
+    // Theme is an attribute value, never template markup.
+    if (this.indicatorEl) this.indicatorEl.dataset.theme = this.theme;
     this.labelEl = this.shadow.querySelector('.pg-label');
     this.counterEl = this.shadow.querySelector('.pg-counter');
     this.shadow.querySelector('.pg-cancel')?.addEventListener('click', () => {

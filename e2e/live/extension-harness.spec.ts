@@ -108,6 +108,11 @@ test('freezes the full extension NER pipeline output', async () => {
   });
   try {
     await harness.configure({ nerProvider: 'transformers', enabled: true });
+    // Warm the NER pipeline so the frozen spans do not race the first model load.
+    await harness.detectPii('Warmup: Anna Müller wohnt in München.', {
+      ner_enabled: true,
+      ner_provider: 'transformers',
+    });
     const corpus = JSON.parse(
       readFileSync(path.resolve('conformance/corpus.json'), 'utf8'),
     ) as Array<{ id: string; text: string }>;

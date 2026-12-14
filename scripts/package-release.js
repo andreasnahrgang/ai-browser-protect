@@ -21,9 +21,26 @@ const {
 
 const DEFAULT_VERSION = null;
 const RELEASE_DIR = 'release';
+const PGSCAN_BIN_DIR = path.join('crate', 'target', 'release');
 
 function npmCommand() {
   return process.platform === 'win32' ? 'npm.cmd' : 'npm';
+}
+
+/** Binary name of the gate CLI for the machine that runs the build. */
+function pgscanSourcePath(rootDir) {
+  const fileName = process.platform === 'win32' ? 'pgscan.exe' : 'pgscan';
+  return path.join(rootDir, PGSCAN_BIN_DIR, fileName);
+}
+
+/**
+ * Release name for the pgscan binary. The checksum suffix is not `.sha256`
+ * because `scripts/version.js` only accepts `privacy-guardrail-<x.y.z>.sha256`
+ * for `.sha256` files in `release/`.
+ */
+function pgscanArtifactName(version) {
+  const extension = process.platform === 'win32' ? '.exe' : '';
+  return `privacy-guardrail-pgscan-${version}-${process.platform}-${process.arch}${extension}`;
 }
 
 function readPackageVersion(rootDir) {
@@ -123,12 +140,25 @@ function createReleasePackage(options = {}) {
       cwd: rootDir,
       env: { NER_MODEL_ASSETS_REQUIRED: '1' },
     });
+    runStep(
+      'pgscan gate CLI release build',
+      'cargo',
+      ['build', '--release', '--bin', 'pgscan', '--manifest-path', path.join('crate', 'Cargo.toml')],
+      { cwd: rootDir }
+    );
   }
 
   const { entries, excluded } = listPackageEntries(distDir);
   const fileName = `privacy-guardrail-${version}.zip`;
   const zipPath = path.join(releaseDir, fileName);
   const checksumPath = path.join(releaseDir, `privacy-guardrail-${version}.sha256`);
+  const pgscanPath = path.join(releaseDir, pgscanArtifactName(version));
+  const pgscanChecksumPath = `${pgscanPath}.SHA256SUMS`;
+  const pgscan = {
+    sourcePath: pgscanSourcePath(rootDir),
+    path: pgscanPath,
+    checksumPath: pgscanChecksumPath,
+  };
 
   if (dryRun) {
     return {
@@ -137,12 +167,29 @@ function createReleasePackage(options = {}) {
       checksumPath,
       entries: entries.map((entry) => entry.relativePath),
       excluded,
+      pgscan: { ...pgscan, present: fs.existsSync(pgscan.sourcePath) },
     };
   }
 
   writeZip(entries, zipPath);
   const checksum = sha256File(zipPath);
   fs.writeFileSync(checksumPath, `${checksum}  ${fileName}\n`);
+
+  if (fs.existsSync(pgscan.sourcePath)) {
+    fs.mkdirSync(releaseDir, { recursive: true });
+    fs.copyFileSync(pgscan.sourcePath, pgscanPath);
+    if (process.platform !== 'win32') fs.chmodSync(pgscanPath, 0o755);
+    fs.writeFileSync(
+      pgscanChecksumPath,
+      `${sha256File(pgscanPath)}  ${path.basename(pgscanPath)}\n`
+    );
+  } else if (skipBuild) {
+    // `--skip-build` reuses existing outputs; a missing binary is reported, not
+    // silently folded into a release that claims to ship pgscan.
+    console.warn(`pgscan binary not found at ${pgscan.sourcePath}; skipped the pgscan artifact.`);
+  } else {
+    throw new Error(`pgscan build produced no binary at ${pgscan.sourcePath}.`);
+  }
 
   return {
     dryRun: false,
@@ -151,6 +198,7 @@ function createReleasePackage(options = {}) {
     checksum,
     entries: entries.map((entry) => entry.relativePath),
     excluded,
+    pgscan: { ...pgscan, present: fs.existsSync(pgscanPath) },
   };
 }
 
@@ -192,12 +240,19 @@ function main(argv = process.argv.slice(2)) {
   if (result.dryRun) {
     console.log(`Package dry run passed for ${result.zipPath}.`);
     console.log(`Would include ${result.entries.length} files; excluded ${result.excluded.length} generated or source-map files.`);
+    console.log(
+      `Would copy pgscan to ${result.pgscan.path} (${result.pgscan.present ? 'built binary present' : `no binary at ${result.pgscan.sourcePath}`}).`
+    );
     return;
   }
 
   console.log(`Created ${result.zipPath}`);
   console.log(`Wrote ${result.checksumPath}`);
   console.log(`SHA-256: ${result.checksum}`);
+  if (result.pgscan.present) {
+    console.log(`Copied ${result.pgscan.path}`);
+    console.log(`Wrote ${result.pgscan.checksumPath}`);
+  }
 }
 
 if (require.main === module) {
@@ -219,6 +274,7 @@ module.exports = {
   isForbiddenPackageEntry,
   listPackageEntries,
   parseArgs,
+  pgscanArtifactName,
   readPackageVersion,
   sha256File,
 };

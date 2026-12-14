@@ -2,6 +2,7 @@ package main
 
 import (
 	"bufio"
+	"bytes"
 	"context"
 	"encoding/base64"
 	"encoding/json"
@@ -31,8 +32,13 @@ var fleetStatusPathOverride = ""
 // siemSpoolPathOverride lets tests redirect the SIEM spool file.
 var siemSpoolPathOverride = ""
 
-// siemSend delivers audit batches to the webhook; tests swap it for a stub.
-var siemSend = siem.HTTPSender
+// siemHostConfigPathOverride lets tests redirect the host-local SIEM config
+// (endpoint, auth token, cert/key/CA paths).
+var siemHostConfigPathOverride = ""
+
+// siemSend is the test hook for the transport; nil builds the real HTTPS
+// sender from the host-local config.
+var siemSend siem.Sender
 
 func main() {
 	// Operator path: `CompanySecretsHost.exe -verify <pack> [-keys <dir>]`
@@ -98,22 +104,87 @@ func resolveFleetStatusPath() (string, error) {
 }
 
 // siemWireConfig is the forwarding configuration the extension passes with an
-// AUDIT_BATCH. It originates in the managed policy, validated on the
-// extension side; the host re-checks the essentials before accepting anything.
+// AUDIT_BATCH. It carries only the opt-in and the auth mode (ADR 0021 §2, E4);
+// endpoint, auth token, key material and certificate paths are host-local.
+// Unknown fields are rejected: an injected endpoint or token is a tampering
+// attempt (T50), not a silent override.
 type siemWireConfig struct {
-	Enabled   bool   `json:"enabled"`
-	Endpoint  string `json:"endpoint,omitempty"`
-	AuthToken string `json:"authToken,omitempty"`
+	Enabled  bool   `json:"enabled"`
+	AuthMode string `json:"authMode,omitempty"`
 }
 
-func resolveSiemSpoolPath() string {
+// siemWireInvalid is the one message for a wire config that carries anything
+// beyond the opt-in and the auth mode.
+const siemWireInvalid = "siem config is invalid: only enabled and authMode are accepted (endpoint and authToken are host-local)"
+
+// parseSiemWire accepts only enabled and authMode. An omitted block is the
+// same as an empty one: forwarding stays off.
+func parseSiemWire(raw json.RawMessage) (siemWireConfig, error) {
+	var wire siemWireConfig
+	if len(raw) == 0 {
+		return wire, nil
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&wire); err != nil {
+		return siemWireConfig{}, err
+	}
+	return wire, nil
+}
+
+// resolveSiemConfig merges the wire opt-in with the host-local custody
+// configuration. Endpoint, token and certificate material never come from the
+// request (ADR 0021 §2, T50).
+func resolveSiemConfig(wire siemWireConfig) (siem.Config, error) {
+	cfg := siem.DefaultConfig()
+	cfg.Enabled = wire.Enabled
+	cfg.AuthMode = wire.AuthMode
+	hostCfg, err := siem.LoadHostConfig(resolveSiemHostConfigPath())
+	if err != nil {
+		return cfg, err
+	}
+	cfg.Endpoint = hostCfg.Endpoint
+	cfg.AuthToken = hostCfg.AuthToken
+	cfg.CertFile = hostCfg.CertFile
+	cfg.KeyFile = hostCfg.KeyFile
+	cfg.CAFile = hostCfg.CAFile
+	return cfg, nil
+}
+
+// resolveSiemSpoolPath returns the per-user spool location (ADR 0021 §6/E6,
+// T45). It lives in the user cache directory, not under %ProgramData%, whose
+// Users:RX inheritance made the spool readable by every local user. The cache
+// directory is per-user and non-roaming: the OS grants owner + SYSTEM +
+// Administrators only, so the host can write under the user token while other
+// local users cannot read the audit metadata. No environment override: a
+// redirectable spool path would be a tampering surface (E2).
+func resolveSiemSpoolPath() (string, error) {
 	if siemSpoolPathOverride != "" {
-		return siemSpoolPathOverride
+		return siemSpoolPathOverride, nil
 	}
-	if fromEnv := os.Getenv("PG_SIEM_SPOOL_PATH"); fromEnv != "" {
-		return fromEnv
+	dir, err := os.UserCacheDir()
+	if err != nil {
+		return "", fmt.Errorf("resolve user cache dir: %w", err)
 	}
-	return filepath.Join(os.Getenv("ProgramData"), "PrivacyGuardrail", "siem-spool.jsonl")
+	return filepath.Join(dir, "PrivacyGuardrail", "siem", "spool.jsonl"), nil
+}
+
+// resolveSiemHostConfigPath points at the host-local SIEM config (endpoint,
+// auth token, cert/key/CA). It is never read from user environment variables
+// (ADR 0021 E2).
+func resolveSiemHostConfigPath() string {
+	if siemHostConfigPathOverride != "" {
+		return siemHostConfigPathOverride
+	}
+	return filepath.Join(os.Getenv("ProgramData"), "PrivacyGuardrail", "siem-host.json")
+}
+
+func eventsToBytes(events []string) [][]byte {
+	out := make([][]byte, len(events))
+	for i, event := range events {
+		out[i] = []byte(event)
+	}
+	return out
 }
 
 // handleRequest validates the envelope and dispatches one request. A panic is
@@ -422,59 +493,135 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 			AuditAnchor:     encoded,
 		}
 
-	case "AUDIT_BATCH":
-		if len(request.Events) == 0 {
-			return failure("audit batch empty")
-		}
-		var wire siemWireConfig
-		if len(request.Siem) > 0 {
-			if err := json.Unmarshal(request.Siem, &wire); err != nil {
-				return failure("siem config is invalid")
-			}
-		}
-		cfg := siem.DefaultConfig()
-		cfg.Enabled = wire.Enabled
-		cfg.Endpoint = wire.Endpoint
-		cfg.AuthToken = wire.AuthToken
-		if !cfg.Enabled || cfg.Endpoint == "" {
-			return failure("siem forwarding disabled or misconfigured")
-		}
-
-		spool, err := siem.OpenSpool(resolveSiemSpoolPath(), cfg.MaxSpoolEntries)
+	case "GET_SIEM_STATUS":
+		// Strictly read-only (ADR 0021 §8): no send, no write, no secrets.
+		wire, err := parseSiemWire(request.Siem)
 		if err != nil {
-			logger.Warn("siem_spool_open_failed", "error", err)
+			return failure(siemWireInvalid)
+		}
+		cfg, err := resolveSiemConfig(wire)
+		if err != nil {
+			logger.Warn("siem_host_config_invalid", "error", err)
+			return failure("siem host config is invalid")
+		}
+		spoolPath, err := resolveSiemSpoolPath()
+		if err != nil {
+			logger.Warn("siem_status_spool_path_failed", "error", err)
 			return failure("siem spool unavailable")
 		}
-		accepted := 0
-		for _, event := range request.Events {
-			if err := spool.Append([]byte(event)); err != nil {
-				logger.Warn("siem_event_rejected", "error", err)
-				break
-			}
-			accepted++
-		}
-		if accepted != len(request.Events) {
-			// Loud over silent: the extension does not advance its cursor on
-			// failure, so a partial batch is retried rather than lost.
-			return failure("an audit event was rejected")
-		}
-
-		forwarder, err := siem.NewForwarder(cfg, spool, siemSend, nil)
+		spool, err := siem.OpenSpoolReadOnly(spoolPath, cfg.MaxSpoolEntries)
 		if err != nil {
-			return failure("siem forwarder unavailable")
+			logger.Warn("siem_status_spool_unavailable", "error", err)
+			return failure("siem spool unavailable")
 		}
-		// A forwarding failure is not a request failure: the events are
-		// durably spooled and retried with the next batch.
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if _, err := forwarder.TryForward(ctx); err != nil {
-			logger.Warn("siem_forward_deferred", "error", err)
+		encoded, err := json.Marshal(siem.StatusOf(cfg, spool, time.Now()))
+		if err != nil {
+			return failure("siem status could not be encoded")
 		}
 		return Response{
 			ProtocolVersion: protocolVersion,
 			Success:         true,
 			HostVersion:     hostVersion,
-			Accepted:        accepted,
+			SiemStatus:      encoded,
+		}
+
+	case "VALIDATE_SIEM_CONFIG":
+		// Checks the host-local config and TLS material, returns error classes
+		// only. Success means the check ran, not that the config is usable.
+		wire, err := parseSiemWire(request.Siem)
+		if err != nil {
+			return failure(siemWireInvalid)
+		}
+		cfg, err := resolveSiemConfig(wire)
+		if err != nil {
+			logger.Warn("siem_host_config_invalid", "error", err)
+			return failure("siem host config is invalid")
+		}
+		encoded, err := json.Marshal(siem.ValidateConfig(cfg))
+		if err != nil {
+			return failure("siem validation could not be encoded")
+		}
+		return Response{
+			ProtocolVersion: protocolVersion,
+			Success:         true,
+			HostVersion:     hostVersion,
+			SiemValidation:  encoded,
+		}
+
+	case "AUDIT_BATCH":
+		if len(request.Events) == 0 {
+			return failure("audit batch empty")
+		}
+		wire, err := parseSiemWire(request.Siem)
+		if err != nil {
+			return failure(siemWireInvalid)
+		}
+		cfg, err := resolveSiemConfig(wire)
+		if err != nil {
+			logger.Warn("siem_host_config_invalid", "error", err)
+			return failure("siem host config is invalid")
+		}
+		if !cfg.Enabled {
+			return failure("siem forwarding disabled or misconfigured")
+		}
+
+		// Endpoint and token exist only host-locally (ADR 0021 §2, T50); a
+		// missing one is a clear error, never a send to a default target.
+		if cfg.Endpoint == "" {
+			return failure("siem endpoint is not configured host-locally (siem-host.json)")
+		}
+		if cfg.AuthMode != siem.AuthModeMTLS && cfg.AuthToken == "" {
+			return failure("siem authToken is not configured host-locally (siem-host.json)")
+		}
+
+		// Authentication is decided before anything is spooled: a missing
+		// bearer token or unusable certificate is a clear error, never a
+		// silent unauthenticated send or a bearer downgrade (ADR 0021 §3).
+		sender := siemSend
+		if sender == nil {
+			sender, err = siem.NewSender(cfg)
+			if err != nil {
+				logger.Warn("siem_auth_unavailable", "kind", siem.ErrorKindOf(err), "error", err)
+				return failure("siem authentication is not available")
+			}
+		}
+
+		spoolPath, err := resolveSiemSpoolPath()
+		if err != nil {
+			logger.Warn("siem_spool_path_failed", "error", err)
+			return failure("siem spool unavailable")
+		}
+		spool, err := siem.OpenSpool(spoolPath, cfg.MaxSpoolEntries)
+		if err != nil {
+			logger.Warn("siem_spool_open_failed", "error", err)
+			return failure("siem spool unavailable")
+		}
+		if err := spool.AppendBatch(eventsToBytes(request.Events)); err != nil {
+			// Loud over silent: the whole batch is rejected, so the extension
+			// does not advance its cursor over partially spooled events.
+			logger.Warn("siem_event_rejected", "error", err)
+			return failure("an audit event was rejected")
+		}
+		if corrupt := spool.Corrupt(); corrupt > 0 {
+			logger.Warn("siem_spool_corrupt_lines_isolated", "lines", corrupt)
+		}
+
+		forwarder, err := siem.NewForwarder(cfg, spool, sender, nil)
+		if err != nil {
+			return failure("siem forwarder unavailable")
+		}
+		// A forwarding failure is not a request failure: the events are
+		// durably spooled and retried after the persisted backoff.
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		if _, err := forwarder.TryForward(ctx); err != nil {
+			logger.Warn("siem_forward_deferred", "kind", siem.ErrorKindOf(err), "error", err)
+		}
+		return Response{
+			ProtocolVersion: protocolVersion,
+			Success:         true,
+			HostVersion:     hostVersion,
+			Accepted:        len(request.Events),
 			LastSequence:    request.LastSequence,
 		}
 

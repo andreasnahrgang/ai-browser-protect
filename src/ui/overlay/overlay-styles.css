@@ -961,3 +961,104 @@ details[open] > .pg-code-disclosure-summary::before {
 .pg-mark-add:hover {
   background: #1e3a8a;
 }
+
+/* ------------------------------------------------------------------ */
+/* Table review (structured paste, ADR 0012 A4)                        */
+/* ------------------------------------------------------------------ */
+
+.pg-visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* The matrix is a full-width row below the text/entities pair. */
+.pg-overlay-body > .pg-table-card {
+  grid-column: 1 / -1;
+  max-height: 40vh;
+}
+
+.pg-table-scroll {
+  overflow: auto;
+  max-height: 36vh;
+  border-radius: 0 0 12px 12px;
+}
+.pg-table-scroll:focus-visible {
+  outline: 2px solid var(--color-glow);
+  outline-offset: -2px;
+}
+
+.pg-table {
+  border-collapse: collapse;
+  width: 100%;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  color: var(--color-ink);
+}
+
+.pg-table-cell {
+  vertical-align: top;
+  border: var(--border-hairline);
+  padding: 6px 8px;
+  max-width: 280px;
+  background: var(--color-card);
+}
+.pg-table-cell-accepted {
+  background: var(--color-accent-soft);
+}
+.pg-table-cell-rejected .pg-table-cell-text {
+  text-decoration: line-through;
+  color: var(--color-subtle);
+}
+.pg-table-cell-status-partial,
+.pg-table-cell-status-skipped {
+  background-image: repeating-linear-gradient(
+    135deg,
+    rgb(148 163 184 / 10%) 0 6px,
+    transparent 6px 12px
+  );
+}
+
+.pg-table-cell-text {
+  display: block;
+  white-space: pre-wrap;
+  word-break: break-word;
+  min-width: 24px;
+  min-height: 1em;
+}
+
+/* Only rendered for partial/skipped cells: an incomplete scan is never
+ * presented as a clean cell (ADR 0012 §7). */
+.pg-table-status {
+  display: inline-block;
+  margin-bottom: 4px;
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
+  background: var(--color-group-low-signal-bg);
+  color: var(--color-group-low-signal-fg);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.03em;
+  text-transform: uppercase;
+}
+
+.pg-table-cell-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+}
+.pg-table-cell-actions .pg-entity-type {
+  min-width: 0;
+}
+.pg-table-cell-actions .pg-entity-dismiss:disabled {
+  cursor: default;
+  opacity: 0.35;
+}
+

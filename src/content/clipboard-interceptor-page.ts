@@ -158,6 +158,7 @@ interface ReplaceMessage {
   // Boot marker so the user can confirm in DevTools that the main-world
   // script actually loaded. Cheap and one-shot.
   try {
+    // eslint-disable-next-line no-console -- deliberate one-shot boot marker; no user data
     console.debug('[PG:clipboard-page] writeText patch installed');
   } catch {
     /* ignore */

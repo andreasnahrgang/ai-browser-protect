@@ -7,5 +7,5 @@
 const path = require('node:path');
 
 process.env.PG_MCP_WASM_DIR ??= path.join(__dirname, '..', 'engine');
-const { startServer } = require(path.join(__dirname, '..', 'dist', 'mcp-server', 'src', 'server.js'));
+const { startServer } = require(path.join(__dirname, '..', 'dist-mcp', 'mcp-server', 'src', 'server.js'));
 startServer();

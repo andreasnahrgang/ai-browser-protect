@@ -1,5 +1,9 @@
 import { DEFAULT_SETTINGS } from '../../src/shared/constants';
 
+jest.mock('../../src/background/company-secrets-sync', () => ({
+  reapplyCachedCompanyRules: jest.fn(async () => 0),
+}));
+
 const SETTINGS_KEY = 'pg_settings';
 
 function setupHarness(settings: Record<string, unknown> = {}): {
@@ -69,6 +73,21 @@ describe('offscreen lifecycle — supported page activity', () => {
     await scheduleOffscreenIdleUnload();
 
     expect(closeDocument).toHaveBeenCalledTimes(1);
+  });
+
+  test('re-applies cached company rules after the offscreen document is recreated', async () => {
+    jest.resetModules();
+    const { hasDocument } = setupHarness();
+    hasDocument.mockResolvedValueOnce(false);
+    (chrome.offscreen.createDocument as jest.Mock).mockResolvedValue(undefined);
+    (chrome.runtime.sendMessage as jest.Mock).mockResolvedValue({ type: 'OFFSCREEN_PONG' });
+
+    const { ensureOffscreen } = await import('../../src/background/offscreen-lifecycle');
+    await ensureOffscreen();
+
+    expect(
+      jest.requireMock('../../src/background/company-secrets-sync').reapplyCachedCompanyRules
+    ).toHaveBeenCalledTimes(1);
   });
 
   test('recent foreground supported activity keeps the document alive', async () => {

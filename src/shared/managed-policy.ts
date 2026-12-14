@@ -9,6 +9,7 @@ import type {
   Settings,
   SiemConfig,
   ThemeSetting,
+  TypingReviewMode,
 } from './message-types';
 import { isCompanySecretSeverity, type CompanySecretsConfig } from './company-secrets';
 import { GROUP_NAMES } from './category-groups';
@@ -70,6 +71,7 @@ const NER_MODELS: readonly NerModelKey[] = ['ai4privacy', 'bardsai', 'hikmaai'];
 const REPLACEMENT_MODES: readonly ReplacementModeSetting[] = ['placeholder', 'synthetic'];
 const THEMES: readonly ThemeSetting[] = ['dark', 'light'];
 const CANCEL_BEHAVIORS: readonly CancelDetectionBehavior[] = ['ask', 'paste-original', 'drop'];
+const TYPING_REVIEW_MODES: readonly TypingReviewMode[] = ['off', 'assistive', 'warn', 'block'];
 
 const GROUP_ENTITY_TYPES = ['PROJECT_CODE', 'TICKET_ID', 'INTERNAL_REF', 'CUSTOM_SECRET'];
 
@@ -261,7 +263,11 @@ function normalizeSiem(value: unknown): { config?: SiemConfig; errors: string[] 
       errors.push('siem.authToken must be a non-empty string of at most 4096 characters.');
     }
   }
-  const knownSiemKeys = new Set(['enabled', 'endpoint', 'authToken']);
+  if (value.authMode !== undefined) {
+    if (value.authMode === 'bearer' || value.authMode === 'mtls') config.authMode = value.authMode;
+    else errors.push('siem.authMode must be "bearer" or "mtls".');
+  }
+  const knownSiemKeys = new Set(['enabled', 'endpoint', 'authToken', 'authMode']);
   for (const key of Object.keys(value)) {
     if (!knownSiemKeys.has(key)) errors.push(`Unknown siem key "${key}".`);
   }
@@ -296,6 +302,7 @@ const FIELD_VALIDATORS: Record<keyof Settings, Validator> = {
   skipCodeBlocks: isBoolean,
   failClosed: isBoolean,
   enforcementMode: isEnforcementMode,
+  typingReview: (value) => TYPING_REVIEW_MODES.includes(value as TypingReviewMode),
   siteEnforcement: (value) =>
     isPlainObject(value)
     && Object.entries(value).every(([site, mode]) => isValidSiteKey(site) && isEnforcementMode(mode)),

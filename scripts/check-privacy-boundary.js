@@ -1,7 +1,8 @@
 const fs = require('fs');
 const path = require('path');
 
-const SOURCE_DIRS = ['src', 'mcp-server/src', 'vs-plugin/src'];
+// Shipped source roots only; build output (dist*, crate/pkg*, */dist-*) and tooling (scripts, tests, e2e) stay out.
+const SOURCE_DIRS = ['src', 'mcp-server/src', 'vs-plugin/src', 'gateway-service/src'];
 
 const FORBIDDEN_RUNTIME_PATTERNS = [
   { id: 'fetch', regex: /\bfetch\s*\(/g },

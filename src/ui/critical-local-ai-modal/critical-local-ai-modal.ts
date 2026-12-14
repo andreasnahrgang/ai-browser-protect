@@ -22,7 +22,7 @@ export class CriticalLocalAiModal {
     this.shadow.innerHTML = `
       <style>${MODAL_STYLES}</style>
       <div class="pg-critical-modal-backdrop" role="presentation">
-        <section class="pg-critical-modal" data-theme="${this.theme}" role="dialog" aria-modal="true" aria-labelledby="pg-critical-modal-title">
+        <section class="pg-critical-modal" role="dialog" aria-modal="true" aria-labelledby="pg-critical-modal-title">
           <h2 class="pg-critical-modal-title" id="pg-critical-modal-title">Local AI detection is off to protect this browser</h2>
           <p class="pg-critical-modal-body">
             Privacy Guardrail detected critical browser-reported memory and turned off Local AI detection once to reduce the risk of browser slowdowns or freezes.
@@ -39,6 +39,9 @@ export class CriticalLocalAiModal {
         </section>
       </div>
     `;
+    // Theme is an attribute value, never template markup.
+    const modal = this.shadow.querySelector('.pg-critical-modal');
+    if (modal) (modal as HTMLElement).dataset.theme = this.theme;
     this.shadow.querySelector('[data-action="dismiss"]')?.addEventListener('click', () => {
       void this.dismiss();
     });

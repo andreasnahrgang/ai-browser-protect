@@ -6,7 +6,7 @@
  * scan_text call. Fails if the response leaks the original value.
  */
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 
@@ -84,7 +84,8 @@ try {
     encoding: 'utf8',
     env: {
       ...process.env,
-      PGSCAN_PATH: path.join(work, 'node_modules', '.bin', 'pgscan'),
+      // The tarball no longer ships a pgscan bin: the gate is the Rust binary.
+      PGSCAN_PATH: process.env.PGSCAN_PATH ?? path.join(root, 'crate', 'target', 'release', 'pgscan'),
       PG_HOOK_LOG: path.join(work, 'audit.jsonl'),
     },
   });
@@ -104,6 +105,16 @@ try {
   const settings = readFileSync(path.join(projectDir, '.claude', 'settings.json'), 'utf8');
   if (!settings.includes('pg-hook-claude.mjs')) {
     throw new Error('installer did not write the hook');
+  }
+  // The installer resolves the hook relative to its own location; in the packed
+  // layout (<pkg>/install) that must land on <pkg>/src/hook, not <pkg>/install/mcp-server.
+  const command = JSON.parse(settings)?.hooks?.PreToolUse?.[0]?.hooks?.[0]?.command;
+  const referenced = String(command ?? '')
+    .replaceAll('"', '')
+    .split(/\s+/)
+    .find((part) => part.endsWith('pg-hook-claude.mjs'));
+  if (!referenced || !existsSync(referenced) || realpathSync(referenced) !== realpathSync(hookPath)) {
+    throw new Error(`installer wrote a wrong hook path: ${command}`);
   }
 
   console.log(

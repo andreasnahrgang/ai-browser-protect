@@ -5,8 +5,12 @@ import * as path from 'node:path';
 
 const HOOK = path.resolve(__dirname, '../../mcp-server/src/hook/pg-hook-claude.mjs');
 const INSTALLER = path.resolve(__dirname, '../../scripts/install-claude-hook.mjs');
-const PGSCAN = path.resolve(__dirname, '../../crate/target/release/pgscan');
-const describeHook = fs.existsSync(PGSCAN) ? describe : describe.skip;
+// CI builds the Rust binary and exports its absolute path; a skip there would
+// hide a broken gate, so an explicitly set PGSCAN_PATH always runs the suite.
+const PGSCAN =
+  process.env.PGSCAN_PATH ?? path.resolve(__dirname, '../../crate/target/release/pgscan');
+const describeHook =
+  process.env.PGSCAN_PATH || fs.existsSync(PGSCAN) ? describe : describe.skip;
 
 const IBAN = 'DE89 3704 0044 0532 0130 00';
 const EMAIL = 'max.mustermann@example.com';
@@ -131,6 +135,33 @@ describeHook('pg-hook-claude.mjs (Claude Code PreToolUse)', () => {
     expect(auditLines()[0].error_class).toBe('pgscan_unavailable');
   });
 
+  test('fails closed with a clear message when PGSCAN_PATH is not set', () => {
+    const result = runHook(event('Write', { content: 'hello' }), { PGSCAN_PATH: '' });
+
+    expect(result.status).toBe(0);
+    const decision = decisionOf(result.stdout);
+    expect(decision.permissionDecision).toBe('deny');
+    expect(decision.permissionDecisionReason).toMatch(/PGSCAN_PATH is not set/);
+    expect(decision.permissionDecisionReason).toMatch(/Failing closed/);
+    expect(auditLines()[0].error_class).toBe('pgscan_unavailable');
+  });
+
+  // Windows ignores X_OK, so only POSIX can tell "present but not executable".
+  const testPosix = process.platform === 'win32' ? test.skip : test;
+  testPosix('fails closed when PGSCAN_PATH is not executable', () => {
+    const notExecutable = path.join(tmpDir, 'not-executable-pgscan');
+    fs.writeFileSync(notExecutable, '#!/bin/sh\n');
+    fs.chmodSync(notExecutable, 0o644);
+
+    const result = runHook(event('Write', { content: 'hello' }), { PGSCAN_PATH: notExecutable });
+
+    expect(result.status).toBe(0);
+    const decision = decisionOf(result.stdout);
+    expect(decision.permissionDecision).toBe('deny');
+    expect(decision.permissionDecisionReason).toMatch(/not an executable file/);
+    expect(auditLines()[0].error_class).toBe('pgscan_unavailable');
+  });
+
   test('denies a Task prompt with PII', () => {
     const result = runHook(event('Task', { prompt: `summarize ${IBAN}`, description: 'x' }));
 
@@ -152,6 +183,24 @@ describeHook('pg-hook-claude.mjs (Claude Code PreToolUse)', () => {
 
     expect(result.status).toBe(0);
     expect(decisionOf(result.stdout).permissionDecision).toBe('allow');
+  });
+
+  test('fails closed when the payload was truncated and the prefix is clean', () => {
+    // The hook caps scanned bytes at 512 KiB; everything after the cut is
+    // never scanned, so an allow would report a scan that did not happen.
+    const result = runHook(event('Write', { content: 'A'.repeat(512 * 1024 + 1) }));
+
+    expect(result.status).toBe(0);
+    const decision = decisionOf(result.stdout);
+    expect(decision.permissionDecision).not.toBe('allow');
+    expect(decision.permissionDecisionReason).toMatch(/truncat/i);
+    expect(decision.permissionDecisionReason).toMatch(/Failing closed/);
+    expect(auditLines()[0]).toMatchObject({
+      tool_name: 'Write',
+      decision: 'deny',
+      error_class: 'input_truncated',
+      counts: { total: 0 },
+    });
   });
 
   test('allows non-PreToolUse events without scanning', () => {

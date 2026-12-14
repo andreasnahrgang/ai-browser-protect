@@ -93,27 +93,34 @@ export class PageStatusChip {
     if (!this.currentReason) return;
     const { title, detail } = this.currentMessage ?? chipReasonMessage(this.currentReason as ChipReason);
     const level = this.currentMessage?.level ?? 'degraded';
-    const minimizedAttr = this.minimized ? 'true' : 'false';
-    const toggleLabel = this.minimized ? 'Expand status' : 'Minimize status';
-    const toggleGlyph = this.minimized ? '+' : '−';
+    // Static template only: every variable part arrives as textContent or a
+    // dataset value, so a reason/detail string can never become markup.
     this.shadow.innerHTML = `
       <style>${CHIP_STYLES}</style>
-      <div class="pg-chip" data-theme="${this.theme}" data-level="${level}" data-minimized="${minimizedAttr}" data-reason="${this.currentReason}" role="status" aria-live="polite">
+      <div class="pg-chip" role="status" aria-live="polite">
         <div class="pg-chip-header">
-          <span class="pg-chip-title">${escapeHtml(title)}</span>
-          <button class="pg-chip-toggle" type="button" aria-label="${toggleLabel}" data-action="toggle">${toggleGlyph}</button>
+          <span class="pg-chip-title"></span>
+          <button class="pg-chip-toggle" type="button" data-action="toggle"></button>
         </div>
-        <div class="pg-chip-detail">${escapeHtml(detail)}</div>
+        <div class="pg-chip-detail"></div>
       </div>
     `;
-    const toggleButton = this.shadow.querySelector('[data-action="toggle"]');
-    toggleButton?.addEventListener('click', (event) => {
+    const root = this.shadow.querySelector('.pg-chip') as HTMLElement;
+    root.dataset.theme = this.theme;
+    root.dataset.level = level;
+    root.dataset.minimized = this.minimized ? 'true' : 'false';
+    root.dataset.reason = this.currentReason;
+    (this.shadow.querySelector('.pg-chip-title') as HTMLElement).textContent = title;
+    (this.shadow.querySelector('.pg-chip-detail') as HTMLElement).textContent = detail;
+    const toggleButton = this.shadow.querySelector('[data-action="toggle"]') as HTMLButtonElement;
+    toggleButton.setAttribute('aria-label', this.minimized ? 'Expand status' : 'Minimize status');
+    toggleButton.textContent = this.minimized ? '+' : '−';
+    toggleButton.addEventListener('click', (event) => {
       event.stopPropagation();
       this.setMinimized(!this.minimized);
     });
     if (this.minimized) {
-      const root = this.shadow.querySelector('.pg-chip');
-      root?.addEventListener('click', () => this.setMinimized(false));
+      root.addEventListener('click', () => this.setMinimized(false));
     }
   }
 }
@@ -146,15 +153,3 @@ function writeSessionMinimized(minimized: boolean): void {
   }
 }
 
-function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (ch) => {
-    switch (ch) {
-      case '&': return '&amp;';
-      case '<': return '&lt;';
-      case '>': return '&gt;';
-      case '"': return '&quot;';
-      case "'": return '&#39;';
-      default: return ch;
-    }
-  });
-}

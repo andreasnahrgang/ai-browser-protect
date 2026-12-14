@@ -207,6 +207,7 @@ export async function reapplyCachedCompanyRules(): Promise<number> {
     }).rules;
     const ageHours = (Date.now() - cache.lastSuccessfulSync) / 3_600_000;
     if (ageHours > config.maxCacheAgeHours) {
+      // eslint-disable-next-line no-console -- reviewed metadata-only debug log
       console.log('[CompanySecrets] Cached rules expired, not reapplying');
       await chrome.storage.local.remove(COMPANY_SECRET_STORAGE_KEYS.CACHE);
       return 0;
@@ -214,6 +215,7 @@ export async function reapplyCachedCompanyRules(): Promise<number> {
 
     const { applied, skipped } = await applyCompanyRules(cachedRules);
     if (applied > 0) {
+      // eslint-disable-next-line no-console -- reviewed metadata-only debug log
       console.log(`[CompanySecrets] Reapplied ${applied} cached rules after offscreen restart`);
     }
     if (skipped > 0) {
@@ -235,6 +237,7 @@ export class CompanySecretsSync {
 
     this.config = await loadCompanySecretsConfig();
     if (!this.config.enabled) {
+      // eslint-disable-next-line no-console -- reviewed metadata-only debug log
       console.log('[CompanySecrets] Disabled via policy');
       return;
     }
@@ -242,6 +245,7 @@ export class CompanySecretsSync {
     await this.sync();
     this.schedulePeriodicSync();
     this.initialized = true;
+    // eslint-disable-next-line no-console -- reviewed metadata-only debug log
     console.log('[CompanySecrets] Initialized');
   }
 
@@ -264,6 +268,7 @@ export class CompanySecretsSync {
             rulesApplied = cached.applied;
             rulesSkipped = cached.skipped;
             source = 'cache';
+            // eslint-disable-next-line no-console -- reviewed metadata-only debug log
             console.log(`[CompanySecrets] Applied ${rulesApplied} cached rules`);
           }
         }
@@ -290,6 +295,7 @@ export class CompanySecretsSync {
           await this.cacheRules([]);
         }
         packStatus = fetched.pack ? this.statusFromPack(fetched.pack, 0, 0) : null;
+        // eslint-disable-next-line no-console -- reviewed metadata-only debug log
         console.log('[CompanySecrets] Sync returned no rules; cleared the matcher');
       } else {
         const result = await applyCompanyRules(fetched.rules);
@@ -308,6 +314,7 @@ export class CompanySecretsSync {
               countSeverity(fetched.rules),
             )
           : null;
+        // eslint-disable-next-line no-console -- reviewed metadata-only debug log
         console.log(`[CompanySecrets] Sync applied ${rulesApplied} rules, skipped ${rulesSkipped}`);
       }
     } catch (error) {
@@ -344,6 +351,7 @@ export class CompanySecretsSync {
           // "zero skipped" just because the LKG cache had no disabled rules.
           rulesSkipped = Math.max(rulesSkipped, cached.skipped);
           source = 'cache';
+          // eslint-disable-next-line no-console -- reviewed metadata-only debug log
           console.log(`[CompanySecrets] Applied ${rulesApplied} cached rules`);
         }
       }
@@ -419,6 +427,7 @@ export class CompanySecretsSync {
   /** Clear rules in the running offscreen document. */
   async clearRules(): Promise<void> {
     await applyCompanyRules([]);
+    // eslint-disable-next-line no-console -- reviewed metadata-only debug log
     console.log('[CompanySecrets] Cleared company rules');
   }
 
@@ -591,6 +600,7 @@ export class CompanySecretsSync {
     }).rules;
     const ageHours = (Date.now() - cache.lastSuccessfulSync) / 3_600_000;
     if (ageHours > this.config.maxCacheAgeHours) {
+      // eslint-disable-next-line no-console -- reviewed metadata-only debug log
       console.log('[CompanySecrets] Cache expired, purging');
       await chrome.storage.local.remove(COMPANY_SECRET_STORAGE_KEYS.CACHE);
       throw new Error('Cache expired');

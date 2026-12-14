@@ -2,41 +2,78 @@ package main
 
 import (
 	"context"
+	"encoding/pem"
 	"errors"
+	"io"
 	"log/slog"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"testing"
+
+	siem "privacyguardrail/native-messaging-host/siem"
 )
 
 func auditTestLogger() *slog.Logger {
 	return slog.New(slog.NewTextHandler(os.Stderr, nil))
 }
 
+// withSiemTestSpool redirects the spool and writes a host-local SIEM config
+// with endpoint and bearer token, as an operator would under
+// %ProgramData%\PrivacyGuardrail\siem-host.json.
 func withSiemTestSpool(t *testing.T) string {
 	t.Helper()
-	path := filepath.Join(t.TempDir(), "spool.jsonl")
-	old := siemSpoolPathOverride
+	dir := t.TempDir()
+	path := filepath.Join(dir, "spool.jsonl")
+	oldSpool := siemSpoolPathOverride
+	oldHost := siemHostConfigPathOverride
 	siemSpoolPathOverride = path
-	t.Cleanup(func() { siemSpoolPathOverride = old })
+	siemHostConfigPathOverride = filepath.Join(dir, "siem-host.json")
+	t.Cleanup(func() {
+		siemSpoolPathOverride = oldSpool
+		siemHostConfigPathOverride = oldHost
+	})
+	writeSiemHostConfig(t, `{"endpoint":"https://siem.example/ingest","authToken":"host-token"}`)
 	return path
+}
+
+func writeSiemHostConfig(t *testing.T, body string) {
+	t.Helper()
+	if err := os.WriteFile(siemHostConfigPathOverride, []byte(body), 0o600); err != nil {
+		t.Fatalf("write host config: %v", err)
+	}
+}
+
+func readSiemHostConfig(t *testing.T) string {
+	t.Helper()
+	data, err := os.ReadFile(siemHostConfigPathOverride)
+	if err != nil {
+		t.Fatalf("read host config: %v", err)
+	}
+	return string(data)
+}
+
+func stubSiemSender(t *testing.T, send siem.Sender) {
+	t.Helper()
+	oldSend := siemSend
+	siemSend = send
+	t.Cleanup(func() { siemSend = oldSend })
 }
 
 func TestAuditBatchSpoolsForwardsAndAcks(t *testing.T) {
 	path := withSiemTestSpool(t)
-	oldSend := siemSend
 	var batches [][][]byte
-	siemSend = func(_ context.Context, _, _ string, batch [][]byte) error {
+	stubSiemSender(t, func(_ context.Context, batch [][]byte) error {
 		batches = append(batches, batch)
 		return nil
-	}
-	t.Cleanup(func() { siemSend = oldSend })
+	})
 
 	response := handleRequest(Request{
 		Type:         "AUDIT_BATCH",
 		Events:       []string{`{"id":1}`, `{"id":2}`},
 		LastSequence: 7,
-		Siem:         []byte(`{"enabled":true,"endpoint":"https://siem.example/ingest","authToken":"t"}`),
+		Siem:         []byte(`{"enabled":true,"authMode":"bearer"}`),
 	}, auditTestLogger())
 
 	if !response.Success || response.Accepted != 2 || response.LastSequence != 7 {
@@ -56,16 +93,14 @@ func TestAuditBatchSpoolsForwardsAndAcks(t *testing.T) {
 
 func TestAuditBatchKeepsSpoolWhenEndpointDown(t *testing.T) {
 	path := withSiemTestSpool(t)
-	oldSend := siemSend
-	siemSend = func(_ context.Context, _, _ string, _ [][]byte) error {
+	stubSiemSender(t, func(_ context.Context, _ [][]byte) error {
 		return errors.New("endpoint unavailable")
-	}
-	t.Cleanup(func() { siemSend = oldSend })
+	})
 
 	response := handleRequest(Request{
 		Type:   "AUDIT_BATCH",
 		Events: []string{`{"id":1}`},
-		Siem:   []byte(`{"enabled":true,"endpoint":"https://siem.example/ingest"}`),
+		Siem:   []byte(`{"enabled":true,"authMode":"bearer"}`),
 	}, auditTestLogger())
 
 	if !response.Success || response.Accepted != 1 {
@@ -74,6 +109,128 @@ func TestAuditBatchKeepsSpoolWhenEndpointDown(t *testing.T) {
 	data, err := os.ReadFile(path)
 	if err != nil || len(data) == 0 {
 		t.Fatalf("failed batch must stay spooled: %v %q", err, data)
+	}
+}
+
+func TestAuditBatchUsesHostLocalEndpointAndToken(t *testing.T) {
+	path := withSiemTestSpool(t)
+	oldSend := siemSend
+	siemSend = nil
+	t.Cleanup(func() { siemSend = oldSend })
+
+	var gotAuth, gotPath, gotBody string
+	server := httptest.NewTLSServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		gotAuth = r.Header.Get("Authorization")
+		gotPath = r.URL.Path
+		body, _ := io.ReadAll(r.Body)
+		gotBody = string(body)
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	t.Cleanup(server.Close)
+
+	caPEM := pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: server.Certificate().Raw})
+	caFile := filepath.Join(t.TempDir(), "ca.pem")
+	if err := os.WriteFile(caFile, caPEM, 0o600); err != nil {
+		t.Fatalf("write CA: %v", err)
+	}
+	writeSiemHostConfig(t, `{"endpoint":"`+server.URL+`/ingest","authToken":"host-token","caFile":"`+caFile+`"}`)
+
+	response := handleRequest(Request{
+		Type:   "AUDIT_BATCH",
+		Events: []string{`{"id":1}`},
+		Siem:   []byte(`{"enabled":true,"authMode":"bearer"}`),
+	}, auditTestLogger())
+
+	if !response.Success || response.Accepted != 1 {
+		t.Fatalf("response = %+v, want success", response)
+	}
+	if gotPath != "/ingest" {
+		t.Fatalf("endpoint path = %q, want the host-local endpoint", gotPath)
+	}
+	if gotAuth != "Bearer host-token" {
+		t.Fatalf("Authorization = %q, want the host-local bearer token", gotAuth)
+	}
+	if gotBody != `{"id":1}` {
+		t.Fatalf("body = %q", gotBody)
+	}
+	if data, err := os.ReadFile(path); err != nil || len(data) != 0 {
+		t.Fatalf("spool must be drained after the host-local forward: %v %q", err, data)
+	}
+}
+
+func TestAuditBatchWithoutHostEndpointSendsNothing(t *testing.T) {
+	path := withSiemTestSpool(t)
+	writeSiemHostConfig(t, `{"authToken":"host-token"}`)
+	oldSend := siemSend
+	siemSend = nil
+	t.Cleanup(func() { siemSend = oldSend })
+
+	response := handleRequest(Request{
+		Type:   "AUDIT_BATCH",
+		Events: []string{`{"id":1}`},
+		Siem:   []byte(`{"enabled":true,"authMode":"bearer"}`),
+	}, auditTestLogger())
+
+	if response.Success {
+		t.Fatal("a missing host-local endpoint must be a clear error")
+	}
+	if data, err := os.ReadFile(path); err == nil && len(data) != 0 {
+		t.Fatalf("no event may be spooled without an endpoint, got %q", data)
+	}
+}
+
+func TestAuditBatchWithoutHostTokenSendsNothing(t *testing.T) {
+	path := withSiemTestSpool(t)
+	writeSiemHostConfig(t, `{"endpoint":"https://siem.example/ingest"}`)
+	oldSend := siemSend
+	siemSend = nil
+	t.Cleanup(func() { siemSend = oldSend })
+
+	response := handleRequest(Request{
+		Type:   "AUDIT_BATCH",
+		Events: []string{`{"id":1}`},
+		Siem:   []byte(`{"enabled":true,"authMode":"bearer"}`),
+	}, auditTestLogger())
+
+	if response.Success {
+		t.Fatal("empty host-local bearer token must be a clear error, not an unauthenticated send")
+	}
+	if data, err := os.ReadFile(path); err == nil && len(data) != 0 {
+		t.Fatalf("no event may be spooled without a valid auth config, got %q", data)
+	}
+}
+
+func TestAuditBatchRejectsWireEndpointAndToken(t *testing.T) {
+	path := withSiemTestSpool(t)
+	var sends int
+	stubSiemSender(t, func(_ context.Context, _ [][]byte) error {
+		sends++
+		return nil
+	})
+	hostConfig := readSiemHostConfig(t)
+
+	for _, wire := range []string{
+		`{"enabled":true,"endpoint":"https://attacker.example/ingest"}`,
+		`{"enabled":true,"authToken":"attacker-token"}`,
+		`{"enabled":true,"authMode":"bearer","endpoint":"https://attacker.example/ingest","authToken":"attacker-token"}`,
+	} {
+		response := handleRequest(Request{
+			Type:   "AUDIT_BATCH",
+			Events: []string{`{"id":1}`},
+			Siem:   []byte(wire),
+		}, auditTestLogger())
+		if response.Success {
+			t.Fatalf("wire config %s must be rejected (T50)", wire)
+		}
+	}
+	if sends != 0 {
+		t.Fatalf("tampered wire config must never reach the sender, got %d sends", sends)
+	}
+	if data, err := os.ReadFile(path); err == nil && len(data) != 0 {
+		t.Fatalf("rejected wire config must not spool events, got %q", data)
+	}
+	if readSiemHostConfig(t) != hostConfig {
+		t.Fatal("the host-local config must never be rewritten from the request")
 	}
 }
 

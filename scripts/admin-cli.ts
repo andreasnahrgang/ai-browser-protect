@@ -1,4 +1,3 @@
-#!/usr/bin/env node
 /**
  * Privacy Guardrail admin CLI.
  *
@@ -30,17 +29,17 @@ import {
   validatePolicy,
   validatePolicyBundle,
   type CorpusText,
-} from '../src/shared/admin-policy';
+} from '../src/console-core/policy-core';
 import {
   applyRuleTransition,
   currentRuleState,
+  emptyRuleLedger,
   RuleLifecycleError,
   parseRuleLedger,
   verifyRuleLedger,
-  RULE_LIFECYCLE_SCHEMA_VERSION,
   type RuleLifecycleAction,
   type RuleLifecycleLedger,
-} from '../src/shared/rule-lifecycle';
+} from '../src/console-core/lifecycle-core';
 import { validateCompanyRuleBundle } from '../src/shared/company-rule-bundle';
 import { normalizeCompanyRuleBundle } from '../src/shared/company-rule-schema';
 
@@ -437,9 +436,10 @@ function readLedger(path: string): RuleLifecycleLedger {
   try {
     return parseRuleLedger(readJson(path));
   } catch (error) {
-    if (error instanceof Error && /readFileSync|ENOENT/.test(error.message)) {
-      return { schemaVersion: RULE_LIFECYCLE_SCHEMA_VERSION, records: [] };
-    }
+    // Realm-safe on purpose: a missing file must start an empty ledger even
+    // when the fs error was created outside this module's realm (test VMs).
+    const message = error instanceof Error ? error.message : String(error);
+    if (/readFileSync|ENOENT/.test(message)) return emptyRuleLedger();
     throw error;
   }
 }
@@ -474,7 +474,7 @@ async function runRules(positionals: string[], flags: Flags): Promise<number> {
     try {
       ledger = readLedger(ledgerPath);
     } catch {
-      ledger = { schemaVersion: RULE_LIFECYCLE_SCHEMA_VERSION, records: [] };
+      ledger = emptyRuleLedger();
     }
     const current = currentRuleState(ledger, info.bundleHash);
     if (flags.json) {

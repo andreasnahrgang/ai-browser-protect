@@ -10,6 +10,55 @@ erzwingt nichts; deterministische Gates (Hooks, `pgscan`) folgen ab GA2
 (ADR 0014). Offsets in den Fundstellen sind UTF-8-Bytes
 (`schemas/engine.contract.md`).
 
+## Installation (Tarball)
+
+Kein npm-Registry-Publish: das Paket ist `"private": true` und wird als Tarball
+an Partner verteilt. Voraussetzung ist Node.js ≥ 20 (`engines.node`).
+
+```bash
+cd mcp-server
+npm pack --pack-destination ../release   # prepack baut dist-mcp/ und bündelt engine/ + install/
+npm install -g ./privacy-guardrail-mcp-<version>.tgz
+privacy-guardrail-mcp                    # stdio-Server (bin)
+cargo build --release --bin pgscan       # Gate-CLI (Rust); nicht im Tarball
+PGSCAN_PATH=../crate/target/release/pgscan pgscan --stdin
+```
+
+Ohne globale Installation in ein Projekt installieren und
+`node_modules/.bin/privacy-guardrail-mcp` im Client eintragen. Der Launcher
+setzt `PG_MCP_WASM_DIR` selbst auf das gebündelte `engine/`; weitere Dateien
+braucht der Server nicht.
+
+Version: `mcp-server/package.json` führt `0.1.0`, das Familienrelease
+(Root-`package.json`) `0.7.0`, der MCP-Handshake meldet `SERVER_VERSION` 0.6.0
+(Literal in `src/server.ts`). ADR 0024 (angenommen am 2026-12-14, Schritt 5
+noch offen) sieht eine einzige Versionsquelle vor; bis zu ihrer Umsetzung
+bleibt die Abweichung bewusst stehen statt durch einen erfundenen Bump
+„geglättet“ zu werden. Dieselbe Abweichung steht als `note` an der Variante
+`v2-mcp` in `compatibility/manifest.json`, damit die Kompatibilitätsmatrix
+keine Einheitlichkeit suggeriert, die es nicht gibt.
+
+### `pgscan`: Rust-Binary, `PGSCAN_PATH` erforderlich
+
+Das Paket bringt **kein** `pgscan` mehr mit (ADR 0024, angenommen am
+2026-12-14). Einzige Gate-CLI ist die Rust-Binärdatei `crate/src/bin/pgscan.rs`
+(Exit 0 = sauber, 2 = Findings, 1 = Fehler; `--stdin` und Dateien;
+metadata-only Allowlist-Projektion). Bauen:
+
+```bash
+cargo build --release --bin pgscan   # → crate/target/release/pgscan
+```
+
+Hook und Pre-Commit-Gate rufen sie ausschließlich über `PGSCAN_PATH` auf. Ist
+die Variable nicht gesetzt oder zeigt sie nicht auf eine ausführbare Datei,
+antwortet der Hook **fail-closed** mit einer Meldung, die den fehlenden Pfad
+benennt; es gibt keinen PATH-Fallback (`pgscan` aus dem PATH wäre eine andere,
+womöglich exit-invertierte Implementierung) und keinen stillen `allow`.
+
+Die signierte Verteilung der Binärdatei ist noch offen (Voraussetzung für
+GA2, `docs/status/mcp-server-weiterentwicklung-maintenance.md`); bis dahin wird
+sie aus dem Repo gebaut und per `PGSCAN_PATH` verdrahtet.
+
 ## Tools
 
 | Tool | Input | Output |
@@ -17,7 +66,7 @@ erzwingt nichts; deterministische Gates (Hooks, `pgscan`) folgen ab GA2
 | `scan_text` | `text`, optional `minConfidence`, `companyRules` | metadata-only Fundstellen: Typ, Byte-Offsets, Score, Source, Counts, Laufzeit — nie Originalwerte |
 | `scan_files` | `paths` (≤ 50), Budgets (Env) | pro Datei Fundstellen wie oben; `partial: true` bei abgeschnittener Datei, `truncated: true` bei überschrittenem Zeitbudget |
 | `redact` | `text` | redigierter Text mit `[EMAIL_1]`-Platzhaltern (gleicher Wert → gleicher Platzhalter je Aufruf), Ersetzungs-Counts |
-| `policy_check` | `text`, optional `enforcementMode`, `minConfidence`, `companyRules` | Modus + Entscheidung (`allow\|review\|confirm\|block`), Fundstellen, Schwere-Grad, Begründungen — ohne Originalwerte |
+| `policy_check` | `text`, optional `enforcementMode`, `minConfidence`, `companyRules`, `companyBundle` | Modus + Entscheidung (`allow\|review\|confirm\|block`), Fundstellen, Schwere-Grad, Begründungen — ohne Originalwerte |
 
 `policy` (Tool-Parameter oder Env-Datei) nutzt die relevanten Felder aus
 `schemas/managed-policy.json`: `enforcementMode`, `minConfidence`,
@@ -49,11 +98,37 @@ Registrierung (Beispiel Claude Code, `mcpServers`):
 
 Env: `PG_MCP_WASM_DIR` (Basis-Verzeichnis mit `pkg/` bzw. `pkg-node/`,
 Default: Repo-Wurzel; bevorzugt wird `pkg-node/`),
-`PG_MCP_POLICY` (Policy-JSON), `PG_MCP_MAX_FILE_BYTES` (Default 1048576),
+`PG_MCP_POLICY` (Policy-JSON), `PG_MCP_MAX_TEXT_BYTES` (Default 1048576,
+Obergrenze für Text-Tools; `scan_files` nutzt denselben Wert pro Datei,
+überschreibbar per `PG_MCP_MAX_FILE_BYTES`),
 `PG_MCP_SCAN_BUDGET_MS` (Default 5000), `PG_MCP_NER` (`fixture` oder
 `transformers`, Default aus) und `PG_MCP_ASSET_ROOT` (Root mit `models/` und
 `vendor/onnxruntime-web/` für NER, Default cwd). Der Server schreibt nur auf stderr
 und nur metadata-only Meldungen.
+
+## Enterprise-Gates (S9 A3)
+
+Company-Regeln gelten im Enterprise-Kontext nur, wenn eine Ed25519-Signatur sie
+abdeckt. Aktivierung: `PG_MCP_COMPANY_TRUST_ROOT=<host-lokales Verzeichnis>`
+(oder `PG_MCP_ENTERPRISE=1`). Der Trust Root ist eine Datei pro Key,
+`<keyId>.pub` mit PEM SubjectPublicKeyInfo; `keyId` ist der SHA-256-Fingerprint
+(erste 16 Bytes, Hex). Der Pfad kommt nie aus Tool-Eingaben.
+
+`policy_check` akzeptiert dann statt `companyRules` ein `companyBundle`
+(`pack`: exakter Pack-Inhalt, `signature`: Inhalt der Detached-Signatur
+`PG-SIG-1 <keyId> <base64>`). Ohne verifiziertes Bundle antwortet das Tool
+fail-closed; direkte oder per Env gelieferte Regeln werden abgelehnt. Fehler
+tragen eine stabile Klasse statt Inhalt: `PACK_SIGNATURE_MISSING`,
+`PACK_SIGNATURE_INVALID`, `PACK_KEY_UNKNOWN`, `PACK_REVOKED`,
+`PACK_MALFORMED`, `PACK_UNSUPPORTED`, `PACK_BUNDLE_MISSING`,
+`ENTERPRISE_RULES_UNVERIFIED`.
+
+SIEM: Der Prozess öffnet keine Verbindung. Ein Host injiziert einen Emitter
+(`setSiemEmitter` aus `mcp-server/src/siem.ts`); Block- und Redact-Entscheidungen
+liefern nur Tool-Name, Entscheidung, Zähler und Dauer. Der Emitter ist
+In-Process, ein Fehler darin bricht keinen Tool-Aufruf. Getestet in
+`tests/mcp-server/enterprise.test.ts` (signiert akzeptiert, manipuliert,
+unbekannter Key, fail-closed ohne Bundle, keine Inhalte im Emitter).
 
 ## Latenzprotokoll (p95, GA1)
 
@@ -108,9 +183,21 @@ Zwei Konventionen, bewusst getrennt:
 
 ### Installation
 
-Zwei Wege, beide ohne Silent-Write:
+Zwei Wege, beide ohne Silent-Write. Die maßgebliche Quelle ist
+`mcp-server/install-claude-hook.mjs`; `prepack` kopiert sie als
+`install/install-claude-hook.mjs` ins Tarball. Der Repo-Einstieg
+`scripts/install-claude-hook.mjs` ist nur ein Wrapper (`import
+'../mcp-server/install-claude-hook.mjs'`) mit identischem CLI-Verhalten — so
+gibt es genau eine Pfadlogik, die das gepackte (`<pkg>/install` +
+`<pkg>/src/hook`) und das Repo-Layout (`<repo>/scripts` +
+`<repo>/mcp-server/src/hook`) selbst erkennt.
 
 ```bash
+# aus dem Tarball
+node node_modules/privacy-guardrail-mcp/install/install-claude-hook.mjs          # <cwd>/.claude/settings.json
+node node_modules/privacy-guardrail-mcp/install/install-claude-hook.mjs --user   # ~/.claude/settings.json
+
+# im Repo
 node scripts/install-claude-hook.mjs          # <repo>/.claude/settings.json (Projekt, committbar)
 node scripts/install-claude-hook.mjs --user   # ~/.claude/settings.json
 ```
@@ -183,12 +270,15 @@ Doppelt abgesichert, weil die Plattform selbst fail-open ist:
 - Der Hook antwortet selbst mit `deny` bei unlesbarem stdin, JSON-Parse-Fehler,
   fehlendem, fehlerhaftem oder timeoutendem `pgscan`. Es gibt keinen Pfad,
   der versehentlich `allow` liefert.
+- Wurde die Eingabe abgeschnitten (20 Strings / 512 KiB-Cap, siehe oben), ist
+  der ungescannte Rest unbekannt: der Hook antwortet `deny`
+  (`input_truncated`), auch wenn im gescannten Präfix nichts gefunden wurde.
 
 ### Umgebungsvariablen
 
 | Variable | Default | Wirkung |
 |---|---|---|
-| `PGSCAN_PATH` | `pgscan` (PATH) | Pfad zur `pgscan`-Binary; fehlt sie, deny |
+| `PGSCAN_PATH` | — (erforderlich) | Pfad zur Rust-`pgscan`-Binary; fehlt sie oder ist sie nicht ausführbar, deny |
 | `PG_HOOK_DENY_ON` | `high` | Schwelle (`critical`/`high`/`medium`/`low`), ab der denied wird |
 | `PG_HOOK_TIMEOUT_MS` | `4000` | internes, geteiltes Scan-Budget; danach deny |
 | `PG_MIN_CONFIDENCE` | — | `--min-confidence` für pgscan, falls gesetzt |
@@ -203,7 +293,8 @@ und die False-Positive-Rate beobachten.
 
 Audit-Zeile: `timestamp`, `tool_name`, `decision`, `counts {total, by_type}`,
 `max_severity`, `error_class` (`pgscan_unavailable`, `pgscan_timeout`,
-`scanner_error`, `input_unreadable`). Ein Log-Fehler bricht den Hook nie ab.
+`scanner_error`, `input_unreadable`, `input_truncated`). Ein Log-Fehler
+bricht den Hook nie ab.
 
 ### Latenz-Budget
 
@@ -296,3 +387,9 @@ CLAUDE.md / AGENTS.md:
 - Der Agent entscheidet, ob er die Tools ruft (Assistenz, kein Gate);
   Eingaben des Agenten bleiben in dessen Transkript — das ist der
   dokumentierte Rest, den ab GA2 Hooks adressieren.
+
+## Weiterführende Dokumentation
+
+- [Partner-Installation](../docs/developer/mcp-server-partner-install.md)
+- [Varianten-Claim-Matrix (V2)](../docs/status/variant-claim-matrix.md)
+- [Detection-Channels](../docs/developer/detection-channels.md)

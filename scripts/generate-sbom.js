@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Generate a CycloneDX SBOM for the production npm dependency graph.
+ * Generate a CycloneDX SBOM for the production npm dependency graph, plus the
+ * `pgscan` gate CLI that ships as a release binary.
  *
  * Usage:
  *   node scripts/generate-sbom.js [--output sbom.cyclonedx.json]
@@ -14,6 +15,29 @@ const fs = require('fs');
 const path = require('path');
 
 const ROOT = path.resolve(__dirname, '..');
+
+/** Version of the crate that produces the `pgscan` binary. */
+function readCrateVersion() {
+  const cargoToml = fs.readFileSync(path.join(ROOT, 'crate', 'Cargo.toml'), 'utf8');
+  return /^version\s*=\s*"([^"]+)"/m.exec(cargoToml)?.[1] || null;
+}
+
+/** Adds pgscan as an application component; `npm sbom` only covers npm deps. */
+function withPgscanComponent(sbom) {
+  const version = readCrateVersion();
+  if (!version) throw new Error('Could not read the crate version from crate/Cargo.toml.');
+  if (typeof sbom !== 'object' || sbom === null) return sbom;
+
+  sbom.components = Array.isArray(sbom.components) ? sbom.components : [];
+  sbom.components.push({
+    type: 'application',
+    name: 'pgscan',
+    version,
+    description:
+      'Rust gate CLI (crate/src/bin/pgscan.rs): metadata-only findings, exit 0 = clean, 2 = findings, 1 = error',
+  });
+  return sbom;
+}
 
 function parseArgs(argv) {
   let output = 'sbom.cyclonedx.json';
@@ -43,9 +67,9 @@ function main() {
   }
 
   // Validate before writing so a broken SBOM cannot be signed.
-  JSON.parse(result.stdout);
+  const sbom = withPgscanComponent(JSON.parse(result.stdout));
   const target = path.resolve(ROOT, output);
-  fs.writeFileSync(target, result.stdout, 'utf8');
+  fs.writeFileSync(target, `${JSON.stringify(sbom, null, 2)}\n`, 'utf8');
   console.log(`Wrote ${path.relative(ROOT, target)}`);
 }
 

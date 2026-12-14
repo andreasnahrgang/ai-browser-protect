@@ -232,4 +232,16 @@ describe('gateway detection service', () => {
     expect(warmed.listening).toBe(true);
     await new Promise<void>((resolve) => warmed.close(() => resolve()));
   });
+
+  it('refuses to start without a token on a non-loopback host', async () => {
+    const saved = process.env.PG_GATEWAY_TOKEN;
+    delete process.env.PG_GATEWAY_TOKEN;
+    try {
+      await expect(startGateway({ host: '0.0.0.0', port: 0, warmup: false })).rejects.toThrow(
+        /PG_GATEWAY_TOKEN/
+      );
+    } finally {
+      if (saved !== undefined) process.env.PG_GATEWAY_TOKEN = saved;
+    }
+  });
 });

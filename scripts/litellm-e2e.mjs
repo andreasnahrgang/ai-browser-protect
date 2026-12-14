@@ -138,7 +138,33 @@ try {
   const blockBody = await responseC.text();
   assert(blockBody.includes('Blocked entity detected'), 'block response has no block reason');
 
-  console.log('litellm e2e: ok (input masking, streamed tool-call masking, block)');
+  // D. Load: latency through LiteLLM + the guardrail round-trip.
+  const loadCount = 30;
+  const loadLatencies = [];
+  for (let index = 0; index < loadCount; index += 1) {
+    const started = performance.now();
+    const responseD = await fetch('http://127.0.0.1:4000/v1/chat/completions', {
+      method: 'POST',
+      headers: auth,
+      body: JSON.stringify({
+        model: 'mock-gpt',
+        messages: [{ role: 'user', content: `Kontakt ${index}: max@example.com` }],
+      }),
+    });
+    if (!responseD.ok) {
+      throw new Error(`load request ${index} failed: ${responseD.status} ${await responseD.text()}`);
+    }
+    await responseD.text();
+    loadLatencies.push(performance.now() - started);
+  }
+  loadLatencies.sort((a, b) => a - b);
+  const percentile = (p) =>
+    loadLatencies[Math.min(loadLatencies.length - 1, Math.ceil((p / 100) * loadLatencies.length) - 1)];
+  console.log(
+    `litellm load: n=${loadCount} p50=${percentile(50).toFixed(1)}ms p95=${percentile(95).toFixed(1)}ms`
+  );
+
+  console.log('litellm e2e: ok (input masking, streamed tool-call masking, block, load)');
 } finally {
   for (const child of children.reverse()) child.kill('SIGTERM');
 }

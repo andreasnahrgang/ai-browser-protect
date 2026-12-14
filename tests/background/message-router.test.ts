@@ -4,6 +4,7 @@ import { ADAPTER_HEALTH_STORAGE_KEY } from '../../src/shared/adapter-health';
 
 jest.mock('../../src/background/company-secrets-sync', () => ({
   rollbackCompanyRules: jest.fn(),
+  reapplyCachedCompanyRules: jest.fn(async () => 0),
 }));
 
 type MessageListener = (
@@ -102,6 +103,12 @@ async function setupHarness(opts: {
   };
 }
 
+/** The stored audit events, in append order. */
+function auditEvents(h: Harness): Array<{ type: string }> {
+  const log = h.store['pg_audit_log'] as { events?: Array<{ type: string }> } | undefined;
+  return log?.events ?? [];
+}
+
 describe('background message router', () => {
   test('forwards DETECT_PII with config resolved from settings and relays the result', async () => {
     const h = await setupHarness({ settings: { nerProvider: 'transformers' } });
@@ -144,6 +151,61 @@ describe('background message router', () => {
       payload: { requestId: 'r2', spans: [], timings: { totalMs: 0 } },
       error: 'offscreen exploded',
     });
+  });
+
+  test('runs a typing-origin detection but writes no audit event for it', async () => {
+    const h = await setupHarness();
+
+    const response = await h.send({
+      type: 'DETECT_PII',
+      payload: { text: 'max@example.com', requestId: 'typing-1', origin: 'typing' },
+    });
+
+    expect(response).toEqual({
+      type: 'PII_RESULT',
+      payload: { requestId: 'typing-1', spans: [] },
+    });
+    expect(h.sendMessage).toHaveBeenCalledWith(
+      expect.objectContaining({ type: 'DETECT_PII', payload: expect.objectContaining({ origin: 'typing' }) }),
+    );
+    expect(auditEvents(h)).toHaveLength(0);
+  });
+
+  test('writes no audit event when a typing-origin detection fails', async () => {
+    const h = await setupHarness({
+      sendMessage: (message) => {
+        if (message?.type === 'DETECT_PII') throw new Error('offscreen exploded');
+        return undefined;
+      },
+    });
+
+    const response = await h.send({
+      type: 'DETECT_PII',
+      payload: { text: 'max@example.com', requestId: 'typing-2', origin: 'typing' },
+    });
+
+    expect(response).toMatchObject({ type: 'PII_RESULT', error: 'offscreen exploded' });
+    expect(auditEvents(h)).toHaveLength(0);
+  });
+
+  test('keeps auditing paste and pre-send detections', async () => {
+    const h = await setupHarness();
+
+    await h.send({
+      type: 'DETECT_PII',
+      payload: { text: 'hello', requestId: 'paste-1', origin: 'paste' },
+    });
+    await h.send({
+      type: 'DETECT_PII',
+      payload: { text: 'hello', requestId: 'pre-send-1', origin: 'pre-send' },
+    });
+    await h.send({ type: 'DETECT_PII', payload: { text: 'hello', requestId: 'plain-1' } });
+
+    expect(auditEvents(h).map((event) => event.type)).toEqual([
+      'detection.completed',
+      'detection.completed',
+      'detection.completed',
+    ]);
   });
 
   test('a canceled request id turns a later forwarding failure into DETECTION_CANCELED', async () => {

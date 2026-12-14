@@ -3,8 +3,8 @@
  * Privacy Guardrail gate for pre-commit hooks and CI.
  *
  * Copy this file to `.privacy-guardrail/pre-commit.mjs` in the target repo
- * (the extension installer does that after consent). It needs `pgscan` on
- * PATH or `PGSCAN_PATH` pointing at the binary, plus Node.js.
+ * (the extension installer does that after consent). It needs the Rust
+ * `pgscan` binary via `PGSCAN_PATH` (no PATH fallback, ADR 0024), plus Node.js.
  *
  * Modes:
  *   node .privacy-guardrail/pre-commit.mjs            # staged files (pre-commit)
@@ -14,7 +14,7 @@
  * Output is metadata-only: type counts and the max severity, never values.
  */
 import { execFileSync, spawnSync } from 'node:child_process';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { accessSync, constants, existsSync, readFileSync, statSync } from 'node:fs';
 
 const SEVERITY_RANK = { critical: 4, high: 3, medium: 2, low: 1 };
 const TYPE_SEVERITY = {
@@ -34,7 +34,7 @@ const TYPE_SEVERITY = {
 };
 const DENY_ON = String(process.env.PG_GATE_DENY_ON ?? 'high').toLowerCase();
 const THRESHOLD = SEVERITY_RANK[DENY_ON] ? DENY_ON : 'high';
-const PGSCAN_PATH = process.env.PGSCAN_PATH || 'pgscan';
+const PGSCAN_PATH = (process.env.PGSCAN_PATH ?? '').trim();
 const TIMEOUT_MS = Number(process.env.PG_GATE_TIMEOUT_MS ?? 30000);
 const MIN_CONFIDENCE = process.env.PG_MIN_CONFIDENCE ?? '0.5';
 const MAX_FILE_BYTES = 1024 * 1024;
@@ -42,6 +42,22 @@ const MAX_FILE_BYTES = 1024 * 1024;
 function fail(message) {
   process.stderr.write(`Privacy Guardrail: ${message}\n`);
   process.exit(1);
+}
+
+/** Fail closed unless PGSCAN_PATH names an executable Rust `pgscan`. */
+function scannerProblem() {
+  if (!PGSCAN_PATH) {
+    return (
+      'scanner unavailable — PGSCAN_PATH is not set. Build the Rust gate CLI ' +
+      '(`cargo build --release --bin pgscan`) and point PGSCAN_PATH at the binary.'
+    );
+  }
+  try {
+    accessSync(PGSCAN_PATH, constants.X_OK);
+  } catch {
+    return `scanner unavailable — PGSCAN_PATH (${PGSCAN_PATH}) is not an executable file.`;
+  }
+  return null;
 }
 
 function git(args) {
@@ -86,6 +102,9 @@ function rank(severity) {
 
 const files = textFiles(changedFiles());
 if (files.length === 0) process.exit(0);
+
+const problem = scannerProblem();
+if (problem) fail(problem);
 
 const result = spawnSync(PGSCAN_PATH, [...files, '--min-confidence', MIN_CONFIDENCE], {
   encoding: 'utf8',

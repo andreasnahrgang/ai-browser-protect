@@ -43,7 +43,7 @@ import { emitAuditEvent } from '../shared/audit/client';
 import type { OsKeyProvider, OsWrapInfo } from '../shared/crypto/vault-crypto';
 import type { AuditEvent, AuditVerificationResult } from '../shared/audit/types';
 import type { ManagedPolicyState } from '../shared/managed-policy';
-import type { EnforcementMode } from '../shared/message-types';
+import type { EnforcementMode, TypingReviewMode } from '../shared/message-types';
 export type ListError = string | null;
 
 export type OptionsModel = {
@@ -120,6 +120,7 @@ export type OptionsModel = {
 
   setCancelDetectionBehavior: (value: CancelDetectionBehavior) => Promise<void>;
   setEnforcementMode: (value: EnforcementMode) => Promise<void>;
+  setTypingReview: (value: TypingReviewMode) => Promise<void>;
   setSkipCodeBlocks: (value: boolean) => Promise<void>;
 
   setDebug: (value: boolean) => Promise<void>;

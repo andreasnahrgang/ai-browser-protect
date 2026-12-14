@@ -160,8 +160,11 @@ async function handleMessage(
 ): Promise<void> {
   switch (message.type) {
     case "DETECT_PII": {
+      // Typing reviews are debounced per keystroke burst; auditing them would
+      // flood the hash chain (ADR 0020). Paste and pre-send keep their audit.
+      const auditDetection = message.payload.testConsole !== true && message.payload.origin !== "typing";
       if (message.payload.text.length > MAX_DETECTION_TEXT_LENGTH) {
-        if (message.payload.testConsole !== true) {
+        if (auditDetection) {
           await recordAudit({
             type: "detection.failed",
             severity: "warning",
@@ -201,7 +204,7 @@ async function handleMessage(
         });
         const result = response as PiiResultResponse | DetectionCanceledResponse | undefined;
         if (
-          message.payload.testConsole !== true
+          auditDetection
           && result?.type === "PII_RESULT"
           && !("error" in result && result.error)
         ) {
@@ -213,7 +216,7 @@ async function handleMessage(
           sendResponse(canceledResponse(message.payload.requestId));
           break;
         }
-        if (message.payload.testConsole !== true) {
+        if (auditDetection) {
           await recordDetectionAudit("failed", [], 0);
         }
         sendResponse({

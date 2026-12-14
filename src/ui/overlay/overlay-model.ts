@@ -10,21 +10,37 @@
 
 import { derived, get, writable, type Readable, type Writable } from 'svelte/store';
 import type { EntityType, FeedbackEntry, PiiSpan } from '../../shared/message-types';
+import type { ParsedTable } from '../../content/structured/table-parser';
 import {
   byteOffsetToStringIndex,
   stringIndexToByteOffset,
 } from '../../shared/text-offsets';
 import { buildHighlightedHtml, buildPreview } from './overlay-text';
+import { buildTableView, type TableView } from './overlay-table';
 
 export { truncate } from './overlay-text';
+export type { CellDecision, TableCellView, TableView } from './overlay-table';
 
 export interface OverlayCallbacks {
-  onConfirm: (approvedSpans: PiiSpan[]) => void;
+  /**
+   * `approvedCells` is set only on the table path: the accepted cells with
+   * their effective entity type, so the caller can render the redacted TSV
+   * instead of post-processing flat text (ADR 0012 A4).
+   */
+  onConfirm: (approvedSpans: PiiSpan[], approvedCells?: ApprovedCell[]) => void;
   onPasteOriginal: () => boolean | Promise<boolean>;
   onCancel: () => void;
   onFeedback: (entry: FeedbackEntry) => void;
   onAddToAllowlist: (text: string) => void;
   onEditDetails: (text: string) => void;
+}
+
+/** One accepted table cell: the whole cell is replaced by one placeholder. */
+export interface ApprovedCell {
+  row: number;
+  col: number;
+  entityType: EntityType;
+  text: string;
 }
 
 export interface SpanState {
@@ -51,6 +67,18 @@ export interface DismissMenuState {
   anchorRect: { top: number; right: number; bottom: number; left: number };
 }
 
+/**
+ * Table review binding (ADR 0012 A4): the parser's matrix plus the span
+ * indices of every cell's findings. The indices refer to the `spans`
+ * constructor argument, so a cell decision flows through the very same
+ * approve/anonymise path as a span decision.
+ */
+export interface TableReview {
+  table: ParsedTable;
+  /** Span indices grouped by anchor cell key, see `cellKey(row, col)`. */
+  cellSpanIndices: Readonly<Record<string, readonly number[]>>;
+}
+
 export type ThresholdResolver = (span: PiiSpan) => number;
 
 /**
@@ -65,6 +93,7 @@ export type PreviewResolverFactory = () => PreviewResolver;
 export class OverlayModel {
   readonly originalText: string;
   readonly timings?: { totalMs: number };
+  readonly tableReview: TableReview | null;
   private readonly thresholdFn: ThresholdResolver | null;
   private readonly callbacks: OverlayCallbacks;
   private destroyed = false;
@@ -81,6 +110,8 @@ export class OverlayModel {
   previewText: Readable<string>;
   mainIndices: Readable<number[]>;
   codeBlockIndices: Readable<number[]>;
+  /** Matrix view for structured pastes; `null` on the plain-text path. */
+  tableView: Readable<TableView | null>;
 
   private readonly previewResolverFactory: PreviewResolverFactory | null;
   private readonly lockedFn: ((span: PiiSpan) => boolean) | null;
@@ -93,9 +124,11 @@ export class OverlayModel {
     timings?: { totalMs: number },
     previewResolverFactory?: PreviewResolverFactory,
     lockedFn?: (span: PiiSpan) => boolean,
+    tableReview?: TableReview | null,
   ) {
     this.previewResolverFactory = previewResolverFactory ?? null;
     this.lockedFn = lockedFn ?? null;
+    this.tableReview = tableReview ?? null;
     this.originalText = originalText;
     this.callbacks = callbacks;
     this.thresholdFn =
@@ -160,6 +193,11 @@ export class OverlayModel {
       for (let i = 0; i < states.length; i++) if (states[i].span.inCodeBlock) out.push(i);
       return out;
     });
+    this.tableView = derived(this.spanStates, (states) =>
+      this.tableReview
+        ? buildTableView(this.tableReview.table, this.tableReview.cellSpanIndices, states)
+        : null,
+    );
   }
 
   /**
@@ -223,14 +261,42 @@ export class OverlayModel {
   confirmDismiss(persist: 'none' | 'value' | 'pattern'): void {
     const menu = get(this.dismissMenu);
     if (!menu) return;
-    // A locked span is not dismissible at all; close the menu without
-    // touching the span or emitting feedback.
-    if (get(this.spanStates)[menu.index]?.locked) {
-      this.dismissMenu.set(null);
-      return;
-    }
-    const index = menu.index;
-    const willWhitelist = persist !== 'none';
+    this.dismissMenu.set(null);
+    this.dismissSpan(menu.index, persist);
+  }
+
+  /**
+   * Cell actions delegate to the span actions of the cell's findings, which
+   * is what makes a cell behave exactly like one span — dismiss and lock
+   * included (ADR 0012 A4).
+   */
+  toggleCell(row: number, col: number, enabled: boolean): void {
+    for (const index of this.cellSpanIndices(row, col)) this.toggle(index, enabled);
+  }
+
+  retypeCell(row: number, col: number, newType: EntityType): void {
+    for (const index of this.cellSpanIndices(row, col)) this.retype(index, newType);
+  }
+
+  openDismissMenuCell(
+    row: number,
+    col: number,
+    anchorRect: DismissMenuState['anchorRect'],
+  ): void {
+    // Locked findings are not dismissible, so open the menu for one that is.
+    const index = this.cellSpanIndices(row, col).find(
+      (i) => !get(this.spanStates)[i]?.locked,
+    );
+    if (index === undefined) return;
+    this.openDismissMenu(index, anchorRect);
+  }
+
+  dismissCell(row: number, col: number, persist: 'none' | 'value' | 'pattern'): void {
+    for (const index of this.cellSpanIndices(row, col)) this.dismissSpan(index, persist);
+  }
+
+  /** Dismiss one span; the shared core of the menu and the cell action. */
+  private dismissSpan(index: number, persist: 'none' | 'value' | 'pattern'): void {
     let snapshot: SpanState | undefined;
     this.spanStates.update((states) => {
       snapshot = states[index];
@@ -240,12 +306,11 @@ export class OverlayModel {
         ...snapshot,
         enabled: false,
         manualOverride: true,
-        whitelisted: willWhitelist,
+        whitelisted: persist !== 'none',
       };
       return next;
     });
-    this.dismissMenu.set(null);
-    if (!snapshot) return;
+    if (!snapshot || snapshot.locked) return;
     const cap = snapshot;
     this.callbacks.onFeedback({
       text: cap.span.text,
@@ -307,14 +372,15 @@ export class OverlayModel {
 
   confirm(): PiiSpan[] {
     if (this.destroyed) return [];
-    this.destroyed = true;
     const states = get(this.spanStates);
     const manuals = get(this.manualSpans);
     const approved = states
       .filter((s) => s.enabled)
       .map((s) => withEffectiveLabel(s.span, s.entityType));
     const all = [...approved, ...manuals];
-    this.callbacks.onConfirm(all);
+    const cells = this.approvedCells(states);
+    this.destroyed = true;
+    this.callbacks.onConfirm(all, cells.length > 0 ? cells : undefined);
     return all;
   }
 
@@ -331,6 +397,32 @@ export class OverlayModel {
 
   isDestroyed(): boolean {
     return this.destroyed;
+  }
+
+  private cellSpanIndices(row: number, col: number): number[] {
+    return get(this.tableView)?.grid[row]?.[col]?.spanIndices ?? [];
+  }
+
+  /**
+   * Accepted renderable cells of the table view. A mixed cell counts as
+   * accepted: at least one of its findings stays selected, and the whole cell
+   * is replaced by a single placeholder either way (ADR 0012 §8).
+   */
+  private approvedCells(states: readonly SpanState[]): ApprovedCell[] {
+    const view = get(this.tableView);
+    if (!view) return [];
+    const cells: ApprovedCell[] = [];
+    for (const line of view.grid) {
+      for (const cell of line) {
+        if (cell.covered || cell.decision === 'none' || cell.decision === 'rejected') continue;
+        const enabled = cell.spanIndices.find((index) => states[index]?.enabled);
+        const entityType =
+          cell.entityType ?? (enabled === undefined ? null : states[enabled].entityType);
+        if (!entityType) continue;
+        cells.push({ row: cell.row, col: cell.col, entityType, text: cell.text });
+      }
+    }
+    return cells;
   }
 
   private extractContext(start: number, end: number): string {

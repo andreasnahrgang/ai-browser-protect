@@ -158,6 +158,100 @@ function Install-TrustedKeys {
     }
 }
 
+function Initialize-PkiDirectory {
+    # ADR 0021 §2: client certificate, key and CA live here. The install
+    # directory grants Users:RX inheritable, so pki turns inheritance off and
+    # grants only Administrators and SYSTEM. Which additional host identity
+    # may read the key is an open E2 decision and is granted by the operator;
+    # group Users is deliberately excluded.
+    param([string]$Path)
+
+    if (-not (Test-Path $Path)) {
+        New-Item -ItemType Directory -Path $Path -Force | Out-Null
+    }
+
+    & icacls.exe $Path "/inheritance:r" "/grant:r" `
+        "*S-1-5-32-544:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "icacls failed on the pki directory (exit $LASTEXITCODE)"
+    }
+}
+
+function Initialize-SiemHostConfig {
+    # ADR 0021 §2 (T40/T41): endpoint and bearer token live host-locally in
+    # siem-host.json, never in the extension. The empty template is created
+    # only when the file is missing: an upgrade must never overwrite an
+    # operator's endpoint or silently drop its token.
+    #
+    # The file is restricted to Administrators and SYSTEM, so the identity the
+    # host runs under needs an explicit read grant (E2, like pki).
+    param([string]$Path)
+
+    if (Test-Path $Path) {
+        Write-Host "Kept the existing SIEM host config $Path."
+        return
+    }
+
+    $template = [ordered]@{
+        endpoint  = ""
+        authToken = ""
+        certFile  = ""
+        keyFile   = ""
+        caFile    = ""
+    } | ConvertTo-Json -Depth 4
+    $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
+    [System.IO.File]::WriteAllText($Path, $template, $utf8NoBom)
+
+    & icacls.exe $Path "/inheritance:r" "/grant:r" `
+        "*S-1-5-32-544:F" "*S-1-5-18:F" | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "icacls failed on the SIEM host config (exit $LASTEXITCODE)"
+    }
+}
+
+function Initialize-SpoolDirectory {
+    # ADR 0021 §6/E6 (T45): the spool no longer sits under the install
+    # directory, which grants Users:RX. It lives in the per-user cache
+    # directory (%LOCALAPPDATA%, non-roaming), where the host can write under
+    # the user token. For the installing user the ACL is pinned explicitly:
+    # owner + SYSTEM + Administrators, inheritance off, no Users entry.
+    # Other users get the same effective set from their profile ACL on first
+    # run; an installer cannot create another user's profile directory.
+    param([string]$Path)
+
+    if (-not (Test-Path $Path)) {
+        New-Item -ItemType Directory -Path $Path -Force | Out-Null
+    }
+
+    $ownerSid = [Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    & icacls.exe $Path "/inheritance:r" "/grant:r" `
+        "*${ownerSid}:(OI)(CI)F" "*S-1-5-18:(OI)(CI)F" "*S-1-5-32-544:(OI)(CI)F" | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        throw "icacls failed on the spool directory (exit $LASTEXITCODE)"
+    }
+}
+
+function Protect-LegacySiemSpool {
+    # The pre-E6 spool lived under the install directory and inherited
+    # Users:RX. The host no longer reads it; keep the events but close the
+    # file ACL so the audit metadata stops leaking, and tell the operator.
+    param([string]$Path)
+
+    $secured = 0
+    foreach ($file in @($Path, "$Path.retry")) {
+        if (-not (Test-Path $file)) { continue }
+        & icacls.exe $file "/inheritance:r" "/grant:r" `
+            "*S-1-5-32-544:F" "*S-1-5-18:F" | Out-Null
+        if ($LASTEXITCODE -ne 0) {
+            throw "icacls failed on the legacy SIEM spool (exit $LASTEXITCODE)"
+        }
+        $secured++
+    }
+    if ($secured -gt 0) {
+        Write-Warning "Secured the legacy SIEM spool $Path; the host now spools per user. Drain or remove the old file (ADR 0021 §6)."
+    }
+}
+
 function Stop-RunningHost {
     Get-Process -Name "CompanySecretsHost" -ErrorAction SilentlyContinue |
         Stop-Process -Force -ErrorAction SilentlyContinue
@@ -267,6 +361,12 @@ try {
     if ($installDirExisted) {
         if (Test-Path $backupDir) { Remove-Item -Path $backupDir -Recurse -Force }
         Copy-Item -Path $installDir -Destination $backupDir -Recurse -Force
+        # Copy-Item does not carry explicit ACLs: the backup'd pki directory
+        # would inherit Users:RX from ProgramData. Re-apply the restriction.
+        $backupPki = Join-Path $backupDir "pki"
+        if (Test-Path $backupPki) {
+            Initialize-PkiDirectory -Path $backupPki
+        }
     }
 
     if (-not (Test-Path $installDir)) {
@@ -322,6 +422,23 @@ try {
 
     Set-InstallDirectoryAcl -Path $installDir -RulesPath $installedRulesPath `
         -SignaturePath "$installedRulesPath.sig" -ServiceAccountSid $rulesServiceAccountSid
+
+    # Keep the custody directory outside the Users:RX inheritance and outside
+    # the service account's reach (ADR 0021 §2, T40/T41).
+    Initialize-PkiDirectory -Path (Join-Path $installDir "pki")
+
+    # Host-local forwarding config: created empty, never overwritten.
+    Initialize-SiemHostConfig -Path (Join-Path $installDir "siem-host.json")
+
+    # The spool and its .retry/.drops state are per-user, outside the
+    # Users:RX install directory (ADR 0021 §6/E6). An old machine-wide spool
+    # is kept but closed and reported, never silently ignored.
+    if ($env:LOCALAPPDATA) {
+        Initialize-SpoolDirectory -Path (Join-Path $env:LOCALAPPDATA "PrivacyGuardrail\siem")
+    } else {
+        Write-Warning "LOCALAPPDATA is not set; the host creates the per-user spool directory on first run."
+    }
+    Protect-LegacySiemSpool -Path (Join-Path $installDir "siem-spool.jsonl")
 
     foreach ($key in $registryKeys) {
         $existed = Test-Path $key

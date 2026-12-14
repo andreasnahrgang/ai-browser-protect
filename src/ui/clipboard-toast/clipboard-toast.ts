@@ -44,13 +44,15 @@ export class ClipboardToast {
     this.shadow = this.host.attachShadow({ mode: 'closed' });
     this.shadow.innerHTML = `
       <style>${CLIPBOARD_TOAST_STYLES}</style>
-      <div class="pg-toast pg-design-surface" data-theme="${this.theme}" role="status" aria-live="polite" aria-atomic="true">
+      <div class="pg-toast pg-design-surface" role="status" aria-live="polite" aria-atomic="true">
         <span class="pg-toast-status" aria-hidden="true"></span>
         <span class="pg-toast-msg pg-design-muted">Copied — contains replaced items. Restore originals?</span>
         <button class="pg-toast-btn pg-design-button" id="pg-clipboard-replace-btn" type="button">Replace with originals</button>
       </div>
     `;
     this.toastEl = this.shadow.querySelector('.pg-toast');
+    // Theme is an attribute value, never template markup.
+    if (this.toastEl) this.toastEl.dataset.theme = this.theme;
     this.msgEl = this.shadow.querySelector('.pg-toast-msg');
     this.btnEl = this.shadow.querySelector('.pg-toast-btn');
 

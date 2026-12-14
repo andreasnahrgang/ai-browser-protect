@@ -12,6 +12,8 @@ type WasmModule = {
   is_ner_ready(): boolean;
   default_config(): string;
   update_company_rules(rules_json: string): string;
+  /** Throws (wasm-bindgen `Result`) on invalid input; returns a JSON cell-scan table. */
+  detect_company_cells(cells_json: string, rules_json: string): string;
 };
 
 let wasmModule: WasmModule | null = null;
@@ -50,6 +52,7 @@ export async function ensureWasm(): Promise<void> {
       is_ner_ready: mod.is_ner_ready,
       default_config: mod.default_config,
       update_company_rules: mod.update_company_rules,
+      detect_company_cells: mod.detect_company_cells,
     };
   })();
 
@@ -113,4 +116,51 @@ export async function updateCompanyRules(
     throw new Error(parsed.errors?.join('; ') ?? 'WASM rejected the company-rule bundle');
   }
   return { success: true, applied: parsed.applied };
+}
+
+/** One pasted table cell at the WASM boundary. The cell address is transport data, never a span field. */
+export type { CellScanInput, CellScanResult, CellScanStatus } from '../shared/message-types';
+import type { CellScanInput, CellScanResult } from '../shared/message-types';
+
+export interface CompanyCellScanResult {
+  cells: CellScanResult[];
+  /** False when at least one cell is not `complete`. */
+  complete: boolean;
+}
+
+/**
+ * Scan pasted table cells with the built-in regexes and company rules under one
+ * global time budget across all cells.
+ *
+ * `rules` overrides the rules loaded via `updateCompanyRules`; omit it to use
+ * the applied bundle. Throws on invalid input instead of returning a partial
+ * result that would read as clean.
+ */
+export async function detectCompanyCells(
+  cells: CellScanInput[],
+  rules: WasmCompanyRule[] = [],
+): Promise<CompanyCellScanResult> {
+  await ensureWasm();
+
+  let raw: string;
+  try {
+    raw = wasmModule!.detect_company_cells(
+      JSON.stringify(cells),
+      rules.length > 0 ? JSON.stringify(rules) : '',
+    );
+  } catch (error) {
+    const reason = error instanceof Error ? error.message : String(error);
+    throw new Error(`WASM rejected the cell scan: ${reason}`);
+  }
+
+  let parsed: CompanyCellScanResult;
+  try {
+    parsed = JSON.parse(raw) as CompanyCellScanResult;
+  } catch {
+    throw new Error('WASM returned an invalid cell-scan result');
+  }
+  if (!Array.isArray(parsed.cells) || typeof parsed.complete !== 'boolean') {
+    throw new Error('WASM returned an invalid cell-scan result');
+  }
+  return parsed;
 }

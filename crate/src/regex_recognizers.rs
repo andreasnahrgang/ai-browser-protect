@@ -91,6 +91,17 @@ static COMPANY_RULES: Mutex<Vec<CompiledCompanyRule>> = Mutex::new(Vec::new());
 /// Update company secret rules from WASM bridge (called from JS).
 /// Replaces all existing rules.
 pub fn update_company_rules(rules: Vec<WasmCompanyRule>) -> Result<usize, Vec<String>> {
+    let compiled = compile_company_rules(rules)?;
+    let applied = compiled.len();
+    *COMPANY_RULES.lock().unwrap_or_else(|e| e.into_inner()) = compiled;
+    Ok(applied)
+}
+
+/// Validate and compile a rule bundle. Never touches the active rules, so the
+/// cell scan can run a per-call bundle without changing global state.
+fn compile_company_rules(
+    rules: Vec<WasmCompanyRule>,
+) -> Result<Vec<CompiledCompanyRule>, Vec<String>> {
     if rules.len() > MAX_COMPANY_RULES {
         return Err(vec![format!(
             "rule bundle contains {} rules, limit is {}",
@@ -187,9 +198,7 @@ pub fn update_company_rules(rules: Vec<WasmCompanyRule>) -> Result<usize, Vec<St
             .cmp(&a.priority)
             .then(b.regex.as_str().len().cmp(&a.regex.as_str().len()))
     });
-    let applied = compiled.len();
-    *COMPANY_RULES.lock().unwrap_or_else(|e| e.into_inner()) = compiled;
-    Ok(applied)
+    Ok(compiled)
 }
 
 /// Run company secret recognizers against the input text.
@@ -202,20 +211,37 @@ pub fn detect_company_secrets(text: &str) -> Vec<PiiSpan> {
     }
 
     let rules = COMPANY_RULES.lock().unwrap_or_else(|e| e.into_inner());
-    let started = now_ms();
+    let deadline = now_ms() + COMPANY_RULE_TIME_BUDGET_MS;
+    scan_company_rules(&rules, text, deadline).0
+}
+
+/// Scan one text with already-compiled rules.
+///
+/// `deadline` is an absolute `now_ms()` timestamp. Returns the spans found and
+/// whether the scan ran to completion; a time or match cap that ends it early
+/// is reported, never silently dropped (ADR 0012 §7).
+fn scan_company_rules(
+    rules: &[CompiledCompanyRule],
+    text: &str,
+    deadline: f64,
+) -> (Vec<PiiSpan>, bool) {
     let mut spans = Vec::new();
+    let mut complete = true;
 
     'rules: for rule in rules.iter() {
         if spans.len() >= MAX_COMPANY_SPANS {
+            complete = false;
             break;
         }
         let mut matches = 0usize;
         for mat in rule.regex.find_iter(text) {
             matches += 1;
             if matches > MAX_MATCHES_PER_RULE || spans.len() >= MAX_COMPANY_SPANS {
-                break;
+                complete = false;
+                break 'rules;
             }
-            if matches % 64 == 0 && now_ms() - started > COMPANY_RULE_TIME_BUDGET_MS {
+            if matches % 64 == 0 && now_ms() >= deadline {
+                complete = false;
                 break 'rules;
             }
             // Suppressed matches still count toward the per-rule cap above,
@@ -258,12 +284,141 @@ pub fn detect_company_secrets(text: &str) -> Vec<PiiSpan> {
             span.severity = rule.severity.clone();
             spans.push(span);
         }
-        if now_ms() - started > COMPANY_RULE_TIME_BUDGET_MS {
+        if now_ms() >= deadline {
+            complete = false;
             break;
         }
     }
 
-    spans
+    (spans, complete)
+}
+
+/// One table cell crossing the WASM boundary. The cell address (`index`) stays
+/// in the transport result; it never enters a `PiiSpan` (ADR 0012 §3).
+#[derive(Debug, Clone, serde::Deserialize)]
+pub struct WasmCellInput {
+    #[serde(default)]
+    pub index: usize,
+    #[serde(default)]
+    pub text: String,
+}
+
+/// How completely one cell was scanned. Only `Complete` may be treated as
+/// clean. Wire field, not an audit field.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum CellScanStatus {
+    Complete,
+    Partial,
+    Skipped,
+}
+
+#[derive(Debug, serde::Serialize)]
+pub struct CellScanResult {
+    pub index: usize,
+    pub spans: Vec<PiiSpan>,
+    pub status: CellScanStatus,
+}
+
+#[derive(Debug, serde::Serialize)]
+pub struct TableScanResult {
+    pub cells: Vec<CellScanResult>,
+    /// False when at least one cell is not `complete`, e.g. a time- or
+    /// size-capped scan (ADR 0012 §7).
+    pub complete: bool,
+}
+
+/// Cap from ADR 0012 §5, re-enforced at the WASM boundary: an oversized cell
+/// payload is an error, never a silently truncated table.
+const MAX_CELLS_PER_TABLE: usize = 20_000;
+
+/// Scan table cells with the built-in regexes and the company rules under one
+/// global time budget across all cells (ADR 0012 §7). The cell a budget ends in
+/// is `partial`; cells never started are `skipped`, as is an oversized cell.
+fn scan_cells(
+    cells: &[WasmCellInput],
+    rules: &[CompiledCompanyRule],
+    budget_ms: f64,
+) -> TableScanResult {
+    let deadline = now_ms() + budget_ms;
+    let mut results = Vec::with_capacity(cells.len());
+    let mut exhausted = false;
+
+    for cell in cells {
+        if exhausted || cell.text.len() > MAX_COMPANY_SCAN_BYTES {
+            results.push(CellScanResult {
+                index: cell.index,
+                spans: Vec::new(),
+                status: CellScanStatus::Skipped,
+            });
+            continue;
+        }
+        if cell.text.is_empty() {
+            // Nothing to scan: a genuinely empty cell is complete.
+            results.push(CellScanResult {
+                index: cell.index,
+                spans: Vec::new(),
+                status: CellScanStatus::Complete,
+            });
+            continue;
+        }
+
+        let mut spans = detect_regex(&cell.text);
+        let mut status = CellScanStatus::Complete;
+        if now_ms() >= deadline {
+            status = CellScanStatus::Partial;
+        } else {
+            let (company_spans, complete) = scan_company_rules(rules, &cell.text, deadline);
+            spans.extend(company_spans);
+            if !complete {
+                status = CellScanStatus::Partial;
+            }
+        }
+        if status == CellScanStatus::Partial {
+            exhausted = true;
+        }
+        results.push(CellScanResult {
+            index: cell.index,
+            spans,
+            status,
+        });
+    }
+
+    let complete = results
+        .iter()
+        .all(|cell| cell.status == CellScanStatus::Complete);
+    TableScanResult {
+        cells: results,
+        complete,
+    }
+}
+
+/// JSON entry point for the WASM bridge: `cells_json` is an array of
+/// `{index, text}`; `rules_json` is an array of `WasmCompanyRule`, or empty to
+/// use the rules loaded by `update_company_rules`.
+///
+/// Returns a JSON `TableScanResult`. Invalid JSON is an error, never a panic or
+/// an empty result that would read as "clean".
+pub fn detect_company_cells(cells_json: &str, rules_json: &str) -> Result<String, String> {
+    let cells: Vec<WasmCellInput> = serde_json::from_str(cells_json)
+        .map_err(|_| "cells payload is not valid JSON".to_string())?;
+    if cells.len() > MAX_CELLS_PER_TABLE {
+        return Err(format!(
+            "cells payload exceeds the {MAX_CELLS_PER_TABLE}-cell limit"
+        ));
+    }
+
+    let result = if rules_json.is_empty() {
+        let rules = COMPANY_RULES.lock().unwrap_or_else(|e| e.into_inner());
+        scan_cells(&cells, &rules, COMPANY_RULE_TIME_BUDGET_MS)
+    } else {
+        let rules: Vec<WasmCompanyRule> = serde_json::from_str(rules_json)
+            .map_err(|_| "rules payload is not valid JSON".to_string())?;
+        let compiled = compile_company_rules(rules).map_err(|errors| errors.join("; "))?;
+        scan_cells(&cells, &compiled, COMPANY_RULE_TIME_BUDGET_MS)
+    };
+
+    serde_json::to_string(&result).map_err(|_| "cell result is not serializable".to_string())
 }
 
 fn parse_company_entity_type(s: &str) -> Result<EntityType, ()> {
@@ -798,6 +953,167 @@ mod tests {
         assert!(detect_company_secrets("PRJ-ABC").len() == 1);
 
         let _ = update_company_rules(Vec::new());
+    }
+
+    fn cell(index: usize, text: &str) -> WasmCellInput {
+        WasmCellInput {
+            index,
+            text: text.to_string(),
+        }
+    }
+
+    fn project_rule() -> WasmCompanyRule {
+        WasmCompanyRule {
+            id: "550e8400-e29b-41d4-a716-446655440000".to_string(),
+            pattern: "PRJ-[A-Z]{3}".to_string(),
+            entity_type: "PROJECT_CODE".to_string(),
+            replacement: "ANON".to_string(),
+            priority: 150,
+            source: "company-secret".to_string(),
+            custom_entity_type: None,
+            context: None,
+            allowlist: None,
+            display_label: None,
+            severity: None,
+        }
+    }
+
+    #[test]
+    fn cell_scan_reports_spans_per_cell_and_complete_table() {
+        let rules = compile_company_rules(vec![project_rule()]).expect("rule compiles");
+        let cells = vec![
+            cell(0, "Kontakt joerg@example.com, Projekt PRJ-ABC"),
+            cell(1, "Notiz ohne Treffer"),
+            cell(2, "Ticket PRJ-XYZ"),
+        ];
+
+        let result = scan_cells(&cells, &rules, COMPANY_RULE_TIME_BUDGET_MS);
+
+        assert!(result.complete);
+        assert_eq!(result.cells.len(), 3);
+        assert_eq!(result.cells[0].index, 0);
+        assert_eq!(result.cells[0].status, CellScanStatus::Complete);
+        assert!(result.cells[0]
+            .spans
+            .iter()
+            .any(|span| span.entity_type == EntityType::Email));
+        assert_eq!(
+            result.cells[0]
+                .spans
+                .iter()
+                .filter(|span| span.rule_id.is_some())
+                .count(),
+            1
+        );
+        assert!(result.cells[1].spans.is_empty());
+        assert_eq!(result.cells[1].status, CellScanStatus::Complete);
+        assert_eq!(
+            result.cells[2].spans[0].text,
+            "PRJ-XYZ",
+            "a span must not leak into the neighbouring cell"
+        );
+    }
+
+    #[test]
+    fn cell_scan_budget_marks_cell_partial_and_rest_skipped() {
+        let rules = compile_company_rules(vec![project_rule()]).expect("rule compiles");
+        let cells = vec![cell(0, "PRJ-ABC"), cell(1, "PRJ-DEF"), cell(2, "PRJ-GHI")];
+
+        // Zero budget: the first cell is the one the budget ends in, the others
+        // were never started. No cell may be reported as clean.
+        let result = scan_cells(&cells, &rules, 0.0);
+
+        assert!(!result.complete);
+        assert_eq!(result.cells[0].status, CellScanStatus::Partial);
+        assert_eq!(result.cells[1].status, CellScanStatus::Skipped);
+        assert_eq!(result.cells[2].status, CellScanStatus::Skipped);
+        assert!(result.cells[1].spans.is_empty());
+        assert!(result.cells[2].spans.is_empty());
+    }
+
+    #[test]
+    fn oversized_cell_is_reported_as_skipped() {
+        let rules = compile_company_rules(vec![project_rule()]).expect("rule compiles");
+        let cells = vec![
+            cell(0, &"a".repeat(MAX_COMPANY_SCAN_BYTES + 1)),
+            cell(1, "PRJ-ABC"),
+        ];
+
+        let result = scan_cells(&cells, &rules, COMPANY_RULE_TIME_BUDGET_MS);
+
+        assert_eq!(result.cells[0].status, CellScanStatus::Skipped);
+        assert!(result.cells[0].spans.is_empty());
+        assert_eq!(result.cells[1].status, CellScanStatus::Complete);
+        assert_eq!(result.cells[1].spans.len(), 1);
+        assert!(!result.complete, "a skipped cell is never a clean table");
+    }
+
+    #[test]
+    fn empty_and_missing_cell_text_is_complete_without_spans() {
+        let rules = compile_company_rules(vec![project_rule()]).expect("rule compiles");
+        let cells: Vec<WasmCellInput> =
+            serde_json::from_str(r#"[{"index":0,"text":""},{"index":1}]"#).expect("cells parse");
+
+        let result = scan_cells(&cells, &rules, COMPANY_RULE_TIME_BUDGET_MS);
+
+        assert!(result.complete);
+        assert_eq!(result.cells.len(), 2);
+        assert_eq!(result.cells[1].index, 1);
+        assert_eq!(result.cells[1].status, CellScanStatus::Complete);
+        assert!(result.cells.iter().all(|cell| cell.spans.is_empty()));
+    }
+
+    #[test]
+    fn invalid_cells_or_rules_json_is_an_error() {
+        assert!(detect_company_cells("{not json", "").is_err());
+        assert!(detect_company_cells("not json", "").is_err());
+        assert!(detect_company_cells(r#"[{"index":0,"text":"hi"}]"#, "[").is_err());
+        assert!(detect_company_cells(
+            r#"[{"index":0,"text":"hi"}]"#,
+            r#"[{"id":"x","pattern":"(?=a)","entity_type":"PROJECT_CODE","replacement":"A","priority":1,"source":"company-secret"}]"#
+        )
+        .is_err());
+        // A JSON array of cells is not an object payload, but it is still a
+        // failure rather than a silently empty scan.
+        assert!(detect_company_cells("[]x", "").is_err());
+    }
+
+    #[test]
+    fn cell_byte_offsets_hold_for_umlauts_and_emoji() {
+        let rules = compile_company_rules(vec![project_rule()]).expect("rule compiles");
+        let text = "Grüße 🎉 an joerg@example.com, Projekt PRJ-ABC";
+        let cells = vec![cell(0, text)];
+
+        let result = scan_cells(&cells, &rules, COMPANY_RULE_TIME_BUDGET_MS);
+        let spans = &result.cells[0].spans;
+
+        let email = spans
+            .iter()
+            .find(|span| span.entity_type == EntityType::Email)
+            .expect("email span");
+        assert_eq!(&text[email.start..email.end], "joerg@example.com");
+        let project = spans
+            .iter()
+            .find(|span| span.entity_type == EntityType::ProjectCode)
+            .expect("project span");
+        assert_eq!(&text[project.start..project.end], "PRJ-ABC");
+    }
+
+    #[test]
+    fn cell_json_round_trip_carries_status_and_spans() {
+        let rules = r#"[{"id":"rule-1","pattern":"PRJ-[A-Z]{3}","entity_type":"PROJECT_CODE","replacement":"ANON","priority":150,"source":"company-secret"}]"#;
+        let raw = detect_company_cells(
+            r#"[{"index":0,"text":"PRJ-ABC"},{"index":1,"text":"nichts"}]"#,
+            rules,
+        )
+        .expect("cell scan succeeds");
+
+        let parsed: serde_json::Value = serde_json::from_str(&raw).expect("result is JSON");
+        assert_eq!(parsed["complete"], serde_json::json!(true));
+        assert_eq!(parsed["cells"][0]["status"], serde_json::json!("complete"));
+        assert_eq!(parsed["cells"][0]["index"], serde_json::json!(0));
+        assert_eq!(parsed["cells"][0]["spans"][0]["text"], serde_json::json!("PRJ-ABC"));
+        assert_eq!(parsed["cells"][1]["status"], serde_json::json!("complete"));
     }
 
     // Golden: the cross-language rule contract documented in

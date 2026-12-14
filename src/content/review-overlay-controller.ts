@@ -9,12 +9,17 @@ import { findConflictingPattern } from '../shared/list-conflicts';
 import { resolveThreshold } from '../shared/sensitivity-resolver';
 import type {
   AllowlistEntry,
+  CellScanResult,
   FeedbackEntry,
   PiiSpan,
   Settings,
 } from '../shared/message-types';
 import { NO_PII_INDICATOR_MS, CHIP_FADE_MS } from '../shared/constants';
 import { touchVaultActivity } from '../shared/crypto/vault-activity';
+import type { ParsedTable } from './structured/table-parser';
+import { prepareTableReview } from './structured/table-review';
+import { renderTableTsv, type CellReplacement } from './structured/table-redaction';
+import type { ApprovedCell, TableReview } from '../ui/overlay/overlay-model';
 import { prepareReviewSpans } from './review-spans';
 import { makePreviewResolverFactory } from './preview-resolver';
 import { showIndicator } from './page-indicator';
@@ -45,6 +50,16 @@ export type ReviewOverlayControllerDeps = {
 
 export type ReviewOverlayController = {
   show: (originalText: string, rawSpans: PiiSpan[], timings?: { totalMs: number }) => void;
+  /**
+   * Structured paste (ADR 0012 A4): the parsed table plus the offscreen cell
+   * scan. Cell addresses stay here; the spans arrive with cell-local offsets.
+   */
+  showTable: (
+    table: ParsedTable,
+    cellResults: CellScanResult[],
+    complete: boolean,
+    timings?: { totalMs: number },
+  ) => void;
 };
 
 export function createReviewOverlayController(
@@ -70,6 +85,46 @@ export function createReviewOverlayController(
       return;
     }
 
+    present(originalText, spans, timings);
+  }
+
+  function showTable(
+    table: ParsedTable,
+    cellResults: CellScanResult[],
+    complete: boolean,
+    timings?: { totalMs: number },
+  ): void {
+    const prepared = prepareTableReview(
+      { table, cells: cellResults, complete },
+      deps.getSettings(),
+      deps.getAdaptiveThresholds(),
+    );
+
+    // A table only counts as clean when the scan finished every cell (ADR 0012 §7).
+    if (prepared.spans.length === 0 && complete) {
+      showIndicator('\u2713 No actionable personal data found', NO_PII_INDICATOR_MS);
+      void deps.pasteOriginal(
+        renderTableTsv(prepared.table, [], { annotate: false }),
+        'review-empty-confirm',
+      );
+      return;
+    }
+
+    present(prepared.originalText, prepared.spans, timings, {
+      review: { table: prepared.table, cellSpanIndices: prepared.cellSpanIndices },
+      originalTsv: renderTableTsv(prepared.table, [], { annotate: false }),
+    });
+  }
+
+  /** One overlay for both paths; the table path only changes confirm and paste-original. */
+  function present(
+    originalText: string,
+    spans: PiiSpan[],
+    timings?: { totalMs: number },
+    table?: { review: TableReview; originalTsv: string },
+  ): void {
+    const settings = deps.getSettings();
+
     // Company-policy review enforcement: high-severity company matches stay
     // selected and cannot be deselected; managed policy can extend the lock
     // to medium. The global "paste original" escape is unchanged.
@@ -81,7 +136,12 @@ export function createReviewOverlayController(
       originalText,
       spans,
       {
-        onConfirm: (approvedSpans: PiiSpan[]) => {
+        onConfirm: (approvedSpans: PiiSpan[], approvedCells?: ApprovedCell[]) => {
+          if (table) {
+            confirmTable(table, approvedCells ?? [], settings, timings);
+            return;
+          }
+
           if (approvedSpans.length === 0) {
             void deps.pasteOriginal(originalText, 'review-empty-confirm');
             return;
@@ -152,20 +212,25 @@ export function createReviewOverlayController(
           );
 
           if (current.debug && timings) {
+            // eslint-disable-next-line no-console -- reviewed metadata-only debug log
             console.log(
               `[PG:content] Detection: ${timings.totalMs}ms, anonymized ${approvedSpans.length} spans`,
             );
           }
         },
 
-        onPasteOriginal: () => deps.pasteOriginal(originalText, 'review-paste-original'),
+        onPasteOriginal: () =>
+          table
+            ? deps.pasteOriginal(table.originalTsv, 'review-paste-original')
+            : deps.pasteOriginal(originalText, 'review-paste-original'),
 
         onCancel: () => {
           void deps.onCancel().then((decision) => {
             if (decision === 'paste-original') {
-              deps.pasteOriginalDirect(originalText);
+              deps.pasteOriginalDirect(table?.originalTsv ?? originalText);
             }
             if (deps.getSettings().debug) {
+              // eslint-disable-next-line no-console -- reviewed metadata-only debug log
               console.log(
                 `[PG:content] Overlay cancelled, ${decision === 'paste-original' ? 'original pasted' : 'nothing pasted'}`,
               );
@@ -182,7 +247,8 @@ export function createReviewOverlayController(
           });
 
           if (current.debug) {
-            console.log('[PG:content] Feedback logged:', entry.correctedType, entry.text);
+            // eslint-disable-next-line no-console -- debug-gated diagnostics; includes the span text the user corrected
+            console.log('[PG:content] Feedback logged:', entry.correctedType, `(${entry.text.length} chars)`);
           }
         },
 
@@ -220,10 +286,63 @@ export function createReviewOverlayController(
         ? makePreviewResolverFactory(deps.getIdentityVault(), settings.defaultReplacementMode)
         : undefined,
       lockedSpan,
+      table?.review ?? null,
     );
 
     overlay.show();
   }
 
-  return { show };
+  /**
+   * Cell decisions become whole-cell placeholders; TSV is the only output
+   * format. The identity vault is bypassed because `renderTableTsv` accepts
+   * canonical `[TYPE_N]` placeholders only (ADR 0012 §8).
+   */
+  function confirmTable(
+    table: { review: TableReview; originalTsv: string },
+    cells: readonly ApprovedCell[],
+    settings: Settings,
+    timings?: { totalMs: number },
+  ): void {
+    if (cells.length === 0) {
+      void deps.pasteOriginal(table.originalTsv, 'review-empty-confirm');
+      return;
+    }
+
+    const entityMap = deps.getEntityMap();
+    const replacements: CellReplacement[] = cells.map((cell) => ({
+      row: cell.row,
+      col: cell.col,
+      placeholder: entityMap.add({
+        start: 0,
+        end: 0,
+        entity_type: cell.entityType,
+        score: 1,
+        text: cell.text,
+        source: 'manual',
+      }),
+    }));
+    const tsv = renderTableTsv(table.review.table, replacements);
+
+    deps.setEntityMap(entityMap);
+    deps.pasteAnonymized(tsv);
+
+    for (const [replacement] of deps.getEntityMap().entries()) {
+      if (tsv.includes(replacement)) deps.getSessionPlaceholders().add(replacement);
+    }
+    deps.onTokensEmitted();
+
+    showIndicator(
+      `\u{1F512} ${replacements.length} cell(s) replaced`,
+      CHIP_FADE_MS,
+    );
+
+    if (settings.debug && timings) {
+      // eslint-disable-next-line no-console -- reviewed metadata-only debug log
+      console.log(
+        `[PG:content] Table detection: ${timings.totalMs}ms, replaced ${replacements.length} cell(s)`,
+      );
+    }
+  }
+
+  return { show, showTable };
 }

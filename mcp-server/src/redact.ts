@@ -43,7 +43,10 @@ export async function redactText(
   onMapping?: (placeholder: string, value: string) => void
 ): Promise<RedactResult> {
   const started = Date.now();
-  const spans = await detector(text, options);
+  // Sorted copy: detector order must not decide which of two spans wins.
+  const spans = [...(await detector(text, options))].sort(
+    (a, b) => a.start - b.start || a.end - b.end || a.entity_type.localeCompare(b.entity_type)
+  );
   const units = byteSpansToUtf16(text, spans);
   const map = new PlaceholderMap(onMapping);
   const pieces: string[] = [];

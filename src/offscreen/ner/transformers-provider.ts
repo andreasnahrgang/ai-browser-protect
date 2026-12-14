@@ -115,6 +115,7 @@ export function createTransformersNerProvider(
           try {
             const warmupStartedAt = performance.now();
             await classifier('warmup', { aggregation_strategy: 'simple' });
+            // eslint-disable-next-line no-console -- reviewed metadata-only debug log
             console.log('[PG:ner] webgpu warmup complete', {
               warmupMs: Math.round(performance.now() - warmupStartedAt),
             });
@@ -125,6 +126,7 @@ export function createTransformersNerProvider(
 
         lastLoadMs = Math.round(performance.now() - startedAt);
         pipelineReady = true;
+        // eslint-disable-next-line no-console -- reviewed metadata-only debug log
         console.log('[PG:ner] pipeline ready', { model: model.key, device, loadMs: lastLoadMs });
         return classifier;
       } catch (err) {
@@ -174,6 +176,7 @@ export function createTransformersNerProvider(
       const filtered = applyNerThresholdPolicy(spans, model.key);
       // Unconditional diagnostic — first-run users may not have flipped
       // the debug toggle yet. Keep until model behaviour is stable.
+      // eslint-disable-next-line no-console -- reviewed metadata-only debug log
       console.log('[PG:ner] detect: complete', {
         model: model.key,
         totalMs,

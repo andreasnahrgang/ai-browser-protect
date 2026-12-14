@@ -19,6 +19,12 @@ export const DEFAULT_CURATED_URLS = [
 /** Minimum text length to trigger PII analysis on paste. */
 export const MIN_PASTE_LENGTH = 10;
 
+/** Debounce after the last composer input before typing review runs (ADR 0020: 400–600 ms). */
+export const TYPING_REVIEW_DEBOUNCE_MS = 500;
+
+/** Minimum composer text length before typing review runs. */
+export const TYPING_REVIEW_MIN_LENGTH = 10;
+
 /** Maximum text length before chunking for NER. */
 export const MAX_TEXT_LENGTH = 5000;
 
@@ -116,6 +122,8 @@ export const DEFAULT_SETTINGS: Settings = {
   // pastes when the message box cannot be verified.
   failClosed: false,
   enforcementMode: 'assistive',
+  // First step of S2: the gate exists but stays quiet until a user opts in.
+  typingReview: 'off',
   siteEnforcement: {},
   customSites: [],
   killSwitch: false,

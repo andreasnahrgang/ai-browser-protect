@@ -14,6 +14,13 @@ import { createActivityReporter } from './activity-reporter';
 import { createStatusChipController } from './status-chip-controller';
 import { showIndicator as showPageIndicator, INIT_FAILURE_INDICATOR_MS } from './page-indicator';
 import { createReviewOverlayController } from './review-overlay-controller';
+import { ComposerObserver } from './composer-observer';
+import { TypingReview, type TypingReviewMessage } from './typing-review';
+import {
+  SendGate,
+  findSendButton,
+  type SendGateDetection,
+} from './send-gate';
 import { sendRuntimeMessageBestEffort } from './runtime-messaging';
 import { ResponseObserver } from './response-observer';
 import { ConversationFiler } from './conversation-filing';
@@ -63,7 +70,8 @@ import {
 import { emitAuditEvent } from '../shared/audit/client';
 import { touchVaultActivity } from '../shared/crypto/vault-activity';
 import { CONVERSATION_URL_POLL_MS, NO_PII_INDICATOR_MS, RESPONSE_DEBOUNCE_MS } from '../shared/constants';
-import type { Settings, CancelDetectionBehavior } from '../shared/message-types';
+import { detectionOptionsFromSettings } from '../shared/detection-config';
+import type { Settings, CancelDetectionBehavior, PiiResultResponse } from '../shared/message-types';
 
 // --- State ---
 
@@ -178,6 +186,7 @@ async function adoptConversation(next: string): Promise<void> {
     sessionPlaceholders.clear();
     filer.reset();
     if (settings?.debug) {
+      // eslint-disable-next-line no-console -- reviewed metadata-only debug log
       console.log(`[PG:content] ${next} is a conversation on record; tab ledger cleared`);
     }
   }
@@ -247,6 +256,7 @@ const filer = new ConversationFiler({
   move: (from, to, tokens) => moveConversationTokens(from, to, tokens),
   onMoved: (from, to, tokens) => {
     if (settings?.debug) {
+      // eslint-disable-next-line no-console -- reviewed metadata-only debug log
       console.log(
         `[PG:content] ${tokens.length} token(s) seen at ${to}; moved there from ${from}`,
       );
@@ -316,6 +326,7 @@ function reportUnresolvableTokens(seen: readonly string[]): void {
   for (const token of seen) {
     if (scope.has(token) || unresolvableReported.has(token)) continue;
     unresolvableReported.add(token);
+    // eslint-disable-next-line no-console -- deliberate devtools signal for out-of-scope tokens
     console.debug(
       `[PG:content] ${token} is on this page but no original is known for it.`,
     );
@@ -475,6 +486,7 @@ async function reloadVaultFromStorage(): Promise<void> {
   identityVaultLocked = state.locked;
   rebuildScope();
   if (settings?.debug) {
+    // eslint-disable-next-line no-console -- reviewed metadata-only debug log
     console.log('[PG:content] Vault reloaded from storage event');
   }
 }
@@ -619,6 +631,9 @@ const { interceptor } = createPasteFlow({
   adapter,
   getSettings: () => settings,
   onPiiDetected: (text, spans, timings) => reviewOverlay.show(text, spans, timings),
+  onTableDetected: (table, cells, complete, timings) =>
+    reviewOverlay.showTable(table, cells, complete, timings),
+  onTableFallback: (message) => showIndicator(message, NO_PII_INDICATOR_MS),
   onComposerLookup: statusChip.reportComposerLookup,
   waitForReady: () => pasteInterceptorReady,
   onBypassBlocked: (kind) => {
@@ -672,12 +687,138 @@ const reviewOverlay = createReviewOverlayController({
   getSessionPlaceholders: () => sessionPlaceholders,
   pasteOriginal: (text, reasonCode) => pasteOriginalWithEnforcement(text, reasonCode),
   pasteOriginalDirect: (text) => interceptor.pasteOriginal(text),
-  pasteAnonymized: (text) => interceptor.pasteAnonymized(text),
+  // The paste review already scanned this text. Handing it to the gate keeps
+  // the send from being held and reviewed a second time (ADR 0020); only an
+  // exact match counts, so a paste spliced into unreviewed typing still gets
+  // its own gate check.
+  pasteAnonymized: (text) => {
+    interceptor.pasteAnonymized(text);
+    sendGate.noteReviewedText(text);
+  },
   onTokensEmitted: () => {
     rebuildScope();
     void recordEmittedTokens();
   },
   onCancel: () => chooseAfterExplicitScanCancel(),
+});
+
+// --- Typing review and pre-send gate (ADR 0020) ---
+
+const composerObserver = new ComposerObserver({
+  resolveComposer: (event) => {
+    const input = adapter.getInputElement();
+    if (!input) return null;
+    const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
+    const target = path[0] ?? event.target;
+    return target === input || (target instanceof Node && input.contains(target)) ? input : null;
+  },
+});
+
+const typingReview = new TypingReview(composerObserver, {
+  send: (message: TypingReviewMessage) =>
+    chrome.runtime.sendMessage(message) as Promise<PiiResultResponse | undefined>,
+});
+
+// Every observed change restarts the debounce; the gate's own replacement is
+// suppressed in the observer and therefore owes no detection.
+composerObserver.subscribe(() => typingReview.notify());
+
+/** Gate detection. `origin: 'typing'` keeps it out of the per-detection audit
+ *  (ADR 0020: only gate decisions are audited). */
+let sendScanCounter = 0;
+async function scanComposerForSend(text: string): Promise<SendGateDetection | undefined> {
+  const requestId = `pre-send-${Date.now()}-${(sendScanCounter += 1)}`;
+  try {
+    const response = await chrome.runtime.sendMessage({
+      type: 'DETECT_PII',
+      payload: {
+        text,
+        requestId,
+        origin: 'typing',
+        config: detectionOptionsFromSettings(settings),
+      },
+    }) as PiiResultResponse | undefined;
+    if (!response || response.type !== 'PII_RESULT' || response.error) return undefined;
+    return {
+      spans: response.payload.spans,
+      timings: response.payload.timings
+        ? { totalMs: response.payload.timings.totalMs }
+        : undefined,
+    };
+  } catch {
+    return undefined;
+  }
+}
+
+/** Re-trigger the held send through the composer's own form or send button. */
+function replayHeldSend(): boolean {
+  const composer = adapter.getInputElement();
+  if (!composer) return false;
+  const form = composer.closest('form');
+  if (form && typeof form.requestSubmit === 'function') {
+    form.requestSubmit();
+    return true;
+  }
+  const button = findSendButton(composer);
+  if (button) {
+    button.click();
+    return true;
+  }
+  return false;
+}
+
+const typingReviewOverlay = createReviewOverlayController({
+  getSettings: () => settings,
+  setSettings: (next) => { settings = next; },
+  getAdaptiveThresholds: () => adaptiveThresholds,
+  setAdaptiveThresholds: (thresholds) => { adaptiveThresholds = thresholds; },
+  getEntityMap: () => entityMap,
+  setEntityMap: (map) => { entityMap = map; },
+  getIdentityVault: () => identityVault,
+  setIdentityVault: (vault) => { identityVault = vault; },
+  getIdentityVaultLocked: () => identityVaultLocked,
+  setIdentityVaultLocked: (locked) => { identityVaultLocked = locked; },
+  getSessionPlaceholders: () => sessionPlaceholders,
+  // The held text already sits in the composer, so "original" means release
+  // the send rather than insert text again.
+  pasteOriginal: async () => sendGate.releaseOriginal(),
+  pasteOriginalDirect: () => { sendGate.releaseOriginal(); },
+  pasteAnonymized: (text) => { sendGate.applyReplacement(text); },
+  onTokensEmitted: () => {
+    rebuildScope();
+    void recordEmittedTokens();
+  },
+  onCancel: async () => {
+    sendGate.cancel();
+    return 'drop';
+  },
+});
+
+const sendGate = new SendGate({
+  observer: composerObserver,
+  getComposer: () => adapter.getInputElement(),
+  scan: scanComposerForSend,
+  presentReview: (input) => typingReviewOverlay.show(input.text, input.spans, input.timings),
+  confirmSend: async () => {
+    const result = await new CancelDecisionDialog(settings?.theme ?? 'dark', {
+      title: 'Personal data detected',
+      body: 'Send this message with the detected personal data?',
+      confirmLabel: 'Send anyway',
+      cancelLabel: 'Go back',
+      remember: false,
+    }).show();
+    return result.decision === 'paste-original';
+  },
+  audit: (event) => {
+    void emitAuditEvent({
+      type: 'override',
+      severity: event.severity,
+      reasonCode: event.reasonCode,
+      ...(event.blocked ? { blockedCount: 1 } : { overrideCount: 1 }),
+    });
+  },
+  hint: (message) => showIndicator(message, NO_PII_INDICATOR_MS),
+  replay: () => replayHeldSend(),
 });
 
 // --- Response observer with de-anonymization banners ---
@@ -688,6 +829,7 @@ const responseObserver = new ResponseObserver(adapter, {
     // the banner holds the resolver and asks again, so there is nothing to
     // wait for here and nothing to go stale.
     if (attachBanner(element, true) && settings.debug) {
+      // eslint-disable-next-line no-console -- reviewed metadata-only debug log
       console.log('[PG:content] De-anonymization banner attached to response');
     }
   },
@@ -730,6 +872,7 @@ const settingsSync = createSettingsSync({
   setSystemStatus: statusChip.setSystemStatus,
   loadManagedSettings: () => loadSettings(),
   getComposerMatch: statusChip.composerMatch,
+  sendGate,
 });
 
 settingsSync.registerMessageListener();
@@ -753,6 +896,7 @@ async function init(): Promise<void> {
   interceptor.setEnabled(settings.enabled);
   interceptor.setFailClosed(settings.failClosed);
   interceptor.setEnforcementMode(resolveEnforcementMode(window.location.href, settings));
+  sendGate.setMode(settings.enabled ? settings.typingReview : 'off');
 
   await waitForDocumentBody();
   // The status chip is always mounted, including when the extension is
@@ -766,6 +910,7 @@ async function init(): Promise<void> {
     releasePasteInterceptor = null;
     statusChip.refresh();
     if (settings.debug) {
+      // eslint-disable-next-line no-console -- reviewed metadata-only debug log
       console.log('[PG:content] Extension disabled, not activating');
     }
     return;
@@ -802,9 +947,13 @@ async function init(): Promise<void> {
   clipboardInterceptor.start();
 
   if (settings.debug) {
+    // eslint-disable-next-line no-console -- reviewed metadata-only debug log
     console.log(`[PG:content] Privacy Guardrail active on ${adapter.name} (${window.location.hostname})`);
+    // eslint-disable-next-line no-console -- reviewed metadata-only debug log
     console.log(`[PG:content] Adaptive thresholds:`, adaptiveThresholds);
+    // eslint-disable-next-line no-console -- reviewed metadata-only debug log
     console.log(`[PG:content] Conversation scope size: ${scope.size}`);
+    // eslint-disable-next-line no-console -- reviewed metadata-only debug log
     console.log(`[PG:content] Vault size: ${identityVault.records.length}`);
   }
 }
@@ -814,6 +963,7 @@ void init().catch((error) => {
   // Disabling the interceptor restores the user's original paste through the
   // guarded handoff rather than silently dropping it.
   interceptor.setEnabled(false);
+  sendGate.setMode('off');
   releasePasteInterceptor?.();
   releasePasteInterceptor = null;
 

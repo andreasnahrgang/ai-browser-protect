@@ -82,6 +82,8 @@ type Response struct {
 	Accepted                int                 `json:"accepted,omitempty"`
 	LastSequence            int64               `json:"lastSequence,omitempty"`
 	AuditAnchor             json.RawMessage     `json:"auditAnchor,omitempty"`
+	SiemStatus              json.RawMessage     `json:"siemStatus,omitempty"`
+	SiemValidation          json.RawMessage     `json:"siemValidation,omitempty"`
 }
 
 func failure(message string) Response {

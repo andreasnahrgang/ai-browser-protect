@@ -17,6 +17,7 @@ describe('PasteInterceptor', () => {
     onAnalyzing: jest.fn(),
     onNoPii: jest.fn(),
     onPiiDetected: jest.fn(),
+    onTableDetected: jest.fn(),
     onError: jest.fn(),
     onCanceled: jest.fn(),
     onComposerLookup: jest.fn(),
@@ -319,6 +320,27 @@ describe('PasteInterceptor', () => {
     expect(callbacks.onError).toHaveBeenCalledWith('Unexpected detection failure');
     expect(interceptor.pasteOriginal).toHaveBeenCalledWith('secret text');
     expect(errorSpy).toHaveBeenCalled();
+
+    errorSpy.mockRestore();
+  });
+
+  it('does not paste the original text on a detection error in block mode', async () => {
+    const callbacks = makeCallbacks();
+    const interceptor = new PasteInterceptor(adapter, callbacks) as any;
+
+    interceptor.pasteOriginal = jest.fn();
+    interceptor.setEnforcementMode('block');
+    (chrome.runtime.sendMessage as jest.Mock).mockRejectedValueOnce(
+      new Error('Unexpected detection failure')
+    );
+
+    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
+
+    await interceptor.analyze('secret text');
+
+    expect(interceptor.pasteOriginal).not.toHaveBeenCalled();
+    expect(callbacks.onBypassBlocked).toHaveBeenCalledWith('detection-error');
+    expect(callbacks.onError).toHaveBeenCalledWith('Unexpected detection failure');
 
     errorSpy.mockRestore();
   });

@@ -144,34 +144,18 @@ pub fn apply_context_boost(spans: &mut [PiiSpan], text: &str, window_size: usize
             continue;
         }
 
+        // Tokens are ordered by start offset, so the span bounds map to token
+        // indices once; only the +/- window_size neighborhood needs scanning.
+        // This keeps the cost O(window) per span instead of O(tokens^2).
+        let first_after_start = tokens.partition_point(|(ts, _, _)| *ts < span.start);
+        let first_after_end = tokens.partition_point(|(ts, _, _)| *ts < span.end);
+        let lo = first_after_start.saturating_sub(window_size + 1);
+        let hi = (first_after_end + window_size + 1).min(tokens.len());
+
         // Find tokens within the context window around this span
-        let has_context = tokens.iter().any(|(tok_start, tok_end, word)| {
+        let has_context = tokens[lo..hi].iter().any(|(tok_start, tok_end, word)| {
             // Token must be outside the span itself
             if *tok_start >= span.start && *tok_end <= span.end {
-                return false;
-            }
-
-            // Token must be within window_size tokens of the span
-            let distance_before = if *tok_end <= span.start {
-                tokens
-                    .iter()
-                    .filter(|(_ts, te, _)| *te <= span.start && *te > *tok_end)
-                    .count()
-            } else {
-                usize::MAX
-            };
-
-            let distance_after = if *tok_start >= span.end {
-                tokens
-                    .iter()
-                    .filter(|(ts, _te, _)| *ts >= span.end && *ts < *tok_start)
-                    .count()
-            } else {
-                usize::MAX
-            };
-
-            let distance = distance_before.min(distance_after);
-            if distance > window_size {
                 return false;
             }
 

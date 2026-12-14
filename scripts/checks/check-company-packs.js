@@ -246,6 +246,46 @@ function exampleErrors(pack) {
   return errors;
 }
 
+/** An example written as TSV documents a table paste (ADR 0012 §3). */
+const CELL_BOUNDARY = /[\t\n\r]/;
+
+/** Cells of a TSV-shaped example, in the cell mode's scan order. */
+function exampleCells(example) {
+  return example.split(/[\t\n\r]+/).filter((cell) => cell !== '');
+}
+
+/**
+ * Cell-semantics gate (ADR 0012 §3/§4): a company rule runs per table cell and
+ * never over the flow text, so a positive example written as TSV has to match
+ * inside one cell. A pattern that only matches across a cell boundary
+ * documents flow-text behaviour; shipping it as "positive" would promise a
+ * detection the cell mode cannot produce. That is an error, not a warning.
+ */
+function cellSemanticsErrors(pack) {
+  if (!isRecord(pack) || !Array.isArray(pack.rules)) return [];
+  const errors = [];
+  pack.rules.forEach((rule, index) => {
+    if (!isRecord(rule) || !isRecord(rule.examples) || typeof rule.pattern !== 'string') return;
+    let regex;
+    try {
+      regex = new RegExp(rule.pattern);
+    } catch {
+      return; // pattern syntax is a schema and host concern
+    }
+    const positives = Array.isArray(rule.examples.positive) ? rule.examples.positive : [];
+    positives.forEach((example, position) => {
+      if (typeof example !== 'string' || !CELL_BOUNDARY.test(example)) return;
+      if (!regex.test(example)) return;
+      if (exampleCells(example).some((cell) => regex.test(cell))) return;
+      errors.push(
+        `rules[${index}].examples.positive[${position}] matches only across cell boundaries; `
+          + 'the cell mode scans each cell alone (ADR 0012 §3)',
+      );
+    });
+  });
+  return errors;
+}
+
 function loadSchema() {
   return JSON.parse(fs.readFileSync(SCHEMA_PATH, 'utf8'));
 }
@@ -327,6 +367,7 @@ function classifyPack(packBytes, signatureText, { trustedKeys = {}, revoked = {}
   const errors = [
     ...validatePack(pack, { bytes: packBytes }),
     ...exampleErrors(pack),
+    ...cellSemanticsErrors(pack),
     ...featureFloorErrors(pack),
   ];
   if (errors.length > 0) return rejection(ERROR_CODES.MALFORMED, errors[0]);
@@ -574,6 +615,34 @@ function main() {
     return `${withExamples} rules with examples`;
   });
 
+  step('starter pack examples respect the cell boundaries', () => {
+    const pack = JSON.parse(fs.readFileSync(STARTER_PACK, 'utf8'));
+    const errors = cellSemanticsErrors(pack);
+    if (errors.length > 0) throw new Error(errors[0]);
+    return 'no TSV example matches only across cells';
+  });
+
+  step('bad-examples fixture fails the cell-semantics gate as an error', () => {
+    const pack = JSON.parse(readFixture('bad-examples.json').toString('utf8'));
+    const boundary = cellSemanticsErrors(pack).find((error) => error.includes('across cell boundaries'));
+    if (!boundary) throw new Error('no cross-cell example was reported');
+    // One offending rule alone must already be a hard MALFORMED rejection.
+    const rule = pack.rules.find((entry) => entry.examples?.positive?.some((example) => /[\t\n]/.test(example)));
+    if (!rule) throw new Error('fixture has no TSV example');
+    const result = classifyPack(
+      Buffer.from(JSON.stringify({ ...pack, rules: [rule] })),
+      null,
+      { trustedKeys: fixtureTrustedKeys() },
+    );
+    if (result.status !== 'reject' || result.code !== ERROR_CODES.MALFORMED) {
+      throw new Error(`cross-cell example must be MALFORMED, got ${result.status}:${result.code}`);
+    }
+    if (!String(result.detail).includes('across cell boundaries')) {
+      throw new Error(`rejection must name the cell boundaries, got ${result.detail}`);
+    }
+    return `${boundary.slice(0, 80)}… (isolated pack: ${result.code})`;
+  });
+
   step('bad-examples fixture is rejected', () => {
     const result = classifyPack(readFixture('bad-examples.json'), null, {
       trustedKeys: fixtureTrustedKeys(),
@@ -606,6 +675,7 @@ module.exports = {
   LIMITS,
   ERROR_CODES,
   exampleErrors,
+  cellSemanticsErrors,
   featureFloorErrors,
   validateAgainstSchema,
   validatePack,

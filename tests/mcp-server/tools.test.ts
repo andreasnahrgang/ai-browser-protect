@@ -10,11 +10,17 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { StdioClientTransport } from '@modelcontextprotocol/sdk/client/stdio.js';
 
 import {
+  MAX_FILE_BYTES,
+  MAX_TEXT_BYTES,
   policyCheckHandler,
   redactHandler,
+  sanitizeErrorMessage,
   scanFilesHandler,
   scanTextHandler,
+  timed,
 } from '../../mcp-server/src/server';
+import { updateCompanyRules } from '../../mcp-server/src/engine';
+import type { WasmCompanyRule } from '../../src/shared/message-types';
 
 const WASM_BINARY = path.resolve(__dirname, '../../crate/pkg/privacy_guardrail_wasm_bg.wasm');
 const SERVER_JS = path.resolve(__dirname, '../../dist-mcp/mcp-server/src/server.js');
@@ -42,6 +48,18 @@ describeWasm('scan_text / redact / policy_check (metadata-only)', () => {
     expect(body.reasons.length).toBeGreaterThan(0);
   });
 
+  test('same input yields the same response and a stable order', async () => {
+    const first = await scanTextHandler({ text: SAMPLE });
+    const second = await scanTextHandler({ text: SAMPLE });
+    expect(JSON.stringify(second)).toBe(JSON.stringify(first));
+
+    const body = first.structuredContent as Record<string, any>;
+    const starts = (body.findings as Array<{ start: number }>).map((finding) => finding.start);
+    expect(starts).toEqual([...starts].sort((a, b) => a - b));
+    const types = Object.keys(body.by_type);
+    expect(types).toEqual([...types].sort());
+  });
+
   test('redact replaces identical values with the same placeholder', async () => {
     const text =
       'Schreib an max.mustermann@example.com oder an max.mustermann@example.com zurück.';
@@ -50,6 +68,25 @@ describeWasm('scan_text / redact / policy_check (metadata-only)', () => {
     expect(body.replaced).toBe(2);
     expect((String(body.text).match(/\[EMAIL_1\]/g) ?? []).length).toBe(2);
     expect(JSON.stringify(response)).not.toContain('max.mustermann@example.com');
+  });
+
+  test('redact returns only the redacted text and counts — no offsets, no values', async () => {
+    const response = await redactHandler({ text: SAMPLE });
+    const body = response.structuredContent as Record<string, any>;
+    expect(body.ok).toBe(true);
+    expect(body.tool).toBe('redact');
+    // Metadata beyond per-type counts (offsets, findings) must not be returned.
+    expect(body.findings).toBeUndefined();
+    expect(body.text).not.toContain('start');
+    expect(body.by_type.EMAIL).toBeGreaterThanOrEqual(1);
+    expect(body.replaced).toBe(
+      Object.values(body.by_type as Record<string, number>).reduce((sum, n) => sum + n, 0)
+    );
+    const serialized = JSON.stringify(response);
+    for (const secret of SECRETS) {
+      expect(serialized).not.toContain(secret);
+    }
+    expect(serialized).not.toContain(SAMPLE);
   });
 
   test('policy_check maps modes to decisions without leaking values', async () => {
@@ -65,6 +102,134 @@ describeWasm('scan_text / redact / policy_check (metadata-only)', () => {
     expect((modeOnly.structuredContent as any).policy.decision).toBeNull();
     for (const secret of SECRETS) {
       expect(JSON.stringify([blocked, warned, advised, clean, modeOnly])).not.toContain(secret);
+    }
+  });
+});
+
+const PROJECT_RULE: WasmCompanyRule = {
+  id: 'policy-project-code',
+  pattern: 'PRJ-[0-9]{4}',
+  entity_type: 'PROJECT_CODE',
+  replacement: '[PROJECT_CODE]',
+  priority: 150,
+  source: 'company-secret',
+  severity: 'high',
+};
+
+describeWasm('policy_check (company policy metadata only)', () => {
+  afterEach(async () => {
+    // The engine keeps rules per process; clear them so later tests start clean.
+    await updateCompanyRules([]);
+  });
+
+  test('reports rule ids, types, counts and severity without values', async () => {
+    const text = 'Projekt PRJ-4711 für max.mustermann@example.com.';
+    const response = await policyCheckHandler({ text, companyRules: [PROJECT_RULE] });
+    const body = response.structuredContent as Record<string, any>;
+    expect(body.ok).toBe(true);
+    expect(body.tool).toBe('policy_check');
+    expect(body.count).toBeGreaterThanOrEqual(2);
+    expect(body.by_type.PROJECT_CODE).toBe(1);
+    expect(body.rule_ids).toEqual(['policy-project-code']);
+    expect(body.max_severity).toBe('high');
+    expect(body.policy.decision).toBe('review');
+    expect(body.findings).toBeUndefined();
+    const serialized = JSON.stringify(response);
+    expect(serialized).not.toContain('PRJ-4711');
+    expect(serialized).not.toContain('max.mustermann@example.com');
+  });
+
+  test('mode-only query keeps the same metadata shape', async () => {
+    const response = await policyCheckHandler({ enforcementMode: 'warn' });
+    const body = response.structuredContent as Record<string, any>;
+    expect(body.policy).toEqual({ enforcementMode: 'warn', decision: null });
+    expect(body.rule_ids).toEqual([]);
+    expect(body.by_type).toEqual({});
+  });
+
+  test('rule ids are sorted regardless of the order rules arrive in', async () => {
+    const alpha: WasmCompanyRule = { ...PROJECT_RULE, id: 'policy-alpha', pattern: 'ALPHA-[0-9]{2}' };
+    const zeta: WasmCompanyRule = { ...PROJECT_RULE, id: 'policy-zeta', pattern: 'ZETA-[0-9]{2}' };
+    const response = await policyCheckHandler({
+      text: 'ALPHA-11 und ZETA-22',
+      companyRules: [zeta, alpha],
+    });
+    const body = response.structuredContent as Record<string, any>;
+    expect(body.rule_ids).toEqual(['policy-alpha', 'policy-zeta']);
+  });
+});
+
+describeWasm('tool error responses and input limits', () => {
+  test('oversized text fails as an MCP error, not a crash', async () => {
+    const oversized = 'A'.repeat(MAX_TEXT_BYTES + 1);
+    for (const handler of [scanTextHandler, redactHandler, policyCheckHandler]) {
+      const response = await handler({ text: oversized });
+      expect(response.isError).toBe(true);
+      const body = response.structuredContent as Record<string, any>;
+      expect(body.ok).toBe(false);
+      expect(body.error).toMatch(/text too large/);
+      expect(JSON.stringify(response)).not.toContain('AAAA');
+    }
+  });
+
+  test('a rejected company rule surfaces as an error response', async () => {
+    const response = await scanTextHandler({
+      text: 'harmlos',
+      companyRules: [{ ...PROJECT_RULE, pattern: '(' }],
+    });
+    expect(response.isError).toBe(true);
+    const body = response.structuredContent as Record<string, any>;
+    expect(body.ok).toBe(false);
+    expect(String(body.error)).toMatch(/rejected/i);
+  });
+
+  test('error text carries no internal absolute paths', () => {
+    const message = sanitizeErrorMessage(
+      new Error('WASM engine not found (looked in /Users/alice/repo/crate/pkg-node).').message
+    );
+    expect(message).toContain('<path>');
+    expect(message).not.toContain('/Users/alice');
+  });
+
+  test('text and file scanning share one byte boundary', async () => {
+    // Text at the bound is scanned; files at the bound are read whole.
+    const atLimit = await scanTextHandler({ text: 'A'.repeat(MAX_TEXT_BYTES) });
+    expect((atLimit.structuredContent as Record<string, any>).ok).toBe(true);
+
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pg-mcp-limit-'));
+    try {
+      const exact = path.join(dir, 'exact.txt');
+      fs.writeFileSync(exact, Buffer.alloc(MAX_FILE_BYTES, 0x41));
+      const over = path.join(dir, 'over.txt');
+      fs.writeFileSync(over, Buffer.alloc(MAX_FILE_BYTES + 1, 0x41));
+
+      const body = (await scanFilesHandler({ paths: [exact, over] }))
+        .structuredContent as Record<string, any>;
+      const files = body.files as Record<string, any>[];
+      expect(files[0]).toMatchObject({ ok: true, truncated: false, scanned_bytes: MAX_FILE_BYTES });
+      expect(files[1]).toMatchObject({ ok: true, truncated: true, scanned_bytes: MAX_FILE_BYTES });
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
+
+  test('perf log lines carry no text and no matched values', async () => {
+    const written: string[] = [];
+    const spy = jest
+      .spyOn(process.stderr, 'write')
+      .mockImplementation(((chunk: unknown) => {
+        written.push(String(chunk));
+        return true;
+      }) as typeof process.stderr.write);
+    try {
+      await timed('scan_text', () => scanTextHandler({ text: SAMPLE }));
+    } finally {
+      spy.mockRestore();
+    }
+    const log = written.join('');
+    expect(log).toContain('[pg-mcp] perf');
+    for (const secret of SECRETS) {
+      expect(log).not.toContain(secret);
     }
   });
 });

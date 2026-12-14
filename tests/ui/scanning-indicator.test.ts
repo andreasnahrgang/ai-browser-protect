@@ -220,4 +220,14 @@ describe('ScanningIndicator', () => {
     expect(shadow?.textContent).toContain('This is taking unusually long');
     expect(counter?.textContent).toBe(textBeforeStop);
   });
+  it('treats a markup payload as a theme value, never as markup', () => {
+    const payload = '<img src=x onerror="alert(1)">';
+    const indicator = new ScanningIndicator(payload as 'dark');
+    indicator.start();
+
+    const shadow = document.getElementById('pg-scanning-indicator-host')?.shadowRoot as ShadowRoot;
+    expect(shadow.querySelector('img')).toBeNull();
+    expect(shadow.querySelector('.pg-indicator')?.getAttribute('data-theme')).toBe(payload);
+  });
+
 });

@@ -22,7 +22,9 @@ export interface SiemExportResult {
 
 export async function exportAuditBatchToSiemHost(settings: Settings): Promise<SiemExportResult> {
   const siem = settings.siem;
-  if (!siem?.enabled || !siem.endpoint) return { sent: false, lastSequence: null };
+  // The endpoint is host-local (siem-host.json), so an enabled policy is
+  // enough to hand the events over; the host decides whether it can forward.
+  if (!siem?.enabled) return { sent: false, lastSequence: null };
 
   try {
     let cursor = await readCursor();
@@ -50,7 +52,9 @@ export async function exportAuditBatchToSiemHost(settings: Settings): Promise<Si
       type: 'AUDIT_BATCH',
       events: batch.map((event) => JSON.stringify(event)),
       lastSequence,
-      siem,
+      // ADR 0021 §2 (T50): only the opt-in and the auth mode travel over the
+      // wire. Endpoint and authToken are host-local and never sent.
+      siem: { enabled: siem.enabled, authMode: siem.authMode },
     });
     if (response?.success && typeof response.lastSequence === 'number' && response.lastSequence > cursor) {
       await chrome.storage.local.set({ [SIEM_CURSOR_STORAGE_KEY]: response.lastSequence });

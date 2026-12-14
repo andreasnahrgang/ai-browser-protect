@@ -70,6 +70,17 @@ describe('privacy boundary check', () => {
     ]);
   });
 
+  test('scans the gateway service source tree', () => {
+    const root = makeTempRepo(localOnlyNerProviderRepo({
+      'package.json': JSON.stringify({ dependencies: {} }),
+      'gateway-service/src/server.ts': 'export const leak = () => fetch("https://telemetry.example");',
+    }));
+
+    expect(checkPrivacyBoundary(root).errors).toEqual([
+      expect.stringContaining('gateway-service/src/server.ts:1 uses fetch'),
+    ]);
+  });
+
   test('rejects analytics, telemetry, and crash-reporting dependencies', () => {
     expect(scanPackageNames({
       dependencies: {

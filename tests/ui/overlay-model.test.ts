@@ -39,6 +39,8 @@ describe('truncate', () => {
   });
 });
 
+import { buildPreview } from '../../src/ui/overlay/overlay-text';
+
 describe('OverlayModel text renderers', () => {
   it('marks enabled and below-threshold spans in the highlighted HTML', () => {
     const model = new OverlayModel(TEXT, SPANS, callbacks(), 0.5);
@@ -52,6 +54,13 @@ describe('OverlayModel text renderers', () => {
     expect(html).toContain('&lt;a@b.test&gt;');
     expect(html).not.toContain('<a@b.test>');
     expect(html.match(/class="pg-highlight/g)).toHaveLength(3);
+  });
+
+  it('escapes a custom display label in the preview title attribute', () => {
+    const html = buildPreview(TEXT, [], [{ ...SPANS[0], display_label: '"><img src=x>' }], null);
+
+    expect(html).not.toContain('<img');
+    expect(html).toContain('&quot;&gt;&lt;img');
   });
 
   it('escapes text outside any span', () => {

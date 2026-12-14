@@ -84,6 +84,24 @@ pub fn update_company_rules(rules_json: &str) -> String {
     }
 }
 
+/// Scan pasted table cells with the built-in regexes and company rules under
+/// one global time budget across all cells.
+///
+/// # Arguments
+/// * `cells_json` - JSON array of `{ "index": <usize>, "text": <string> }`.
+/// * `rules_json` - JSON array of WasmCompanyRule, or empty to use the rules
+///   applied by `update_company_rules`.
+///
+/// Returns a JSON `TableScanResult`: per-cell spans plus status
+/// (`complete` | `partial` | `skipped`) and a table-level `complete` flag.
+/// Invalid input is an `Err` (a thrown JS exception), never a panic or an
+/// empty result that would read as clean.
+#[wasm_bindgen]
+pub fn detect_company_cells(cells_json: &str, rules_json: &str) -> Result<String, JsValue> {
+    regex_recognizers::detect_company_cells(cells_json, rules_json)
+        .map_err(|err| JsValue::from_str(&err))
+}
+
 /// Check if the NER model is loaded and ready.
 #[wasm_bindgen]
 pub fn is_ner_ready() -> bool {

@@ -4,6 +4,7 @@
   import type { OverlayModel } from './overlay-model';
   import OverlayHeader from './components/OverlayHeader.svelte';
   import TextTabs from './components/TextTabs.svelte';
+  import TableReview from './components/TableReview.svelte';
   import EntityList from './components/EntityList.svelte';
   import ConfidenceSlider from './components/ConfidenceSlider.svelte';
   import MarkOverlay from './components/MarkOverlay.svelte';
@@ -72,6 +73,8 @@
         replacedCount={$enabledCount}
         onToggleSpan={toggleSpanByIndex}
       />
+
+      <TableReview {model} />
 
       <article class="pg-card">
         <div class="pg-card-head">

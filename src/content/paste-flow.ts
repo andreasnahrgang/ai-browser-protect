@@ -7,16 +7,26 @@ import type { SiteAdapter } from './site-adapters/adapter-interface';
 import { ScanningIndicator } from '../ui/scanning-indicator/scanning-indicator';
 import { showIndicator } from './page-indicator';
 import { NO_PII_INDICATOR_MS } from '../shared/constants';
-import type { PiiSpan, Settings } from '../shared/message-types';
+import type { CellScanResult, PiiSpan, Settings } from '../shared/message-types';
+import type { ParsedTable } from './structured/table-parser';
 
 export type PasteFlowDeps = {
   adapter: SiteAdapter;
   getSettings: () => Settings;
   onPiiDetected: (text: string, spans: PiiSpan[], timings?: { totalMs: number }) => void;
+  /** Structured paste (ADR 0012): parsed table plus per-cell scan results. */
+  onTableDetected: (
+    table: ParsedTable,
+    cells: CellScanResult[],
+    complete: boolean,
+    timings?: { totalMs: number },
+  ) => void;
+  /** Visible label for a plain-text fallback; never silent (ADR 0012 §6). */
+  onTableFallback?: (message: string) => void;
   onComposerLookup: (match: ComposerMatch) => void;
   waitForReady: () => Promise<void>;
-  onBypassBlocked: (kind: 'drop' | 'ime') => void;
-  onBypassWarned: (kind: 'drop' | 'ime') => void;
+  onBypassBlocked: (kind: 'drop' | 'ime' | 'detection-error') => void;
+  onBypassWarned: (kind: 'drop' | 'ime' | 'detection-error') => void;
   onFailClosedBlocked: () => void;
   onExplicitCancelDecision: () => Promise<CanceledPasteDecision>;
 };
@@ -49,6 +59,14 @@ export function createPasteFlow(deps: PasteFlowDeps): PasteFlow {
       scanningIndicator = null;
       deps.onPiiDetected(text, spans, timings);
     },
+
+    onTableDetected: (table, cells, complete, timings) => {
+      scanningIndicator?.stop();
+      scanningIndicator = null;
+      deps.onTableDetected(table, cells, complete, timings);
+    },
+
+    onTableFallback: (message) => deps.onTableFallback?.(message),
 
     onError: (error) => {
       scanningIndicator?.stop();

@@ -151,3 +151,20 @@ describe('blocklist vs allowlist conflict', () => {
     expect(final[0].entity_type).toBe('MISC');
   });
 });
+
+describe('applyBlocklist offsets', () => {
+  const text = 'Müller GmbH ist vertraulich';
+
+  test('reports matches as UTF-8 byte offsets, like every other span', () => {
+    const [injected] = applyBlocklist(text, [], [blockEntry('Müller GmbH')]);
+    expect(injected.start).toBe(0);
+    expect(injected.end).toBe(Buffer.byteLength('Müller GmbH', 'utf8'));
+  });
+
+  test('does not re-inject a match already covered by a byte-offset span', () => {
+    const end = Buffer.byteLength('Müller GmbH', 'utf8');
+    const existing = span('Müller GmbH', 0, end, 'ORGANIZATION');
+    const result = applyBlocklist(text, [existing], [blockEntry('Müller GmbH')]);
+    expect(result).toHaveLength(1);
+  });
+});

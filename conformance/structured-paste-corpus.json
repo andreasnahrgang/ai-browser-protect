@@ -1,0 +1,58 @@
+{
+  "description": "Strukturierter Paste-Fall für Stufe A (ADR 0012 §5/§7/§8): Excel-artiges text/html mit Verbundzelle. Der Fließtext-Korpus conformance/corpus.json bleibt unverändert, weil seine Goldens die Fließtext-Pipeline einfrieren; dieser Fall dokumentiert die Zell-, Merge- und Span-Ausgabe des Zellmodus. Geprüft von scripts/checks/check-structured-tables.js und tests/scripts/check-structured-tables.test.js.",
+  "id": "table-paste-excel-merged-email-project",
+  "source": "Excel/LibreOffice Clipboard (text/html + text/plain)",
+  "html": "<table><tbody><tr><td>Name</td><td>Kontakt</td><td>Projekt</td></tr><tr><td>Müller</td><td>max@example.com</td><td>PRJ-ALPHA</td></tr><tr><td rowspan=\"2\">Schmidt</td><td></td><td>PRJ-BETA</td></tr><tr><td>+49 30 1234567</td><td>PRJ-GAMMA</td></tr></tbody></table>",
+  "plainText": "Name\tKontakt\tProjekt\nMüller\tmax@example.com\tPRJ-ALPHA\nSchmidt\t\tPRJ-BETA\n\t+49 30 1234567\tPRJ-GAMMA",
+  "rules": [
+    {
+      "id": "email",
+      "pattern": "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}"
+    },
+    {
+      "id": "project-code",
+      "pattern": "\\bPRJ-[A-Z]+\\b"
+    }
+  ],
+  "crossCellProbe": {
+    "pattern": "Müller\\s+max@",
+    "matchesPlainText": true,
+    "matchesAnyCell": false
+  },
+  "expected": {
+    "kind": "table",
+    "rows": 4,
+    "cols": 3,
+    "status": "complete",
+    "totalChars": 86,
+    "merges": [
+      {
+        "row": 2,
+        "col": 0,
+        "rowSpan": 2,
+        "colSpan": 1
+      }
+    ],
+    "cells": [
+      { "row": 0, "col": 0, "text": "Name" },
+      { "row": 0, "col": 1, "text": "Kontakt" },
+      { "row": 0, "col": 2, "text": "Projekt" },
+      { "row": 1, "col": 0, "text": "Müller" },
+      { "row": 1, "col": 1, "text": "max@example.com" },
+      { "row": 1, "col": 2, "text": "PRJ-ALPHA" },
+      { "row": 2, "col": 0, "text": "Schmidt" },
+      { "row": 2, "col": 1, "text": "" },
+      { "row": 2, "col": 2, "text": "PRJ-BETA" },
+      { "row": 3, "col": 0, "text": "" },
+      { "row": 3, "col": 1, "text": "+49 30 1234567" },
+      { "row": 3, "col": 2, "text": "PRJ-GAMMA" }
+    ],
+    "tsv": "Name\tKontakt\tProjekt\nMüller\tmax@example.com\tPRJ-ALPHA\nSchmidt\t\tPRJ-BETA\n\t+49 30 1234567\tPRJ-GAMMA",
+    "spans": [
+      { "row": 1, "col": 1, "rule": "email", "start": 0, "end": 15 },
+      { "row": 1, "col": 2, "rule": "project-code", "start": 0, "end": 9 },
+      { "row": 2, "col": 2, "rule": "project-code", "start": 0, "end": 8 },
+      { "row": 3, "col": 2, "rule": "project-code", "start": 0, "end": 9 }
+    ]
+  }
+}

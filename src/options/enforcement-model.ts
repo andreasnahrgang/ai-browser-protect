@@ -1,8 +1,9 @@
 import type { Settings } from '../shared/message-types';
-import type { EnforcementMode } from '../shared/message-types';
+import type { EnforcementMode, TypingReviewMode } from '../shared/message-types';
 
 export type EnforcementModel = {
   setEnforcementMode: (value: EnforcementMode) => Promise<void>;
+  setTypingReview: (value: TypingReviewMode) => Promise<void>;
 };
 
 export function createEnforcementModel(deps: {
@@ -10,5 +11,6 @@ export function createEnforcementModel(deps: {
 }): EnforcementModel {
   return {
     setEnforcementMode: (value) => deps.saveAndBroadcast({ enforcementMode: value }),
+    setTypingReview: (value) => deps.saveAndBroadcast({ typingReview: value }),
   };
 }

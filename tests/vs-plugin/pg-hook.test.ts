@@ -4,8 +4,12 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 
 const HOOK = path.resolve(__dirname, '../../vs-plugin/src/hook/pg-hook.mjs');
-const PGSCAN = path.resolve(__dirname, '../../crate/target/release/pgscan');
-const describeHook = fs.existsSync(PGSCAN) ? describe : describe.skip;
+// CI builds the Rust binary and exports PGSCAN_PATH; a skip there would hide a
+// broken gate, so an explicitly set PGSCAN_PATH always runs the suite.
+const PGSCAN =
+  process.env.PGSCAN_PATH ?? path.resolve(__dirname, '../../crate/target/release/pgscan');
+const describeHook =
+  process.env.PGSCAN_PATH || fs.existsSync(PGSCAN) ? describe : describe.skip;
 
 const IBAN = 'DE89 3704 0044 0532 0130 00';
 const EMAIL = 'max.mustermann@example.com';
@@ -55,7 +59,7 @@ describeHook('pg-hook.mjs (Copilot preToolUse)', () => {
     expect(JSON.parse(result.stdout)).toEqual({ permissionDecision: 'allow' });
   });
 
-  test('fails closed when pgscan is not available', () => {
+  test('fails closed when PGSCAN_PATH points at a missing file', () => {
     const result = runHook(
       { toolName: 'write', toolArgs: { text: 'hello' } },
       { PGSCAN_PATH: path.join(tmpDir, 'missing-pgscan') }
@@ -64,8 +68,35 @@ describeHook('pg-hook.mjs (Copilot preToolUse)', () => {
     expect(result.status).toBe(0);
     const output = JSON.parse(result.stdout);
     expect(output.permissionDecision).toBe('deny');
-    expect(output.permissionDecisionReason).toMatch(/Guardrail unavailable/);
-    expect(auditLine().error_class).toBe('unavailable');
+    expect(output.permissionDecisionReason).toMatch(/not an executable file/);
+    expect(auditLine().error_class).toBe('pgscan_unavailable');
+  });
+
+  test('fails closed when PGSCAN_PATH is not set', () => {
+    const result = runHook(
+      { toolName: 'write', toolArgs: { text: 'hello' } },
+      { PGSCAN_PATH: '' }
+    );
+
+    expect(result.status).toBe(0);
+    const output = JSON.parse(result.stdout);
+    expect(output.permissionDecision).toBe('deny');
+    expect(output.permissionDecisionReason).toMatch(/PGSCAN_PATH is not set/);
+    expect(auditLine().error_class).toBe('pgscan_unavailable');
+  });
+
+  test('fails closed when PGSCAN_PATH is not executable', () => {
+    const binary = path.join(tmpDir, 'non-executable-pgscan');
+    fs.writeFileSync(binary, '#!/bin/sh\nexit 0\n');
+    fs.chmodSync(binary, 0o644);
+
+    const result = runHook({ toolName: 'write', toolArgs: { text: 'hello' } }, { PGSCAN_PATH: binary });
+
+    expect(result.status).toBe(0);
+    const output = JSON.parse(result.stdout);
+    expect(output.permissionDecision).toBe('deny');
+    expect(output.permissionDecisionReason).toMatch(/not an executable file/);
+    expect(auditLine().error_class).toBe('pgscan_unavailable');
   });
 
   test('fails closed on its own scan timeout', () => {

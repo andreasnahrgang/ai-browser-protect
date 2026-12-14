@@ -28,6 +28,16 @@ describe('managed policy siem block', () => {
     expect(policy.siem).toBeUndefined();
   });
 
+  test('accepts a valid authMode and rejects an unknown one', () => {
+    const ok = validateManagedPolicy({ siem: { enabled: true, authMode: 'mtls' } });
+    expect(ok.errors).toEqual([]);
+    expect(ok.policy.siem).toEqual({ enabled: true, authMode: 'mtls' });
+
+    const bad = validateManagedPolicy({ siem: { enabled: true, authMode: 'none' } });
+    expect(bad.errors).toEqual(['siem.authMode must be "bearer" or "mtls".']);
+    expect(bad.policy.siem).toBeUndefined();
+  });
+
   test('rejects unknown keys and a non-boolean enabled', () => {
     const { errors } = validateManagedPolicy({ siem: { enabled: 'yes', batch: 1 } });
     expect(errors).toEqual(expect.arrayContaining([

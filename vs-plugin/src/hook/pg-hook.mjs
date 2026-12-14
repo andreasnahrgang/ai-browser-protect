@@ -17,7 +17,7 @@
  * original value never appears in the response or the log.
  */
 import { spawnSync } from 'node:child_process';
-import { appendFileSync, mkdirSync, readFileSync } from 'node:fs';
+import { accessSync, appendFileSync, constants, mkdirSync, readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
 const SEVERITY_RANK = { critical: 4, high: 3, medium: 2, low: 1 };
@@ -46,7 +46,10 @@ const TYPE_SEVERITY = {
 const DENY_ON = String(process.env.PG_HOOK_DENY_ON ?? 'high').toLowerCase();
 const THRESHOLD = SEVERITY_RANK[DENY_ON] ? DENY_ON : 'high';
 const TIMEOUT_MS = Number(process.env.PG_HOOK_TIMEOUT_MS ?? 4000);
-const PGSCAN_PATH = process.env.PGSCAN_PATH || 'pgscan';
+// No PATH fallback: the only gate binary is the Rust one (ADR 0024), and a
+// guessed `pgscan` on PATH could be any other implementation (e.g. the
+// inverted Node shim) that reads exit 2 differently.
+const PGSCAN_PATH = (process.env.PGSCAN_PATH ?? '').trim();
 const LOG_PATH = process.env.PG_HOOK_LOG || join(process.cwd(), '.pg-guardrail', 'audit.jsonl');
 
 function rank(severity) {
@@ -64,6 +67,29 @@ function formatCounts(counts) {
     .sort(([a], [b]) => a.localeCompare(b))
     .map(([type, count]) => `${type}:${count}`)
     .join(', ');
+}
+
+/**
+ * Fail closed unless `PGSCAN_PATH` names an executable pgscan binary. A
+ * missing binary must never read as a clean scan, and the reason has to say
+ * what to fix instead of only "unavailable".
+ */
+function scannerProblem() {
+  if (!PGSCAN_PATH) {
+    return (
+      'Privacy Guardrail: scanner unavailable — PGSCAN_PATH is not set. Build the Rust gate CLI ' +
+      '(`cargo build --release --bin pgscan`) and point PGSCAN_PATH at the binary. Failing closed.'
+    );
+  }
+  try {
+    accessSync(PGSCAN_PATH, constants.X_OK);
+  } catch {
+    return (
+      `Privacy Guardrail: scanner unavailable — PGSCAN_PATH (${PGSCAN_PATH}) is not an executable ` +
+      'file. Failing closed.'
+    );
+  }
+  return null;
 }
 
 /** Runs pgscan over the serialized tool arguments. Never surfaces its stdout. */
@@ -106,7 +132,7 @@ function decide(report) {
       report.error === 'timeout'
         ? `Privacy Guardrail: scan timed out after ${TIMEOUT_MS} ms. Failing closed.`
         : 'Privacy Guardrail: Guardrail unavailable (pgscan). Failing closed.';
-    return { permissionDecision: 'deny', permissionDecisionReason: reason, error_class: report.error };
+    return { permissionDecision: 'deny', permissionDecisionReason: reason, error_class: report.error === 'unavailable' ? 'pgscan_unavailable' : report.error };
   }
   if (report.total === 0) return { permissionDecision: 'allow', report };
   if (rank(report.max_severity) >= rank(THRESHOLD)) {
@@ -146,11 +172,21 @@ function main() {
         : typeof event.tool_name === 'string'
           ? event.tool_name
           : 'unknown';
-    const args = event.toolArgs ?? event.tool_input ?? event.args ?? {};
-    const text = typeof args === 'string' ? args : JSON.stringify(args);
-    report = scan(text);
-    decision = decide(report);
-    errorClass = decision.error_class ?? null;
+    const problem = scannerProblem();
+    if (problem) {
+      decision = {
+        permissionDecision: 'deny',
+        permissionDecisionReason: problem,
+        error_class: 'pgscan_unavailable',
+      };
+      errorClass = 'pgscan_unavailable';
+    } else {
+      const args = event.toolArgs ?? event.tool_input ?? event.args ?? {};
+      const text = typeof args === 'string' ? args : JSON.stringify(args);
+      report = scan(text);
+      decision = decide(report);
+      errorClass = decision.error_class ?? null;
+    }
   } catch (error) {
     // Malformed input still gets a deterministic decision, never a crash.
     decision = {
