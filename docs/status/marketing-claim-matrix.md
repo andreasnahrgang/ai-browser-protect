@@ -84,6 +84,11 @@ dahin nur mit „geplant/unveröffentlicht".
 | 24 | CSP-Invariant-Test | **OK (unreleased)** | `build-manifest.test.js` pinnt CSP in beiden Builds | „Manifest-CSP per Test gepinnt: nur lokale Skripte (`'self'` + WASM), identisch in Public- und Enterprise-Build" | „garantiert sicher gegen jede Injection" | CISO |
 | 25 | DPO-Paket spiegelt SIEM stage 2a; PRIVACY.md-Aussage | **OK (unreleased; Entscheidung läuft)** | `dpo-review-package.md`, `PRIVACY.md` | „SIEM-Weiterleitung ist opt-in und metadaten-only; der Public-Store-Build liefert keine Weiterleitung — in PRIVACY.md dokumentiert" | „DPO-geprüft / freigegeben" (Entscheidung offen, #23) | DPO, CISO |
 | 26 | Betriebsrat-Briefing | **OK (unreleased)** | `docs/security/betriebsrat-briefing.md` | „Betriebsrat-Briefing dokumentiert die monitoring-relevanten Punkte vor dem Enterprise-Rollout" | „betriebsratskonform abgenommen" (es ist eine Vorlage, keine Abnahme) | DPO, Admin |
+| 27 | Company-Secrets-Baseline auswählbar | **OK** | `filterRulesByBaseline`; `companySecrets.baseline` im Schema; `tests/background/company-secrets-sync.test.ts` | „Baseline `none`/`core10`/`extended20`, Standard `core10`; nur generische `cs-`-Konzeptregeln" | „schaltet alle Firmenregeln ab" | Admin, DPO |
+| 28 | Signierter Konzept-Pack | **GEPLANT** | Inline-Beispiele `examples/company-secrets/`; kein signierter Pack | „geplant: signierter Konzept-Pack" | „signiert ausgeliefert" | Admin, CISO |
+
+Zeilen 27–28 dokumentieren die Company-Secrets-Baseline (2026-12-14); Zeile 28
+ist geplant, nicht verfügbar.
 
 ## 4. Wortliste — verboten ohne verlinkten Beleg / empfohlene Ersatzform
 

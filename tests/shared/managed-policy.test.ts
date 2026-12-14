@@ -288,6 +288,22 @@ describe('managed policy validation', () => {
     }).errors).toEqual(['companySecrets.enforceSeverity must be "high" or "medium".']);
   });
 
+  test('validates the company-secrets baseline', () => {
+    for (const baseline of ['none', 'core10', 'extended20'] as const) {
+      const result = validateManagedPolicy({ companySecrets: { baseline } });
+      expect(result.errors).toEqual([]);
+      expect(result.policy.companySecrets?.baseline).toBe(baseline);
+    }
+
+    const absent = validateManagedPolicy({ companySecrets: { enabled: true } });
+    expect(absent.errors).toEqual([]);
+    expect(absent.policy.companySecrets).not.toHaveProperty('baseline');
+
+    expect(validateManagedPolicy({
+      companySecrets: { baseline: 'everything' },
+    }).errors).toEqual(['companySecrets.baseline must be "none", "core10", or "extended20".']);
+  });
+
   test('validates the signed-policy sync interval', () => {
     expect(validateManagedPolicy({ policySyncIntervalMinutes: 15 }).errors).toEqual([]);
     expect(validateManagedPolicy({ policySyncIntervalMinutes: 4 }).errors).toEqual([

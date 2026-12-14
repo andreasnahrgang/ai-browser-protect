@@ -11,7 +11,11 @@ import type {
   ThemeSetting,
   TypingReviewMode,
 } from './message-types';
-import { isCompanySecretSeverity, type CompanySecretsConfig } from './company-secrets';
+import {
+  isCompanySecretSeverity,
+  type CompanySecretsBaseline,
+  type CompanySecretsConfig,
+} from './company-secrets';
 import { GROUP_NAMES } from './category-groups';
 import { MAX_COMPANY_RULE_PATTERN_LENGTH, MAX_COMPANY_RULES, checkCompanyRulePattern } from './regex-safety';
 import { isValidCustomEntityType } from './custom-entity-types';
@@ -72,6 +76,7 @@ const REPLACEMENT_MODES: readonly ReplacementModeSetting[] = ['placeholder', 'sy
 const THEMES: readonly ThemeSetting[] = ['dark', 'light'];
 const CANCEL_BEHAVIORS: readonly CancelDetectionBehavior[] = ['ask', 'paste-original', 'drop'];
 const TYPING_REVIEW_MODES: readonly TypingReviewMode[] = ['off', 'assistive', 'warn', 'block'];
+const COMPANY_SECRET_BASELINES: readonly CompanySecretsBaseline[] = ['none', 'core10', 'extended20'];
 
 const GROUP_ENTITY_TYPES = ['PROJECT_CODE', 'TICKET_ID', 'INTERNAL_REF', 'CUSTOM_SECRET'];
 
@@ -195,6 +200,13 @@ function normalizeCompanySecrets(value: unknown): { config?: CompanySecretsConfi
       config.enforceSeverity = value.enforceSeverity;
     } else {
       errors.push('companySecrets.enforceSeverity must be "high" or "medium".');
+    }
+  }
+  if (value.baseline !== undefined) {
+    if (COMPANY_SECRET_BASELINES.includes(value.baseline as CompanySecretsBaseline)) {
+      config.baseline = value.baseline as CompanySecretsBaseline;
+    } else {
+      errors.push('companySecrets.baseline must be "none", "core10", or "extended20".');
     }
   }
   if (value.rules !== undefined) {

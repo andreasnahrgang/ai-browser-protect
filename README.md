@@ -147,6 +147,14 @@ extension over local IPC. It does not receive prompts, responses, or original PI
 and Windows packaging steps are in
 [native-messaging-host/README.md](native-messaging-host/README.md).
 
+The Company Secrets baseline is a managed-policy selector
+(`companySecrets.baseline`: `none`, `core10`, `extended20`; default `core10`).
+It filters only baseline concept rules whose id starts with the reserved `cs-`
+prefix; identifier rules such as `project-code` and customer rules without that
+prefix stay active. The 20 concept rules ship as inline policy examples under
+`examples/company-secrets/`; there is no signed concept pack yet. Open points
+are tracked in [the baseline review](docs/release/company-secrets-baseline-review.md).
+
 ## Configuration
 
 The managed policy schema is the source of truth for available keys. Frequently used options:
@@ -157,7 +165,7 @@ The managed policy schema is the source of truth for available keys. Frequently 
 | `minConfidence`, `sensitivityMode`, `groupThresholds` | Detection sensitivity |
 | `groupsEnabled` | Detection categories |
 | `identityVaultEnabled`, `defaultReplacementMode` | Cross-session vault behavior |
-| `companySecrets` | Company rule sync and fallback |
+| `companySecrets` | Company rule sync, baseline selector, and fallback |
 | `failClosed` | Block pastes into editable targets that cannot be verified |
 | `auditEnabled`, `auditRetentionDays`, `auditMaxEntries` | Local audit log and retention |
 

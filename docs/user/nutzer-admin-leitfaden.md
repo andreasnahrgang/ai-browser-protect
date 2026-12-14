@@ -46,6 +46,8 @@ konfiguriert sind (Claude-Code-Hook, Pre-Commit, CI, Gateway-Guardrail).
 
 - Allowlist/Blocklist der erlaubten Seiten.
 - Eigene Regeln und Company Packs.
+- Basisbegriffe der Company Secrets (nur eigene Regeln, 10 Kernbegriffe oder
+  20); bei Managed-Policy-Vorgabe durch den Administrator gesperrt.
 - Managed Policy, wenn das Gerät zentral verwaltet wird.
 
 **Grenzen:** Die Extension erfasst nur das Einfügen (Paste) in unterstützten

@@ -21,6 +21,7 @@ The trust-root contract is
 | `scripts/company-secrets/sign-pack.js` | Signing CLI, Node builtins only |
 | `scripts/checks/check-company-packs.js` | CI gate and single structural validator |
 | `packs/fixtures/` | Accept/reject fixtures for the gate |
+| `examples/company-secrets/` | Inline baseline concept examples: 10/20 rule sets, synthetic corpus, README; not a signed pack |
 
 ## Authoring
 
@@ -68,6 +69,27 @@ The trust-root contract is
    and the signatures. Once the pack is outside `packs/starter`, the same
    functions are available through
    `require('./scripts/checks/check-company-packs')`.
+
+## Baseline concept rules
+
+The baseline concept rules are managed-policy inline examples, not part of this
+pack contract. They live under `examples/company-secrets/`
+(`concepts-core10.rules.json`, `concepts-extended20.rules.json`, `corpus.json`)
+and are selected with `companySecrets.baseline` (`none` | `core10` |
+`extended20`, default `core10`). The filter applies only to rule ids with the
+reserved `cs-` prefix; the starter pack's identifier rules and customer rules
+without that prefix are unaffected.
+
+There is no signed concept pack yet. A signed variant needs release
+engineering's offline signing key, a pack version bump, and a CI gate
+decision. The existing starter pack stays at exactly 10 identifier rules and
+its gate enforcement is unchanged. Open points are tracked in
+[the baseline review](../release/company-secrets-baseline-review.md).
+
+`npm run check:company-concepts` evaluates both concept files against the
+corpus: every rule needs a matching positive and a non-matching negative
+example, and a clean sentence that triggers a rule or a leak sentence that
+misses its expected rule fails the gate.
 
 ## Signing
 

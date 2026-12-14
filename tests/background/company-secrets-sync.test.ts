@@ -384,7 +384,128 @@ describe('company secrets sync', () => {
       syncIntervalMinutes: 15,
       fallbackToCache: false,
       maxCacheAgeHours: 24,
+      baseline: 'core10',
       enforceSeverity: 'high',
+    });
+  });
+
+  describe('company-secrets baseline filtering', () => {
+    const baselineRuleIds = [
+      'cs-contribution-margin',
+      'cs-cost-structure',
+      'cs-unlisted-rule',
+      'project-code',
+      '550e8400-e29b-41d4-a716-446655440000',
+    ];
+
+    function baselineRules(): CompanySecretRule[] {
+      return baselineRuleIds.map((id) => rule({
+        id,
+        pattern: 'PRJ-[A-Z]{3}',
+        severity: 'high',
+      }));
+    }
+
+    function appliedRuleIds(): string[] {
+      const calls = sendMessage.mock.calls.filter(
+        ([message]) => message?.type === 'UPDATE_COMPANY_RULES',
+      );
+      const rules = calls.length > 0 ? calls[calls.length - 1][0].payload.rules : [];
+      return rules.map((entry: { id: string }) => entry.id);
+    }
+
+    test('defaults to core10 and keeps customer rules while caching the full set', async () => {
+      managed[MANAGED_KEY] = {
+        enabled: true,
+        rules: baselineRules(),
+      };
+
+      await new CompanySecretsSync().initialize();
+
+      expect(appliedRuleIds()).toEqual([
+        'cs-contribution-margin',
+        'project-code',
+        '550e8400-e29b-41d4-a716-446655440000',
+      ]);
+      expect((store[CACHE_KEY] as { rules: CompanySecretRule[] }).rules.map((entry) => entry.id))
+        .toEqual(baselineRuleIds);
+    });
+
+    test('extended20 keeps every cs- rule and every customer rule', async () => {
+      managed[MANAGED_KEY] = {
+        enabled: true,
+        baseline: 'extended20',
+        rules: baselineRules(),
+      };
+
+      await new CompanySecretsSync().initialize();
+
+      expect(appliedRuleIds()).toEqual(baselineRuleIds);
+    });
+
+    test('none drops all cs- rules but preserves customer and identifier rules', async () => {
+      managed[MANAGED_KEY] = {
+        enabled: true,
+        baseline: 'none',
+        rules: baselineRules(),
+      };
+
+      await new CompanySecretsSync().initialize();
+
+      expect(appliedRuleIds()).toEqual([
+        'project-code',
+        '550e8400-e29b-41d4-a716-446655440000',
+      ]);
+      expect((store[CACHE_KEY] as { rules: CompanySecretRule[] }).rules.map((entry) => entry.id))
+        .toEqual(baselineRuleIds);
+    });
+
+    test('re-applies the selected baseline from an unfiltered cache', async () => {
+      store[CACHE_KEY] = {
+        schemaVersion: 2,
+        rules: baselineRules(),
+        lastSuccessfulSync: Date.now(),
+        configVersion: 0,
+      };
+      managed[MANAGED_KEY] = {
+        enabled: true,
+        baseline: 'extended20',
+        fallbackToCache: true,
+        maxCacheAgeHours: 168,
+      };
+
+      await expect(reapplyCachedCompanyRules()).resolves.toBe(5);
+      expect(appliedRuleIds()).toHaveLength(5);
+    });
+
+    test('reports severity counts for the rules kept by the baseline', async () => {
+      sendNativeMessage.mockResolvedValue({
+        success: true,
+        schemaVersion: 2,
+        rules: [
+          rule({ id: 'cs-contribution-margin', severity: 'high' }),
+          rule({ id: 'cs-cost-structure', severity: 'high' }),
+          rule({ id: 'project-code', pattern: 'PRJ-[A-Z]{3}', severity: 'low' }),
+        ],
+        packId: 'acme-pack',
+        packVersion: '1.2.0',
+        packPublisher: 'ACME',
+        packSignatureState: 'verified',
+      });
+      managed[MANAGED_KEY] = {
+        enabled: true,
+        baseline: 'core10',
+      };
+
+      await new CompanySecretsSync().initialize();
+
+      expect(store[COMPANY_SECRET_STORAGE_KEYS.STATUS]).toEqual(
+        expect.objectContaining({
+          ruleCount: 3,
+          enabledCount: 2,
+          severityCounts: { high: 1, medium: 0, low: 1 },
+        }),
+      );
     });
   });
 

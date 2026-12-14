@@ -125,6 +125,7 @@ Für Chromium: `/etc/chromium/policies/managed/privacy-guardrail-test.json`
           "syncIntervalMinutes": 60,
           "fallbackToCache": true,
           "maxCacheAgeHours": 24,
+          "baseline": "core10",
           "rules": [
             {
               "id": "550e8400-e29b-41d4-a716-446655440000",
@@ -517,6 +518,7 @@ schließt, ohne die normale Prüfung für erkannte Composer zu behindern.
 | 14 | Auto-Lock löscht den Session-Key und die UI wird locked | nein (P1) |
 | 15 | Unsichere Rule-Patterns werden abgelehnt und gezählt | nein (P1) |
 | 16 | Kill switch deaktiviert Detection, leert Regeln und schreibt ein kritisches Audit-Event | nein (P1) |
+| 17 | `companySecrets.baseline` wählt `none`/`core10`/`extended20`; Kundenregeln bleiben immer aktiv | nein (P1) |
 
 ### Test 16 — Kill switch
 
@@ -537,6 +539,43 @@ schließt, ohne die normale Prüfung für erkannte Composer zu behindern.
 - Company-Regeln werden nicht mehr angewendet.
 - Nach dem Entfernen werden Detection und Regeln beim nächsten Sync wieder
   aktiv.
+
+### Test 17 — Company-Secrets-Baseline (`none` / `core10` / `extended20`)
+
+**Vorgehen**
+
+1. Policy mit `"companySecrets"` und `"baseline": "core10"` setzen; dazu
+   mindestens eine Kernregel (`cs-contribution-margin`), eine
+   Extended-Regel (`cs-cost-structure`), eine Kundenregel ohne `cs-`-Präfix
+   (z. B. `project-code` oder eine UUID) und optional eine Inline-Regel
+   konfigurieren.
+2. Service Worker: `await chrome.storage.managed.get('companySecrets')`
+   prüfen und einen Paste auslösen.
+3. `baseline` auf `"extended20"` ändern, `chrome://policy` → Reload policies,
+   ohne neuen Sync abzuwarten.
+4. Danach `"baseline": "none"` setzen und erneut prüfen.
+5. `baseline` ganz entfernen und prüfen, dass wieder `core10` gilt.
+
+**Erwartung**
+
+- `core10` (auch ohne Feld, abwärtskompatibel) wendet nur die zehn Kernregeln
+  an; Extended-Regeln und unbekannte `cs-`-Regeln bleiben aus.
+- `extended20` wendet alle `cs-`-Regeln an.
+- `none` wendet keine `cs-`-Regel an.
+- Regeln ohne `cs-`-Präfix (Kundenregeln, `project-code`, UUID-Inline-Regeln)
+  bleiben in allen drei Stufen aktiv.
+- Ein ungültiger Wert (z. B. `"all"`) wird mit
+  `companySecrets.baseline must be "none", "core10", or "extended20".`
+  abgelehnt.
+- Der Cache bleibt ungefiltert; eine Änderung der Baseline wendet die
+  gecachten Regeln neu an, ohne einen neuen Pack-Sync zu verlangen. Der
+  Managed-Policy-Listener löst dafür `initializeCompanySecrets()` mit dem neu
+  geladenen Konfigstand aus; zusätzlich filtern Rollback, Cache-Reapply und
+  Cache-Fallback bei jedem Anwenden.
+
+**Warum:** Belegt, dass die Auswahl der Baseline nur die mitgelieferten
+`cs-`-Regeln steuert und kundenspezifische Regeln nicht versehentlich
+ausblendet.
 
 ## Aufräumen
 

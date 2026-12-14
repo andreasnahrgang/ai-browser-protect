@@ -12,6 +12,11 @@ rule contains a customer name, tenant ID, project, or real credential.
   starter pack is the package's default source for that pair.
 - **Tenant packs:** organization-specific rules belong in a tenant pack and
   must not enter this repository.
+- **Baseline concept rules:** this pack stays at exactly 10 identifier rules;
+  the CI gate enforces the count. The 20 concept baseline rules are not part of
+  this pack; they ship as inline managed-policy examples under
+  `examples/company-secrets/` and are selected with `companySecrets.baseline`.
+  A signed concept pack is not available yet.
 
 ## Rules
 

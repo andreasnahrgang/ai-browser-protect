@@ -1,0 +1,450 @@
+[
+  {
+    "id": "cs-contribution-margin",
+    "pattern": "(?:[Dd]eckungsbeitrag|[Rr]ohertrag|[Ss]elbstkosten|[Cc]ontribution [Mm]argin|[Cc]ost [Ss]heet|(?:^|[^A-Za-zÄÖÜäöüß-])[Mm]arge)[^\\n]{0,60}(?:€\\s*)?\\d[\\d.,]*\\s*(?:%|Prozent|EUR|€|USD|\\$|Mio\\.?|Millionen|Mrd\\.?)",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "CONTRIBUTION_MARGIN",
+    "priority": 190,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Deckt Deckungsbeitrag, Marge, Rohertrag, Selbstkosten und Cost-Sheet-Angaben mit konkreten Zahlenwerten ab.",
+    "severity": "high",
+    "context": {
+      "keywords": [
+        "deckungsbeitrag",
+        "marge",
+        "rohertrag",
+        "selbstkosten",
+        "contribution margin",
+        "cost sheet"
+      ],
+      "window": 200
+    },
+    "allowlist": [
+      "Marge 0 %"
+    ]
+  },
+  {
+    "id": "cs-customer-revenue",
+    "pattern": "(?:[Kk]undenumsatz|[Uu]msatz (?:je|pro) [Kk]unde|[Cc]ustomer [Rr]evenue|[Aa][Rr][Rr]\\b)[^\\n]{0,60}(?:€\\s*)?\\d[\\d.,]*\\s*(?:%|Prozent|EUR|€|USD|\\$|Mio\\.?|Millionen|Mrd\\.?)",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "CUSTOMER_REVENUE",
+    "priority": 188,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt Kundenumsatz, Umsatz je Kunde, ARR und Customer-Revenue-Angaben mit Beträgen.",
+    "severity": "high",
+    "context": {
+      "keywords": [
+        "kundenumsatz",
+        "umsatz je kunde",
+        "umsatz pro kunde",
+        "customer revenue",
+        "arr"
+      ],
+      "window": 200
+    }
+  },
+  {
+    "id": "cs-revenue-margin",
+    "pattern": "(?:[Uu]msatzrendite|[Ee][Bb][Ii][Tt][Dd][Aa]-[Mm]arge|[Gg]ewinnmarge|[Rr]eturn on [Ss]ales)[^\\n]{0,60}(?:€\\s*)?\\d[\\d.,]*\\s*(?:%|Prozent|EUR|€|USD|\\$|Mio\\.?|Millionen|Mrd\\.?)",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "REVENUE_MARGIN",
+    "priority": 186,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt Umsatzrendite, EBITDA-Marge, Gewinnmarge und Return-on-Sales-Kennzahlen.",
+    "severity": "high",
+    "context": {
+      "keywords": [
+        "umsatzrendite",
+        "ebitda-marge",
+        "gewinnmarge",
+        "return on sales"
+      ],
+      "window": 200
+    }
+  },
+  {
+    "id": "cs-ma-target",
+    "pattern": "(?:[ÜU]bernahmeziel|[Aa]kquisitionsziel|[Tt]arget|[Ll][Oo][Ii]\\b|[Tt]erm [Ss]heet|[Dd]atenraum|[Aa]cquisition [Tt]arget)[^\\n]{0,60}(?:€\\s*)?\\d[\\d.,]*\\s*(?:%|Prozent|EUR|€|USD|\\$|Mio\\.?|Millionen|Mrd\\.?)",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "MA_TARGET",
+    "priority": 192,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt Übernahme- und Akquisitionsziele, LOI, Term Sheets und Datenraumangaben mit Bewertungen.",
+    "severity": "high",
+    "context": {
+      "keywords": [
+        "übernahmeziel",
+        "akquisitionsziel",
+        "target",
+        "loi",
+        "term sheet",
+        "datenraum",
+        "acquisition target"
+      ],
+      "window": 240
+    }
+  },
+  {
+    "id": "cs-customer-list",
+    "pattern": "(?:[Kk]undenliste|[Kk]undenstamm|[Kk]aufhistorie|[Cc]ustomer [Ll]ist)[^\\n]{0,80}\\d[\\d.,]*",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "CUSTOMER_LIST",
+    "priority": 160,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt Kundenlisten, Kundenstammdaten und Kaufhistorien mit konkreten Eintrags- oder Kennzahlen.",
+    "severity": "medium",
+    "context": {
+      "keywords": [
+        "kundenliste",
+        "kundenstamm",
+        "kaufhistorie",
+        "customer list"
+      ],
+      "window": 200
+    }
+  },
+  {
+    "id": "cs-internal-pricing",
+    "pattern": "(?:[Pp]reisliste|[Pp]reisuntergrenze|[Rr]abatt|[Ss]onderpreis|[Pp]rice [Ll]ist|[Dd]iscount)[^\\n]{0,60}(?:€\\s*)?\\d[\\d.,]*\\s*(?:%|Prozent|EUR|€|USD|\\$|Mio\\.?|Millionen|Mrd\\.?)",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "INTERNAL_PRICING",
+    "priority": 184,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt Preislisten, Preisuntergrenzen, Rabatte und Sonderpreise mit konkreten Beträgen oder Prozentwerten.",
+    "severity": "high",
+    "context": {
+      "keywords": [
+        "preisliste",
+        "preisuntergrenze",
+        "rabatt",
+        "sonderpreis",
+        "price list",
+        "discount"
+      ],
+      "window": 200
+    },
+    "allowlist": [
+      "Rabatt 0 %"
+    ]
+  },
+  {
+    "id": "cs-supplier-terms",
+    "pattern": "(?:[Ll]ieferantenliste|[Ee]inkaufspreis|[Bb]ezugsquelle|[Ss]upplier|[Ss]ourcing)[^\\n]{0,60}(?:€\\s*)?\\d[\\d.,]*\\s*(?:%|Prozent|EUR|€|USD|\\$|Mio\\.?|Millionen|Mrd\\.?)",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "SUPPLIER_TERMS",
+    "priority": 158,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt Lieferantenlisten, Einkaufspreise und Bezugsquellen mit konkreten Konditionen oder Beträgen.",
+    "severity": "medium",
+    "context": {
+      "keywords": [
+        "lieferantenliste",
+        "einkaufspreis",
+        "bezugsquelle",
+        "lieferant",
+        "supplier",
+        "sourcing"
+      ],
+      "window": 200
+    }
+  },
+  {
+    "id": "cs-business-strategy",
+    "pattern": "(?:[Gg]eschäftsstrategie|[Bb]usinessplan|[Ss]trategiepapier|[Bb]usiness [Pp]lan)[^\\n]{0,60}(?:\\d{4}|(?:€\\s*)?\\d[\\d.,]*\\s*(?:%|Prozent|EUR|€|USD|\\$|Mio\\.?|Millionen|Mrd\\.?))",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "BUSINESS_STRATEGY",
+    "priority": 156,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt Geschäftsstrategien, Businesspläne und Strategiepapiere mit Jahres- oder Kennzahlenangaben.",
+    "severity": "medium",
+    "context": {
+      "keywords": [
+        "geschäftsstrategie",
+        "businessplan",
+        "strategiepapier",
+        "business plan"
+      ],
+      "window": 200
+    }
+  },
+  {
+    "id": "cs-unreleased-financials",
+    "pattern": "(?:[Bb]ilanz intern|[Ll]iquiditätsplanung|[Ff]orecast|[Ee][Bb][Ii][Tt][Dd][Aa][^-\\n]|[Cc]ash [Ff]low)[^\\n]{0,60}(?:€\\s*)?\\d[\\d.,]*\\s*(?:%|Prozent|EUR|€|USD|\\$|Mio\\.?|Millionen|Mrd\\.?)",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "UNRELEASED_FINANCIALS",
+    "priority": 154,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt interne Bilanzen, Liquiditätsplanungen, Forecasts, EBITDA- und Cashflow-Werte mit Beträgen.",
+    "severity": "medium",
+    "context": {
+      "keywords": [
+        "bilanz intern",
+        "liquiditätsplanung",
+        "forecast",
+        "ebitda",
+        "cash flow"
+      ],
+      "window": 200
+    }
+  },
+  {
+    "id": "cs-contract-terms",
+    "pattern": "(?:[Vv]ertragsentwurf|[Kk]onditionen|[Ll]aufzeit|[Ss]ettlement|[Cc]ontract [Dd]raft)[^\\n]{0,60}(?:(?:€\\s*)?\\d[\\d.,]*\\s*(?:%|Prozent|EUR|€|USD|\\$|Mio\\.?|Millionen|Mrd\\.?)|(?:€\\s*)?\\d[\\d.,]*\\s*(?:Monaten?|Jahren?|Tagen?))",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "CONTRACT_TERMS",
+    "priority": 152,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt Vertragsentwürfe, Konditionen, Laufzeiten und Settlement-Angaben mit konkreten Werten.",
+    "severity": "medium",
+    "context": {
+      "keywords": [
+        "vertragsentwurf",
+        "konditionen",
+        "laufzeit",
+        "settlement",
+        "contract draft"
+      ],
+      "window": 200
+    }
+  },
+  {
+    "id": "cs-cost-structure",
+    "pattern": "(?:[Hh]erstellkosten|[Ss]tückkosten|[Kk]ostenstruktur|[Cc]ost [Ss]tructure)[^\\n]{0,60}(?:€\\s*)?\\d[\\d.,]*\\s*(?:%|Prozent|EUR|€|USD|\\$|Mio\\.?|Millionen|Mrd\\.?)",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "COST_STRUCTURE",
+    "priority": 150,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt Herstellkosten, Stückkosten und Kostenstrukturen mit konkreten Beträgen.",
+    "severity": "medium",
+    "context": {
+      "keywords": [
+        "herstellkosten",
+        "stückkosten",
+        "kostenstruktur",
+        "cost structure"
+      ],
+      "window": 200
+    }
+  },
+  {
+    "id": "cs-rnd-projects",
+    "pattern": "(?:[Ff]&[Ee]-[Pp]rojekt|[Pp]rototyp|[Vv]ersuchsreihe|[Tt]estdaten|[Rr]&[Dd]|[Pp]rototype)[^\\n]{0,60}\\d[\\d.,]*",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "RND_PROJECTS",
+    "priority": 148,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt F&E-Projekte, Prototypen, Versuchsreihen und Testdaten mit konkreten Kennzahlen.",
+    "severity": "medium",
+    "context": {
+      "keywords": [
+        "f&e-projekt",
+        "prototyp",
+        "versuchsreihe",
+        "testdaten",
+        "r&d",
+        "prototype"
+      ],
+      "window": 200
+    }
+  },
+  {
+    "id": "cs-formulas",
+    "pattern": "(?:[Rr]ezeptur|[Ff]ormel|[Zz]usammensetzung|[Ff]ormula|[Rr]ecipe)[^\\n]{0,60}(?:€\\s*)?\\d[\\d.,]*\\s*(?:%|Prozent|ml|mg|kg|g|Teile?|parts?)",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "FORMULAS",
+    "priority": 146,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt Rezepturen, Formeln und Zusammensetzungen mit konkreten Mengen- oder Prozentangaben.",
+    "severity": "medium",
+    "context": {
+      "keywords": [
+        "rezeptur",
+        "formel",
+        "zusammensetzung",
+        "formula",
+        "recipe"
+      ],
+      "window": 200
+    }
+  },
+  {
+    "id": "cs-manufacturing",
+    "pattern": "(?:[Hh]erstellungsverfahren|[Pp]rozessparameter|[Pp]roduktionsplan|[Mm]anufacturing)[^\\n]{0,60}\\d[\\d.,]*",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "MANUFACTURING",
+    "priority": 144,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt Herstellungsverfahren, Prozessparameter und Produktionspläne mit konkreten Zahlenwerten.",
+    "severity": "medium",
+    "context": {
+      "keywords": [
+        "herstellungsverfahren",
+        "prozessparameter",
+        "produktionsplan",
+        "manufacturing"
+      ],
+      "window": 200
+    }
+  },
+  {
+    "id": "cs-engineering",
+    "pattern": "(?:[Kk]onstruktionszeichnung|[Cc][Aa][Dd]\\b|[Tt]oleranzen|[Ee]ngineering [Dd]rawing)[^\\n]{0,60}\\d[\\d.,]*",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "ENGINEERING",
+    "priority": 142,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt Konstruktionszeichnungen, CAD-Daten und Toleranzangaben mit konkreten Zahlenwerten.",
+    "severity": "medium",
+    "context": {
+      "keywords": [
+        "konstruktionszeichnung",
+        "cad",
+        "toleranzen",
+        "engineering drawing"
+      ],
+      "window": 200
+    }
+  },
+  {
+    "id": "cs-source-code-ai",
+    "pattern": "(?:[Qq]uellcode|[Aa]lgorithmus|[Mm]odellgewichte|[Ss]ystem-[Pp]rompt|[Ss]ource [Cc]ode|[Mm]odel [Ww]eights)[^\\n]{0,60}\\d[\\d.,]*",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "SOURCE_CODE_AI",
+    "priority": 140,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt Quellcode, Algorithmen, Modellgewichte und System-Prompts mit konkreten Angaben.",
+    "severity": "medium",
+    "context": {
+      "keywords": [
+        "quellcode",
+        "algorithmus",
+        "modellgewichte",
+        "system-prompt",
+        "source code",
+        "model weights"
+      ],
+      "window": 200
+    }
+  },
+  {
+    "id": "cs-market-research",
+    "pattern": "(?:[Mm]arktanalyse|[Ww]ettbewerbsanalyse|[Mm]arket [Rr]esearch)[^\\n]{0,60}\\d[\\d.,]*",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "MARKET_RESEARCH",
+    "priority": 130,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt Markt- und Wettbewerbsanalysen mit konkreten Volumen- oder Kennzahlen.",
+    "severity": "low",
+    "context": {
+      "keywords": [
+        "marktanalyse",
+        "wettbewerbsanalyse",
+        "market research"
+      ],
+      "window": 200
+    }
+  },
+  {
+    "id": "cs-product-roadmap",
+    "pattern": "(?:[Rr]oadmap|[Pp]roduktankündigung|[Ll]aunch-[Pp]lan)[^\\n]{0,60}(?:Q[1-4]\\s*\\d{4}|\\d{4}|(?:€\\s*)?\\d[\\d.,]*\\s*(?:%|Prozent|EUR|€|USD|\\$|Mio\\.?|Millionen|Mrd\\.?))",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "PRODUCT_ROADMAP",
+    "priority": 128,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt Produkt-Roadmaps, Produktankündigungen und Launch-Pläne mit Quartals- oder Jahresangaben.",
+    "severity": "low",
+    "context": {
+      "keywords": [
+        "roadmap",
+        "produktankündigung",
+        "launch-plan"
+      ],
+      "window": 200
+    }
+  },
+  {
+    "id": "cs-hr-restructuring",
+    "pattern": "(?:[Gg]ehalt|[Bb]onus|[Ss]tellenabbau|[Ss]everance|[Cc]ompensation|[Rr]estructuring)[^\\n]{0,60}(?:€\\s*)?\\d[\\d.,]*\\s*(?:%|Prozent|EUR|€|USD|\\$|Mio\\.?|Millionen|Mrd\\.?|Mitarbeiter(?:innen)?|Stellen|employees|roles)",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "HR_RESTRUCTURING",
+    "priority": 138,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt Gehalts-, Bonus-, Stellenabbau- und Severance-Angaben mit konkreten Werten.",
+    "severity": "medium",
+    "context": {
+      "keywords": [
+        "gehalt",
+        "bonus",
+        "stellenabbau",
+        "severance",
+        "compensation",
+        "restructuring"
+      ],
+      "window": 200
+    },
+    "allowlist": [
+      "Bonus 0 %"
+    ]
+  },
+  {
+    "id": "cs-it-infrastructure",
+    "pattern": "(?:[Nn]etzplan|[Ff]irewall-[Rr]egeln|[Zz]ugangsdaten|[Aa][Pp][Ii]-[Kk]ey|[Nn]etwork [Dd]iagram|[Cc]redentials)[^\\n]{0,60}\\d[\\d.,]*",
+    "entityType": "CUSTOM_SECRET",
+    "replacementTemplate": "IT_INFRASTRUCTURE",
+    "priority": 126,
+    "enabled": true,
+    "source": "intune",
+    "version": 1,
+    "description": "Erkennt Netzpläne, Firewall-Regeln, Zugangsdaten und API-Keys mit konkreten Werten.",
+    "severity": "low",
+    "context": {
+      "keywords": [
+        "netzplan",
+        "firewall-regeln",
+        "zugangsdaten",
+        "api-key",
+        "network diagram",
+        "credentials"
+      ],
+      "window": 200
+    }
+  }
+]

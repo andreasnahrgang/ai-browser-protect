@@ -293,6 +293,12 @@
           "title": "Severity Review Enforcement",
           "description": "Locked severity levels in the review overlay: 'high' locks high-severity company matches; 'medium' also locks medium."
         },
+        "baseline": {
+          "type": "string",
+          "enum": ["none", "core10", "extended20"],
+          "title": "Company-Secrets Baseline",
+          "description": "Selectable baseline rules: 'none' disables baseline rules, 'core10' enables the 10 core rules (default when unset), 'extended20' enables all 20. Customer-specific rules always remain active."
+        },
         "rulesUrl": {
           "type": "string",
           "title": "Rules Bundle HTTPS URL",

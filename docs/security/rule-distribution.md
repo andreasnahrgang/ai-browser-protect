@@ -56,7 +56,9 @@ ein Zertifikat präsentieren, dem der Host vertraut.
 ## Offline-Grace und Last Known Good
 
 Nach einem erfolgreichen Apply wird das Bundle mit `lastSuccessfulSync` unter
-`companySecretsCache` gecacht. Wenn die Quelle fehlschlägt:
+`companySecretsCache` gecacht. Der Cache bleibt ungefiltert; die
+`companySecrets.baseline`-Auswahl wirkt erst beim Anwenden. Wenn die Quelle
+fehlschlägt:
 
 - `fallbackToCache: true` wendet das gecachte Bundle erneut an,
 - das Sync-Log zeichnet `source: "cache"` auf,

@@ -145,6 +145,9 @@ go run ./cmd/sign-rules -in company-secrets.json -legacy
   Native Host, nicht im Browser. Ein kompromittiertes Host-Binary liegt außerhalb dieser
   Kontrolle; der Host selbst ist durch Release-Signierung und die ProgramData-ACL abgedeckt
   (`docs/security/least-privilege.md`).
+- **Signierter Konzept-Pack (offen).** Die 20 Basisregeln liegen derzeit nur als
+  Inline-Beispiele unter `examples/company-secrets/`; ein signierter Pack ist
+  geplant und braucht den Offline-Signaturschlüssel des Release Engineering.
 
 ## Tests
 

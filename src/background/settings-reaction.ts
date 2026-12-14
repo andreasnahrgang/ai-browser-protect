@@ -4,6 +4,7 @@ import { loadSettings, loadSettingsWithManaged } from "../shared/storage";
 import { appendConfiguredAuditEvent } from "../shared/audit/background";
 import { VAULT_SESSION_KEY } from "../shared/crypto/vault-key-store";
 import { SIGNED_POLICY_STORAGE_KEY } from "../shared/signed-policy";
+import { COMPANY_SECRET_STORAGE_KEYS } from "../shared/company-secrets";
 import {
   clearVaultAutoLock,
   scheduleVaultAutoLockFromSettings,
@@ -71,6 +72,12 @@ export function registerSettingsReaction(): void {
     if (areaName === "managed") {
       void handleManagedPolicyChange();
       void syncCustomSites();
+      return;
+    }
+    if (areaName === "sync" && changes[COMPANY_SECRET_STORAGE_KEYS.CONFIG]) {
+      // The options page stores the baseline here; re-apply from cache so the
+      // selection takes effect without waiting for the next sync alarm.
+      void initializeCompanySecrets();
       return;
     }
     if (areaName === "session") {

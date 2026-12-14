@@ -95,6 +95,15 @@ Der Paste-Pfad liest `text/plain` und `text/html` aus demselben Paste-Ereignis. 
 | Cross-Core-WASM-Zellscan mit Status | **OK** | `detect_company_cells` in `crate/src/regex_recognizers.rs`, über die bestehende Offscreen-Bridge (`src/offscreen/wasm-bridge.ts`, `src/offscreen/offscreen.ts`); globales Zeitbudget, Status `complete`/`partial`/`skipped`, fehlendes Ergebnis = `skipped`; Rust-Tests, `tests/offscreen/offscreen-message-filter.test.ts`, `tests/content/table-review.test.ts`; ADR 0012 §7 |
 | Grenze: nur Einfügen, keine Datei-Uploads, kein PDF-Redigieren | **OK (Grenze)** | ADR 0012 „Nicht Gegenstand“; `docs/security/bypass-resistance.md`; der Paste-Pfad liest `text/plain` und `text/html` aus dem Paste-Ereignis, es gibt keinen File-Input-Hook und keine Datei-Redaktion |
 
+## Company-Secrets-Baseline (2026-12-14)
+
+| Aussage | Status | Evidenz |
+|---|---|---|
+| Auswählbare Company-Secrets-Baseline (`none`/`core10`/`extended20`, Standard `core10`) | **OK** | `src/shared/company-secrets.ts::filterRulesByBaseline` filtert nur Regeln mit `cs-`-Präfix; der Cache bleibt ungefiltert, gefiltert wird beim Anwenden; `tests/shared/managed-policy.test.ts`, `tests/background/company-secrets-sync.test.ts` (Default, extended20, none, Reapply, Severity-Counts) |
+| 20 Konzeptregeln als Inline-Managed-Policy-Beispiele mit Korpus-Gate | **OK (Beispiele)** | `examples/company-secrets/concepts-core10.rules.json`, `concepts-extended20.rules.json`, `corpus.json`; `npm run check:company-concepts` (`scripts/checks/eval-company-concepts.js`) wertet 20 Leak- und 20 saubere Sätze aus und verlangt 20 TP / 0 FP / 0 FN |
+| Signierter Konzept-Pack | **MISSING (geplant/offen)** | Noch kein signierter Pack; er braucht den Offline-Release-Signaturschlüssel, einen Pack-Versionssprung und eine CI-Gate-Entscheidung (O1 in `docs/release/company-secrets-baseline-review.md`). Der signierte Starter-Pack bleibt bei 10 Identifier-Regeln |
+| Severity-Mapping der Baseline | **OK** | `high` sperrt im Review-Overlay, `medium`/`low` bleiben Review; `companySecrets.enforceSeverity: medium` erweitert die Sperre; `src/ui/overlay/overlay-model.ts` |
+
 ## Korrigierte Dokumentationsaussagen
 
 Der Phase-0-Snapshot fand falsche Aussagen im alten README, in `docs/ARCHITECTURE.md` und in `docs/DEPLOYMENT_B2B.md`. Beide Dateien existieren heute im Repository; jede gefundene Aussage wurde korrigiert oder aufgelöst. Das ist mit jeder Aussage geschehen.

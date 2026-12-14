@@ -57,11 +57,59 @@ export type CompanySecretEntityType =
   | 'INTERNAL_REF'
   | 'CUSTOM_SECRET';
 
+export type CompanySecretsBaseline = 'none' | 'core10' | 'extended20';
+
+export const BASELINE_RULE_PREFIX = 'cs-';
+
+export const BASELINE_CORE_RULE_IDS: readonly string[] = [
+  'cs-contribution-margin',
+  'cs-customer-revenue',
+  'cs-revenue-margin',
+  'cs-ma-target',
+  'cs-customer-list',
+  'cs-internal-pricing',
+  'cs-supplier-terms',
+  'cs-business-strategy',
+  'cs-unreleased-financials',
+  'cs-contract-terms',
+];
+
+export const BASELINE_EXTENDED_RULE_IDS: readonly string[] = [
+  ...BASELINE_CORE_RULE_IDS,
+  'cs-cost-structure',
+  'cs-rnd-projects',
+  'cs-formulas',
+  'cs-manufacturing',
+  'cs-engineering',
+  'cs-source-code-ai',
+  'cs-market-research',
+  'cs-product-roadmap',
+  'cs-hr-restructuring',
+  'cs-it-infrastructure',
+];
+
+const BASELINE_CORE_RULE_ID_SET = new Set(BASELINE_CORE_RULE_IDS);
+
+/** Filter baseline rules by the selected tier; non-baseline customer rules always pass. */
+export function filterRulesByBaseline<T extends { id: string }>(
+  rules: T[],
+  baseline: CompanySecretsBaseline | undefined,
+): T[] {
+  return rules.filter((rule) => {
+    if (!rule.id.startsWith(BASELINE_RULE_PREFIX)) return true;
+    if (baseline === 'none') return false;
+    if (baseline === 'extended20') return true;
+    return BASELINE_CORE_RULE_ID_SET.has(rule.id);
+  });
+}
+
 export interface CompanySecretsConfig {
   enabled: boolean;
   syncIntervalMinutes: number;
   fallbackToCache: boolean;
   maxCacheAgeHours: number;
+  /** Selectable Company-Secrets baseline; absent defaults to 'core10'. */
+  baseline?: CompanySecretsBaseline;
   /**
    * Review enforcement for company-rule severities: 'high' keeps
    * high-severity matches selected and locked in the overlay; 'medium'
@@ -108,6 +156,7 @@ export const COMPANY_SECRET_DEFAULTS: CompanySecretsConfig = {
   syncIntervalMinutes: 60,
   fallbackToCache: true,
   maxCacheAgeHours: 168,
+  baseline: 'core10',
   enforceSeverity: 'high',
 };
 

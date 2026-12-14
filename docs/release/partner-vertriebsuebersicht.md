@@ -6,6 +6,11 @@
 
 Company Secrets macht Privacy Guardrail zentral verwaltbar: signierte Firmenregeln (Ed25519), Ausrollung über Intune, MSI oder Offline-Bundle, Vier-Augen-Freigabe, Schlüsselrotation, Rollback, Kill-Switch und metadata-only Audit mit optionalem SIEM-Versand. Damit lassen sich Datenschutzregeln unternehmensweit einheitlich ausrollen und Änderungen nachvollziehen.
 
+Die Company-Secrets-Baseline ist auswählbar: `none`, `core10` (Standard) oder
+`extended20`. Sie filtert nur generische Konzeptregeln mit dem Präfix `cs-`;
+Kunden- und Identifier-Regeln bleiben aktiv. Die 20 Konzeptregeln liegen als
+Inline-Beispiele vor; ein signierter Konzept-Pack ist noch nicht verfügbar.
+
 Stand: Dezember 2026 · Produktversion 0.6.0 (Public Beta) · Für IT-Systemhäuser, Managed Service Provider und ISPs, die Privacy Guardrail Enterprise an Unternehmenskunden weiterverkaufen.
 
 ## 1. Das Produkt in einem Absatz

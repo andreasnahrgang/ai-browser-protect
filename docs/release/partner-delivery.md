@@ -62,7 +62,10 @@ Bei Abweichung: **nicht installieren**, Datei löschen und Kontakt aufnehmen.
 4. **Entpackt laden** wählen und den entpackten Ordner auswählen.
 5. **Details → Erweiterungsoptionen** öffnen.
 6. In der Karte **Company Secrets (Dev)** eigene Testregeln anlegen,
-   **Regeln anwenden** und im **Rule test** prüfen.
+   **Regeln anwenden** und im **Rule test** prüfen. Dort auch die
+   **Basisbegriffe** wählen (`Nur eigene Regeln`, `10 Kernbegriffe`,
+   `20 Begriffe`); bei gesetzter Managed Policy ist die Auswahl gesperrt und
+   mit „durch Administrator gesetzt“ markiert.
 
 Die ausführliche Schritt-für-Schritt-Anleitung mit Testfällen,
 Fehlerbehebung und Regex-Grenzen steht in
@@ -72,6 +75,8 @@ Fehlerbehebung und Regex-Grenzen steht in
 
 - Laden der Extension in Chrome und/oder Edge.
 - Anlegen, Anwenden und Zurücksetzen eigener Company Secrets.
+- Umschalten der Basisbegriffe und die Wirkung auf generische Konzeptregeln
+  (Präfix `cs-`) gegenüber Kundenregeln.
 - Erkennung und Ersetzung im Rule test und auf unterstützten Seiten.
 - Verständlichkeit der Review-Anzeige und der Audit-Metadaten.
 - Verhalten bei ungültigen Mustern und bei Rollback.

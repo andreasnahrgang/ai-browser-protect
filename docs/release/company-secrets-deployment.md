@@ -25,6 +25,28 @@ The pack cannot name its own trust beyond that selector: the key must already be
 in the endpoint's trust root, and the verifier recomputes the fingerprint from
 the key bytes.
 
+## Baseline concept rules (inline policy)
+
+The Company Secrets baseline is a managed-policy selector, not a pack:
+`companySecrets.baseline` is `none`, `core10` (default), or `extended20`. The
+filter applies only to rules whose id starts with `cs-`; identifier rules such
+as `project-code` and customer rules without that prefix are always kept.
+Filtering happens at apply time, so the cache keeps the full set and a baseline
+change re-applies the cached rules without a new sync.
+
+The 20 concept rules ship as inline managed-policy examples under
+`examples/company-secrets/` (`concepts-core10.rules.json`,
+`concepts-extended20.rules.json`, `corpus.json`). There is no signed concept
+pack yet: it needs release engineering's offline signing key, a pack version
+bump, and a CI gate decision. The signed starter pack is unchanged at exactly
+10 identifier rules.
+
+Operators set the baseline through managed policy; the options page selector is
+locked while the policy is active. Without managed policy, the demo selector
+stores the choice in `chrome.storage.sync` under `companySecretsConfig`, and the
+background re-applies the cached rules on that change. Open points are tracked
+in [the baseline review](company-secrets-baseline-review.md).
+
 ## Lifecycle
 
 1. **Author** the tenant pack from

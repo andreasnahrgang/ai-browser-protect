@@ -83,6 +83,11 @@ Projekt SAMPLE-1024, erhält die Rechnung an jordan.park@example.test.
 | 6 | Einstellungen: Modus von „beratend" auf „warnen", dann „blockieren" stellen; je einmal einfügen | Warnung erscheint bzw. unverändertes Original wird gemäß Modus verweigert |
 | 7 | Text auf einer Seite einfügen, die nicht unterstützt wird (z. B. ein beliebiges Suchfeld) | Keine Prüfung, kein Absturz; Status-Chip zeigt den Zustand |
 | 8 | Optionsseite: Prüfprotokoll exportieren | Datei enthält Zeitstempel, Ereignisart, Anzahl — keine Inhalte |
+| 9 | Optionsseite: Basisbegriffe nacheinander auf „Nur eigene Regeln", „10 Kernbegriffe" und „20 Begriffe" stellen | Auswahl bleibt gespeichert; bei verwalteter Richtlinie ist sie gesperrt („durch Administrator gesetzt"); nur generische `cs-`-Konzeptregeln ändern sich, Kundenregeln bleiben |
+
+Hinweis zu Szenario 9: Die Auswirkung auf Konzeptregeln ist nur sichtbar, wenn
+Regeln mit dem Präfix `cs-` geladen sind; Kundenregeln ohne diesen Präfix
+bleiben in jeder Stufe aktiv.
 
 Optional für IT (10 Minuten): die lokale SIEM-Weiterleitung in den Einstellungen aktivieren
 und auf einen internen Test-Endpunkt zeigen lassen; beobachten, dass nach wie vor keine

@@ -1,6 +1,7 @@
 import {
   COMPANY_SECRET_STORAGE_KEYS,
   COMPANY_SECRETS_SYNC_LOG_KEY,
+  filterRulesByBaseline,
   isVersionAtLeast,
   type CompanySecretRule,
   type CompanySecretsConfig,
@@ -23,6 +24,7 @@ const DEFAULT_CONFIG: CompanySecretsConfig = {
   syncIntervalMinutes: 60,
   fallbackToCache: true,
   maxCacheAgeHours: 168,
+  baseline: 'core10',
   enforceSeverity: 'high',
 };
 
@@ -180,7 +182,8 @@ export async function rollbackCompanyRules(): Promise<{ applied: number; skipped
     const message = error instanceof Error ? error.message : String(error);
     throw new Error(`Cached rules are invalid and cannot be rolled back: ${message}`);
   }
-  const result = await applyCompanyRules(cachedRules);
+  const config = await loadCompanySecretsConfig();
+  const result = await applyCompanyRules(filterRulesByBaseline(cachedRules, config.baseline));
   return { applied: result.applied, skipped: result.skipped };
 }
 
@@ -213,7 +216,9 @@ export async function reapplyCachedCompanyRules(): Promise<number> {
       return 0;
     }
 
-    const { applied, skipped } = await applyCompanyRules(cachedRules);
+    const { applied, skipped } = await applyCompanyRules(
+      filterRulesByBaseline(cachedRules, config.baseline),
+    );
     if (applied > 0) {
       // eslint-disable-next-line no-console -- reviewed metadata-only debug log
       console.log(`[CompanySecrets] Reapplied ${applied} cached rules after offscreen restart`);
@@ -298,12 +303,14 @@ export class CompanySecretsSync {
         // eslint-disable-next-line no-console -- reviewed metadata-only debug log
         console.log('[CompanySecrets] Sync returned no rules; cleared the matcher');
       } else {
-        const result = await applyCompanyRules(fetched.rules);
+        const effectiveRules = filterRulesByBaseline(fetched.rules, this.config.baseline);
+        const result = await applyCompanyRules(effectiveRules);
         rulesApplied = result.applied;
         rulesSkipped = result.skipped;
         appliedRuleIds = result.appliedRuleIds;
         rejectedRuleIds = result.rejectedRuleIds;
         source = fetched.source;
+        // Keep the cache unfiltered so a baseline change can re-apply from it.
         await this.cacheRules(fetched.rules);
         packStatus = fetched.pack
           ? this.statusFromPack(
@@ -311,7 +318,7 @@ export class CompanySecretsSync {
               result.applied,
               fetched.rules.length,
               undefined,
-              countSeverity(fetched.rules),
+              countSeverity(effectiveRules),
             )
           : null;
         // eslint-disable-next-line no-console -- reviewed metadata-only debug log
@@ -606,7 +613,7 @@ export class CompanySecretsSync {
       throw new Error('Cache expired');
     }
 
-    return applyCompanyRules(cachedRules);
+    return applyCompanyRules(filterRulesByBaseline(cachedRules, this.config.baseline));
   }
 
   private async cacheRules(rules: CompanySecretRule[]): Promise<void> {

@@ -168,7 +168,10 @@ import AuditCard from './components/AuditCard.svelte';
 
 		<CompanyPackCard packStatus={model.packStatus} refresh={model.refreshPackStatus} />
 
-		<CompanySecretsDevCard />
+		<CompanySecretsDevCard
+			locked={$managed.locked}
+			managedBaseline={$managed.policy.companySecrets?.baseline}
+		/>
 
 		<EnforcementCard
 			settings={model.settings}

@@ -7,6 +7,7 @@ The project follows public beta release notes for `0.x` versions.
 ## [Unreleased]
 
 - Structured paste (Stage A) per ADR 0012 is in progress: a table parser with the ADR 0012 caps and a visible plain-text fallback, RFC-4180 TSV redaction that keeps a redacted cell from bleeding into its neighbour, a cell-matrix overlay model with merge anchors, and their parser/redaction/overlay tests. The shared WASM core gained `detect_company_cells`, which scans cells under one global time budget and reports `complete`, `partial`, or `skipped` per cell so an unscanned cell is never presented as clean. The paste path still reviews `text/plain` only; file uploads, `.xlsx`/`.docx`/PDF parsing, and file redaction are not part of this work.
+- Company Secrets gained a selectable baseline (`companySecrets.baseline`: `none`, `core10`, `extended20`; default `core10`). It filters only baseline concept rules whose id starts with the reserved `cs-` prefix; identifier rules and customer rules without that prefix stay active, the cache keeps the unfiltered set, and a tier change re-applies from the last known good rules. The options page has a baseline selector that is locked under managed policy and persists to `chrome.storage.sync` in demo mode. The 20 concept rules ship as inline managed-policy examples under `examples/company-secrets/` with a corpus gate; a signed concept pack is not available yet and needs the offline release signing key.
 
 ## [0.7.0] - 2026-12-14
 

@@ -1,0 +1,146 @@
+{
+  "leaks": [
+    {
+      "text": "Der Deckungsbeitrag der Produktlinie Nord beträgt 42 % im dritten Quartal.",
+      "expectedRules": ["cs-contribution-margin"]
+    },
+    {
+      "text": "Der Kundenumsatz von Kunde Alpenblick lag 2026 bei 1,8 Mio. EUR.",
+      "expectedRules": ["cs-customer-revenue"]
+    },
+    {
+      "text": "Die EBITDA-Marge verbesserte sich auf 18,5 % gegenüber dem Vorjahr.",
+      "expectedRules": ["cs-revenue-margin"]
+    },
+    {
+      "text": "Im Datenraum liegt ein Term Sheet mit einer Bewertung von 120 Mio. EUR.",
+      "expectedRules": ["cs-ma-target"]
+    },
+    {
+      "text": "Die Kundenliste enthält 1.250 aktive Accounts mit Kaufhistorie.",
+      "expectedRules": ["cs-customer-list"]
+    },
+    {
+      "text": "Die Preisliste 2026 nennt einen Sonderpreis von 490 EUR und 15 % Rabatt.",
+      "expectedRules": ["cs-internal-pricing"]
+    },
+    {
+      "text": "Unser Einkaufspreis beim Lieferanten Alpenguss beträgt 12,40 EUR pro Stück.",
+      "expectedRules": ["cs-supplier-terms"]
+    },
+    {
+      "text": "Der Vorstand verabschiedet den Businessplan 2027 inklusive neuer Geschäftsstrategie.",
+      "expectedRules": ["cs-business-strategy"]
+    },
+    {
+      "text": "Die interne Liquiditätsplanung zeigt für Q4 einen Forecast von 3,2 Mio. EUR.",
+      "expectedRules": ["cs-unreleased-financials"]
+    },
+    {
+      "text": "Der Vertragsentwurf sieht eine Laufzeit von 24 Monaten und 2 % Skonto vor.",
+      "expectedRules": ["cs-contract-terms"]
+    },
+    {
+      "text": "Die Herstellkosten pro Einheit sinken auf 8,90 EUR laut neuer Kostenstruktur.",
+      "expectedRules": ["cs-cost-structure"]
+    },
+    {
+      "text": "Im F&E-Projekt Phoenix erreicht der Prototyp in Versuchsreihe 7 die Zielwerte.",
+      "expectedRules": ["cs-rnd-projects"]
+    },
+    {
+      "text": "Die Rezeptur für die neue Beschichtung enthält 35 % Wirkstoff und 5 ml Lösungsmittel.",
+      "expectedRules": ["cs-formulas"]
+    },
+    {
+      "text": "Der Produktionsplan senkt die Prozessparameter auf 180 Grad bei der neuen Linie.",
+      "expectedRules": ["cs-manufacturing"]
+    },
+    {
+      "text": "Die Konstruktionszeichnung CAD-204 zeigt enge Toleranzen von 0,02 mm an der Welle.",
+      "expectedRules": ["cs-engineering"]
+    },
+    {
+      "text": "Der Quellcode des Algorithmus enthält 14.000 Zeilen zur Berechnung der Modellgewichte.",
+      "expectedRules": ["cs-source-code-ai"]
+    },
+    {
+      "text": "Die Marktanalyse 2026 beziffert das Volumen der Wettbewerbsanalyse auf 450 Mio. EUR.",
+      "expectedRules": ["cs-market-research"]
+    },
+    {
+      "text": "Die Roadmap Q3 2026 kündigt den Launch-Plan für das neue Produkt an.",
+      "expectedRules": ["cs-product-roadmap"]
+    },
+    {
+      "text": "Der Bonus für das Management steigt auf 18 %, während der Stellenabbau 120 Stellen trifft.",
+      "expectedRules": ["cs-hr-restructuring"]
+    },
+    {
+      "text": "Der Netzplan zeigt Firewall-Regeln für Port 443 und ein API-Key mit 32 Zeichen.",
+      "expectedRules": ["cs-it-infrastructure"]
+    }
+  ],
+  "clean": [
+    {
+      "text": "Das Team bereitet das Quartalsmeeting vor und sammelt offene Fragen."
+    },
+    {
+      "text": "Bitte senden Sie den Bericht bis Freitag an die zuständige Abteilung."
+    },
+    {
+      "text": "Die neue Bürorichtlinie regelt Homeoffice und Reisekosten für alle Standorte."
+    },
+    {
+      "text": "Unser Support beantwortet Kundenanfragen innerhalb eines Werktags."
+    },
+    {
+      "text": "Die Marge bleibt ein wichtiges Thema für das kommende Geschäftsjahr, Zahlen folgen später."
+    },
+    {
+      "text": "Die Roadmap wird auf der nächsten Betriebsversammlung vorgestellt, ein Termin steht noch aus."
+    },
+    {
+      "text": "Die Einkaufsabteilung prüft aktuell neue Rahmenverträge mit mehreren Dienstleistern."
+    },
+    {
+      "text": "Das Onboarding-Programm umfasst Schulungen zu Datenschutz und Informationssicherheit."
+    },
+    {
+      "text": "Die Geschäftsführung dankt allen Beteiligten für ihren Einsatz im vergangenen Monat."
+    },
+    {
+      "text": "Die IT-Abteilung plant ein Update der Arbeitsplatzrechner in der nächsten Woche."
+    },
+    {
+      "text": "Die Kundenliste wird derzeit überarbeitet, damit Ansprechpartner korrekt sind."
+    },
+    {
+      "text": "Der Vertragsentwurf liegt zur rechtlichen Prüfung bei der Rechtsabteilung, eine Rückmeldung folgt."
+    },
+    {
+      "text": "Die interne Kommunikation informiert über Änderungen im Reisekostenprozess."
+    },
+    {
+      "text": "Die Personalabteilung beantwortet Fragen zu Urlaubsanträgen und Arbeitszeiten."
+    },
+    {
+      "text": "Der Betriebsrat trifft sich monatlich mit der Leitung zur Abstimmung laufender Themen."
+    },
+    {
+      "text": "Das Marketingteam bereitet eine Kampagne für die nächste Messe vor."
+    },
+    {
+      "text": "Die Lieferantenbewertung erfolgt jährlich durch das Qualitätsmanagement."
+    },
+    {
+      "text": "Die Preisliste hängt im Intranet aus und wird quartalsweise geprüft."
+    },
+    {
+      "text": "Der Forecast wird im nächsten Monat aktualisiert, sobald alle Daten vorliegen."
+    },
+    {
+      "text": "Das Projektteam dokumentiert Entscheidungen im Protokoll und verteilt Aufgaben."
+    }
+  ]
+}

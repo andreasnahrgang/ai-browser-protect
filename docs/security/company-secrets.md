@@ -27,7 +27,7 @@ freigegeben und nachvollziehbar auditiert.
 | Datenmodell und Policy | `src/shared/company-secrets.ts`, `company-rule-bundle.ts`, `company-rule-schema.ts`, `admin-policy.ts`, `managed-policy.ts`, `rule-diagnostics.ts` |
 | Hintergrund und Lifecycle | `src/background/company-secrets-sync.ts`, `company-secrets-lifecycle.ts`, `fleet-status.ts`, `message-router.ts`, `settings-reaction.ts`, `service-worker.ts` |
 | Detektion | `src/offscreen/offscreen.ts`, `src/offscreen/wasm-bridge.ts`, `crate/src/regex_recognizers.rs` (Company Rules) |
-| Oberfläche | `src/options/rules-model.ts`, `options-model.svelte.ts`, `components/CompanyPackCard.svelte`, `ManagedPolicyNotice.svelte`, `src/popup/models/protection-model.ts`, `src/content/review-overlay-controller.ts` |
+| Oberfläche | `src/options/rules-model.ts`, `options-model.svelte.ts`, `components/CompanyPackCard.svelte`, `components/CompanySecretsDevCard.svelte`, `ManagedPolicyNotice.svelte`, `src/popup/models/protection-model.ts`, `src/content/review-overlay-controller.ts` |
 | Signierung und Enterprise | `native-messaging-host/` (u. a. `rules_test.go`), `cmd/sign-rules/main.go`, `packs/` |
 
 ## Datenfluss
@@ -55,6 +55,37 @@ freigegeben und nachvollziehbar auditiert.
 - **SIEM-Spool:** opt-in, Versand an ein SIEM.
 - **Fail-closed Paste-Gate:** Bei Unsicherheit wird nicht durchgelassen.
 
+## Baseline (Managed Policy, 2026-12-14)
+
+`companySecrets.baseline` wählt den generischen Konzept-Satz: `none`,
+`core10` (Standard) oder `extended20`. Der Filter läuft über
+`filterRulesByBaseline` in `src/shared/company-secrets.ts`:
+
+- Regeln mit ID-Präfix `cs-` sind Baseline-Konzeptregeln. `none` entfernt sie,
+  `core10` behält die zehn Kernregeln, `extended20` alle zwanzig.
+- Regeln ohne `cs-`-Präfix – Identifier wie `project-code` und Kundenregeln –
+  passieren den Filter immer. Der Präfix ist für die Baseline reserviert;
+  Kundenregeln sollten ihn nicht verwenden.
+- Gefiltert wird beim Anwenden, nicht beim Cachen: Der Cache hält den vollen
+  Satz, damit ein Baseline-Wechsel ohne neuen Sync wirkt.
+- Die Options-Seite (Karte „Company Secrets (Dev)“) zeigt den Selektor. Bei
+  gesetzter Managed Policy ist er gesperrt; im Demo-Betrieb schreibt er nach
+  `chrome.storage.sync` unter `companySecretsConfig`, und
+  `settings-reaction.ts` wendet die gecachten Regeln neu an.
+- Severity: `high` sperrt den Treffer im Review-Overlay; `medium` und `low`
+  bleiben Review. `companySecrets.enforceSeverity: "medium"` kann `medium`
+  zusätzlich sperren.
+
+Die 20 Konzeptregeln liegen als Inline-Beispiele unter
+`examples/company-secrets/` (`concepts-core10.rules.json`,
+`concepts-extended20.rules.json`, `corpus.json`, `README.md`). Ein signierter
+Konzept-Pack existiert noch nicht; er braucht den Offline-Signaturschlüssel des
+Release Engineering und ist offen (siehe
+[Baseline-Review](../release/company-secrets-baseline-review.md)). Der
+signierte Starter-Pack bleibt unverändert bei zehn Identifier-Regeln. Ein
+Komponententest für die Options-Karte fehlt; die Abdeckung läuft über
+`npm run check:svelte` und die Jest-Suite.
+
 ## Deployment und Betrieb
 
 1. Schlüssel erzeugen und sicher verwahren (KMS oder HSM empfohlen).
@@ -69,6 +100,7 @@ freigegeben und nachvollziehbar auditiert.
 | Aussage | Evidenz |
 | --- | --- |
 | Schema, Bundle, SIEM, Admin-/Managed Policy, Sync, Packs | 10 Testsuiten, 124 Tests, grün |
+| Baseline-Filter und Managed-Policy-Feld | `src/shared/company-secrets.ts::filterRulesByBaseline`; `src/shared/managed-policy.ts` (Baseline-Enum); `tests/shared/managed-policy.test.ts`; `tests/background/company-secrets-sync.test.ts` (core10/extended20/none, Reapply, Severity-Counts) |
 | Code-Orte für Lifecycle, Signierung, UI, Engine | Dateiinventar (siehe Tabelle) |
 | Vier-Augen, Rotation, Rollback, Kill-Switch | dokumentiert und im Code vorhanden; nicht Zeile für Zeile durchgespielt |
 | Deployment über Intune/MSI/Offline | dokumentiert; nicht Teil der lokalen Tests |

@@ -48,7 +48,9 @@ Cache wird nicht ersetzt.
 
 Der lokale Cache unter `companySecretsCache` ist das LKG. Er wird erst
 geschrieben, nachdem ein Bundle validiert, vom Offscreen-Dokument akzeptiert und
-angewendet wurde.
+angewendet wurde. Der Cache hält das ungefilterte Bundle;
+`companySecrets.baseline` filtert erst beim Anwenden. Ein Stufenwechsel kann
+daher aus dem LKG wirken, ohne ein neues Bundle zu benötigen.
 
 Wenn ein Bundle abgelehnt wird:
 

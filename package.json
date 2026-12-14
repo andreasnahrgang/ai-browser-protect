@@ -44,6 +44,7 @@
     "check:keys": "node scripts/check-key-separation.mjs",
     "docs:metrics": "node scripts/docs-metrics.mjs",
     "check:company-packs": "node scripts/checks/check-company-packs.js",
+    "check:company-concepts": "node scripts/checks/eval-company-concepts.js",
     "test:report": "node scripts/generate-test-report.js",
     "test:test6": "bash tools/test6/run.sh",
     "rules:validate": "cd native-messaging-host && go run ./cmd/validate-rules -in company-secrets.json -corpus testdata/dry-run-corpus",
