@@ -99,7 +99,7 @@ Signierte Regel-Packs (Ed25519, Key-Ring mit Rotation und Revocation), Firmen-Re
 Privacy Guardrail ist in die Microsoft-/Windows-Verwaltung eingebettet, ohne dass der Inhaltsstrom durch Microsoft-Dienste läuft:
 
 - **Intune (Win32-App, two-track):** MSI/`.intunewin`-Verteilung; der Browser-Anteil wird per Richtlinie zwangsinstalliert. Detection-Werte und Rückroll-Runbook sind dokumentiert ([cto-technical-roadmap.md](cto-technical-roadmap.md)).
-- **MSI (WiX), SCCM und GPO:** MSI mit SDDL-ACLs und allen acht Native-Messaging-Registry-Schlüsseln für die unterstützten Browser; ADMX-/Zwangsinstall-Dokumentation; Offline-Bündel mit `SHA256SUMS` und `-verify`-CLI ([DEPLOYMENT_B2B.md](../DEPLOYMENT_B2B.md)).
+- **MSI (WiX), SCCM und GPO:** MSI mit SDDL-ACLs und allen acht Native-Messaging-Registry-Schlüsseln für die unterstützten Browser; ADMX-/Zwangsinstall-Dokumentation; Offline-Bündel mit `SHA256SUMS` und `-verify`-CLI (intern: `docs/DEPLOYMENT_B2B.md`).
 - **Chrome/Edge Managed Storage:** Enterprise-Vorgaben über den Namespace `3rdparty.extensions.gpjhocajjbfabmaamiabdnnmckfapbkl`; Edge-Deployment über `ExtensionInstallForcelist` bzw. `HKLM\SOFTWARE\Microsoft\Edge\Extensions\<id>` mit `update_url`.
 - **SIEM-Weiterleitung** an den kundeneigenen Endpoint (opt-in, Enterprise-Build, Bearer-Webhook über den NMH).
 - **Plattformgrenze:** Enterprise-Installation heute nur Windows (Stufe 1); macOS/Linux sind geparkt mit Triggern (>~20 Apple-Geräte im Gespräch, Audit-Vorgabe, erster Linux-Kunde; je ~2–3 Wochen).
@@ -464,9 +464,9 @@ Damit sind alle getrackten Dateien abgedeckt: Text zeilenweise gelesen bzw. vali
 - **MCP:** Model Context Protocol – Agenten-Werkzeugschnittstelle.
 
 **Quellen im Repository**
-- [README.md](../../README.md) · [ARCHITECTURE.md](../ARCHITECTURE.md) · [Claim-Matrix](../status/claim-matrix.md)
+- [README.md](../../README.md) · `docs/ARCHITECTURE.md` (intern) · [Claim-Matrix](../status/claim-matrix.md)
 - [Company Secrets](../security/company-secrets.md) · [Regel-Signierung](../security/rule-signing.md) · [Operations](../security/operations.md) · [Audit-Log](../security/audit-log.md)
-- [Threat Model](../security/threat-model-v2.md) · [DEPLOYMENT_B2B](../DEPLOYMENT_B2B.md)
+- [Threat Model](../security/threat-model-v2.md) · `docs/DEPLOYMENT_B2B.md` (intern)
 - [ADRs](../adr/) · [Package.json](../../package.json) · [CHANGELOG](../../CHANGELOG.md)
 - Roadmap-Quellen: [Master-Weiterentwicklungsplan](master-weiterentwicklungsplan.md) · [CTO-Roadmap](cto-technical-roadmap.md) · [Open Limits](development-plans-open-limits.md) · [Produktvarianten](../strategy/produktvarianten.md) · [Release-Pläne V2–V4](../strategy/release-plans-mcp-vscode-gateway.md) · [Dokumentenscan-Plan](../status/ai-dokumenten-scan-entwicklungsplan.md)
 - Quellbäume: [src](../../src/) · [crate](../../crate/) · [native-messaging-host](../../native-messaging-host/) · [mcp-server](../../mcp-server/) · [gateway-service](../../gateway-service/) · [vs-plugin](../../vs-plugin/) · [tests](../../tests/)
