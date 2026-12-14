@@ -74,24 +74,7 @@ export function buildTableView(
   states: readonly CellSpanState[],
 ): TableView {
   const source = new Map(table.cells.map((cell) => [cellKey(cell.row, cell.col), cell]));
-  const anchored = new Map<string, { rowSpan: number; colSpan: number }>();
-  const anchorOf = new Map<string, { row: number; col: number }>();
-  const coveredBy = new Map<string, string[]>();
-
-  for (const merge of table.merges) {
-    const anchorKey = cellKey(merge.row, merge.col);
-    anchored.set(anchorKey, { rowSpan: merge.rowSpan, colSpan: merge.colSpan });
-    const covered: string[] = [];
-    for (let dr = 0; dr < merge.rowSpan; dr++) {
-      for (let dc = 0; dc < merge.colSpan; dc++) {
-        if (dr === 0 && dc === 0) continue;
-        const coveredKey = cellKey(merge.row + dr, merge.col + dc);
-        anchorOf.set(coveredKey, { row: merge.row, col: merge.col });
-        covered.push(coveredKey);
-      }
-    }
-    coveredBy.set(anchorKey, covered);
-  }
+  const { anchored, anchorOf, coveredBy } = indexMerges(table.merges);
 
   const spanIndicesOf = (key: string): number[] => [
     ...(cellSpanIndices[key] ?? []),
@@ -136,8 +119,48 @@ export function buildTableView(
     grid.push(line);
   }
 
-  // Covered slots mirror the anchor: same decision, same findings, no
-  // separate controls anywhere in the UI.
+  mirrorAnchors(grid);
+
+  return {
+    rows: grid.length,
+    cols: table.cols,
+    grid,
+    uncheckedCount,
+    fullyChecked: uncheckedCount === 0,
+    findingCells,
+    enabledCells,
+  };
+}
+
+/** Merge lookup tables: anchor spans, covered slot → anchor, anchor → covered slots. */
+function indexMerges(merges: ParsedTable['merges']) {
+  const anchored = new Map<string, { rowSpan: number; colSpan: number }>();
+  const anchorOf = new Map<string, { row: number; col: number }>();
+  const coveredBy = new Map<string, string[]>();
+
+  for (const merge of merges) {
+    const anchorKey = cellKey(merge.row, merge.col);
+    anchored.set(anchorKey, { rowSpan: merge.rowSpan, colSpan: merge.colSpan });
+    const covered: string[] = [];
+    for (let dr = 0; dr < merge.rowSpan; dr++) {
+      for (let dc = 0; dc < merge.colSpan; dc++) {
+        if (dr === 0 && dc === 0) continue;
+        const coveredKey = cellKey(merge.row + dr, merge.col + dc);
+        anchorOf.set(coveredKey, { row: merge.row, col: merge.col });
+        covered.push(coveredKey);
+      }
+    }
+    coveredBy.set(anchorKey, covered);
+  }
+
+  return { anchored, anchorOf, coveredBy };
+}
+
+/**
+ * Covered slots mirror the anchor: same decision, same findings, no separate
+ * controls anywhere in the UI.
+ */
+function mirrorAnchors(grid: TableCellView[][]): void {
   for (const line of grid) {
     for (const cell of line) {
       if (!cell.covered || !cell.anchor) continue;
@@ -149,16 +172,6 @@ export function buildTableView(
       cell.lockedCount = anchorCell.lockedCount;
     }
   }
-
-  return {
-    rows: grid.length,
-    cols: table.cols,
-    grid,
-    uncheckedCount,
-    fullyChecked: uncheckedCount === 0,
-    findingCells,
-    enabledCells,
-  };
 }
 
 function measure(
