@@ -77,3 +77,9 @@ Stand: 2026-12-13. Versionen und Kanäle je Variante stehen maschinenlesbar in
   und Bifrost-Plugin im echten Host (Fail-closed verifiziert).
 - **Nicht belegt:** Marketplace-Veröffentlichung, Multi-OS-Tests, echte Ring-Rollouts,
   automatisches Rollback. Keine Zertifizierungsaussage.
+
+## C3 Entscheidungsvorlage: Marketplace und npm-Scope
+
+- **npm:** entschieden – keine Registry-Veröffentlichung; V2 wird als signiertes Tarball über Partner verteilt (manuelle Updates).
+- **VS Code Marketplace:** Der Publisher-Account ist eine Eigentümerentscheidung. Empfehlung: eigenen Publisher (`privacy-guardrail-dev`) anlegen und das VSIX nach dem V3-Gate veröffentlichen; Alternative bleibt die direkte VSIX-Verteilung über Partner/MDM.
+- Bis zur Entscheidung: keine Marketplace-Aussage in Claims (siehe V3-Claim-Matrix).

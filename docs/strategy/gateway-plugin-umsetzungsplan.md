@@ -625,7 +625,16 @@ EU-/DACH-Unternehmen (Mittelstand ab ~500 MA bis Konzern), die **bereits ein sel
 | E5 | Azure AI Gateway liefert natives EU-PII-Redaction-Feature | fortlaufend | Stream I killen |
 | E6 | Keine 2 Partner mit schriftlicher De-Anonymisierungs-Pflicht | G2 + 8 Wochen | Stream H nicht starten (A0/A-Genüge dokumentieren) |
 
-Die IDs E1–E6 entsprechen den früheren K1–K6 dieses Abschnitts; die Plan-Kill-Kriterien in Abschnitt 6 bleiben K1–K6.
+Die IDs E1–E6 entsprechen den früheren K1–K6 dieses Abschnitts; die Plan-Kill-Kriterien in Abschnitt 6 bleiben K1–K6:
+
+| Früher (Abschnitt 13) | Heute |
+| --- | --- |
+| Alt K1 | E1 |
+| Alt K2 | E2 |
+| Alt K3 | E3 |
+| Alt K4 | E4 |
+| Alt K5 | E5 |
+| Alt K6 | E6 |
 
 ### Betriebs- und Sicherheitsgefahren (Principal-Reviewer-Übersicht)
 

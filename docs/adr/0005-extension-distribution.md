@@ -1,69 +1,69 @@
 <!-- doc-face: evidence -->
-# Distribution: private Chrome Web Store as primary, self-hosted CRX for regulated fleets
+# Distribution: privater Chrome Web Store als Primärkanal, selbst gehostetes CRX für regulierte Flotten
 
-- **Status:** Accepted — 2026-11-26
-- **Accepted with:** Private Chrome Web Store first; self-hosted CRX only when a customer requires it. The extension key is generated before the first pilot and the private key is stored in the macOS Keychain until it moves to the organisation's secret manager.
-- **Date:** 2026-11-26
+- **Status:** Angenommen — 2026-11-26
+- **Angenommen mit:** Zuerst privater Chrome Web Store; selbst gehostetes CRX nur, wenn ein Kunde es verlangt. Der Extension-Key wird vor dem ersten Pilot erzeugt und der Private Key in der macOS Keychain gespeichert, bis er in den Secret Manager der Organisation wandert.
+- **Datum:** 2026-11-26
 - **Feature:** F3, F4, F5
-- **Supersedes:** none
+- **Ersetzt:** keines
 
-## Context
+## Kontext
 
-Enterprises need a controlled update channel, version pinning, and rollback. Chrome supports:
+Enterprises brauchen einen kontrollierten Update-Kanal, Versions-Pinning und Rollback. Chrome unterstützt:
 
-1. **Chrome Web Store (public or private/unlisted)** — Google hosts and signs the CRX, handles
-   updates, and supports private distribution to a domain or trusted testers.
-2. **Self-hosted CRX** with `update_url` in the manifest — the customer or vendor hosts the CRX and
-   an update manifest; requires enterprise policy to allow the extension and a stable extension ID.
+1. **Chrome Web Store (öffentlich oder privat/unlisted)** — Google hostet und signiert die CRX, übernimmt
+   Updates und unterstützt private Distribution an eine Domain oder vertrauenswürdige Tester.
+2. **Selbst gehostetes CRX** mit `update_url` im Manifest — Kunde oder Vendor hosten die CRX und
+   ein Update-Manifest; erfordert Enterprise-Policy zum Erlauben der Extension und eine stabile Extension-ID.
 
-The current repository has neither: no `update_url`, no CRX signing, no release workflow.
+Das aktuelle Repository hat weder das eine noch das andere: keine `update_url`, keine CRX-Signierung, keinen Release-Workflow.
 
-## Decision (proposed)
+## Entscheidung (vorgeschlagen)
 
-- **Primary channel:** private Chrome Web Store listing for Chrome and Edge.
-- **Secondary channel:** self-hosted CRX with `update_url` for air-gapped, regulated, or
-  store-restricted fleets.
-- Both channels ship the same build and the same extension `key`, so the extension ID is stable.
-- Releases use rings: `canary` → `internal` → `pilot` → `ga`, with the ability to pin a ring to a
-  version and roll back within one hour.
+- **Primärkanal:** privates Chrome-Web-Store-Listing für Chrome und Edge.
+- **Sekundärkanal:** selbst gehostetes CRX mit `update_url` für Air-Gap-, regulierte oder
+  store-beschränkte Flotten.
+- Beide Kanäle liefern denselben Build und denselben Extension-`key`, daher ist die Extension-ID stabil.
+- Releases nutzen Ringe: `canary` → `internal` → `pilot` → `ga`, mit der Möglichkeit, einen Ring an eine
+  Version zu pinnen und innerhalb einer Stunde zurückzurollen.
 
-## Considered options
+## Abgewogene Optionen
 
-**Public store only.** Rejected: some customers forbid public listings and need offline installs.
+**Nur öffentlicher Store.** Abgelehnt: manche Kunden verbieten öffentliche Listings und brauchen Offline-Installationen.
 
-**Self-hosted only.** Rejected: loses Google's signing and update infrastructure and increases
-operational burden for every customer.
+**Nur selbst gehostet.** Abgelehnt: verliert Googles Signing- und Update-Infrastruktur und erhöht
+die operative Last für jeden Kunden.
 
-**Unpacked extension via MDM.** Rejected: no automatic updates, poor integrity guarantees, and
-Chrome shows a developer-mode warning.
+**Unpacked Extension via MDM.** Abgelehnt: keine automatischen Updates, schlechte Integritätsgarantien und
+Chrome zeigt eine Developer-Mode-Warnung.
 
-## Consequences
+## Konsequenzen
 
-- The manifest needs a stable `key` and, for self-hosting, an `update_url`.
-- A release pipeline must produce signed CRX3 files, SHA-256 checksums, and an update manifest.
-- Rollback must be tested, including downgrade protection and policy compatibility.
-- The store listing, privacy disclosures, and permission justifications must match the build.
+- Das Manifest braucht einen stabilen `key` und, für Self-Hosting, eine `update_url`.
+- Eine Release-Pipeline muss signierte CRX3-Dateien, SHA-256-Checksummen und ein Update-Manifest erzeugen.
+- Rollback muss getestet werden, inklusive Downgrade-Schutz und Policy-Kompatibilität.
+- Store-Listing, Datenschutzangaben und Berechtigungsbegründungen müssen zum Build passen.
 
 ## Amendment 2026-11-29: Edge is not served by the Chrome Web Store
 
-The decision above implied one listing could serve Chrome and Edge. It cannot.
-Edge installs a Chrome Web Store extension only after a per-user "allow
-extensions from other stores" opt-in. That opt-in is not an enterprise
-channel: no Edge policy sets it, it is per profile, and Microsoft has been
-narrowing it. A managed fleet cannot depend on it, so Edge needs its own
-channel:
+Die obige Entscheidung implizierte, dass ein Listing Chrome und Edge bedienen könnte. Das kann es nicht.
+Edge installiert eine Chrome-Web-Store-Extension erst nach einem per-user „allow
+extensions from other stores“-Opt-in. Dieses Opt-in ist kein Enterprise-
+Kanal: Keine Edge-Policy setzt es, es gilt pro Profil, und Microsoft hat es
+zunehmend eingeschränkt. Eine verwaltete Flotte kann sich nicht darauf verlassen, also braucht Edge seinen eigenen
+Kanal:
 
-| Channel | Covers | Constraint |
+| Kanal | Deckt ab | Einschränkung |
 |---|---|---|
-| Microsoft Edge Add-ons, public or **hidden** visibility | Edge on Windows, macOS, Linux | Partner Center review; a hidden listing is shared by URL, not restricted to a tenant |
-| Self-hosted CRX + `ExtensionInstallForcelist` | AD-joined Windows, MDM-managed macOS | Non-domain-joined Windows only force-installs Edge Add-ons entries; the policy URL covers the initial install only, updates come from the manifest `update_url` and can be overridden by `ExtensionSettings` |
-| Registry `HKLM\SOFTWARE\Microsoft\Edge\Extensions\<id>` + `update_url` | Windows without domain join | `BlockExternalExtensions` can veto it; the user can still remove the extension |
-| Developer mode "Load unpacked" | pilot smoke only | no updates, developer-mode warning |
+| Microsoft Edge Add-ons, öffentliche oder **versteckte** Sichtbarkeit | Edge auf Windows, macOS, Linux | Partner-Center-Review; ein verstecktes Listing wird per URL geteilt, nicht auf einen Tenant beschränkt |
+| Selbst gehostetes CRX + `ExtensionInstallForcelist` | AD-beigetretenes Windows, MDM-verwaltetes macOS | Nur nicht-domain-beigetretenes Windows force-installiert Edge-Add-ons-Einträge; die Policy-URL deckt nur die Erstinstallation ab, Updates kommen über die Manifest-`update_url` und können durch `ExtensionSettings` überschrieben werden |
+| Registry `HKLM\SOFTWARE\Microsoft\Edge\Extensions\<id>` + `update_url` | Windows ohne Domain-Join | `BlockExternalExtensions` kann es vetoieren; der Nutzer kann die Extension weiterhin entfernen |
+| Developer Mode „Load unpacked“ | nur Pilot-Smoke | keine Updates, Developer-Mode-Warnung |
 
-The Chrome Web Store private enterprise listing stays the Chrome primary
-channel. Both listings ship the same build and the same manifest `key`.
+Das private Enterprise-Listing im Chrome Web Store bleibt der primäre Chrome-
+Kanal. Beide Listings liefern denselben Build und denselben Manifest-`key`.
 
-**Open before the first Edge publish:** confirm the extension ID Edge assigns.
-The native-messaging manifest lists `chrome-extension://<id>/` in
-`allowed_origins`, and `install.ps1` writes that list, so a second ID must be
-added in both places. Nothing else keys on the ID.
+**Offen vor der ersten Edge-Veröffentlichung:** die von Edge vergebene Extension-ID bestätigen.
+Das Native-Messaging-Manifest listet `chrome-extension://<id>/` in
+`allowed_origins`, und `install.ps1` schreibt diese Liste, daher muss eine zweite ID an beiden Stellen
+ergänzt werden. Nichts sonst hängt von der ID ab.

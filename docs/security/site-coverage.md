@@ -1,23 +1,23 @@
 <!-- doc-face: evidence -->
-# Site coverage and custom domains
+# Site-Coverage und Custom-Domains
 
-Privacy Guardrail ships adapters for four chat hosts across three providers
-(ChatGPT, Claude, Gemini). Managed policy can add up to 20 custom hosts;
-Chrome requires the user to grant each origin once.
+Privacy Guardrail liefert Adapter für vier Chat-Hosts über drei Provider
+(ChatGPT, Claude, Gemini). Managed Policy kann bis zu 20 Custom-Hosts hinzufügen;
+Chrome verlangt, dass der Nutzer jedes Origin einmal gewährt.
 
-## Bundled sites
+## Gebündelte Seiten
 
-| Site | Hosts | Adapter |
+| Seite | Hosts | Adapter |
 |---|---|---|
-| ChatGPT | `chatgpt.com`, `chat.openai.com` | site-specific |
-| Claude | `claude.ai` | site-specific |
-| Gemini | `gemini.google.com` | site-specific |
+| ChatGPT | `chatgpt.com`, `chat.openai.com` | seiten-spezifisch |
+| Claude | `claude.ai` | seiten-spezifisch |
+| Gemini | `gemini.google.com` | seiten-spezifisch |
 
-All four are declared in `host_permissions`, both content-script entries, and
-the web-accessible-resource matches. Exact-origin matching is unchanged:
-`evil-chatgpt.com` and `sub.chatgpt.com` are not covered.
+Alle vier sind in `host_permissions`, beiden Content-Script-Einträgen und
+den Web-Accessible-Resource-Matches deklariert. Exaktes Origin-Matching ist unverändert:
+`evil-chatgpt.com` und `sub.chatgpt.com` sind nicht abgedeckt.
 
-## Policy-provided custom hosts
+## Von der Policy bereitgestellte Custom-Hosts
 
 ```json
 {
@@ -28,65 +28,63 @@ the web-accessible-resource matches. Exact-origin matching is unchanged:
 }
 ```
 
-- Keys are exact lowercase hostnames, 20 maximum, unique.
-- `customSites` is policy-controlled; the options page cannot add or remove
-  entries.
-- A policy host is appended to the effective curated URL list, so the page
-  status and message validation treat it like a bundled site.
-- The adapter is the generic selector adapter. Site-specific DOM support is not
-  inferred for custom hosts.
+- Keys sind exakte kleingeschriebene Hostnamen, maximal 20, eindeutig.
+- `customSites` ist policy-kontrolliert; die Options-Seite kann keine
+  Einträge hinzufügen oder entfernen.
+- Ein Policy-Host wird an die effektive kuratierte URL-Liste angehängt, sodass Seiten-
+  status und Nachrichtenvalidierung ihn wie eine gebündelte Seite behandeln.
+- Der Adapter ist der generische Selektor-Adapter. Seitenspezifische DOM-Unterstützung wird
+  für Custom-Hosts nicht angenommen.
 
-### Access grant
+### Zugriffsgewährung
 
-Chrome does not let managed policy grant host permissions. The options page
-shows each policy host with a **Grant access** button. The button calls
-`chrome.permissions.request()` from the click, then asks the background to
-register the content scripts for that exact origin. Reload the chat page once
-after granting.
+Chrome erlaubt Managed Policy nicht, Host-Berechtigungen zu gewähren. Die Options-Seite
+zeigt jeden Policy-Host mit einem Button **Zugriff gewähren**. Der Button ruft
+`chrome.permissions.request()` aus dem Klick auf, dann bittet er den Background, die Content
+Scripts für dieses exakte Origin zu registrieren. Die Chat-Seite nach der Gewährung einmal neu laden.
 
-The background registers the same two scripts as the static sites:
+Der Background registriert dieselben zwei Skripte wie bei den statischen Seiten:
 
-- `content/content-script.js` in the isolated world,
-- `content/clipboard-interceptor-page.js` in the main world.
+- `content/content-script.js` in der isolierten World,
+- `content/clipboard-interceptor-page.js` in der Main World.
 
-Registration is repeated at startup, after policy changes, and after the
-options page requests a sync. Removing a host from policy unregisters its
-scripts at the next sync.
+Die Registrierung wird beim Start, nach Policy-Änderungen und nach
+einer Sync-Anfrage der Options-Seite wiederholt. Das Entfernen eines Hosts aus der Policy deregistriert seine
+Skripte beim nächsten Sync.
 
-## Manifest surface
+## Manifest-Oberfläche
 
-- `scripting` permission for dynamic registration (enterprise overlay only).
-- `optional_host_permissions: ["https://*/*"]` so the user can grant a custom
-  origin (enterprise overlay only; the public store build declares neither).
-- Static host permissions and content-script matches for the four bundled
-  hosts.
+- `scripting`-Berechtigung für dynamische Registrierung (nur Enterprise-Overlay).
+- `optional_host_permissions: ["https://*/*"]`, damit der Nutzer ein Custom-
+  Origin gewähren kann (nur Enterprise-Overlay; der öffentliche Store-Build deklariert keines von beiden).
+- Statische Host-Berechtigungen und Content-Script-Matches für die vier gebündelten
+  Hosts.
 
-The optional wildcard is not an automatic grant. Chrome still asks per origin,
-and the extension only registers scripts for exact hosts listed by policy and
-granted by the user.
+Der optionale Wildcard ist keine automatische Gewährung. Chrome fragt weiterhin per Origin,
+und die Extension registriert Skripte nur für exakte Hosts, die von der Policy gelistet und
+vom Nutzer gewährt wurden.
 
-## Limits
+## Grenzen
 
-- **The grant is per origin and needs a user gesture.** A fully silent MDM
-  rollout of arbitrary custom domains is not possible with Chrome's permission
-  model. Use a bundled site or a custom enterprise package for zero-touch.
-- **Generic adapter only.** A custom host gets the fallback selectors, not a
-  site-specific adapter. A vendor redesign can degrade to the fail-closed path.
-- **Exact host only.** No wildcards, subdomains, paths, or ports.
-- **Policy controls the list.** A local user cannot add a site.
-- **Selectors are best-effort.** Bundled adapters can rot when a vendor changes
-  its DOM; the generic fallback and fail-closed status remain.
-- **No network or page-content changes.** Registration only injects the local
-  content scripts.
+- **Die Gewährung ist per Origin und braucht eine Nutzergeste.** Ein vollständig stiller MDM-
+  Rollout beliebiger Custom-Domains ist mit Chromes Berechtigungsmodell nicht möglich. Für Zero-Touch eine gebündelte Seite oder ein Custom-Enterprise-Paket nutzen.
+- **Nur generischer Adapter.** Ein Custom-Host bekommt die Fallback-Selektoren, keinen
+  seitenspezifischen Adapter. Ein Vendor-Redesign kann auf den fail-closed Pfad degradieren.
+- **Nur exakter Host.** Keine Wildcards, Subdomains, Pfade oder Ports.
+- **Die Policy kontrolliert die Liste.** Ein lokaler Nutzer kann keine Seite hinzufügen.
+- **Selektoren sind Best-Effort.** Gebündelte Adapter können verrotten, wenn ein Vendor sein
+  DOM ändert; der generische Fallback und der fail-closed Status bleiben.
+- **Keine Netzwerk- oder Seiteninhaltsänderungen.** Die Registrierung injiziert nur die lokalen
+  Content Scripts.
 
 ## Tests
 
-- `tests/content/chatgpt-adapter.test.ts` — the ChatGPT adapter finds its
-  composer and response container from a fixture.
-- `tests/background/custom-sites.test.ts` — granted hosts register, ungranted
-  hosts do not, stale registrations are removed, built-in hosts are skipped.
-- `tests/background/message-validation.test.ts` — granted custom hosts are
-  accepted as content senders.
-- `tests/shared/managed-policy.test.ts` — custom-site list validation.
-- `tests/scripts/extension-permissions.test.js` — manifest permission surface,
-  including `scripting` and the optional host wildcard.
+- `tests/content/chatgpt-adapter.test.ts` — der ChatGPT-Adapter findet seinen
+  Composer und Response-Container aus einem Fixture.
+- `tests/background/custom-sites.test.ts` — gewährte Hosts registrieren, nicht gewährte
+  Hosts nicht, veraltete Registrierungen werden entfernt, eingebaute Hosts werden übersprungen.
+- `tests/background/message-validation.test.ts` — gewährte Custom-Hosts werden
+  als Content-Sender akzeptiert.
+- `tests/shared/managed-policy.test.ts` — Validierung der Custom-Site-Liste.
+- `tests/scripts/extension-permissions.test.js` — Manifest-Berechtigungsoberfläche,
+  einschließlich `scripting` und des optionalen Host-Wildcards.

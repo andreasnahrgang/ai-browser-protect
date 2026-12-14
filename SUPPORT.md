@@ -23,7 +23,8 @@ Send sensitive security or privacy reports to `pii@dfki.de`.
 
 Supported browser:
 
-- Chrome desktop stable
+- Chrome desktop stable (officially supported)
+- Microsoft Edge ≥ 111 (best effort, not automated in CI) – see [browser support matrix](docs/status/browser-support-matrix.md)
 
 Supported sites:
 

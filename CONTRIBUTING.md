@@ -69,3 +69,7 @@ Jede Zusammenführung mehrerer Dokumente wird nach dieser Checkliste geprüft:
 7. **Quellen kurzfristig als Redirect-Stub:** erst nach Review löschen, danach alle Links nachziehen und `npm run check:docs`.
 8. **Diff-Review:** pro Zieldokument `git diff` prüfen; bei großen Merges eine Stichprobe der Quellen gegenlesen.
 9. **Keine Löschung ohne Abnahme:** Archivierung (verschieben) statt Löschen, wenn Evidenz enthalten sein könnte.
+
+## Dokumentanzahl
+
+`npm run check:docs` gibt die Anzahl der Markdown-Dateien aus. Richtwert: projekt-eigene Dokumente (ohne gebündelte Fremdpakete und `docs/archive/`) unter 150 halten. Wird der Richtwert überschritten, prüfen, ob zusammengeführt oder archiviert werden kann. Ein neues Dokument braucht einen Eintrag im passenden Index und keinen DE/EN-Spiegel.

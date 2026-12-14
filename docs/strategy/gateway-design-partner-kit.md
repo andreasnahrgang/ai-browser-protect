@@ -1,88 +1,88 @@
 <!-- doc-face: internal -->
 
-# Gateway design-partner kit (V4, Spur 2)
+# Gateway-Design-Partner-Kit (V4, Spur 2)
 
-Status: 2026-12-10. Goal: two written pilot commitments, which is gate G0.
-This is sales and pilot preparation, not a product release commitment.
+Stand: 2026-12-10. Ziel: zwei schriftliche Pilot-Commitments, das ist Gate G0.
+Das ist Vertriebs- und Pilotvorbereitung, keine Produkt-Release-Zusage.
 
-## 1. Target profile
+## 1. Zielprofil
 
-Must:
+Muss:
 
-- EU/DACH company, roughly 500+ employees.
-- Runs (or has a funded plan to run) a self-hosted LLM gateway, LiteLLM first.
-- Routes LLM traffic that contains PII or regulated data.
-- Has reachable security and data-protection owners.
-- Names one technical owner for the pilot.
+- EU/DACH-Unternehmen, grob 500+ Mitarbeitende.
+- Betreibt (oder hat einen finanzierten Plan für) ein selbst gehostetes LLM-Gateway, LiteLLM zuerst.
+- Routet LLM-Traffic, der PII oder regulierte Daten enthält.
+- Hat erreichbare Security- und Datenschutz-Verantwortliche.
+- Benennt einen technischen Owner für den Pilot.
 
-Nice to have: works council, agent/tool-call traffic, German-language data.
+Nice-to-have: Betriebsrat, Agent-/Tool-Call-Traffic, deutschsprachige Daten.
 
-Disqualify: no gateway, cloud-only without self-hosting, no data-protection contact.
+Disqualifizieren: kein Gateway, cloud-only ohne Self-Hosting, kein Datenschutz-Kontakt.
 
-## 2. Pilot offer
+## 2. Pilot-Angebot
 
-- 6-8 weeks, free of charge, no production data in week 1.
-- Customer provides: the LiteLLM instance, a test environment, test traffic, and
-  contacts (platform, security, DPO).
-- PGE provides: adapter configuration, detection rules, the measurement report,
-  and a weekly review.
-- Output: a joint measurement report and a go/no-go decision.
+- 6–8 Wochen, kostenlos, in Woche 1 keine Produktionsdaten.
+- Kunde stellt bereit: die LiteLLM-Instanz, eine Testumgebung, Test-Traffic und
+  Kontakte (Plattform, Security, DPO).
+- PGE stellt bereit: Adapter-Konfiguration, Erkennungsregeln, den Messreport
+  und ein wöchentliches Review.
+- Ergebnis: ein gemeinsamer Messreport und eine Go/No-Go-Entscheidung.
 
-## 3. Success criteria per pilot
+## 3. Erfolgskriterien pro Pilot
 
-- At least 95% of the agreed PII entities detected on the pilot corpus.
-- False-positive rate below 5% after calibration.
-- p95 added guardrail latency at or below 300 ms for 1 KiB.
-- No PII in logs; content logging off.
-- DPO and works council sign off on the test phase.
+- Mindestens 95 % der vereinbarten PII-Entities im Pilot-Korpus erkannt.
+- False-Positive-Rate unter 5 % nach Kalibrierung.
+- p95 zusätzliche Guardrail-Latenz bei oder unter 300 ms für 1 KiB.
+- Keine PII in Logs; Content-Logging aus.
+- DPO und Betriebsrat stimmen der Testphase zu.
 
-## 4. What counts as a G0 commitment
+## 4. Was als G0-Commitment zählt
 
-A written commitment (email is enough) that names:
+Ein schriftliches Commitment (E-Mail reicht), das nennt:
 
-- the organisation and the environment,
-- the pilot period,
-- the responsible person,
-- the success criteria,
-- the willingness to provide test traffic.
+- die Organisation und die Umgebung,
+- den Pilotzeitraum,
+- die verantwortliche Person,
+- die Erfolgskriterien,
+- die Bereitschaft, Test-Traffic bereitzustellen.
 
-An LOI without resources does not count.
+Ein LOI ohne Ressourcen zählt nicht.
 
-## 5. Document checklist
+## 5. Dokumenten-Checkliste
 
-- [ ] One-page pilot brief.
-- [ ] Security questionnaire answers (self-hosted, no cloud egress, metadata-only audit).
-- [ ] DPIA outline and data-flow diagram.
-- [ ] DPA draft: the customer operates, PGE supports (decision D3).
+- [ ] Einseitiger Pilot-Brief.
+- [ ] Antworten auf den Security-Fragebogen (self-hosted, kein Cloud-Egress, metadata-only Audit).
+- [ ] DPIA-Skizze und Datenflussdiagramm.
+- [ ] AVV-Entwurf: Der Kunde betreibt, PGE unterstützt (Entscheidung D3).
 - [ ] NDA.
-- [ ] Test plan and corpus guidelines (no real personal data).
+- [ ] Testplan und Korpus-Leitlinien (keine echten personenbezogenen Daten).
 
-## 6. Outreach sequence
+## 6. Outreach-Sequenz
 
-1. Warm intro through existing extension contacts.
-2. 30-minute call: gateway, traffic, PII, goals.
-3. Send the pilot brief and the questionnaire.
-4. Technical workshop: configuration and corpus.
-5. Written commitment.
+1. Warmes Intro über bestehende Extension-Kontakte.
+2. 30-Minuten-Call: Gateway, Traffic, PII, Ziele.
+3. Pilot-Brief und Fragebogen senden.
+4. Technischer Workshop: Konfiguration und Korpus.
+5. Schriftliches Commitment.
 
-## 7. Candidate list
+## 7. Kandidatenliste
 
-Keep 5-10 organisations with: name, gateway, traffic volume, PII use case,
-contact, status, next action, date. No names are recorded here.
+5–10 Organisationen halten mit: Name, Gateway, Traffic-Volumen, PII-Use-Case,
+Kontakt, Status, nächster Aktion, Datum. Hier werden keine Namen aufgezeichnet.
 
-## 8. Timeline
+## 8. Zeitplan
 
-- Week 1: documents.
-- Week 2-3: conversations.
-- Week 4-6: technical clarification.
-- Week 6-8: commitments.
+- Woche 1: Dokumente.
+- Woche 2–3: Gespräche.
+- Woche 4–6: technische Klärung.
+- Woche 6–8: Commitments.
 
-## 9. Risks
+## 9. Risiken
 
-- Only one partner: G0 is not met.
-- Security blocks without certification: answer with open source and self-hosting.
-- Works council: brief early.
-- The partner wants a managed service: decision D3 applies.
+- Nur ein Partner: G0 ist nicht erfüllt.
+- Security blockt ohne Zertifizierung: mit Open Source und Self-Hosting antworten.
+- Betriebsrat: früh briefen.
+- Der Partner will einen Managed Service: Entscheidung D3 gilt.
 
 ## 10. Outreach-Paket
 

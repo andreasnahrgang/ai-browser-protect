@@ -1,176 +1,178 @@
 <!-- doc-face: evidence -->
-# Threat Model v2 — Enterprise Deployment
+# Threat Model v2 — Enterprise-Deployment
 
-| Field | Value |
+| Feld | Wert |
 |---|---|
-| Status | Draft for review |
-| Date | 2026-11-26 |
-| Supersedes | `docs/security/threat-model.md` (public beta scope) |
+| Status | Entwurf zum Review |
+| Datum | 2026-11-26 |
+| Ersetzt | `docs/security/threat-model.md` (Public-Beta-Geltungsbereich) |
 | Feature | H1 |
-| Method | STRIDE per component, plus explicit non-goals and residual risk |
+| Methode | STRIDE pro Komponente, plus explizite Nicht-Ziele und Restrisiko |
 
-## 1. Scope
+## 1. Geltungsbereich
 
-This model covers the enterprise deployment of the Privacy Guardrail browser extension:
+Dieses Modell deckt das Enterprise-Deployment der Privacy-Guardrail-Browser-Extension ab:
 
-- Chromium extension (service worker, content scripts, offscreen document, UI)
-- WASM detection pipeline and NER model
-- Identity vault and conversation storage
-- Native messaging host (NMH)
-- Managed policy and company rule bundles
-- Audit log and optional SIEM forwarding
-- Installers, MDM templates, and the update channel
-- Build and release supply chain
+- Chromium-Extension (Service Worker, Content Scripts, Offscreen-Dokument, UI)
+- WASM-Detektionspipeline und NER-Modell
+- Identity Vault und Konversations-Storage
+- Native Messaging Host (NMH)
+- Managed Policy und Firmenregel-Bundles
+- Audit-Log und optionale SIEM-Weiterleitung
+- Installer, MDM-Templates und Update-Kanal
+- Build- und Release-Supply-Chain
 
-It replaces the beta threat model, which did not consider the NMH, managed policy, company rules,
-audit, or enterprise distribution.
+Es ersetzt das Beta-Threat-Model, das NMH, Managed Policy, Firmenregeln,
+Audit oder Enterprise-Distribution nicht berücksichtigte.
 
 ## 2. Assets
 
-| ID | Asset | Sensitivity |
+| ID | Asset | Sensibilität |
 |---|---|---|
-| A1 | Original PII in prompts and responses | Critical |
-| A2 | Placeholder-to-original mapping (identity vault) | Critical |
-| A3 | Company detection rules and patterns | High (trade secret) |
-| A4 | Policy: enforcement mode, allowed sites, retention | High |
-| A5 | Audit events and tenant/device identifiers | Medium |
-| A6 | Extension, NMH, WASM, and model integrity | Critical |
-| A7 | Signing keys and update channel | Critical |
+| A1 | Original-PII in Prompts und Responses | Kritisch |
+| A2 | Platzhalter-zu-Original-Mapping (Identity Vault) | Kritisch |
+| A3 | Firmen-Detektionsregeln und -Patterns | Hoch (Geschäftsgeheimnis) |
+| A4 | Policy: Enforcement-Modus, erlaubte Seiten, Retention | Hoch |
+| A5 | Audit-Events und Tenant-/Geräte-Identifikatoren | Mittel |
+| A6 | Integrität von Extension, NMH, WASM und Modell | Kritisch |
+| A7 | Signing-Keys und Update-Kanal | Kritisch |
 
-## 3. Trust boundaries
+## 3. Vertrauensgrenzen
 
-| ID | Boundary | Notes |
+| ID | Grenze | Hinweise |
 |---|---|---|
-| TB1 | Web page → content script | Page JavaScript is untrusted; isolated world separates it |
-| TB2 | Content script → service worker | Messages cross extension contexts |
-| TB3 | Service worker → offscreen document | WASM and model run here |
-| TB4 | Extension → NMH | Native messaging over stdio, JSON protocol |
-| TB5 | NMH → filesystem / registry | Rule file and host manifest live here |
-| TB6 | Extension → managed storage | MDM-controlled, read-only for the extension |
-| TB7 | Extension → SIEM (optional) | Network egress, metadata only |
-| TB8 | Build system → release artifacts | Signing and provenance |
-| TB9 | Administrator → policy and rules | Human approval boundary |
+| TB1 | Web-Seite → Content Script | Page-JavaScript ist nicht vertrauenswürdig; die isolierte World trennt es |
+| TB2 | Content Script → Service Worker | Nachrichten überqueren Extension-Kontexte |
+| TB3 | Service Worker → Offscreen-Dokument | Hier laufen WASM und Modell |
+| TB4 | Extension → NMH | Native Messaging über stdio, JSON-Protokoll |
+| TB5 | NMH → Dateisystem / Registry | Regeldatei und Host-Manifest liegen hier |
+| TB6 | Extension → Managed Storage | MDM-kontrolliert, für die Extension read-only |
+| TB7 | Extension → SIEM (optional) | Netzwerk-Egress, nur Metadaten |
+| TB8 | Build-System → Release-Artefakte | Signierung und Provenance |
+| TB9 | Administrator → Policy und Regeln | Menschliche Freigabegrenze |
 
-## 4. Threats
+## 4. Bedrohungen
 
-### 4.1 Web page and content script (TB1)
+### 4.1 Web-Seite und Content Script (TB1)
 
-| ID | STRIDE | Threat | Mitigation | Feature |
+| ID | STRIDE | Bedrohung | Mitigation | Feature |
 |---|---|---|---|---|
-| T1 | Spoofing | A malicious page dispatches synthetic `paste`/`drop` events or forges composer elements to influence detection | Treat events as hints, re-read the actual composer value, verify `isTrusted` where applicable | D2 |
-| T2 | Tampering | Page script reaches into the overlay and rewrites placeholders or hides warnings | Render UI in a closed shadow root; never expose mapping data to the page world | D2, H4 |
-| T3 | Information disclosure | Page reads original values from DOM attributes, `data-*`, or clipboard | Keep originals out of the page DOM; use placeholders only; clear clipboard after restore | E1, D2 |
-| T4 | Denial of service | Page floods the content script with events | Rate-limit, debounce, and cap message size | G7, H3 |
+| T1 | Spoofing | Eine bösartige Seite dispatcht synthetische `paste`/`drop`-Events oder fälscht Composer-Elemente, um die Erkennung zu beeinflussen | Events als Hinweise behandeln, den tatsächlichen Composer-Wert neu lesen, `isTrusted` prüfen wo anwendbar | D2 |
+| T2 | Tampering | Page-Script greift ins Overlay und schreibt Platzhalter um oder versteckt Warnungen | UI in einem Closed Shadow Root rendern; Mapping-Daten nie an die Page World geben | D2, H4 |
+| T3 | Information Disclosure | Seite liest Originalwerte aus DOM-Attributen, `data-*` oder Clipboard | Originale aus dem Page-DOM heraushalten; nur Platzhalter nutzen; Clipboard nach Wiederherstellung leeren | E1, D2 |
+| T4 | Denial of Service | Seite flutet das Content Script mit Events | Rate-Limit, Debounce und Größen-Cap für Nachrichten | G7, H3 |
 
-### 4.2 Service worker and messaging (TB2)
+### 4.2 Service Worker und Messaging (TB2)
 
-| ID | STRIDE | Threat | Mitigation | Feature |
+| ID | STRIDE | Bedrohung | Mitigation | Feature |
 |---|---|---|---|---|
-| T5 | Spoofing | Any extension context sends `DETECT_PII` or admin messages | Validate `sender.id`, URL-derived context (content/options/popup/offscreen), allowed message types per context, and payload shape before dispatch | H3 |
-| T6 | Tampering | A compromised content script requests detection for an unrelated tab | Bind requests to the sender tab and exact-origin supported URL; options-only actions reject content senders | H3 |
-| T7 | Information disclosure | Error responses include prompt text or spans beyond the requesting tab | Return only the minimum result; redact errors | C2, H3 |
-| T8 | Elevation of privilege | Content script triggers settings writes or policy changes | Separate message channels; settings writes only from extension pages | H3 |
+| T5 | Spoofing | Irgendein Extension-Kontext sendet `DETECT_PII` oder Admin-Nachrichten | `sender.id`, URL-abgeleiteten Kontext (content/options/popup/offscreen), erlaubte Nachrichtentypen pro Kontext und Payload-Form vor dem Dispatch validieren | H3 |
+| T6 | Tampering | Ein kompromittiertes Content Script fordert Erkennung für einen fremden Tab an | Anfragen an Sender-Tab und exakt-originige unterstützte URL binden; nur-Options-Aktionen lehnen Content-Sender ab | H3 |
+| T7 | Information Disclosure | Fehlerantworten enthalten Prompt-Text oder Spans jenseits des anfragenden Tabs | Nur das minimale Ergebnis zurückgeben; Fehler redigieren | C2, H3 |
+| T8 | Elevation of Privilege | Content Script löst Settings-Writes oder Policy-Änderungen aus | Getrennte Nachrichtenkanäle; Settings-Writes nur von Extension-Seiten | H3 |
 
-### 4.3 Offscreen document and detection (TB3)
+### 4.3 Offscreen-Dokument und Erkennung (TB3)
 
-| ID | STRIDE | Threat | Mitigation | Feature |
+| ID | STRIDE | Bedrohung | Mitigation | Feature |
 |---|---|---|---|---|
-| T9 | Tampering | WASM or model file is replaced on disk or in `dist/` | Integrity manifest with hashes verified at load; signed release artifacts | H4, F4 |
-| T10 | Denial of service | Crafted input or regex causes high CPU or memory use (ReDoS) | RE2 subset, input length caps, match limits, timeouts | B3, G7 |
-| T11 | Information disclosure | Model or WASM phones home | No network access from the offscreen document; CSP forbids remote assets | H4 |
-| T12 | Repudiation / fail-open | Detection crashes and the paste proceeds unmodified | Explicit failure state; `failClosed` policy option; visible status | D3 |
-| T13 | Tampering | Company rules disappear when the offscreen document is closed | Re-apply cached rules on every offscreen start; last-known-good bundle | P0-04, B5 |
+| T9 | Tampering | WASM- oder Modell-Datei wird auf der Platte oder in `dist/` ersetzt | Integritätsmanifest mit beim Laden verifizierten Hashes; signierte Release-Artefakte | H4, F4 |
+| T10 | Denial of Service | Präparierte Eingabe oder Regex verursacht hohe CPU- oder Speichernutzung (ReDoS) | RE2-Subset, Eingabelängen-Caps, Match-Limits, Timeouts | B3, G7 |
+| T11 | Information Disclosure | Modell oder WASM telefoniert nach Hause | Kein Netzwerkzugriff aus dem Offscreen-Dokument; CSP verbietet Remote-Assets | H4 |
+| T12 | Repudiation / Fail-Open | Erkennung stürzt ab und der Paste geht unverändert durch | Expliziter Fehlerzustand; `failClosed`-Policy-Option; sichtbarer Status | D3 |
+| T13 | Tampering | Firmenregeln verschwinden, wenn das Offscreen-Dokument geschlossen wird | Gecachte Regeln bei jedem Offscreen-Start erneut anwenden; Last-Known-Good-Bundle | P0-04, B5 |
 
-### 4.4 Identity vault and storage (A2)
+### 4.4 Identity Vault und Storage (A2)
 
-| ID | STRIDE | Threat | Mitigation | Feature |
+| ID | STRIDE | Bedrohung | Mitigation | Feature |
 |---|---|---|---|---|
-| T14 | Information disclosure | Another local process or user profile reads `chrome.storage.local` | AES-256-GCM envelope; data key only in `chrome.storage.session`; manual lock and idle auto-lock; optional OS-keystore wrap via NMH (DPAPI/Keychain/libsecret) with passphrase fallback | E1, E2 |
-| T15 | Information disclosure | Vault data leaks through backups, crash dumps, or sync | Exclude from sync; document backup behaviour; secure delete | E3, E4 |
-| T16 | Tampering | Vault is edited to redirect a placeholder to attacker-controlled text | Authenticated encryption (GCM tag) and integrity checks | E1 |
-| T17 | Repudiation | User denies revealing or copying a value | Audit event for reveal/copy without content | C1, C8 |
+| T14 | Information Disclosure | Ein anderer lokaler Prozess oder ein anderes Nutzerprofil liest `chrome.storage.local` | AES-256-GCM-Envelope; Datenschlüssel nur in `chrome.storage.session`; manuelles Lock und Idle-Auto-Lock; optionaler OS-Keystore-Wrap über NMH (DPAPI/Keychain/libsecret) mit Passphrase-Fallback | E1, E2 |
+| T15 | Information Disclosure | Vault-Daten lecken über Backups, Crash Dumps oder Sync | Vom Sync ausschließen; Backup-Verhalten dokumentieren; sicheres Löschen | E3, E4 |
+| T16 | Tampering | Vault wird bearbeitet, um einen Platzhalter auf angreiferkontrollierten Text umzuleiten | Authentifizierte Verschlüsselung (GCM-Tag) und Integritätsprüfungen | E1 |
+| T17 | Repudiation | Nutzer bestreitet, einen Wert offengelegt oder kopiert zu haben | Audit-Event für Reveal/Copy ohne Inhalt | C1, C8 |
 
-**Implementation status (stage 1).** Vault encryption is opt-in and implemented as an
-AES-256-GCM envelope with a PBKDF2-SHA-256-wrapped data key. The data key lives in
-`chrome.storage.session` while unlocked; the passphrase is never stored. A locked vault refuses
-to be overwritten with plaintext. Idle auto-lock is implemented. OS keystore
-wrapping is implemented through the NMH: DPAPI on Windows, Keychain on macOS,
-libsecret on Linux, with the passphrase as a fallback. A lost OS entry fails
-closed and the passphrase path remains available. See
+**Implementierungsstatus (Stufe 1).** Die Vault-Verschlüsselung ist opt-in und implementiert als
+AES-256-GCM-Envelope mit einem PBKDF2-SHA-256-gewrappten Datenschlüssel. Der Datenschlüssel lebt im
+entsperrten Zustand in `chrome.storage.session`; die Passphrase wird nie gespeichert. Ein gesperrter Vault verweigert
+das Überschreiben mit Klartext. Idle-Auto-Lock ist implementiert. Das OS-Keystore-
+Wrapping ist über den NMH implementiert: DPAPI auf Windows, Keychain auf macOS,
+libsecret auf Linux, mit der Passphrase als Fallback. Ein verlorener OS-Eintrag schlägt
+fail-closed fehl und der Passphrase-Pfad bleibt verfügbar. Siehe
 [`vault-encryption.md`](vault-encryption.md).
 
-### 4.5 Native messaging host (TB4, TB5)
+### 4.5 Native Messaging Host (TB4, TB5)
 
-| ID | STRIDE | Threat | Mitigation | Feature |
+| ID | STRIDE | Bedrohung | Mitigation | Feature |
 |---|---|---|---|---|
-| T18 | Spoofing | Another extension connects to the NMH | `allowed_origins` pinned to the stable extension ID | P0-01, P0-05 |
-| T19 | Tampering | Local user replaces the rule file | Signature verification with embedded public key; ACLs on the directory | B4, H9 |
-| T20 | Tampering | Manifest or binary is replaced | Authenticode/notarization, ACLs, integrity check at startup | F4, H9 |
-| T21 | Denial of service | Oversized or truncated message crashes the host | `io.ReadFull`, max message size, schema validation, timeouts | P0-05 |
-| T22 | Information disclosure | NMH logs rule contents, file paths, or vault key material to a world-readable location | Structured logging without secrets; the request logger records only type/success/duration; key material is never logged | P0-05 |
-| T23 | Elevation of privilege | NMH runs with unnecessary privileges | Least-privilege service account; read-only rule directory; OS keystore calls use the current user's own keychain | H9 |
+| T18 | Spoofing | Eine andere Extension verbindet sich mit dem NMH | `allowed_origins` auf die stabile Extension-ID gepinnt | P0-01, P0-05 |
+| T19 | Tampering | Lokaler Nutzer ersetzt die Regeldatei | Signaturverifikation mit eingebettetem Public Key; ACLs auf dem Verzeichnis | B4, H9 |
+| T20 | Tampering | Manifest oder Binary wird ersetzt | Authenticode/Notarisierung, ACLs, Integritätsprüfung beim Start | F4, H9 |
+| T21 | Denial of Service | Überlange oder abgeschnittene Nachricht crasht den Host | `io.ReadFull`, maximale Nachrichtengröße, Schema-Validierung, Timeouts | P0-05 |
+| T22 | Information Disclosure | NMH loggt Regel-Inhalte, Dateipfade oder Vault-Key-Material an einen weltlesbaren Ort | Strukturiertes Logging ohne Secrets; der Request-Logger zeichnet nur Typ/Erfolg/Dauer auf; Key-Material wird nie geloggt | P0-05 |
+| T23 | Elevation of Privilege | NMH läuft mit unnötigen Privilegien | Least-Privilege-Service-Konto; read-only Regelverzeichnis; OS-Keystore-Aufrufe nutzen die eigene Keychain des aktuellen Nutzers | H9 |
 
-### 4.6 Managed policy and rule bundles (TB6, TB9)
+### 4.6 Managed Policy und Regel-Bundles (TB6, TB9)
 
-| ID | STRIDE | Threat | Mitigation | Feature |
+| ID | STRIDE | Bedrohung | Mitigation | Feature |
 |---|---|---|---|---|
-| T24 | Tampering | Local admin edits policy to disable enforcement | Policy is MDM-owned; audit policy changes; report drift | A4, C8, A9 |
-| T25 | Spoofing | A forged rule bundle is accepted | Signed envelope with key ID, expiry, and rollback counter | A5, B4 |
-| T26 | Elevation of privilege | A low-privilege user publishes rules | Four-eyes approval, CODEOWNERS, signing key separation | B6, A8 |
-| T27 | Tampering | Rollback to a vulnerable policy or rule version | Monotonic rollback counter; reject older versions | A5, B5 |
-| T28 | Information disclosure | Rule patterns reveal customer secrets | Rules never leave the device; audit stores rule IDs only | C2, E5 |
-| T29 | Denial of service | A malformed or huge policy blocks startup | Schema validation, size limits, fall back to last-known-good | A3, B5 |
+| T24 | Tampering | Lokaler Admin bearbeitet die Policy, um Enforcement zu deaktivieren | Policy ist MDM-owned; Policy-Änderungen auditieren; Drift melden | A4, C8, A9 |
+| T25 | Spoofing | Ein gefälschtes Regel-Bundle wird akzeptiert | Signierter Envelope mit Key-ID, Ablauf und Rollback-Zähler | A5, B4 |
+| T26 | Elevation of Privilege | Ein Nutzer mit wenig Privilegien veröffentlicht Regeln | Vier-Augen-Freigabe, CODEOWNERS, Trennung der Signing-Keys | B6, A8 |
+| T27 | Tampering | Rollback auf eine verwundbare Policy- oder Regelversion | Monotoner Rollback-Zähler; ältere Versionen ablehnen | A5, B5 |
+| T28 | Information Disclosure | Regel-Patterns offenbaren Kunden-Secrets | Regeln verlassen nie das Gerät; Audit speichert nur Regel-IDs | C2, E5 |
+| T29 | Denial of Service | Eine fehlerhafte oder riesige Policy blockiert den Start | Schema-Validierung, Größenlimits, Fallback auf Last Known Good | A3, B5 |
 
-### 4.7 Audit and SIEM (TB7)
+### 4.7 Audit und SIEM (TB7)
 
-| ID | STRIDE | Threat | Mitigation | Feature |
+| ID | STRIDE | Bedrohung | Mitigation | Feature |
 |---|---|---|---|---|
-| T30 | Tampering | Local audit log is edited or truncated | SHA-256 hash chain, HMAC checkpoint, single-writer append, offline verification CLI; full local rewrite with the HMAC key is not detectable | C1, C4 |
-| T31 | Information disclosure | Audit events contain PII | Schema has no free-text field; metadata only, HMAC identifiers, content-smuggling tests | C2 |
-| T32 | Spoofing | Attacker redirects SIEM traffic to a rogue endpoint | Not implemented; future mTLS with pinned CA and certificate validation | C5 |
-| T33 | Denial of service | SIEM outage fills local storage | Not implemented; future bounded spool, backoff, drop-oldest with an audit marker | C5 |
+| T30 | Tampering | Lokales Audit-Log wird bearbeitet oder abgeschnitten | SHA-256-Hash-Kette, HMAC-Checkpoint, Single-Writer-Append, Offline-Verifikations-CLI; ein vollständiger lokaler Rewrite mit dem HMAC-Key ist nicht erkennbar | C1, C4 |
+| T31 | Information Disclosure | Audit-Events enthalten PII | Schema hat kein Freitext-Feld; nur Metadaten, HMAC-Identifikatoren, Content-Schmuggel-Tests | C2 |
+| T32 | Spoofing | Angreifer leitet SIEM-Traffic zu einem rogue Endpoint um | Nicht implementiert; künftig mTLS mit gepinnter CA und Zertifikatsvalidierung | C5 |
+| T33 | Denial of Service | SIEM-Ausfall füllt den lokalen Storage | Nicht implementiert; künftig begrenzter Spool, Backoff, Drop-Oldest mit Audit-Marker | C5 |
 
-**Implementation status (stage 1).** Local audit is implemented: metadata-only
-events, a SHA-256 hash chain, an HMAC-SHA-256 checkpoint, a single background
-writer, retention, JSON export, and an offline verifier. There is no SIEM
-forwarding, no network egress, and no incident reporter. The export is
-HMAC-signed, not public-key signed. See [`audit-log.md`](audit-log.md).
-| T34 | Repudiation | Events are lost on crash | Durable queue and flush on shutdown | C5, L4 |
+**Implementierungsstatus (Stufe 1).** Das lokale Audit ist implementiert: metadata-only
+Events, eine SHA-256-Hash-Kette, ein HMAC-SHA-256-Checkpoint, ein einzelner Background-
+Writer, Retention, JSON-Export und ein Offline-Verifier. Stufe 2a ist ebenfalls
+implementiert: eine opt-in SIEM-Weiterleitung mit begrenztem Spool und Backoff im
+Enterprise-Build. Offen sind mTLS mit gepinnter CA, CEF/OCSF-Formate und ein
+Incident-Reporter. Der Export ist HMAC-signiert, nicht public-key-signiert. Siehe
+[`audit-log.md`](audit-log.md).
+| T34 | Repudiation | Events gehen bei einem Crash verloren | Dauerhafte Queue und Flush beim Shutdown | C5, L4 |
 
-### 4.8 Installer, update channel, supply chain (TB8, A7)
+### 4.8 Installer, Update-Kanal, Supply Chain (TB8, A7)
 
-| ID | STRIDE | Threat | Mitigation | Feature |
+| ID | STRIDE | Bedrohung | Mitigation | Feature |
 |---|---|---|---|---|
-| T35 | Tampering | Malicious extension update | CRX3 signing, protected private key, store or pinned `update_url` | F4, F3 |
-| T36 | Tampering | Compromised dependency or build | Lockfiles, SBOM, provenance, reproducible builds, dependency scanning | H5, H8 |
-| T37 | Spoofing | Typosquatted installer or download | Code signing, checksums, documented official sources | F4 |
-| T38 | Elevation of privilege | Installer writes to a user-writable path with elevated rights | Per-machine install, strict ACLs, no unquoted paths | H9 |
-| T39 | Denial of service | Bad release bricks the fleet | Rings, version pinning, rollback under one hour | F5, L7 |
+| T35 | Tampering | Bösartiges Extension-Update | CRX3-Signierung, geschützter Private Key, Store oder gepinnte `update_url` | F4, F3 |
+| T36 | Tampering | Kompromittierte Dependency oder Build | Lockfiles, SBOM, Provenance, reproduzierbare Builds, Dependency-Scanning | H5, H8 |
+| T37 | Spoofing | Typosquatteter Installer oder Download | Code-Signierung, Checksummen, dokumentierte offizielle Quellen | F4 |
+| T38 | Elevation of Privilege | Installer schreibt mit erhöhten Rechten an einen nutzerbeschreibbaren Pfad | Per-Machine-Installation, strikte ACLs, keine ungequoteten Pfade | H9 |
+| T39 | Denial of Service | Ein schlechtes Release legt die Flotte lahm | Ringe, Versions-Pinning, Rollback unter einer Stunde | F5, L7 |
 
-## 5. Explicit non-goals
+## 5. Explizite Nicht-Ziele
 
-The following are out of scope and must be stated as residual risk:
+Das Folgende liegt außerhalb des Geltungsbereichs und muss als Restrisiko genannt werden:
 
-- A compromised operating system, kernel, or browser.
-- A malicious or coerced administrator with signing keys.
-- Physical access to an unlocked device.
-- Side-channel attacks on the WASM runtime or CPU.
-- Model inversion or membership inference against the local NER model.
-- Legal compliance guarantees; the product supports compliance work but does not certify it.
+- Ein kompromittiertes Betriebssystem, Kernel oder Browser.
+- Ein bösartiger oder gezwungener Administrator mit Signing-Keys.
+- Physischer Zugriff auf ein entsperrtes Gerät.
+- Seitenkanalangriffe auf die WASM-Runtime oder CPU.
+- Modell-Inversion oder Membership Inference gegen das lokale NER-Modell.
+- Rechtliche Compliance-Garantien; das Produkt unterstützt Compliance-Arbeit, zertifiziert sie aber nicht.
 
-## 6. Residual risks after planned mitigations
+## 6. Restrisiken nach geplanten Mitigationen
 
-| Risk | Residual level | Owner |
+| Risiko | Restniveau | Eigentümer |
 |---|---|---|
-| Local admin disables the extension or policy | Medium | Customer MDM / monitoring |
-| User bypasses detection by typing or using another browser | Medium | Enforcement mode + DLP policy |
-| Zero-day in Chromium or the OS | Medium | Vendor patching |
-| False negatives in detection | Medium | Benchmark gates, tenant tuning |
-| Signing key compromise | High impact, low likelihood | Key management, HSM, rotation |
-| Model drift over time | Medium | Drift monitoring, model cards |
+| Lokaler Admin deaktiviert die Extension oder Policy | Mittel | Kunden-MDM / Monitoring |
+| Nutzer umgeht die Erkennung durch Tippen oder einen anderen Browser | Mittel | Enforcement-Modus + DLP-Policy |
+| Zero-Day in Chromium oder im OS | Mittel | Vendor-Patching |
+| False Negatives in der Erkennung | Mittel | Benchmark-Gates, Tenant-Tuning |
+| Kompromittierung des Signing-Keys | Hohe Wirkung, geringe Wahrscheinlichkeit | Key-Management, HSM, Rotation |
+| Modell-Drift über die Zeit | Mittel | Drift-Monitoring, Model Cards |
 
-## 7. Review cadence
+## 7. Review-Kadenz
 
-- Review this model at every major release and after any security incident.
-- Update it whenever a new data flow, network destination, or privileged component is added.
-- Re-test the mitigation column against the implementation before each enterprise pilot.
+- Dieses Modell bei jedem Major-Release und nach jedem Sicherheitsincident reviewen.
+- Es aktualisieren, wann immer ein neuer Datenfluss, ein neues Netzwerkziel oder eine privilegierte Komponente hinzukommt.
+- Die Mitigations-Spalte vor jedem Enterprise-Pilot gegen die Implementierung erneut prüfen.

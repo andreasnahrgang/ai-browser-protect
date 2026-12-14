@@ -1,30 +1,30 @@
 <!-- doc-face: evidence -->
-# Rule distribution and offline grace
+# Regelverteilung und Offline-Grace
 
-Company rules can arrive through three channels. All of them end in the same
-validation, signature check, atomic apply, and last-known-good cache. The
-extension never fetches rules itself; the optional HTTPS download runs in the
-native host.
+Firmenregeln können über drei Kanäle ankommen. Alle enden in derselben
+Validierung, Signaturprüfung, atomarem Anwenden und Last-Known-Good-Cache. Die
+Extension holt Regeln nie selbst; der optionale HTTPS-Download läuft im
+Native Host.
 
-## Channels
+## Kanäle
 
-| Channel | How | Signature |
+| Kanal | Wie | Signatur |
 |---|---|---|
-| MDM / Chrome managed policy | `companySecrets.rules` inline in managed storage | Not applicable; Chrome managed storage is admin-controlled |
-| NMH local file | `%ProgramData%\PrivacyGuardrail\company-secrets.json` plus `.sig` | Ed25519 required in production builds |
-| HTTPS | `companySecrets.rulesUrl` + `rulesSignatureUrl`; the NMH fetches both | Ed25519 required; unsigned remote rules are rejected |
+| MDM / Chrome Managed Policy | `companySecrets.rules` inline im Managed Storage | Nicht anwendbar; Chrome Managed Storage ist admin-kontrolliert |
+| NMH lokale Datei | `%ProgramData%\PrivacyGuardrail\company-secrets.json` plus `.sig` | Ed25519 in Produktions-Builds erforderlich |
+| HTTPS | `companySecrets.rulesUrl` + `rulesSignatureUrl`; der NMH holt beide | Ed25519 erforderlich; unsignierte Remote-Regeln werden abgelehnt |
 
-Precedence during a sync:
+Präzedenz während eines Syncs:
 
-1. Inline managed-policy rules.
-2. HTTPS bundle when both URLs are configured and the host verifies it.
-3. Local NMH bundle.
-4. Cached last-known-good bundle when the source fails.
+1. Inline-Regeln aus Managed Policy.
+2. HTTPS-Bundle, wenn beide URLs konfiguriert sind und der Host es verifiziert.
+3. Lokales NMH-Bundle.
+4. Gecachtes Last-Known-Good-Bundle, wenn die Quelle fehlschlägt.
 
-HTTPS failure does not stop the sync; it falls through to the local host and
-then the cache.
+Ein HTTPS-Fehler stoppt den Sync nicht; er fällt auf den lokalen Host und
+dann auf den Cache zurück.
 
-### HTTPS configuration
+### HTTPS-Konfiguration
 
 ```json
 {
@@ -36,73 +36,73 @@ then the cache.
 }
 ```
 
-The host requires an embedded rule signing key for remote delivery. A
-development host without a key rejects HTTPS rules. Both URLs must be absolute
-`https://` URLs without user information; one without the other is a policy
-error.
+Der Host benötigt einen eingebetteten Regel-Signing-Key für Remote-Auslieferung. Ein
+Entwicklungs-Host ohne Schlüssel lehnt HTTPS-Regeln ab. Beide URLs müssen absolute
+`https://`-URLs ohne User-Information sein; eine ohne die andere ist ein Policy-
+Fehler.
 
-Host-side limits:
+Host-seitige Grenzen:
 
-- 10-second request timeout,
-- 2 MiB bundle, 4 KiB signature,
-- at most three redirects, all HTTPS,
-- standard Go TLS certificate validation,
-- no custom headers, cookies, or client certificates,
-- generic error response; details stay in the host log.
+- 10-Sekunden-Request-Timeout,
+- 2 MiB Bundle, 4 KiB Signatur,
+- höchstens drei Redirects, alle HTTPS,
+- Standard-Go-TLS-Zertifikatsvalidierung,
+- keine Custom-Header, Cookies oder Client-Zertifikate,
+- generische Fehlerantwort; Details bleiben im Host-Log.
 
-There is no certificate pinning. A TLS-intercepting enterprise proxy must
-present a certificate the host trusts.
+Es gibt kein Certificate Pinning. Ein TLS-unterbrechender Enterprise-Proxy muss
+ein Zertifikat präsentieren, dem der Host vertraut.
 
-## Offline grace and last known good
+## Offline-Grace und Last Known Good
 
-After a successful apply the bundle is cached with `lastSuccessfulSync` under
-`companySecretsCache`. When the source fails:
+Nach einem erfolgreichen Apply wird das Bundle mit `lastSuccessfulSync` unter
+`companySecretsCache` gecacht. Wenn die Quelle fehlschlägt:
 
-- `fallbackToCache: true` re-applies the cached bundle,
-- the sync log records `source: "cache"`,
-- the cache is used for at most `maxCacheAgeHours` (default **168 hours = 7
-  days**, allowed 1–8,760).
+- `fallbackToCache: true` wendet das gecachte Bundle erneut an,
+- das Sync-Log zeichnet `source: "cache"` auf,
+- der Cache wird höchstens `maxCacheAgeHours` genutzt (Standard **168 Stunden = 7
+  Tage**, erlaubt 1–8.760).
 
-After the window, `applyCachedRules` purges the cache and refuses to re-apply
-it. Existing rules may stay active in a running offscreen document until it is
-recreated; a fresh browser session starts without them. This is deliberate:
-there is no silent "keep stale rules forever" path.
+Nach dem Fenster löscht `applyCachedRules` den Cache und verweigert das erneute Anwenden.
+Bestehende Regeln können in einem laufenden Offscreen-Dokument aktiv bleiben, bis es
+neu erzeugt wird; eine frische Browser-Session startet ohne sie. Das ist bewusst:
+Es gibt keinen stillen Pfad „alte Regeln für immer behalten“.
 
-Setting `fallbackToCache: false` disables the cache path entirely. An empty
-bundle from a source is a valid instruction to clear the matcher, not a
-failure.
+`fallbackToCache: false` deaktiviert den Cache-Pfad vollständig. Ein leeres
+Bundle von einer Quelle ist eine gültige Anweisung, den Matcher zu leeren, kein
+Fehler.
 
-## Privacy and network boundary
+## Datenschutz- und Netzwerkgrenze
 
-The extension still makes no network requests for detection, telemetry, or
-audit. The only optional rule-related network traffic is the NMH GET of the two
-administrator-configured HTTPS URLs. It sends no prompts, responses, PII, rule
-patterns, vault data, or identifiers. The endpoints can log the requesting IP
-and normal HTTP metadata; choose a customer-controlled endpoint and retention
-policy accordingly.
+Die Extension stellt weiterhin keine Netzwerk-Anfragen für Erkennung, Telemetrie oder
+Audit. Der einzige optionale regelbezogene Netzwerkverkehr ist der NMH-GET der beiden
+vom Administrator konfigurierten HTTPS-URLs. Er sendet keine Prompts, Responses, PII, Regel-
+Patterns, Vault-Daten oder Identifikatoren. Die Endpunkte können die anfragende IP
+und normale HTTP-Metadaten loggen; wähle einen kundenkontrollierten Endpunkt und eine passende Retention-
+Policy.
 
-The HTTPS channel is disabled by default. Managed policy or a signed policy
-bundle must opt in explicitly.
+Der HTTPS-Kanal ist standardmäßig deaktiviert. Managed Policy oder ein signiertes Policy-
+Bundle muss ihn explizit aktivieren.
 
-## Failure behavior
+## Fehlerverhalten
 
-| Condition | Result |
+| Bedingung | Ergebnis |
 |---|---|
-| No source and no cache | Sync succeeds with zero rules |
-| HTTPS fetch fails | Try local NMH, then cache |
-| Remote signature missing/invalid | Reject remote bundle; try local/cache |
-| Remote bundle invalid | Reject remote bundle; try local/cache |
-| Local bundle invalid | Reject; try cache |
-| Cache older than `maxCacheAgeHours` | Purge and do not apply |
-| Source returns an empty bundle | Clear the matcher and store an empty cache |
+| Keine Quelle und kein Cache | Sync gelingt mit null Regeln |
+| HTTPS-Fetch schlägt fehl | Lokalen NMH versuchen, dann Cache |
+| Remote-Signatur fehlt/ungültig | Remote-Bundle ablehnen; lokal/Cache versuchen |
+| Remote-Bundle ungültig | Remote-Bundle ablehnen; lokal/Cache versuchen |
+| Lokales Bundle ungültig | Ablehnen; Cache versuchen |
+| Cache älter als `maxCacheAgeHours` | Löschen und nicht anwenden |
+| Quelle liefert ein leeres Bundle | Matcher leeren und einen leeren Cache speichern |
 
 ## Tests
 
-- `native-messaging-host/remote_rules_test.go` — TLS fetch, signature required,
-  tamper rejection, HTTP rejection, oversized response.
-- `native-messaging-host/rules_test.go` — local signature, rotation, tamper.
-- `tests/background/company-secrets-sync.test.ts` — HTTPS success, HTTPS
-  fallback, cache fallback, expired cache, empty bundle, atomic rejection.
-- `tests/shared/managed-policy.test.ts` — paired HTTPS URLs, scheme and pair
-  validation.
-- `docs/security/company-rule-bundles.md` — atomic apply, LKG, rollback.
+- `native-messaging-host/remote_rules_test.go` — TLS-Fetch, Signatur erforderlich,
+  Tamper-Ablehnung, HTTP-Ablehnung, überlange Antwort.
+- `native-messaging-host/rules_test.go` — lokale Signatur, Rotation, Tamper.
+- `tests/background/company-secrets-sync.test.ts` — HTTPS-Erfolg, HTTPS-
+  Fallback, Cache-Fallback, abgelaufener Cache, leeres Bundle, atomare Ablehnung.
+- `tests/shared/managed-policy.test.ts` — gepaarte HTTPS-URLs, Schema- und Paar-
+  Validierung.
+- `docs/security/company-rule-bundles.md` — atomares Anwenden, LKG, Rollback.

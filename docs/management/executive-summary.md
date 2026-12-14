@@ -142,7 +142,7 @@ tenant-lokal/self-hosted, nicht geräte-lokal.
 Aus Sicht der Verwaltung: Die Firma definiert ihre Schutzziele als Richtlinie und ihre
 eigenen Muster als signiertes Regelwerk. Ein Administrator prüft und veröffentlicht es,
 eine zweite Person gibt frei. Der Rollout läuft über Microsoft Intune an alle Rechner;
-ein nicht erreichbarer Rechner behält seine letzte gültige Regel siebzig Tage offline.
+ein nicht erreichbarer Rechner behält seine letzte gültige Regel sieben Tage (168 Stunden) offline.
 Die Verwaltung sieht pro Gerät einen gekürzten Gerätestatus (Version, letzter Abgleich,
 Fehlerzähler) und kann die Prüfprotokolle an das zentrale Sicherheitssystem weiterleiten
 lassen. Im späteren Ausbau kommen ein grafisches Verwaltungsbrett und ein

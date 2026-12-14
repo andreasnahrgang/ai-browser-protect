@@ -1,31 +1,31 @@
 <!-- doc-face: internal -->
 
-# Gateway variant (V4) evidence ledger
+# Evidenz-Ledger der Gateway-Variante (V4)
 
-Status: 2026-12-13. One row per claim we may make about the AI gateway variant.
-A claim is only supported at the level of the evidence listed here.
+Stand: 2026-12-13. Eine Zeile pro Aussage, die wir über die AI-Gateway-Variante machen dürfen.
+Eine Aussage ist nur auf dem Niveau der hier gelisteten Evidenz gestützt.
 
-| Claim | Evidence | Status |
+| Aussage | Evidenz | Status |
 | --- | --- | --- |
-| Detection runs as a tenant-local HTTP service | `gateway-service/src/server.ts`, `docs/strategy/gateway-plugin-umsetzungsplan.md` | Implemented (spike) |
-| The service reuses the shared WASM engine | `gateway-service/src/server.ts` imports `mcp-server/src/engine.ts` | Implemented |
-| Real NER runs in the service | `tests/gateway-service/ner-node-config.test.ts`, smoke run (PERSON/ORG/LOCATION), `gateway-service/conformance/gateway-ner-golden.json` | Verified on reference hardware |
-| Presidio-compatible facade | `docs/developer/gateway-presidio-compatibility.md`, `tests/gateway-service/presidio-contract.test.ts` | Verified for the listed surface only; live comparison on three texts showed identical offsets and response shape (Presidio also returns overlapping detections); benchmark on 6 texts: exact 9 / ours 10 / presidio 15 → precision vs Presidio 90 %, recall 60 %; no full-parity claim |
-| Reversible round-trip / vault | `gateway-service/src/{vault,stream-restorer,sse-restorer,server}.ts`, `tests/gateway-service/{vault,stream-restorer,sse-restorer,restore-stream}.test.ts` | Implemented in-memory (AES-256-GCM, per-tenant HKDF, TTL, eviction, `/v1/restore`, `/v1/restore/stream`, `/v1/restore/sse`); external KMS and adapter wiring open |
-| LiteLLM guardrail integration | `gateway-service/adapters/litellm/spike/RESULTS.md` | Spike verified with a mock upstream |
-| LiteLLM version compatibility | `gateway-service/adapters/litellm/spike/VERSION-MATRIX.md` | 1.112.4, 1.113.0, 1.113.2; no claim beyond the table |
-| Bifrost Go plugin | `bifrost-plugin/{go.mod,main.go}`, `docs/developer/bifrost-plugin-design.md` | Built and loadable against Bifrost `1b9b36d` / Go 1.27.4 (external `plugin.Open` verifier); fail-closed verified in the real host (gateway stopped: no upstream call; gateway running: upstream received `Kontakt: [EMAIL_1] und [PERSON_1]`); no build matrix, no response restore, no MCP hook, no Windows |
-| Fail-closed on guardrail errors | VERSION-MATRIX (timeout → HTTP 500), RESULTS (unreachable gateway → HTTP 500) | Observed; no `fail_open` option in the Presidio hook |
-| NER quality | `docs/status/gateway-ner-quality.md` | Measured once on OpenPII: P 40.3 / R 65.6 / F1 49.9; label-space mismatch caveat |
-| NER latency | `npm run bench:gateway-ner` (5 runs) | p95 ≈ 148 ms, 1 KiB max 156 ms; 300 ms gate with margin |
-| Nightly measurement | `.github/workflows/gateway-nightly.yml` | Configured, not yet run on GitHub |
-| Design partner demand | `docs/adr/0019-eigentuemererklaerung-g0-g1.md` | G0/G1 fulfilled by owner declaration 2026-12-12; partner documents are not in the repo |
-| No PII in service logs | metadata-only logging in `server.ts` | By construction; not independently audited |
-| Windows support | none | Not supported for the Go plugin path; the service is Linux containers |
+| Erkennung läuft als tenant-lokaler HTTP-Dienst | `gateway-service/src/server.ts`, `docs/strategy/gateway-plugin-umsetzungsplan.md` | Implementiert (Spike) |
+| Der Dienst nutzt die geteilte WASM-Engine weiter | `gateway-service/src/server.ts` importiert `mcp-server/src/engine.ts` | Implementiert |
+| Echtes NER läuft im Dienst | `tests/gateway-service/ner-node-config.test.ts`, Smoke-Lauf (PERSON/ORG/LOCATION), `gateway-service/conformance/gateway-ner-golden.json` | Auf Referenzhardware verifiziert |
+| Presidio-kompatible Fassade | `docs/developer/gateway-presidio-compatibility.md`, `tests/gateway-service/presidio-contract.test.ts` | Nur für die gelistete Oberfläche verifiziert; der Live-Vergleich an drei Texten zeigte identische Offsets und Response-Form (Presidio liefert auch überlappende Detektionen); Benchmark an 6 Texten: exakt 9 / unser 10 / presidio 15 → Precision vs. Presidio 90 %, Recall 60 %; keine Aussage über vollständige Parität |
+| Reversibler Round-Trip / Vault | `gateway-service/src/{vault,stream-restorer,sse-restorer,server}.ts`, `tests/gateway-service/{vault,stream-restorer,sse-restorer,restore-stream}.test.ts` | In-Memory implementiert (AES-256-GCM, per-Tenant-HKDF, TTL, Eviction, `/v1/restore`, `/v1/restore/stream`, `/v1/restore/sse`); externes KMS und Adapter-Verdrahtung offen |
+| LiteLLM-Guardrail-Integration | `gateway-service/adapters/litellm/spike/RESULTS.md` | Spike mit einem Mock-Upstream verifiziert |
+| LiteLLM-Versionskompatibilität | `gateway-service/adapters/litellm/spike/VERSION-MATRIX.md` | 1.112.4, 1.113.0, 1.113.2; keine Aussage über die Tabelle hinaus |
+| Bifrost-Go-Plugin | `bifrost-plugin/{go.mod,main.go}`, `docs/developer/bifrost-plugin-design.md` | Gebaut und ladbar gegen Bifrost `1b9b36d` / Go 1.27.4 (externer `plugin.Open`-Verifier); fail-closed im echten Host verifiziert (Gateway gestoppt: kein Upstream-Aufruf; Gateway läuft: Upstream erhielt `Kontakt: [EMAIL_1] und [PERSON_1]`); keine Build-Matrix, kein Response-Restore, kein MCP-Hook, kein Windows |
+| Fail-closed bei Guardrail-Fehlern | VERSION-MATRIX (Timeout → HTTP 500), RESULTS (nicht erreichbares Gateway → HTTP 500) | Beobachtet; keine `fail_open`-Option im Presidio-Hook |
+| NER-Qualität | `docs/status/gateway-ner-quality.md` | Einmal auf OpenPII gemessen: P 40,3 / R 65,6 / F1 49,9; Vorbehalt zum Label-Space-Mismatch |
+| NER-Latenz | `npm run bench:gateway-ner` (5 Läufe) | p95 ≈ 148 ms, 1 KiB max. 156 ms; 300-ms-Gate mit Marge |
+| Nächtliche Messung | `.github/workflows/gateway-nightly.yml` | Konfiguriert, noch nicht auf GitHub gelaufen |
+| Design-Partner-Bedarf | `docs/adr/0019-eigentuemererklaerung-g0-g1.md` | G0/G1 per Eigentümerdeklaration am 2026-12-12 erfüllt; Partnerdokumente sind nicht im Repo |
+| Keine PII in Dienst-Logs | metadata-only Logging in `server.ts` | Konstruktionsbedingt; nicht unabhängig auditiert |
+| Windows-Unterstützung | keine | Für den Go-Plugin-Pfad nicht unterstützt; der Dienst läuft in Linux-Containern |
 
-## Not claimable yet
+## Noch nicht behauptbar
 
-- "Presidio-compatible" without the surface qualifier.
-- "LiteLLM-compatible" without a version.
-- "Certified", "compliant", "non-bypassable", "every LLM call".
-- "Device-local" for the gateway variant: the claim is tenant-local.
+- „Presidio-kompatibel“ ohne den Oberflächen-Qualifier.
+- „LiteLLM-kompatibel“ ohne Version.
+- „Zertifiziert“, „compliant“, „non-bypassable“, „jeder LLM-Aufruf“.
+- „Gerätelokal“ für die Gateway-Variante: Die Aussage lautet tenant-lokal.

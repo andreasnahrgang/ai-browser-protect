@@ -1,12 +1,12 @@
 <!-- doc-face: evidence -->
-# Custom entity types for company rules
+# Custom-Entity-Typen für Firmenregeln
 
-A company rule can carry a custom label so operators see `EMPLOYEE_ID` or
-`CONTRACT_ID` instead of the generic `CUSTOM_SECRET`. The label runs through
-the rule bundle, the Rust matcher, the review overlay, placeholders, and local
-diagnostics.
+Eine Firmenregel kann ein Custom-Label tragen, damit Operatoren `EMPLOYEE_ID` oder
+`CONTRACT_ID` statt des generischen `CUSTOM_SECRET` sehen. Das Label läuft durch
+das Regel-Bundle, den Rust-Matcher, das Review-Overlay, die Platzhalter und die lokale
+Diagnose.
 
-## Rule format
+## Regelformat
 
 ```json
 {
@@ -22,70 +22,69 @@ diagnostics.
 }
 ```
 
-Rules:
+Regeln:
 
-- `customEntityType` is optional.
-- It requires `entityType: "CUSTOM_SECRET"`. Any other entity type is rejected.
-- The label must match `^[A-Z][A-Z0-9_]{1,31}$`.
-- Built-in names and the four company types are reserved: `PERSON`, `EMAIL`,
+- `customEntityType` ist optional.
+- Es erfordert `entityType: "CUSTOM_SECRET"`. Jeder andere Entity-Typ wird abgelehnt.
+- Das Label muss `^[A-Z][A-Z0-9_]{1,31}$` entsprechen.
+- Eingebaute Namen und die vier Firmen-Typen sind reserviert: `PERSON`, `EMAIL`,
   `PHONE`, `CREDIT_CARD`, `SSN`, `IBAN`, `IP_ADDRESS`, `LOCATION`,
   `ORGANIZATION`, `ADDRESS`, `URL`, `USERNAME`, `PASSWORD`, `BANK_ACCOUNT`,
   `DATE`, `MISC`, `PROJECT_CODE`, `TICKET_ID`, `INTERNAL_REF`, `CUSTOM_SECRET`.
-- The same label can be used by multiple rules; hits are counted per rule ID,
-  not per label.
+- Dasselbe Label kann von mehreren Regeln genutzt werden; Treffer werden pro Regel-ID gezählt,
+  nicht pro Label.
 
-Validation exists in the extension bundle validator, managed-policy
-validation, JSON schema, the Go native host, and the Rust matcher input.
+Die Validierung existiert im Bundle-Validator der Extension, in der Managed-Policy-
+Validierung, im JSON-Schema, im Go-Native-Host und in der Rust-Matcher-Eingabe.
 
-## End-to-end behavior
+## Ende-zu-Ende-Verhalten
 
-| Layer | Behavior |
+| Ebene | Verhalten |
 |---|---|
-| Rust matcher | Span keeps `entity_type: CUSTOM_SECRET` and adds `custom_entity_type: EMPLOYEE_ID` |
-| Placeholder | `[EMPLOYEE_ID_3]`, matched by the placeholder regex (letters, digits, underscore) |
-| Review overlay | Highlight title and a small custom-type badge show the label |
-| Diagnostics | Rule table shows the custom label instead of `CUSTOM_SECRET` |
-| Vault | The record stays under `CUSTOM_SECRET`; the placeholder is custom |
+| Rust-Matcher | Span behält `entity_type: CUSTOM_SECRET` und ergänzt `custom_entity_type: EMPLOYEE_ID` |
+| Platzhalter | `[EMPLOYEE_ID_3]`, gematcht durch die Platzhalter-Regex (Buchstaben, Ziffern, Unterstrich) |
+| Review-Overlay | Highlight-Titel und ein kleines Custom-Type-Badge zeigen das Label |
+| Diagnose | Regeltabelle zeigt das Custom-Label statt `CUSTOM_SECRET` |
+| Vault | Der Datensatz bleibt unter `CUSTOM_SECRET`; der Platzhalter ist custom |
 
-The underlying detection category deliberately stays `CUSTOM_SECRET`. This
-keeps confidence thresholds, category groups, highlighting, and vault keys
-stable. A custom label is a presentation and operator label, not a new
-detector class.
+Die zugrunde liegende Detektionskategorie bleibt bewusst `CUSTOM_SECRET`. Das
+hält Confidence-Schwellen, Kategoriegruppen, Highlighting und Vault-Keys
+stabil. Ein Custom-Label ist ein Präsentations- und Operator-Label, keine neue
+Detektor-Klasse.
 
-## Placeholder and restoration
+## Platzhalter und Wiederherstellung
 
-Placeholders are generated from the effective label:
+Platzhalter werden aus dem effektiven Label erzeugt:
 
 ```text
 [EMPLOYEE_ID_1]
 [CONTRACT_ID_1]
 ```
 
-The placeholder regex and variant resolver accept digits in the label, so
-`[A1_1]` restores as well as `[EMPLOYEE_ID_1]`. Restoration uses the stored
-placeholder mapping; changing a label later does not rewrite existing records.
+Die Platzhalter-Regex und der Variant-Resolver akzeptieren Ziffern im Label, daher
+wird `[A1_1]` ebenso wiederhergestellt wie `[EMPLOYEE_ID_1]`. Die Wiederherstellung nutzt das gespeicherte
+Platzhalter-Mapping; eine spätere Label-Änderung schreibt bestehende Datensätze nicht um.
 
-## Limits
+## Grenzen
 
-- Only company rules can define custom labels. Built-in detectors keep their
-  fixed categories.
-- A custom label does not create a new threshold slider or allow/block-list
-  category; both remain `CUSTOM_SECRET`.
-- Labels are not arbitrary free text. They are identifiers, capped at 32
-  characters, with no spaces or punctuation.
-- A label change is a rule change and requires the normal lifecycle and
-  signing flow.
-- Diagnostics show the label but never the pattern or replacement.
+- Nur Firmenregeln können Custom-Labels definieren. Eingebaute Detektoren behalten ihre
+  festen Kategorien.
+- Ein Custom-Label erzeugt keinen neuen Threshold-Slider oder Allow-/Block-List-
+  Kategorie; beides bleibt `CUSTOM_SECRET`.
+- Labels sind kein beliebiger Freitext. Sie sind Identifikatoren, auf 32
+  Zeichen begrenzt, ohne Leerzeichen oder Satzzeichen.
+- Eine Label-Änderung ist eine Regeländerung und erfordert den normalen Lebenszyklus und
+  Signing-Flow.
+- Die Diagnose zeigt das Label, aber nie das Pattern oder die Ersetzung.
 
 ## Tests
 
-- `tests/shared/custom-entity-types.test.ts` — label validation and effective
-  labels.
-- `tests/shared/company-rule-bundle.test.ts` — custom label accepted on
-  `CUSTOM_SECRET`, rejected on other types, reserved names rejected.
-- `tests/shared/managed-policy.test.ts` — managed-policy validation.
-- `tests/shared/rule-diagnostics.test.ts` — custom label in diagnostics.
-- `native-messaging-host/rules/validation.go` + `rules_test.go` — Go host
-  validation.
-- `crate/src/regex_recognizers.rs` — span carries the custom label.
-- `schemas/managed-policy.json` — schema pattern.
+- `tests/shared/custom-entity-types.test.ts` — Label-Validierung und effektive
+  Labels.
+- `tests/shared/company-rule-bundle.test.ts` — Custom-Label auf
+  `CUSTOM_SECRET` akzeptiert, auf anderen Typen abgelehnt, reservierte Namen abgelehnt.
+- `tests/shared/managed-policy.test.ts` — Managed-Policy-Validierung.
+- `tests/shared/rule-diagnostics.test.ts` — Custom-Label in der Diagnose.
+- `native-messaging-host/rules/validation.go` + `rules_test.go` — Validierung des Go-Host.
+- `crate/src/regex_recognizers.rs` — Span trägt das Custom-Label.
+- `schemas/managed-policy.json` — Schema-Pattern.

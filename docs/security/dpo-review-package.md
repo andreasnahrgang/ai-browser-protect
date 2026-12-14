@@ -1,201 +1,204 @@
 <!-- doc-face: evidence -->
-# DPO and legal review package
+# DPO- und Rechtsreview-Paket
 
-| Field | Value |
+| Feld | Wert |
 |---|---|
-| Purpose | Review vault encryption and the privacy boundary before an enterprise pilot |
-| Status | **Prepared for DPO/legal review; updated for implemented SIEM stage 2a; no decision recorded yet** |
-| Prepared by | Engineering, 2026-11-26 |
-| Updated | Engineering, 2026-12-03 — SIEM stage 2a delta (PR #249), company-secrets deployment wiring, v0.6.0 |
-| Related issue | #23 (review gate) |
-| Engineering snapshot | `3c13d32` (v0.6.0) plus the SIEM stage 2a merge |
-| Documents under review | `PRIVACY.md`, `docs/security/dpia-draft.md`, `docs/security/threat-model-v2.md`, ADR 0006, ADR 0007 |
-| Not a legal opinion | This package records implementation and evidence. It does not decide lawfulness or certify compliance. |
+| Zweck | Vault-Verschlüsselung und Privacy Boundary vor einem Enterprise-Pilot reviewen |
+| Status | **Vorbereitet für DPO-/Rechtsreview; aktualisiert für SIEM-Stufe 2a/2b (mTLS); noch keine Entscheidung aufgezeichnet** |
+| Vorbereitet von | Engineering, 2026-11-26 |
+| Aktualisiert | Engineering, 2026-12-14 — SIEM-mTLS-Delta (ADR 0021) ergänzt; vorher 2026-12-03 SIEM-Stufe-2a-Delta (PR #249), Company-Secrets-Deployment-Verdrahtung, v0.6.0 |
+| Verwandtes Issue | #23 (Review-Gate) |
+| Engineering-Snapshot | `3c13d32` (v0.6.0) plus der SIEM-Stufe-2a-Merge |
+| Dokumente im Review | `PRIVACY.md`, `docs/security/dpia-draft.md`, `docs/security/threat-model-v2.md`, ADR 0006, ADR 0007 |
+| Keine Rechtsmeinung | Dieses Paket zeichnet Implementierung und Evidenz auf. Es entscheidet nicht über Rechtmäßigkeit und zertifiziert keine Compliance. |
 
-This is the handover artifact for #23. It exists so a reviewer does not have to
-read the code first: every privacy-relevant control has a code path, a test, and
-a document. Section 8 lists the decisions that are actually requested.
+Dies ist das Übergabe-Artefakt für #23. Es existiert, damit ein Reviewer nicht zuerst
+den Code lesen muss: Jede datenschutzrelevante Kontrolle hat einen Code-Pfad, einen Test und
+ein Dokument. Abschnitt 8 listet die Entscheidungen, die tatsächlich erbeten werden.
 
-## 1. Reviewer quick path
+## 1. Schnellpfad für Reviewer
 
-1. Read `PRIVACY.md` §5 (non-transmission), §9 (storage and encryption), §10
-   (Art. 9 data).
-2. Read the residual risks in section 6 of this package and section 4 of
-   `docs/security/dpia-draft.md`.
-3. Answer the decisions in section 8.
-4. Record the outcome in the sign-off table in section 9.
+1. `PRIVACY.md` §5 (keine Übertragung), §9 (Storage und Verschlüsselung), §10
+   (Art.-9-Daten) lesen.
+2. Die Restrisiken in Abschnitt 6 dieses Pakets und Abschnitt 4 von
+   `docs/security/dpia-draft.md` lesen.
+3. Die Entscheidungen in Abschnitt 8 beantworten.
+4. Das Ergebnis in der Sign-off-Tabelle in Abschnitt 9 aufzeichnen.
 
-The engineering evidence in section 5 is supporting material, not required
-reading for every reviewer.
+Die Engineering-Evidenz in Abschnitt 5 ist Begleitmaterial, keine Pflichtlektüre für
+jeden Reviewer.
 
-## 2. What the product is, in one paragraph
+## 2. Was das Produkt ist, in einem Absatz
 
-Privacy Guardrail is a browser extension that detects personal data in text the
-user pastes into supported AI chat sites, lets the user review and replace it,
-and can restore originals in responses. Detection and replacement run locally
-in the browser. An optional native messaging host (NMH) provides signed company
-rules and OS-keystore wrapping of the vault key. An optional local audit log
-records metadata only. In the enterprise build, managed policy can additionally enable
-forwarding of the metadata-only audit events to a customer-controlled, bearer-authenticated
-webhook; it is default off and host-side only, and the public store build does not include
-it. There is no telemetry, no content upload, and no incident reporter. The product supports
-compliance work; it is not a compliance product and does not guarantee detection.
+Privacy Guardrail ist eine Browser-Extension, die personenbezogene Daten im Text erkennt, den
+der Nutzer in unterstützte AI-Chat-Seiten einfügt, dem Nutzer das Review und Ersetzen erlaubt
+und Originale in Responses wiederherstellen kann. Erkennung und Ersetzung laufen lokal
+im Browser. Ein optionaler Native Messaging Host (NMH) liefert signierte Firmen-
+regeln und OS-Keystore-Wrapping des Vault-Keys. Ein optionales lokales Audit-Log
+zeichnet nur Metadaten auf. Im Enterprise-Build kann Managed Policy zusätzlich die
+Weiterleitung der metadata-only Audit-Events an einen kundenkontrollierten, bearer- oder
+mTLS-authentifizierten Webhook aktivieren; sie ist standardmäßig aus und nur host-seitig,
+Endpoint und Schlüsselmaterial bleiben host-lokal, und der öffentliche Store-Build enthält sie nicht.
+Es gibt keine Telemetrie, keinen Content-Upload und keinen Incident-Reporter. Das Produkt unterstützt
+Compliance-Arbeit; es ist kein Compliance-Produkt und garantiert keine Erkennung.
 
-## 3. Processing and data inventory
+## 3. Verarbeitung und Dateninventar
 
-| Data | Where it lives | Encrypted at rest | Retention | Leaves the device? |
+| Daten | Wo sie liegen | At rest verschlüsselt | Retention | Verlassen sie das Gerät? |
 |---|---|---|---|---|
-| Pasted text under review | Page memory and extension memory during the action | Not persisted as prompt text | Duration of the review action | No |
-| Placeholder-to-original mappings | `chrome.storage.session` when cross-session memory is off; identity vault when it is on | Session area is memory-only; vault may be AES-256-GCM | Session end, or until the user deletes the vault | No |
-| Identity vault (originals) | `chrome.storage.local` under `pg_identity_vault` | Optional AES-256-GCM envelope; optional OS-keystore wrap of the data key | Until user deletion or reset | No |
-| Vault data key | `chrome.storage.session` under `pg_vault_dek` | Memory only | Manual lock, idle auto-lock, or session end | No |
-| Settings and policy | `chrome.storage.local`, Chrome managed storage | No; configuration only | Until changed or uninstalled | No |
-| Feedback corrections | `chrome.storage.local` under `pg_feedback` | No; capped at 1,000 entries | Until user clears it | No |
-| Audit events | `chrome.storage.local` under `pg_audit_log` | Hash-chained; metadata only | 90 days and 10,000 entries by default; configurable or policy-locked | No; manual JSON export only |
-| SIEM spool and export cursor | NMH JSONL spool next to the host; `pg_audit_siem_cursor` in `chrome.storage.local` | Not encrypted; metadata only, same schema as the audit log | Until forwarded and acknowledged; spool is size-capped with oldest-first drops and counted loss | Only to the customer-configured endpoint, only when managed policy enables forwarding (default off); bearer-authenticated webhook; never to DFKI |
-| Audit HMAC key and identity seeds | `chrome.storage.local` | No; random local values | Removed when the audit log is cleared | No |
-| Company rules | NMH rules file, delivered through Chrome native messaging | Ed25519 signature over the file; ProgramData ACL | Administrator-controlled | No |
-| Signed policy bundle | NMH policy file next to the rules | Ed25519 signature, key ID, expiry, rollback counter; ProgramData ACL | Administrator-controlled; expiry enforced | No |
-| Fleet status snapshot | Per-user application-data directory, written by the NMH | User-profile ACL; no content | Replaced on each publish; removed on uninstall | No; MDM may read it locally |
-| OS-wrapped vault key | DPAPI blob in the envelope, or Keychain/libsecret entry | OS keystore | Removed on lock removal, encryption removal, reset, or uninstall | No |
+| Eingefügter Text im Review | Page-Speicher und Extension-Speicher während der Aktion | Nicht als Prompt-Text persistiert | Dauer der Review-Aktion | Nein |
+| Platzhalter-zu-Original-Mappings | `chrome.storage.session`, wenn Cross-Session-Memory aus ist; Identity Vault, wenn an | Session-Bereich ist memory-only; Vault kann AES-256-GCM sein | Session-Ende oder bis der Nutzer den Vault löscht | Nein |
+| Identity Vault (Originale) | `chrome.storage.local` unter `pg_identity_vault` | Optionaler AES-256-GCM-Envelope; optionaler OS-Keystore-Wrap des Datenschlüssels | Bis Nutzer-Löschung oder Reset | Nein |
+| Vault-Datenschlüssel | `chrome.storage.session` unter `pg_vault_dek` | Nur Speicher | Manuelles Lock, Idle-Auto-Lock oder Session-Ende | Nein |
+| Einstellungen und Policy | `chrome.storage.local`, Chrome Managed Storage | Nein; nur Konfiguration | Bis geändert oder deinstalliert | Nein |
+| Feedback-Korrekturen | `chrome.storage.local` unter `pg_feedback` | Nein; auf 1.000 Einträge begrenzt | Bis der Nutzer sie leert | Nein |
+| Audit-Events | `chrome.storage.local` unter `pg_audit_log` | Hash-verkettet; nur Metadaten | Standard 90 Tage und 10.000 Einträge; konfigurierbar oder policy-gelockt | Nein; nur manueller JSON-Export |
+| SIEM-Spool und Export-Cursor | NMH-JSONL-Spool neben dem Host; `pg_audit_siem_cursor` in `chrome.storage.local` | Nicht verschlüsselt; nur Metadaten, gleiches Schema wie das Audit-Log; Modus 0600 unter POSIX, unter Windows erbt die Datei die Installations-ACL | Bis weitergeleitet und bestätigt; Spool ist auf 10.000 Einträge begrenzt mit Oldest-First-Drops und gezähltem Verlust | Nur an den kundenkonfigurierten Endpoint, nur wenn Managed Policy die Weiterleitung aktiviert (Standard aus); Bearer oder host-seitiges mTLS mit gepinnter CA und Zertifikat/Key unter `pki\` (ADR 0021); nie an DFKI |
+| Audit-HMAC-Key und Identity-Seeds | `chrome.storage.local` | Nein; zufällige lokale Werte | Entfernt, wenn das Audit-Log geleert wird | Nein |
+| Firmenregeln | NMH-Regeldatei, geliefert über Chrome Native Messaging | Ed25519-Signatur über die Datei; ProgramData-ACL | Administrator-kontrolliert | Nein |
+| Signiertes Policy-Bundle | NMH-Policy-Datei neben den Regeln | Ed25519-Signatur, Key-ID, Ablauf, Rollback-Zähler; ProgramData-ACL | Administrator-kontrolliert; Ablauf erzwungen | Nein |
+| Flottenstatus-Snapshot | Per-User Application-Data-Verzeichnis, geschrieben vom NMH | User-Profile-ACL; keine Inhalte | Bei jeder Veröffentlichung ersetzt; bei Uninstall entfernt | Nein; MDM kann ihn lokal lesen |
+| OS-gewrappter Vault-Key | DPAPI-Blob im Envelope oder Keychain-/libsecret-Eintrag | OS-Keystore | Entfernt bei Lock-Entfernung, Verschlüsselungs-Entfernung, Reset oder Uninstall | Nein |
 
-Full field-level detail: `PRIVACY.md` §9 and `docs/security/audit-log.md`.
+Vollständige Felddetails: `PRIVACY.md` §9 und `docs/security/audit-log.md`.
 
-## 4. Data flows
+## 4. Datenflüsse
 
-1. **Page to extension.** A paste or copy event on a supported site hands text
-   to the content script. The script runs in an isolated world; page scripts
-   cannot read extension storage.
-2. **Extension to local detection.** The offscreen document runs deterministic
-   recognizers and the packaged local NER model. No network call carries text.
-3. **Extension to NMH.** Chrome native messaging on the same device. Rule
-   requests and, for OS unlock, the 32-byte vault data key. No prompts,
-   responses, or original PII.
-4. **Extension to storage.** Local and session storage as listed above.
-5. **User to AI provider.** Only when the user sends the reviewed text in the
-   provider's own UI. The provider is a separate controller under its own
-   terms.
-6. **Audit export.** A manual JSON file the user or administrator creates. No
-   automatic forwarding.
-7. **SIEM forwarding (enterprise, opt-in).** When managed policy enables it, the
-   extension hands metadata-only audit batches to the NMH over the local native
-   messaging channel; the host spools them and forwards them to the
-   customer-configured endpoint with bearer authentication and capped backoff. No
-   prompts, responses, or original PII. Default off; the kill switch stops every
-   send; local auditing is unaffected. No mTLS yet.
+1. **Seite zu Extension.** Ein Paste- oder Copy-Event auf einer unterstützten Seite übergibt Text
+   an das Content Script. Das Script läuft in einer isolierten World; Page-Scripts
+   können Extension-Storage nicht lesen.
+2. **Extension zur lokalen Erkennung.** Das Offscreen-Dokument führt deterministische
+   Recognizer und das paketierte lokale NER-Modell aus. Kein Netzwerkaufruf trägt Text.
+3. **Extension zum NMH.** Chrome Native Messaging auf demselben Gerät. Regel-
+   Anfragen und, für OS-Unlock, der 32-Byte-Vault-Datenschlüssel. Keine Prompts,
+   Responses oder Original-PII.
+4. **Extension zu Storage.** Lokaler und Session-Storage wie oben gelistet.
+5. **Nutzer zu AI-Provider.** Nur wenn der Nutzer den geprüften Text in der
+   eigenen UI des Providers sendet. Der Provider ist ein separater Verantwortlicher unter seinen eigenen
+   Bedingungen.
+6. **Audit-Export.** Eine manuelle JSON-Datei, die der Nutzer oder Administrator erstellt. Keine
+   automatische Weiterleitung.
+7. **SIEM-Weiterleitung (Enterprise, opt-in).** Wenn Managed Policy sie aktiviert, übergibt die
+   Extension metadata-only Audit-Batches über den lokalen Native-
+   Messaging-Kanal an den NMH; der Host spoolt sie und leitet sie an den
+   kundenkonfigurierten Endpoint mit Bearer- oder mTLS-Authentifizierung und begrenztem Backoff weiter. Keine
+   Prompts, Responses oder Original-PII; Endpoint, Token und Zertifikat/Key bleiben host-lokal.
+   Standard aus; der Kill-Switch stoppt jeden Versand; das lokale Auditing ist unberührt.
 
-There is no DFKI-operated backend in any of these paths.
+In keinem dieser Pfade gibt es ein von DFKI betriebenes Backend.
 
-## 5. Control-to-evidence map
+## 5. Control-zu-Evidenz-Map
 
-| Control | Implementation | Tests / evidence | Document |
+| Kontrolle | Implementierung | Tests / Evidenz | Dokument |
 |---|---|---|---|
-| No content egress | No network primitive in the detection, vault, or audit path; boundary script | `scripts/check-privacy-boundary.js` | `PRIVACY.md` §5 |
-| Local detection only | Offscreen WASM recognizers and packaged local model | Jest suite; Rust tests | `docs/security/threat-model-v2.md` |
-| Vault encryption | AES-256-GCM envelope, fresh IV, key ID | `tests/shared/vault-crypto.test.ts` | `docs/security/vault-encryption.md` |
-| Passphrase key derivation | PBKDF2-SHA-256, 600,000 iterations, random salt | `tests/shared/vault-crypto.test.ts` | `docs/security/vault-encryption.md` |
-| OS key wrap | DPAPI / Keychain / libsecret through NMH; passphrase fallback | `native-messaging-host/oswrap_*_test.go`, `tests/shared/os-vault-key.test.ts`, `tests/shared/vault-os-wrap.test.ts` | ADR 0006, `docs/security/vault-encryption.md` |
-| Lock and idle auto-lock | Session key only; manual lock; one-shot idle alarm (default 15 min) | `tests/background/vault-autolock.test.ts`, vault tests | `PRIVACY.md` §9 |
-| Migration without record loss | Build and verify envelope before replacing plaintext | `tests/shared/vault-encryption.test.ts` | `docs/security/vault-encryption.md` |
-| Deletion and reset | Clear vault, session key, and OS entry; documented non-guarantee of physical overwrite | Vault and OS-wrap tests | `PRIVACY.md` §9 |
-| Metadata-only audit | Fixed field schema; unknown fields dropped; no free text | `tests/shared/audit-log.test.ts` | `docs/security/audit-log.md` |
-| Audit tamper evidence | SHA-256 chain and HMAC checkpoint; offline verifier | `tests/shared/audit-log.test.ts`, `tests/shared/audit-cli.test.ts` | `docs/security/audit-log.md` |
-| Audit retention | Age and entry caps; configurable or policy-locked | Audit tests | `docs/security/audit-log.md` |
-| SIEM forwarding limits | Opt-in `siem` managed-policy block (validated and locked), host-side bearer webhook, size-capped spool with counted drops, cursor advance only on successful ack, `siem_export_gap` marker on pruning below the cursor, kill switch stops every send | `tests/background/siem-export.test.ts`, `tests/shared/managed-policy-siem.test.ts`, `native-messaging-host/siem/`, `siem_batch_test.go` | `docs/security/audit-log.md`, ADR 0007 stage 2a |
-| Rule integrity | Ed25519 signature with a trusted key ring; key-aware signatures and rotation; whole-bundle rejection | Go rules tests, `tests/shared/company-rule-bundle.test.ts` | `docs/security/rule-signing.md`, `docs/security/company-rule-bundles.md` |
-| Signed policy integrity | Host verifies Ed25519 signature, key ID, expiry, and rollback counter before the extension applies a bundle | Go policy tests, `tests/shared/signed-policy.test.ts`, `tests/background/signed-policy-sync.test.ts` | `docs/security/signed-policy.md` |
-| Host least privilege | ProgramData ACL; optional file-scoped rules service account; host runs as the browser user, not a service | Windows install/uninstall integration test | `docs/security/least-privilege.md` |
-| Fleet inventory snapshot | Whitelisted metadata only; host writes atomically; MDM reader script | Jest, Go, Windows MDM-reader smoke test | `docs/security/fleet-inventory.md` |
-| Message validation | Sender ID, URL context, and payload shape checked | `tests/background/message-validation.test.ts` | `docs/security/threat-model-v2.md` |
-| Regex safety | RE2-only engines, pattern/rule/match/input/time caps, ReDoS corpus | `tests/shared/regex-safety.test.ts`, Rust/Go corpus | `docs/security/regex-safety.md` |
-| Fail-closed paste gate | Blocked paste when protection is degraded, if policy enables it | `docs/security/protection-status.md` tests | `docs/security/protection-status.md` |
-| Supply chain | Semgrep SAST, dependency/secret scans, Playwright DAST harness, signed release and SBOM | CI workflows, `docs/security/sast-dast.md` | `docs/release/verifying-artifacts.md` |
+| Kein Content-Egress | Kein Netzwerk-Primitiv im Detection-, Vault- oder Audit-Pfad; Boundary-Skript | `scripts/check-privacy-boundary.js` | `PRIVACY.md` §5 |
+| Nur lokale Erkennung | Offscreen-WASM-Recognizer und paketiertes lokales Modell | Jest-Suite; Rust-Tests | `docs/security/threat-model-v2.md` |
+| Vault-Verschlüsselung | AES-256-GCM-Envelope, frischer IV, Key-ID | `tests/shared/vault-crypto.test.ts` | `docs/security/vault-encryption.md` |
+| Passphrase-Key-Derivation | PBKDF2-SHA-256, 600.000 Iterationen, zufälliges Salt | `tests/shared/vault-crypto.test.ts` | `docs/security/vault-encryption.md` |
+| OS-Key-Wrap | DPAPI / Keychain / libsecret über NMH; Passphrase-Fallback | `native-messaging-host/oswrap_*_test.go`, `tests/shared/os-vault-key.test.ts`, `tests/shared/vault-os-wrap.test.ts` | ADR 0006, `docs/security/vault-encryption.md` |
+| Lock und Idle-Auto-Lock | Nur Session-Key; manuelles Lock; One-Shot-Idle-Alarm (Standard 15 min) | `tests/background/vault-autolock.test.ts`, Vault-Tests | `PRIVACY.md` §9 |
+| Migration ohne Datensatzverlust | Envelope bauen und verifizieren, bevor Klartext ersetzt wird | `tests/shared/vault-encryption.test.ts` | `docs/security/vault-encryption.md` |
+| Löschung und Reset | Vault, Session-Key und OS-Eintrag leeren; dokumentierte Nicht-Garantie physischen Überschreibens | Vault- und OS-Wrap-Tests | `PRIVACY.md` §9 |
+| Metadata-only Audit | Festes Feld-Schema; unbekannte Felder verworfen; kein Freitext | `tests/shared/audit-log.test.ts` | `docs/security/audit-log.md` |
+| Audit-Tamper-Evidence | SHA-256-Kette und HMAC-Checkpoint; Offline-Verifier | `tests/shared/audit-log.test.ts`, `tests/shared/audit-cli.test.ts` | `docs/security/audit-log.md` |
+| Audit-Retention | Alters- und Eintrags-Caps; konfigurierbar oder policy-gelockt | Audit-Tests | `docs/security/audit-log.md` |
+| Grenzen der SIEM-Weiterleitung | Opt-in `siem`-Managed-Policy-Block (validiert und gelockt), host-seitiger Bearer-Webhook, größenbegrenzter Spool mit gezählten Drops, Cursor-Vorwärtsbewegung nur bei erfolgreichem Ack, `siem_export_gap`-Marker bei Bereinigung unter den Cursor, Kill-Switch stoppt jeden Versand | `tests/background/siem-export.test.ts`, `tests/shared/managed-policy-siem.test.ts`, `native-messaging-host/siem/`, `siem_batch_test.go` | `docs/security/audit-log.md`, ADR 0007 Stufe 2a |
+| Regel-Integrität | Ed25519-Signatur mit vertrauenswürdigem Key-Ring; schlüsselbewusste Signaturen und Rotation; Ablehnung des ganzen Bundles | Go-Regel-Tests, `tests/shared/company-rule-bundle.test.ts` | `docs/security/rule-signing.md`, `docs/security/company-rule-bundles.md` |
+| Integrität signierter Policy | Host verifiziert Ed25519-Signatur, Key-ID, Ablauf und Rollback-Zähler, bevor die Extension ein Bundle anwendet | Go-Policy-Tests, `tests/shared/signed-policy.test.ts`, `tests/background/signed-policy-sync.test.ts` | `docs/security/signed-policy.md` |
+| Least Privilege des Host | ProgramData-ACL; optionales dateibeschränktes Rules-Service-Konto; Host läuft als Browser-Nutzer, nicht als Dienst | Windows-Install-/Uninstall-Integrationstest | `docs/security/least-privilege.md` |
+| Flotteninventar-Snapshot | Nur whitelisted Metadaten; Host schreibt atomar; MDM-Reader-Skript | Jest, Go, Windows-MDM-Reader-Smoke-Test | `docs/security/fleet-inventory.md` |
+| Nachrichtenvalidierung | Sender-ID, URL-Kontext und Payload-Form geprüft | `tests/background/message-validation.test.ts` | `docs/security/threat-model-v2.md` |
+| Regex-Sicherheit | Nur-RE2-Engines, Pattern-/Rule-/Match-/Input-/Zeit-Caps, ReDoS-Korpus | `tests/shared/regex-safety.test.ts`, Rust/Go-Korpus | `docs/security/regex-safety.md` |
+| Fail-closed Paste-Gate | Blockierter Paste, wenn der Schutz degradiert ist, wenn die Policy es aktiviert | Tests in `docs/security/protection-status.md` | `docs/security/protection-status.md` |
+| Supply Chain | Semgrep SAST, Dependency-/Secret-Scans, Playwright-DAST-Harness, signierter Release und SBOM | CI-Workflows, `docs/security/sast-dast.md` | `docs/release/verifying-artifacts.md` |
 
-Current test baseline: 1,521 Jest tests in 158 suites (generated test report,
-2026-12-02), 93 Rust tests (CI), 162 Go tests including the SIEM spool, forwarding,
-and HTTP sender suites, and the Playwright DAST harness in CI. Coverage gates:
-80 % statements, 65 % branches, 80 % functions, 82 % lines globally, plus per-module gates.
+Test-Baseline vom 2026-12-02 (historisch): 1.521 Jest-Tests in 158 Suites (generierter Test-Report,
+2026-12-02), 93 Rust-Tests (CI), 162 Go-Tests inklusive SIEM-Spool, Weiterleitung
+und HTTP-Sender-Suites sowie der Playwright-DAST-Harness in CI. Coverage-Gates:
+80 % Statements, 65 % Branches, 80 % Functions, 82 % Lines global, plus per-Modul-Gates.
 
-## 6. Residual risks
+## 6. Restrisiken
 
-These are stated as residual, not as solved:
+Diese sind als Restrisiko genannt, nicht als gelöst:
 
-| Risk | Why it remains | Treatment |
+| Risiko | Warum es bleibt | Behandlung |
 |---|---|---|
-| Compromised browser profile, extension context, or OS while the vault is unlocked | The data key is in session memory by design; any code in that context can use it | Accepted; OS and browser are the customer's trust boundary |
-| Lost passphrase | No recovery key; OS wrap only helps on the same user/profile/device | Explicit warning, plaintext export before enabling, reset path |
-| Plaintext export | Export exists so users can leave with their data | User action; documented as sensitive |
-| Chrome storage does not guarantee physical overwrite | Browser storage abstraction | Documented; filesystem remanence is outside the extension |
-| No external audit anchoring | Checkpoint sits next to the log | Documented as stage 1; future SIEM can anchor |
-| SIEM forwarding implemented without mTLS | Stage 2a uses a bearer-authenticated webhook to the customer endpoint; no client certificates yet | Off by default; enabling requires the per-tenant DPIA addendum (decision 6) and this review (decision 8); mTLS and CEF/OCSF tracked as INT-2 |
-| Detection false negatives and bypass by typing or another browser | Assistive, paste-focused product | Claimed as assistive only; enforcement is a customer policy decision |
-| macOS `security` CLI receives the key as an argv value | OS keystore integration detail | Short-lived process argument; documented; same-user local access already implies the key |
-| Signing-key compromise | A stolen key still requires emergency rotation; there is no revocation list | Key ring and documented rotation runbook; HSM/key custody is an operational control |
-| No multi-version rule rollback | One last-known-good bundle | Documented in `docs/security/company-rule-bundles.md` |
+| Kompromittiertes Browser-Profil, Extension-Kontext oder OS, während der Vault entsperrt ist | Der Datenschlüssel liegt konstruktionsbedingt im Session-Speicher; jeder Code in diesem Kontext kann ihn nutzen | Akzeptiert; OS und Browser sind die Vertrauensgrenze des Kunden |
+| Verlorene Passphrase | Kein Recovery-Key; OS-Wrap hilft nur auf demselben Nutzer/Profil/Gerät | Explizite Warnung, Klartext-Export vor dem Aktivieren, Reset-Pfad |
+| Klartext-Export | Der Export existiert, damit Nutzer mit ihren Daten gehen können | Nutzeraktion; als sensibel dokumentiert |
+| Chrome Storage garantiert kein physisches Überschreiben | Browser-Storage-Abstraktion | Dokumentiert; Dateisystem-Remanenz liegt außerhalb der Extension |
+| Kein externes Audit-Anchoring | Der Checkpoint liegt neben dem Log | Als Stufe 1 dokumentiert; künftiges SIEM kann anchern |
+| SIEM-Custody und Spool at rest | mTLS (ADR 0021) ist implementiert, aber Cert/Key liegen als Datei unter `pki\` und der Host läuft unter dem Nutzer-Token; der Spool ist unverschlüsselt | Standard aus; ACL ohne `Users`-Leserecht; 0600; Spool-Cap und gezählte Drops; HSM/TPM und Spool-Verschlüsselung sind eigene Pakete (E1/E6) und im DPIA-Entwurf als offen benannt |
+| Detektions-False-Negatives und Bypass durch Tippen oder einen anderen Browser | Assistives, paste-fokussiertes Produkt | Nur als assistiv behauptet; Durchsetzung ist eine Kunden-Policy-Entscheidung |
+| macOS `security`-CLI erhält den Schlüssel als argv-Wert | Detail der OS-Keystore-Integration | Kurzlebiger Prozess-Parameter; dokumentiert; lokaler Zugriff desselben Nutzers impliziert den Schlüssel ohnehin |
+| Kompromittierung des Signing-Keys | Ein gestohlener Schlüssel erfordert weiterhin Notfall-Rotation; es gibt keine Revocation-Liste | Key-Ring und dokumentiertes Rotations-Runbook; HSM/Key-Verwahrung ist eine operative Kontrolle |
+| Kein Multi-Version-Regel-Rollback | Ein Last-Known-Good-Bundle | Dokumentiert in `docs/security/company-rule-bundles.md` |
 
-## 7. Claims: allowed and not allowed
+## 7. Aussagen: erlaubt und nicht erlaubt
 
-Allowed, with the linked evidence:
+Erlaubt, mit verlinkter Evidenz:
 
-- local detection and replacement in the browser,
-- optional AES-256-GCM vault encryption with PBKDF2 and optional OS-keystore
-  wrap,
-- metadata-only local audit log with a hash chain and HMAC checkpoint,
-- signed company rules and a least-privilege host installer,
-- opt-in, metadata-only SIEM forwarding in the enterprise build via the NMH,
-  default off, bearer webhook; mTLS and CEF/OCSF must not be claimed,
-- assistive protection that supports compliance work.
+- lokale Erkennung und Ersetzung im Browser,
+- optionale AES-256-GCM-Vault-Verschlüsselung mit PBKDF2 und optionalem OS-Keystore-
+  Wrap,
+- metadata-only lokales Audit-Log mit Hash-Kette und HMAC-Checkpoint,
+- signierte Firmenregeln und ein Least-Privilege-Host-Installer,
+- opt-in, metadata-only SIEM-Weiterleitung im Enterprise-Build über den NMH,
+  Standard aus, Bearer- oder host-seitiges mTLS (ADR 0021); CEF/OCSF dürfen
+  nicht behauptet werden,
+- assistiver Schutz, der Compliance-Arbeit unterstützt.
 
-Not allowed:
+Nicht erlaubt:
 
-- "compliant", "certified", "GDPR-compliant", "ISO 27001 compliant",
-- "guarantees detection" or "non-bypassable",
-- "anonymous" in a legal sense,
-- "immutable audit log" or "incident reporter" as a current capability,
-- any claim that DFKI receives or processes user content.
+- „compliant“, „certified“, „GDPR-compliant“, „ISO 27001 compliant“,
+- „garantiert Erkennung“ oder „non-bypassable“,
+- „anonym“ im rechtlichen Sinne,
+- „immutable audit log“ oder „incident reporter“ als aktuelle Fähigkeit,
+- jede Aussage, dass DFKI Nutzerinhalte erhält oder verarbeitet.
 
-`scripts/check-docs.js` blocks several of these phrases; the claim matrix is the
-authoritative record.
+`scripts/check-docs.js` blockt mehrere dieser Phrasen; die Claim-Matrix ist die
+autoritative Aufzeichnung.
 
-## 8. Decisions requested
+## 8. Erbetene Entscheidungen
 
-Each question has a recommended answer and an impact if it changes.
+Jede Frage hat eine empfohlene Antwort und eine Auswirkung, falls sie sich ändert.
 
-| # | Question | Recommendation | Impact |
+| # | Frage | Empfehlung | Auswirkung |
 |---|---|---|---|
-| 1 | Is the controller/processor description in `PRIVACY.md` §1 and §4 acceptable, given all content processing is local and DFKI receives nothing? | Confirm DFKI is controller for the extension distribution, not for user content | Changes the policy wording and the DPIA section 2 |
-| 2 | Is the DPIA draft sufficient, or is a formal DPIA required before the pilot? | Treat the draft as the DPIA record and sign it with conditions | A formal DPIA adds review time and a consultation decision |
-| 3 | Are the audit retention defaults (90 days, 10,000 events) acceptable for enterprise deployments, or must the customer decide? | Keep defaults; allow policy override and document per-tenant decisions | Changes defaults, UI text, and the DPIA addendum |
-| 4 | Is the Art. 9 handling acceptable: local-only processing, no transfer to DFKI, user decides what to send onward? | Accept with the warning that the AI provider remains a separate controller | Requires stronger warnings or feature limits if rejected |
-| 5 | Is the "assistive, not compliant" wording sufficient for customer material and public claims? | Accept; keep the claim matrix as the review record | Marketing and sales material must be re-reviewed |
-| 6 | Must each enterprise tenant receive a DPIA addendum covering its own retention, SIEM, and policy choices? | Yes for tenants that enable forwarding or change retention | Adds a per-tenant template and review step |
-| 7 | Is the OS-keystore design acceptable: DPAPI blob in the envelope, Keychain/libsecret entry per key ID, passphrase fallback? | Accept; document the same-user trust boundary | Changes the vault design and migration |
-| 8 | Is the implemented opt-in SIEM forwarding acceptable for pilots: metadata-only schema, managed policy, default off, host-side bearer webhook, size-capped spool with gap marker, kill switch, no mTLS yet? | Accept for pilots that do not contractually require mTLS; require the per-tenant DPIA addendum (decision 6) before any tenant enables it | A rejection blocks pilots that centrally ingest audit events; the mTLS gap is tracked as INT-2 |
+| 1 | Ist die Verantwortlicher-/Auftragsverarbeiter-Beschreibung in `PRIVACY.md` §1 und §4 akzeptabel, da alle Inhaltsverarbeitung lokal ist und DFKI nichts erhält? | Bestätigen, dass DFKI Verantwortlicher für die Extension-Distribution ist, nicht für Nutzerinhalte | Ändert den Policy-Wortlaut und DPIA-Abschnitt 2 |
+| 2 | Ist der DPIA-Entwurf ausreichend, oder ist vor dem Pilot eine formale DPIA erforderlich? | Den Entwurf als DPIA-Aufzeichnung behandeln und mit Bedingungen freigeben | Eine formale DPIA kostet Review-Zeit und eine Konsultationsentscheidung |
+| 3 | Sind die Audit-Retention-Defaults (90 Tage, 10.000 Events) für Enterprise-Deployments akzeptabel, oder muss der Kunde entscheiden? | Defaults behalten; Policy-Override erlauben und per-Tenant-Entscheidungen dokumentieren | Ändert Defaults, UI-Text und den DPIA-Nachtrag |
+| 4 | Ist die Art.-9-Behandlung akzeptabel: nur lokale Verarbeitung, keine Übertragung an DFKI, der Nutzer entscheidet, was weitergeht? | Mit der Warnung akzeptieren, dass der AI-Provider ein separater Verantwortlicher bleibt | Erfordert stärkere Warnungen oder Feature-Limits bei Ablehnung |
+| 5 | Ist die Formulierung „assistiv, nicht compliant“ ausreichend für Kundenmaterial und öffentliche Aussagen? | Akzeptieren; die Claim-Matrix als Review-Aufzeichnung behalten | Marketing- und Vertriebsmaterial müssen erneut reviewt werden |
+| 6 | Muss jeder Enterprise-Tenant einen DPIA-Nachtrag erhalten, der seine eigenen Retention-, SIEM- und Policy-Entscheidungen abdeckt? | Ja für Tenants, die Weiterleitung aktivieren oder Retention ändern | Fügt ein per-Tenant-Template und einen Review-Schritt hinzu |
+| 7 | Ist das OS-Keystore-Design akzeptabel: DPAPI-Blob im Envelope, Keychain-/libsecret-Eintrag per Key-ID, Passphrase-Fallback? | Akzeptieren; die Vertrauensgrenze gleicher Nutzer dokumentieren | Ändert Vault-Design und Migration |
+| 8 | Ist die implementierte Opt-in-SIEM-Weiterleitung für Piloten akzeptabel: metadata-only Schema, Managed Policy, Standard aus, host-seitiger Bearer- oder mTLS-Webhook (ADR 0021), größenbegrenzter Spool mit Gap-Marker, Kill-Switch, Custody Datei+ACL? | Für Piloten mit per-Tenant-DPIA-Nachtrag akzeptieren; mTLS-Custody-Grenzen (gleicher Nutzer) und fehlende Spool-Verschlüsselung ausdrücklich bestätigen | Eine Ablehnung blockiert Piloten, die Audit-Events zentral ingestieren; HSM/TPM und Spool-Verschlüsselung wären als eigene Pakete nachzuziehen (E1/E6) |
 
-## 9. Sign-off record
+## 9. Sign-off-Aufzeichnung
 
-To be completed by the reviewers. A signature here is a decision on this
-snapshot, not a certification of the product.
+Von den Reviewern auszufüllen. Eine Unterschrift hier ist eine Entscheidung zu diesem
+Snapshot, keine Zertifizierung des Produkts.
 
-| Role | Name | Date | Decision | Conditions / follow-ups |
+| Rolle | Name | Datum | Entscheidung | Bedingungen / Follow-ups |
 |---|---|---|---|---|
-| Data Protection Officer | | | pending | |
-| Legal / privacy counsel | | | pending | |
-| Product owner | | | pending | |
-| Engineering owner | | | pending | |
+| Datenschutzbeauftragter | | | ausstehend | |
+| Rechts-/Datenschutzberatung | | | ausstehend | |
+| Product Owner | | | ausstehend | |
+| Engineering Owner | | | ausstehend | |
 
-## 10. After sign-off
+## 10. Nach dem Sign-off
 
-The engineering follow-ups that are already known and tracked:
+Die bereits bekannten und verfolgten Engineering-Follow-ups:
 
-- SIEM mTLS and CEF/OCSF formats: separate review before enabling for tenants
-  that require them (INT-2). The incident reporter remains a separate design,
-  DPIA, and review before implementation (ADR 0007).
-- Multi-version rule rollback: P1 rule lifecycle work. Signing-key rotation is implemented (`docs/security/rule-signing.md`).
-- Real-account ChatGPT smoke test: pilot checklist item, not a code change.
-- Per-tenant DPIA addendum template, if decision 6 is "yes".
+- SIEM-mTLS ist implementiert (ADR 0021); CEF/OCSF-Formate bleiben ein separates
+  Review vor der Aktivierung für Tenants, die sie verlangen (INT-2). Der
+  Incident-Reporter bleibt ein separates Design, DPIA und Review vor der
+  Implementierung (ADR 0007).
+- Multi-Version-Regel-Rollback: P1-Arbeit am Rule-Lifecycle. Signing-Key-Rotation ist implementiert (`docs/security/rule-signing.md`).
+- Real-Account-ChatGPT-Smoke-Test: Punkt der Pilot-Checkliste, keine Code-Änderung.
+- Per-Tenant-DPIA-Nachtrag-Template, falls Entscheidung 6 „ja“ ist.
 
-## 11. How to reproduce the evidence
+## 11. Wie die Evidenz reproduziert wird
 
 ```bash
 npm test
@@ -206,5 +209,5 @@ npm run check:docs
 npm run check:privacy-boundary
 ```
 
-The Windows installer test runs in the Company Secrets workflow on
-`windows-latest`. The DAST harness runs in CI; see `docs/security/sast-dast.md`.
+Der Windows-Installer-Test läuft im Company-Secrets-Workflow auf
+`windows-latest`. Der DAST-Harness läuft in CI; siehe `docs/security/sast-dast.md`.

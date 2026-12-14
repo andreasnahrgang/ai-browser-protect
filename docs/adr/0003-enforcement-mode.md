@@ -1,57 +1,57 @@
 <!-- doc-face: evidence -->
-# Enforcement is a policy-controlled mode, not a fixed product behaviour
+# Enforcement ist ein policy-kontrollierter Modus, kein fixes Produktverhalten
 
-- **Status:** Accepted — 2026-11-26
-- **Accepted with:** Three modes as proposed; public default is assistive, block is policy-controlled with an audited override.
-- **Date:** 2026-11-26
+- **Status:** Angenommen — 2026-11-26
+- **Angenommen mit:** Drei Modi wie vorgeschlagen; öffentlicher Default ist assistiv, Block ist policy-kontrolliert mit auditiertem Override.
+- **Datum:** 2026-11-26
 - **Feature:** A7, D1, D2, D9, J6
-- **Supersedes:** none
+- **Ersetzt:** keines
 
-## Context
+## Kontext
 
-The current extension is assistive: it detects PII in a paste, shows a review overlay, and lets the
-user choose what to do. The documentation claims "non-bypassable human oversight", which is not
-true — `cancelDetectionBehavior` allows `ask`, `paste-original`, and `drop`, and typing or
-drag-and-drop are not intercepted on every path.
+Die aktuelle Extension ist assistiv: Sie erkennt PII in einem Paste, zeigt ein Review-Overlay und lässt den
+Nutzer wählen, was zu tun ist. Die Dokumentation behauptet „non-bypassable human oversight“, was nicht
+stimmt — `cancelDetectionBehavior` erlaubt `ask`, `paste-original` und `drop`, und Tippen oder
+Drag-and-Drop werden nicht auf jedem Pfad abgefangen.
 
-Enterprise buyers usually ask for one of two things:
+Enterprise-Käufer fragen üblicherweise nach einem von zwei Dingen:
 
-- **Assistive:** warn and help, never block. Lowest friction, lowest liability.
-- **Blocking:** prevent high-risk categories from leaving the browser unmodified, with an audited
-  override.
+- **Assistiv:** warnen und helfen, nie blockieren. Geringste Reibung, geringste Haftung.
+- **Blockierend:** verhindern, dass Hochrisiko-Kategorien den Browser unverändert verlassen, mit auditiertem
+  Override.
 
-A single fixed behaviour cannot serve both a public privacy tool and a regulated enterprise.
+Ein einziges fixes Verhalten kann weder einem öffentlichen Datenschutz-Tool noch einem regulierten Enterprise dienen.
 
-## Decision (proposed)
+## Entscheidung (vorgeschlagen)
 
-Enforcement becomes an explicit policy setting with three modes:
+Enforcement wird eine explizite Policy-Einstellung mit drei Modi:
 
-| Mode | Behaviour |
+| Modus | Verhalten |
 |---|---|
-| `assistive` | Current behaviour. User may paste the original. |
-| `warn` | Original paste requires an explicit confirmation with a reason. |
-| `block` | High-risk categories cannot be sent unmodified. Override requires a reason and is audited; optional four-eyes approval. |
+| `assistive` | Aktuelles Verhalten. Der Nutzer darf das Original einfügen. |
+| `warn` | Original-Paste erfordert eine explizite Bestätigung mit Begründung. |
+| `block` | Hochrisiko-Kategorien können nicht unverändert gesendet werden. Override erfordert eine Begründung und wird auditiert; optionale Vier-Augen-Freigabe. |
 
-- The public build defaults to `assistive`.
-- Enterprise policy may lock the mode; users cannot change a locked mode.
-- Per-site overrides are allowed only if the policy permits them.
-- Overrides are always recorded as audit events, never as content.
+- Der öffentliche Build ist standardmäßig `assistive`.
+- Enterprise-Policy kann den Modus locken; Nutzer können einen gelockten Modus nicht ändern.
+- Per-Site-Overrides sind nur erlaubt, wenn die Policy sie erlaubt.
+- Overrides werden immer als Audit-Events aufgezeichnet, nie als Inhalt.
 
-## Considered options
+## Abgewogene Optionen
 
-**Stay assistive only.** Rejected for enterprise: does not satisfy DLP-style requirements and keeps
-the "non-bypassable" claim false.
+**Nur assistiv bleiben.** Für Enterprise abgelehnt: erfüllt keine DLP-artigen Anforderungen und hält
+die „non-bypassable“-Aussage falsch.
 
-**Always block.** Rejected: breaks legitimate workflows, creates support load, and raises liability
-for false positives.
+**Immer blockieren.** Abgelehnt: bricht legitime Workflows, erzeugt Support-Last und erhöht die Haftung
+bei False Positives.
 
-**Browser-level enterprise policy only (no product mode).** Rejected: Chrome policies cannot
-inspect paste content, so the product must implement the decision.
+**Nur Browser-Enterprise-Policy (kein Produktmodus).** Abgelehnt: Chrome-Policies können
+Paste-Inhalte nicht inspizieren, daher muss das Produkt die Entscheidung implementieren.
 
-## Consequences
+## Konsequenzen
 
-- Detection failures become visible product events, not silent gaps. Fail-closed behaviour must be
-  configurable and documented.
-- Legal must review liability language for `block` mode.
-- UX needs a blocked state, a reason field, and an override flow.
-- Tests must cover every mode, including bypass attempts (typing, drop, IME, context menu).
+- Detektionsfehler werden sichtbare Produktergebnisse, keine stillen Lücken. Fail-closed-Verhalten muss
+  konfigurierbar und dokumentiert sein.
+- Recht muss die Haftungsformulierungen für den `block`-Modus prüfen.
+- UX braucht einen Blocked-State, ein Begründungsfeld und einen Override-Flow.
+- Tests müssen jeden Modus abdecken, inklusive Bypass-Versuchen (Tippen, Drop, IME, Kontextmenü).

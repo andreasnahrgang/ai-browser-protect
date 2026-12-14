@@ -1,43 +1,43 @@
 <!-- doc-face: evidence -->
-# Test strategy and coverage gates
+# Teststrategie und Coverage-Gates
 
-## Layers
+## Ebenen
 
-Current measured baseline: **1,648 Jest tests in 179 suites**, **93 Rust tests**, **170 Go tests**, and **18 Playwright harness tests**. `TEST_REPORT.md` is the generated record.
+Aktuelle gemessene Baseline: **1.648 Jest-Tests in 179 Suites**, **93 Rust-Tests**, **170 Go-Tests** und **18 Playwright-Harness-Tests**. `TEST_REPORT.md` ist die erzeugte Aufzeichnung.
 
-CI runs in cost tiers so the private repository stays inside its included
-Actions minutes; the tiers, estimates, and push rules are in
+CI läuft in Kostentiers, damit das private Repository innerhalb seiner enthaltenen
+Actions-Minuten bleibt; die Tiers, Schätzungen und Push-Regeln stehen in
 [ci-minutes-budget.md](ci-minutes-budget.md).
 
-| Layer | What it covers | Command | CI job | Blocking |
+| Ebene | Was sie abdeckt | Befehl | CI-Job | Blockierend |
 |---|---|---|---|---|
-| Static | TypeScript, Svelte, docs/claims, permissions, privacy boundary, extension ID | `tsc`, `check:svelte`, `check:docs`, `check:permissions`, `check:privacy-boundary`, `check:extension-id` | validate | yes |
-| SAST | JavaScript/TypeScript, Go, YAML, Dockerfile security rules | `semgrep scan --config p/default --severity ERROR` | sast | yes (ERROR) |
-| Unit/component | Shared logic, content scripts, background, offscreen, UI helpers | `npm test` | validate | yes |
-| Native unit | Rust crate and Go native host | `npm run test:rust`, `go test ./...` | validate, go, Windows verify | yes |
-| Integration | Managed policy precedence, vault/OS wrap, audit chain, message validation, round-trip | Jest integration suites | validate | yes |
-| Dynamic smoke | Built extension loads, service worker works, closed-shadow UI, temporary profile | `npm run test:e2e:harness` | dast | yes |
-| Policy fixture | Managed policy survives a raw local write on the exact origin | `npm run test:test6` | manual / pilot | pilot gate |
-| Live provider | Real ChatGPT/Claude/Gemini DOM and accounts | `docs/release/smoke-test-checklist.md` | manual | pilot gate |
-| Penetration test | Adversarial review of the extension and native host | external | #90 | before GA |
+| Statisch | TypeScript, Svelte, Docs/Claims, Berechtigungen, Privacy Boundary, Extension-ID | `tsc`, `check:svelte`, `check:docs`, `check:permissions`, `check:privacy-boundary`, `check:extension-id` | validate | ja |
+| SAST | JavaScript/TypeScript, Go, YAML, Dockerfile-Sicherheitsregeln | `semgrep scan --config p/default --severity ERROR` | sast | ja (ERROR) |
+| Unit/Komponente | Geteilte Logik, Content Scripts, Background, Offscreen, UI-Helfer | `npm test` | validate | ja |
+| Native Unit | Rust-Crate und Go-Native-Host | `npm run test:rust`, `go test ./...` | validate, go, Windows verify | ja |
+| Integration | Managed-Policy-Präzedenz, Vault/OS-Wrap, Audit-Kette, Nachrichtenvalidierung, Round-Trip | Jest-Integration-Suites | validate | ja |
+| Dynamischer Smoke | Gebaute Extension lädt, Service Worker funktioniert, Closed-Shadow-UI, temporäres Profil | `npm run test:e2e:harness` | dast | ja |
+| Policy-Fixture | Managed Policy übersteht einen rohen lokalen Write auf dem exakten Origin | `npm run test:test6` | manuell / Pilot | Pilot-Gate |
+| Live-Provider | Echtes ChatGPT/Claude/Gemini-DOM und -Konten | `docs/release/smoke-test-checklist.md` | manuell | Pilot-Gate |
+| Penetrationstest | Adversariales Review der Extension und des Native Host | extern | #90 | vor GA |
 
-## Coverage gates
+## Coverage-Gates
 
-Jest measures `src/**/*.ts` (tests themselves excluded) whenever it runs with `--coverage`.
-`npm run test:coverage` is the local entry point; `validate:ci` runs it in CI.
+Jest misst `src/**/*.ts` (Tests selbst ausgenommen), wann immer es mit `--coverage` läuft.
+`npm run test:coverage` ist der lokale Einstiegspunkt; `validate:ci` führt ihn in CI aus.
 
 ### Global
 
-| Metric | Gate | Current (2026-11-26) |
+| Metrik | Gate | Aktuell (2026-11-26) |
 |---|---:|---:|
-| Statements | 80% | 82.24% |
-| Branches | 65% | 68.28% |
-| Functions | 80% | 82.96% |
-| Lines | 82% | 85.25% |
+| Statements | 80 % | 82,24 % |
+| Branches | 65 % | 68,28 % |
+| Functions | 80 % | 82,96 % |
+| Lines | 82 % | 85,25 % |
 
-### Critical modules
+### Kritische Module
 
-| Module | Statements | Branches | Functions | Lines |
+| Modul | Statements | Branches | Functions | Lines |
 |---|---:|---:|---:|---:|
 | `shared/managed-policy.ts` | 80 | 35 | 65 | 80 |
 | `background/message-validation.ts` | 85 | 35 | 80 | 85 |
@@ -63,32 +63,31 @@ Jest measures `src/**/*.ts` (tests themselves excluded) whenever it runs with `-
 | `shared/company-rule-schema.ts` | 80 | 20 | 95 | 80 |
 | `background/company-secrets-sync.ts` | 85 | 35 | 95 | 85 |
 
-The per-file branch gates are intentionally close to today's numbers. They stop regression without
-pretending that error paths and corrupted-storage branches are fully covered. Raising them is
-welcome; lowering one requires a reason in the PR and a note here.
+Die per-Datei-Branch-Gates liegen bewusst nahe an den heutigen Zahlen. Sie stoppen Regressionen, ohne
+vorzugeben, dass Fehlerpfade und Branches für beschädigten Storage vollständig abgedeckt sind. Anheben ist
+willkommen; Absenken erfordert einen Grund im PR und einen Hinweis hier.
 
-## Rules for changes
+## Regeln für Änderungen
 
-1. New critical security or data-path module: add a per-file threshold in `jest.config.js`.
-2. New message type, policy field, or vault path: add a unit test in the same PR.
-3. New workflow or CI gate: add a guard test that reads the workflow/config, so removing the gate
-   fails a test.
-4. A flaky test is fixed or quarantined with an issue; it is not deleted to make the gate green.
-5. Coverage is a floor, not a target. A 100% file can still have wrong assertions.
+1. Neues kritisches Security- oder Datenpfad-Modul: einen per-Datei-Schwellenwert in `jest.config.js` ergänzen.
+2. Neuer Nachrichtentyp, neues Policy-Feld oder neuer Vault-Pfad: im selben PR einen Unit-Test ergänzen.
+3. Neuer Workflow oder neues CI-Gate: einen Guard-Test ergänzen, der den Workflow/die Config liest, sodass das Entfernen des Gates einen Test fehlschlagen lässt.
+4. Ein flakiger Test wird behoben oder mit einem Issue quarantänisiert; er wird nicht gelöscht, um das Gate grün zu machen.
+5. Coverage ist eine Untergrenze, kein Ziel. Eine Datei mit 100 % kann trotzdem falsche Assertions haben.
 
-## Gaps this strategy does not cover
+## Lücken, die diese Strategie nicht abdeckt
 
-- Real provider DOM changes; the live smoke checklist and the adapters' fixtures cover the known
-  contracts, not tomorrow's.
-- Model quality and false-positive/false-negative rates; benchmarks are separate (`benchmark:*`).
-- Every Windows/macOS/Linux version and every MDM product; the pilot runs the platform matrix.
-- OS keystore behaviour on locked/roaming profiles; the Go provider tests cover the happy path and
-  the passphrase fallback covers failure.
-- Penetration testing and social engineering; #90 remains the real pen test.
-- Accessibility beyond `check:svelte`; WCAG work is #103.
+- Echte DOM-Änderungen der Provider; die Live-Smoke-Checkliste und die Fixtures der Adapter decken die bekannten
+  Verträge ab, nicht die von morgen.
+- Modellqualität und False-Positive-/False-Negative-Raten; Benchmarks sind separat (`benchmark:*`).
+- Jede Windows-/macOS-/Linux-Version und jedes MDM-Produkt; der Pilot durchläuft die Plattformmatrix.
+- OS-Keystore-Verhalten bei gesperrten/roaming Profilen; die Go-Provider-Tests decken den Happy Path ab und
+  der Passphrase-Fallback deckt den Fehlerfall.
+- Penetrationstest und Social Engineering; #90 bleibt der echte Pen-Test.
+- Barrierefreiheit über `check:svelte` hinaus; WCAG-Arbeit ist #103.
 
-## Artifacts
+## Artefakte
 
-CI uploads `coverage/` (lcov + JSON + text summary), `TEST_REPORT.md`, the Semgrep SARIF reports,
-the signed build, and the SBOM. `TEST_REPORT.md` is generated by `npm run test:report`; it records
-the measured Jest, Rust, Go, and TypeScript results.
+CI lädt `coverage/` (lcov + JSON + Textzusammenfassung), `TEST_REPORT.md`, die Semgrep-SARIF-Reports,
+den signierten Build und die SBOM hoch. `TEST_REPORT.md` wird von `npm run test:report` erzeugt; es zeichnet
+die gemessenen Jest-, Rust-, Go- und TypeScript-Ergebnisse auf.

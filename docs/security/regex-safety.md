@@ -1,84 +1,83 @@
 <!-- doc-face: evidence -->
-# Regex safety and ReDoS limits
+# Regex-Sicherheit und ReDoS-Grenzen
 
-Company rules contain regexes written by an administrator. The extension must
-not let one rule hang the detector, and a rejected rule must be visible instead
-of silently disappearing.
+Firmenregeln enthalten Regexes, die ein Administrator schreibt. Die Extension darf
+nicht zulassen, dass eine Regel den Detektor aufhängt, und eine abgelehnte Regel muss sichtbar sein,
+statt still zu verschwinden.
 
 ## Engines
 
-| Path | Engine | Backtracking |
+| Pfad | Engine | Backtracking |
 |---|---|---|
-| WASM detection (built-in and company rules) | Rust `regex` crate | No; finite automaton, linear time |
-| Native messaging host rule validation | Go `regexp` (RE2) | No |
-| JavaScript pre-check | `RegExp` syntax check + explicit denylist | Yes, but only compiles; never matches |
+| WASM-Erkennung (eingebaute und Firmenregeln) | Rust `regex`-Crate | Nein; endlicher Automat, lineare Zeit |
+| Regelvalidierung des Native Messaging Host | Go `regexp` (RE2) | Nein |
+| JavaScript-Vorprüfung | `RegExp`-Syntaxcheck + explizite Denylist | Ja, aber nur Kompilieren; nie Matchen |
 
-The RE2-style engines reject lookaround, backreferences, atomic groups, and
-possessive quantifiers. JavaScript accepts some of these, so the extension
-checks them first and reports the rule as rejected rather than sending it to a
-matcher that would silently drop it.
+Die RE2-artigen Engines lehnen Lookaround, Backreferences, atomare Gruppen und
+possessive Quantifier ab. JavaScript akzeptiert einige davon, daher prüft die Extension
+sie zuerst und meldet die Regel als abgelehnt, statt sie an einen
+Matcher zu geben, der sie still verwerfen würde.
 
-## Accepted subset
+## Akzeptierte Teilmenge
 
-- Literals, character classes, groups, alternation, anchors
-- `*`, `+`, `?`, `{m,n}` quantifiers (greedy and lazy)
-- Inline flags such as `(?i)` and `(?m)`
-- Unicode classes supported by Rust `regex`
+- Literale, Zeichenklassen, Gruppen, Alternation, Anker
+- `*`, `+`, `?`, `{m,n}`-Quantifier (greedy und lazy)
+- Inline-Flags wie `(?i)` und `(?m)`
+- Von Rust `regex` unterstützte Unicode-Klassen
 
-Rejected: lookahead `(?=…)`/`(?!…)`, lookbehind `(?<=…)`/`(?<!…)`,
-backreferences `\1`/`\k<…>`, atomic groups `(?>…)`, possessive quantifiers
-`a++`/`a{2,3}+`, and anything RE2 cannot compile.
+Abgelehnt: Lookahead `(?=…)`/`(?!…)`, Lookbehind `(?<=…)`/`(?<!…)`,
+Backreferences `\1`/`\k<…>`, atomare Gruppen `(?>…)`, possessive Quantifier
+`a++`/`a{2,3}+` und alles, was RE2 nicht kompilieren kann.
 
-## Limits
+## Grenzen
 
-| Limit | Value | Enforced in |
+| Grenze | Wert | Erzwungen in |
 |---|---:|---|
-| Rules per bundle | 5,000 | managed policy, NMH, Rust `update_company_rules` |
-| Pattern length | 2,048 characters | managed policy, extension pre-check, NMH, Rust |
-| Pack rule pattern length | 512 bytes | NMH pack validation, pack JSON schema |
-| Matches per rule | 1,000 | Rust company-rule scan |
-| Company-rule spans per paste | 10,000 | Rust company-rule scan |
-| Company-rule scan input | 1,000,000 bytes | Rust company-rule scan |
-| Company-rule wall-clock budget | 50 ms | Rust company-rule scan |
-| Paste detection input | 200,000 characters | background before WASM |
+| Regeln pro Bundle | 5.000 | Managed Policy, NMH, Rust `update_company_rules` |
+| Pattern-Länge | 2.048 Zeichen | Managed Policy, Extension-Vorprüfung, NMH, Rust |
+| Pattern-Länge von Pack-Regeln | 512 Bytes | NMH-Pack-Validierung, Pack-JSON-Schema |
+| Matches pro Regel | 1.000 | Rust-Firmenregel-Scan |
+| Firmenregel-Spans pro Paste | 10.000 | Rust-Firmenregel-Scan |
+| Eingabe für Firmenregel-Scan | 1.000.000 Bytes | Rust-Firmenregel-Scan |
+| Wall-Clock-Budget für Firmenregeln | 50 ms | Rust-Firmenregel-Scan |
+| Eingabe für Paste-Erkennung | 200.000 Zeichen | Background vor WASM |
 
-Built-in recognizers still run on the full text under the 200,000-character
-paste cap. Company rules are skipped above the 1 MB byte cap to keep thousands
-of rules from multiplying the scan cost; the paste cap is lower than the
-company-rule cap for UTF-8 text.
+Eingebaute Recognizer laufen weiterhin auf dem vollen Text unter dem 200.000-Zeichen-
+Paste-Cap. Firmenregeln werden oberhalb des 1-MB-Byte-Caps übersprungen, damit Tausende
+Regeln die Scan-Kosten nicht multiplizieren; für UTF-8-Text liegt der Paste-Cap unter
+dem Firmenregel-Cap.
 
-## Oversized paste behavior
+## Verhalten bei überlangem Paste
 
-The background rejects a `DETECT_PII` request above 200,000 characters with
-`error: text-too-long`. The content script reports the error and **does not
-insert the paste**. This is deliberate: silently truncating would leave the
-unscanned remainder in the message, and pasting the original would bypass
-review.
+Der Background lehnt eine `DETECT_PII`-Anfrage über 200.000 Zeichen mit
+`error: text-too-long` ab. Das Content Script meldet den Fehler und **fügt den Paste nicht ein**.
+Das ist bewusst: Ein stilles Kürzen würde den ungescannten Rest in der Nachricht lassen,
+und das Pasten des Originals würde die Prüfung umgehen.
 
-## ReDoS corpus
+## ReDoS-Korpus
 
-The corpus lives in:
+Der Korpus liegt in:
 
 - `crate/src/regex_recognizers.rs` — `(a+)+$`, `(a|aa)+$`, `(.*a){20}`,
-  `^(a+)+$` against 50,000 `a`s plus a failing suffix; each must finish well
-  under 500 ms.
-- `native-messaging-host/regex_safety_test.go` — the same corpus through Go
-  RE2, plus assertions that lookaround/backreferences are rejected.
-- `tests/shared/regex-safety.test.ts` — the JavaScript denylist and the 2,048
-  character cap.
-- `tests/background/company-secrets-sync.test.ts` — lookahead, backreference,
-  and oversized rules are counted as skipped and never reach WASM.
+  `^(a+)+$` gegen 50.000 `a`s plus ein fehlschlagendes Suffix; jedes muss deutlich
+  unter 500 ms fertig sein.
+- `native-messaging-host/regex_safety_test.go` — derselbe Korpus durch Go
+  RE2, plus Assertions, dass Lookaround/Backreferences abgelehnt werden.
+- `tests/shared/regex-safety.test.ts` — die JavaScript-Denylist und der 2.048-
+  Zeichen-Cap.
+- `tests/background/company-secrets-sync.test.ts` — Lookahead, Backreference
+  und überlange Regeln werden als übersprungen gezählt und erreichen nie WASM.
 
-`cargo test`, `go test ./...`, and `npm test` run these in CI.
+`cargo test`, `go test ./...` und `npm test` führen diese in CI aus.
 
-## Limits of this control
+## Grenzen dieser Kontrolle
 
-- The JavaScript pre-check is a denylist, not a full RE2 parser. The Rust and Go
-  engines remain authoritative; an unusual construct that passes the pre-check
-  is rejected by the engine.
-- The wall-clock budget is checked between matches. A single match search is
-  linear but cannot be pre-empted mid-call; the input and pattern caps bound it.
-- Company rules above the scan cap are not applied to that paste. This is
-  documented behavior, not silent partial matching inside the text.
-- The 200,000-character paste cap is a product limit. A future UI may offer
-  chunked review for larger documents.
+- Die JavaScript-Vorprüfung ist eine Denylist, kein vollständiger RE2-Parser. Die Rust- und Go-
+  Engines bleiben maßgeblich; ein ungewöhnliches Konstrukt, das die Vorprüfung besteht,
+  wird von der Engine abgelehnt.
+- Das Wall-Clock-Budget wird zwischen Matches geprüft. Eine einzelne Match-Suche ist
+  linear, kann aber nicht mitten im Aufruf unterbrochen werden; die Input- und Pattern-Caps begrenzen sie.
+- Firmenregeln oberhalb des Scan-Caps werden auf diesen Paste nicht angewendet. Das ist
+  dokumentiertes Verhalten, kein stilles teilweises Matchen innerhalb des Textes.
+- Der 200.000-Zeichen-Paste-Cap ist eine Produktgrenze. Eine künftige UI könnte
+  chunked Review für größere Dokumente anbieten.

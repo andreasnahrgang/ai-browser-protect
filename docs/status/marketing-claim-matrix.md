@@ -4,7 +4,7 @@
 | Feld | Wert |
 |---|---|
 | Datum | 2026-12-07 |
-| Basis | Privacy Guardrail 0.6.0 (Tag `v0.6.0`, main `e70c54f`), Public-Beta-Status; Zeilen 19–26 spiegeln `[Unreleased]`-Fähigkeiten aus #255–#258 |
+| Basis | Privacy Guardrail 0.7.0 (Release-Vorbereitung, Stand vor dem kuratierten Public-Push), Public-Beta-Status; Zeilen 19–26 spiegeln die 0.7.0-Changelog-Fähigkeiten aus #255–#258 |
 | Status | Operative Kommunikations-Leitlinie; kein Belegdokument |
 | Verbindliche Quelle | `docs/status/claim-matrix.md` ist die autoritative Belegzuordnung. Diese Matrix übersetzt sie in Kommunikation — im Zweifel gewinnt die Claim-Matrix. |
 | Harter Rahmen | `scripts/check-docs.js` blockt tote Links, unzulässige Zertifikats-Formulierungen und unbelegte Superlative; `docs/release/**` verbietet das bloße Wort „compliant" |
@@ -51,10 +51,10 @@
 Legende: **OK** = belegt und kommunizierbar · **PARTIAL** = nur mit
 geschriebener Einschränkung · **MISSING** = existiert nicht · **GEPLANT** =
 Roadmap-Item mit Label. Beweis-Spalte verweist auszugsweise; vollständige
-Zuordnung in `claim-matrix.md`. Zeilen 19–26 sind `[Unreleased]`-Fähigkeiten
-(CHANGELOG-Oberfläche, Belege in der Claim-Matrix-Sektion „Unreleased
-capability claims") — extern erst ab der 0.7.0-Promotion ohne Label
-kommunizierbar, bis dahin nur mit „geplant/unveröffentlicht".
+Zuordnung in `claim-matrix.md`. Zeilen 19–26 sind 0.7.0-Changelog-Fähigkeiten
+(Belege in der Claim-Matrix-Sektion „Aussagen aus dem 0.7.0-Changelog") —
+extern erst nach der README-/Store-Beförderung ohne Label kommunizierbar, bis
+dahin nur mit „geplant/unveröffentlicht".
 
 | # | Claim | Status | Beweis (Kurzform) | **Sag so** | **Sag niemals** | Zielgruppe |
 |---|---|---|---|---|---|---|
@@ -74,7 +74,7 @@ kommunizierbar, bis dahin nur mit „geplant/unveröffentlicht".
 | 14 | Browser-Abdeckung | **PARTIAL** | Chromium; Linux+Windows CI, macOS manuell | „Chromium (Chrome/Edge); Matrix in `browser-os-matrix.md`" | „works everywhere", Firefox-Support-Ankündigung ohne Datum | alle |
 | 15 | Supported Sites | **OK (4 Hosts + customSites Enterprise)** | Upstream-Scope, `site-coverage.md` | „vier Chat-Hosts out-of-the-box; eigene Hosts per Policy im Enterprise-Build" | „schützt jede Webseite" (ohne Grant-Mechanik zu nennen) | CISO, Admin |
 | 16 | „KI-gestützte Erkennung" | **PARTIAL** | lokale RE2-+NER-Pipeline | „muster- und NER-basiert, lokal im Browser" (Technik benennen) | „AI-powered document analysis", „LLM-basiert" | alle |
-| 17 | „Dokumenten-Scan" | **GEPLANT** | Roadmap `dateien-weiterentwicklung.md`, Evaluierung `dokumenten-scan-evaluierung.md` | „geplant: zellweise Tabellen-Erkennung beim Einfügen (Stufe A)" — immer mit „geplant" | „Dokumenten-Scanner", „DLP für Dateien", „schützt Excel/Word/PDF" (heute) | alle |
+| 17 | „zellweise Tabellen-Erkennung beim Einfügen" (Stufe A) | **GEPLANT** | ADR 0012; Parser/Redaktion/Overlay-Modell/WASM-Zellscan im Tree, Paste-Pfad liest noch `text/plain` | „geplant: zellweise Tabellen-Erkennung beim Einfügen (Stufe A)" — immer mit „geplant" | „Dokumenten-Scanner", „DLP für Dateien", „schützt Excel/Word/PDF" (heute) | alle |
 | 18 | Test-Evidenz | **OK** | 1521/1521 Jest (Stand v0.6.0), Coverage-Gates, ESLint-Korrektheits-Gate (#255), SAST/DAST, Windows-Install-CI | „CI-gate-getestet; laufender Report wird generiert" | „100 % grün, handgeschriebenes Testat" (exakt der frühere Fehl-Claim) | CISO, Admin |
 | 19 | Offline-Bundle (Air-Gap) | **OK (unreleased)** | `package:offline-bundle`, per-file `SHA256SUMS` | „luftspaltbare Auslieferung: Host-Staging, signierter Pack mit Trust-Root und geprüftes Extension-ZIP in einem Ordner mit Prüfsummen" | „ein Klick für jede Umgebung" | Admin, CISO |
 | 20 | MSI-Installationspfad | **OK (unreleased)** | `build-msi.ps1`, msiexec-Silent-Pfade in CI getestet | „MSI: stille Installation, Upgrade und Deinstallation per `msiexec`, gleiche ACLs wie `install.ps1`" | „plattformübergreifender Installer" (Windows-only) | Admin |

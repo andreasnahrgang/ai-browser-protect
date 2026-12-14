@@ -1,763 +1,762 @@
 <!-- doc-face: evidence -->
-# Refactor → Enterprise Integration Log
+# Refactor → Enterprise-Integration-Log
 
-Status: **in progress**
+Status: **in Arbeit**
 
-This document records the controlled integration of
-`refactor/finish-module-split` into the enterprise line `b2b/main`. It is the
-audit trail for every cherry-pick, every conflict resolution, and every
-verification run.
+Dieses Dokument zeichnet die kontrollierte Integration von
+`refactor/finish-module-split` in die Enterprise-Linie `b2b/main` auf. Es ist die
+Audit-Spur für jeden Cherry-Pick, jede Konfliktauflösung und jeden
+Verifikationslauf.
 
-## 1. Branches and rules
+## 1. Branches und Regeln
 
-| Field | Value |
+| Feld | Wert |
 |---|---|
-| Enterprise reference | `b2b/main` at `7cc85cd` |
-| Refactor source | `refactor/finish-module-split` at `3fcf75c` |
-| Merge base | `d44f932` |
-| Integration branch | `integration/refactor-enterprise` |
-| Rule 1 | `b2b/main` is the functional source of truth: every enterprise feature and every security control must survive. |
-| Rule 2 | The refactor branch is the structural source of truth: its module boundaries are adopted where they do not remove enterprise behaviour. |
-| Rule 3 | The integration branch must stay green after every cherry-pick. A red step is fixed before the next commit is replayed. |
-| Rule 4 | No conflict is resolved by taking a whole file from one side unless the file is a pure duplicate (for example the ADR copies). |
-| Rule 5 | Every resolution is recorded here with the reason and the verification evidence. |
+| Enterprise-Referenz | `b2b/main` bei `7cc85cd` |
+| Refactor-Quelle | `refactor/finish-module-split` bei `3fcf75c` |
+| Merge-Base | `d44f932` |
+| Integrations-Branch | `integration/refactor-enterprise` |
+| Regel 1 | `b2b/main` ist die funktionale Quelle der Wahrheit: jedes Enterprise-Feature und jede Sicherheitskontrolle muss überleben. |
+| Regel 2 | Der Refactor-Branch ist die strukturelle Quelle der Wahrheit: seine Modulgrenzen werden übernommen, wo sie kein Enterprise-Verhalten entfernen. |
+| Regel 3 | Der Integrations-Branch muss nach jedem Cherry-Pick grün bleiben. Ein roter Schritt wird behoben, bevor der nächste Commit replayed wird. |
+| Regel 4 | Kein Konflikt wird gelöst, indem eine ganze Datei von einer Seite genommen wird, außer die Datei ist ein reines Duplikat (zum Beispiel die ADR-Kopien). |
+| Regel 5 | Jede Auflösung wird hier mit Grund und Verifikations-Evidenz aufgezeichnet. |
 
-## 2. Baseline before the first cherry-pick
+## 2. Baseline vor dem ersten Cherry-Pick
 
-Measured on `b2b/main` at `7cc85cd`:
+Gemessen auf `b2b/main` bei `7cc85cd`:
 
-| Check | Command | Result |
+| Prüfung | Befehl | Ergebnis |
 |---|---|---|
 | TypeScript | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| Jest suites | `npm test -- --runInBand` | **121 / 121 passed** |
-| Jest tests | `npm test -- --runInBand` | **1283 / 1283 passed** |
-| Rust | `cargo test` | not run; Rust toolchain not installed on this machine. CI is the backstop. |
+| Jest-Suites | `npm test -- --runInBand` | **121 / 121 bestanden** |
+| Jest-Tests | `npm test -- --runInBand` | **1283 / 1283 bestanden** |
+| Rust | `cargo test` | nicht gelaufen; Rust-Toolchain auf dieser Maschine nicht installiert. CI ist der Backstop. |
 
-## 3. Cherry-pick log
+## 3. Cherry-Pick-Log
 
-| # | Source commit | Integration commit | Subject | Conflicts | Verification |
+| # | Quell-Commit | Integrations-Commit | Betreff | Konflikte | Verifikation |
 |---|---|---|---|---|---|
-| 1 | `b93ebde` | `266a456` | restore EntityType label-string serde contract | none | TypeScript + Jest still green; Rust not run locally |
-| 2 | `8809ee9` | `9fd9f7d` | split storage, constants, vault and system-check | 4 files | TypeScript PASS; 122 suites / 1287 tests PASS |
-| 3 | `c17e25f` | `094a0db` | extract reveal, render and style modules | 2 files | TypeScript PASS; 11 UI suites / 90 tests PASS |
-| 4 | `ce69525` | `9498d3e` | split service-worker and content-script monoliths | 5 files, partially deferred | TypeScript PASS; 123 suites / 1298 tests PASS |
-| 5 | `2bcd596` | `7f99911` | split offscreen span/label/chunk/detection modules | 1 file (`paste-interceptor`, deferred) | TypeScript PASS; 125 suites / 1315 tests PASS |
-| 6 | `f64d3ba` | `85d1973` | split model conversion, release and benchmark modules | 3 scripts | 22 script suites / 113 tests PASS |
+| 1 | `b93ebde` | `266a456` | restore EntityType label-string serde contract | keine | TypeScript + Jest weiterhin grün; Rust lokal nicht gelaufen |
+| 2 | `8809ee9` | `9fd9f7d` | split storage, constants, vault and system-check | 4 Dateien | TypeScript PASS; 122 Suites / 1287 Tests PASS |
+| 3 | `c17e25f` | `094a0db` | extract reveal, render and style modules | 2 Dateien | TypeScript PASS; 11 UI-Suites / 90 Tests PASS |
+| 4 | `ce69525` | `9498d3e` | split service-worker and content-script monoliths | 5 Dateien, teilweise zurückgestellt | TypeScript PASS; 123 Suites / 1298 Tests PASS |
+| 5 | `2bcd596` | `7f99911` | split offscreen span/label/chunk/detection modules | 1 Datei (`paste-interceptor`, zurückgestellt) | TypeScript PASS; 125 Suites / 1315 Tests PASS |
+| 6 | `f64d3ba` | `85d1973` | split model conversion, release and benchmark modules | 3 Skripte | 22 Skript-Suites / 113 Tests PASS |
 
-Skipped deliberately:
+Bewusst übersprungen:
 
-| Commit | Reason |
+| Commit | Grund |
 |---|---|
-| `9bf1850` | Duplicate ADRs 0002–0008, threat model v2 and status notes already exist and are further developed on `b2b/main`. Taking the refactor copies would regress “Accepted” back to “Proposed”. |
+| `9bf1850` | Doppelte ADRs 0002–0008, Threat Model v2 und Status-Notizen existieren bereits und sind auf `b2b/main` weiterentwickelt. Die Refactor-Kopien zu übernehmen würde „Accepted“ auf „Proposed“ zurückdrehen. |
 
-## 4. Resolution details
+## 4. Details der Auflösungen
 
-### 4.1 `b93ebde` — crate serde contract
+### 4.1 `b93ebde` — Crate-Serde-Vertrag
 
-Auto-merged. No enterprise code was removed. The commit restores the
-label-string wire contract used by the TypeScript/WASM boundary. Rust tests
-must run in CI because the local machine has no Rust toolchain.
+Auto-gemergt. Kein Enterprise-Code wurde entfernt. Der Commit stellt den
+Label-String-Wire-Vertrag wieder her, den die TypeScript/WASM-Grenze nutzt. Rust-Tests
+müssen in CI laufen, weil die lokale Maschine keine Rust-Toolchain hat.
 
-### 4.2 `8809ee9` — shared module split
+### 4.2 `8809ee9` — Split geteilter Module
 
-Four conflicts were resolved:
+Vier Konflikte wurden gelöst:
 
-| File | Resolution | Reason |
+| Datei | Auflösung | Grund |
 |---|---|---|
-| `src/shared/constants.ts` | Kept the enterprise `PLACEHOLDER_REGEX` (`[A-Z][A-Z0-9_]*`) and added the refactor `export * from './ner-models'`. | The enterprise regex accepts digits after the first character in custom labels. The refactor regex does not. The re-export is required by the new `ner-models` split. |
-| `src/shared/de-anonymizer.ts` | Took the refactor version (thin re-export module). | The implementations now live in `de-anonymizer-vault.ts` and the existing `placeholder-variants.ts`. The enterprise-only nosemgrep annotation was moved into `de-anonymizer-vault.ts`. |
-| `src/shared/identity-vault.ts` | Kept the enterprise crypto imports (`vault-crypto`, `os-vault-key`, `vault-key-store`) and `EntityType`; removed imports only needed by the extracted record helpers. | Encryption, OS-key wrapping, lock state and migration must remain in this module. Record helpers now live in `identity-vault-records.ts` and are re-exported. |
-| `src/shared/storage.ts` | Reduced to the refactor barrel, but moved the complete enterprise settings logic into `storage-settings.ts`. | `loadSettings()`, `loadSettingsWithManaged()`, `loadEffectiveManagedPolicyState()` and lock-aware `saveSettings()` must remain the only settings path. A pure barrel without that logic would bypass managed policy. |
+| `src/shared/constants.ts` | Die Enterprise-`PLACEHOLDER_REGEX` (`[A-Z][A-Z0-9_]*`) behalten und das Refactor-`export * from './ner-models'` ergänzt. | Die Enterprise-Regex akzeptiert Ziffern nach dem ersten Zeichen in Custom-Labels. Die Refactor-Regex nicht. Der Re-Export wird vom neuen `ner-models`-Split benötigt. |
+| `src/shared/de-anonymizer.ts` | Die Refactor-Version genommen (dünnes Re-Export-Modul). | Die Implementierungen liegen nun in `de-anonymizer-vault.ts` und der bestehenden `placeholder-variants.ts`. Die Enterprise-only-nosemgrep-Annotation wurde in `de-anonymizer-vault.ts` verschoben. |
+| `src/shared/identity-vault.ts` | Die Enterprise-Crypto-Imports (`vault-crypto`, `os-vault-key`, `vault-key-store`) und `EntityType` behalten; Imports entfernt, die nur die extrahierten Record-Helfer brauchten. | Verschlüsselung, OS-Key-Wrapping, Lock-Zustand und Migration müssen in diesem Modul bleiben. Record-Helfer liegen nun in `identity-vault-records.ts` und werden re-exportiert. |
+| `src/shared/storage.ts` | Auf das Refactor-Barrel reduziert, aber die vollständige Enterprise-Settings-Logik in `storage-settings.ts` verschoben. | `loadSettings()`, `loadSettingsWithManaged()`, `loadEffectiveManagedPolicyState()` und lock-bewusstes `saveSettings()` müssen der einzige Settings-Pfad bleiben. Ein reines Barrel ohne diese Logik würde Managed Policy umgehen. |
 
-The resulting split is:
+Der resultierende Split ist:
 
-| Module | Responsibility |
+| Modul | Verantwortung |
 |---|---|
-| `storage-settings.ts` | Settings normalization, enterprise defaults, managed policy precedence, policy-locked saves |
-| `storage-feedback.ts` | Feedback log |
-| `storage-conversation.ts` | Conversation records, legacy maps, session pairs |
-| `storage.ts` | Stable import path and re-exports only |
-| `identity-vault.ts` | Crypto envelope, OS wrap, lock/unlock, migration |
-| `identity-vault-records.ts` | Record lookup, upsert, synthetic/placeholder helpers |
-| `system-check-result.ts` | System-check types and result builder |
-| `system-check-storage.ts` | System-check persistence and re-exports |
+| `storage-settings.ts` | Settings-Normalisierung, Enterprise-Defaults, Managed-Policy-Präzedenz, policy-gelockte Saves |
+| `storage-feedback.ts` | Feedback-Log |
+| `storage-conversation.ts` | Konversationsaufzeichnungen, Legacy-Maps, Session-Paare |
+| `storage.ts` | Stabiler Import-Pfad und nur Re-Exports |
+| `identity-vault.ts` | Crypto-Envelope, OS-Wrap, Lock/Unlock, Migration |
+| `identity-vault-records.ts` | Record-Lookup, Upsert, synthetische/Platzhalter-Helfer |
+| `system-check-result.ts` | System-Check-Typen und Result-Builder |
+| `system-check-storage.ts` | System-Check-Persistenz und Re-Exports |
 
-### 4.3 `c17e25f` — UI render/style split
+### 4.3 `c17e25f` — UI-Render-/Style-Split
 
-| File | Resolution | Reason |
+| Datei | Auflösung | Grund |
 |---|---|---|
-| `src/ui/overlay/overlay-model.ts` | Removed the duplicated `truncate`/`buildHighlightedHtml`/`buildPreview` block; kept the refactor import from `overlay-text`. | The builders now live in `overlay-text.ts`. The enterprise `withEffectiveLabel` path stays in the model. |
-| `src/ui/overlay/overlay-text.ts` | Applied the enterprise custom-label logic to `buildPreview` (`effectiveEntityLabel` for token and title). | Custom entity labels must render correctly in the overlay. |
-| `src/ui/page-status-chip/page-status-chip.ts` | Took the B2B version with level/reason logic, removed the inline style block and imported `CHIP_STYLES`. | Preserves the enterprise `protected`/`degraded`/`unprotected` states while adopting the style module. |
-| `src/ui/page-status-chip/page-status-chip-styles.ts` | Added the B2B `data-level` CSS rules. | Same reason. |
+| `src/ui/overlay/overlay-model.ts` | Den duplizierten `truncate`/`buildHighlightedHtml`/`buildPreview`-Block entfernt; den Refactor-Import aus `overlay-text` behalten. | Die Builder liegen nun in `overlay-text.ts`. Der Enterprise-`withEffectiveLabel`-Pfad bleibt im Modell. |
+| `src/ui/overlay/overlay-text.ts` | Die Enterprise-Custom-Label-Logik auf `buildPreview` angewendet (`effectiveEntityLabel` für Token und Titel). | Custom-Entity-Labels müssen im Overlay korrekt rendern. |
+| `src/ui/page-status-chip/page-status-chip.ts` | Die B2B-Version mit Level/Reason-Logik genommen, den Inline-Style-Block entfernt und `CHIP_STYLES` importiert. | Bewahrt die Enterprise-Zustände `protected`/`degraded`/`unprotected` und übernimmt das Style-Modul. |
+| `src/ui/page-status-chip/page-status-chip-styles.ts` | Die B2B-`data-level`-CSS-Regeln ergänzt. | Derselbe Grund. |
 
-### 4.4 `ce69525` — monolith split (partial)
+### 4.4 `ce69525` — Monolith-Split (teilweise)
 
-This commit was applied in two parts because the refactor extraction collides with
-enterprise behaviour that did not exist when the refactor was written:
+Dieser Commit wurde in zwei Teilen angewendet, weil die Refactor-Extraktion mit
+Enterprise-Verhalten kollidiert, das zur Entstehung des Refactors noch nicht existierte:
 
-- **Applied:** benchmark module move, offscreen NER module split, shared
-  settings-broadcast module, and the new background/content module files.
-- **Deferred:** the `service-worker.ts` and `content-script.ts` wiring, plus the
-  options/popup model rewrites. The five conflicting files were kept on the
-  B2B version for this step.
+- **Angewendet:** Verschieben des Benchmark-Moduls, Split des Offscreen-NER-Moduls,
+  geteiltes Settings-Broadcast-Modul und die neuen Background-/Content-Moduldateien.
+- **Zurückgestellt:** die Verdrahtung von `service-worker.ts` und `content-script.ts` sowie
+  die Rewrites der Options-/Popup-Modelle. Die fünf konfliktären Dateien blieben für diesen Schritt auf der
+  B2B-Version.
 
-Reason: the refactor version of `service-worker.ts` is 136 lines after
-extraction, while the B2B version is 1,107 lines and contains managed policy,
-audit, vault auto-lock, fleet status, custom sites, signed policy, kill switch
-and message validation. The refactor version of `content-script.ts` is 874
-lines after extraction; the B2B version is 1,379 lines and contains
-enforcement modes, fail-closed, drop/IME handling, audit and eight adapters.
-Mechanically taking either side would either delete enterprise controls or
-create duplicate listeners.
+Grund: Die Refactor-Version von `service-worker.ts` hat nach der Extraktion 136 Zeilen,
+während die B2B-Version 1.107 Zeilen hat und Managed Policy, Audit, Vault-Auto-Lock,
+Flottenstatus, Custom Sites, signierte Policy, Kill-Switch und Nachrichtenvalidierung enthält.
+Die Refactor-Version von `content-script.ts` hat nach der Extraktion 874 Zeilen; die B2B-Version
+hat 1.379 Zeilen und enthält Enforcement-Modi, Fail-closed, Drop/IME-Handling, Audit und acht Adapter.
+Mechanisch eine Seite zu nehmen würde entweder Enterprise-Kontrollen löschen oder
+doppelte Listener erzeugen.
 
-The new modules are present and type-checked, but not yet wired. They must not
-be treated as active until the dedicated background/content extraction follows.
+Die neuen Module sind vorhanden und typgeprüft, aber noch nicht verdrahtet. Sie dürfen nicht
+als aktiv gelten, bis die dedizierte Background-/Content-Extraktion folgt.
 
-### 4.5 `2bcd596` — offscreen split
+### 4.5 `2bcd596` — Offscreen-Split
 
-- Offscreen modules (`ner/spans`, `label-maps`, `span-merge`, `chunk-detection`,
-  `fallback-spans`, `text-fold`) were accepted.
-- `src/content/paste-interceptor.ts` was kept on the B2B version because the
-  refactor moved `composedTarget`/`editableHostOf`/`saveSelection` into
-  `paste-target.ts` and `paste-selection.ts`, while B2B’s interceptor contains
-  enforcement, fail-closed, drop and IME handling. The extracted helper files
-  are present but not wired yet.
+- Offscreen-Module (`ner/spans`, `label-maps`, `span-merge`, `chunk-detection`,
+  `fallback-spans`, `text-fold`) wurden akzeptiert.
+- `src/content/paste-interceptor.ts` blieb auf der B2B-Version, weil der
+  Refactor `composedTarget`/`editableHostOf`/`saveSelection` in
+  `paste-target.ts` und `paste-selection.ts` verschoben hat, während der B2B-Interceptor
+  Enforcement, Fail-closed, Drop- und IME-Handling enthält. Die extrahierten Helferdateien
+  sind vorhanden, aber noch nicht verdrahtet.
 
-### 4.6 `f64d3ba` — scripts/benchmark split
+### 4.6 `f64d3ba` — Scripts/Benchmark-Split
 
-- The refactor wrappers were accepted; the moved implementations now live in
+- Die Refactor-Wrapper wurden akzeptiert; die verschobenen Implementierungen liegen nun in
   `fp16-model-conversion.js`, `ner-model-preparation.js`,
   `onnx-external-data-conversion.js`, `q4f16-python.js`,
-  `release-contents.js` and `terms-template.js`.
-- The three B2B nosemgrep annotations for `spawnSync` were carried into the new
-  modules (`fp16-model-conversion.js`, `ner-model-preparation.js`,
+  `release-contents.js` und `terms-template.js`.
+- Die drei B2B-nosemgrep-Annotationen für `spawnSync` wurden in die neuen
+  Module übertragen (`fp16-model-conversion.js`, `ner-model-preparation.js`,
   `onnx-external-data-conversion.js`).
-- Benchmark imports were updated to the new `benchmark/` path by the refactor
-  move; no `src/benchmark` references remain.
+- Benchmark-Imports wurden durch den Refactor-Move auf den neuen `benchmark/`-Pfad
+  aktualisiert; es bleiben keine `src/benchmark`-Referenzen.
 
-## 5. Verification after step 6
+## 5. Verifikation nach Schritt 6
 
-| Check | Command | Result |
+| Prüfung | Befehl | Ergebnis |
 |---|---|---|
-| TypeScript | `npx tsc --noEmit -p tsconfig.json` | PASS (exit 0) |
-| Jest suites | `npm test -- --runInBand` | **128 / 128 passed** |
-| Jest tests | `npm test -- --runInBand` | **1324 / 1324 passed** |
-| Coverage | `npm run test:coverage -- --runInBand` | PASS; statements 84.27 %, branches 72.83 %, functions 83.63 %, lines 86.99 % |
-| Documentation gate | `npm run check:docs` | PASS (81 Markdown files) |
-| Permission audit | `npm run check:permissions` | PASS (public and enterprise) |
-| Privacy boundary | `npm run check:privacy-boundary` | PASS |
+| TypeScript | `npx tsc --noEmit -p tsconfig.json` | PASS (Exit 0) |
+| Jest-Suites | `npm test -- --runInBand` | **128 / 128 bestanden** |
+| Jest-Tests | `npm test -- --runInBand` | **1324 / 1324 bestanden** |
+| Coverage | `npm run test:coverage -- --runInBand` | PASS; Statements 84,27 %, Branches 72,83 %, Functions 83,63 %, Lines 86,99 % |
+| Dokumentations-Gate | `npm run check:docs` | PASS (81 Markdown-Dateien) |
+| Berechtigungs-Audit | `npm run check:permissions` | PASS (öffentlich und Enterprise) |
+| Privacy Boundary | `npm run check:privacy-boundary` | PASS |
 
-Added tests from the refactor: `tests/shared/storage-feedback.test.ts`,
+Aus dem Refactor ergänzte Tests: `tests/shared/storage-feedback.test.ts`,
 `tests/ui/overlay-model.test.ts`, `tests/ui/de-anon-banner.test.ts`,
 `tests/offscreen/chunk-planning.test.ts`, `tests/offscreen/ner-span-merging.test.ts`,
 `tests/scripts/convert-onnx-external-data.test.js`,
 `tests/scripts/openpii-corpus-sampling.test.js`,
 `tests/scripts/openpii-download-client.test.js`.
 
-## 6. Remaining commits
+## 6. Verbleibende Commits
 
-The next commits are replayed in dependency order. Commits that depend on the
-deferred monolith wiring are **on hold** until the dedicated extraction lands;
-they are listed here so nothing is forgotten.
+Die nächsten Commits werden in Abhängigkeitsreihenfolge replayed. Commits, die von der
+zurückgestellten Monolith-Verdrahtung abhängen, sind **on hold**, bis die dedizierte Extraktion landet;
+sie sind hier gelistet, damit nichts vergessen wird.
 
-| Order | Commit | Subject | Status / notes |
+| Reihenfolge | Commit | Betreff | Status / Notizen |
 |---|---|---|---|
-| 3 | `c17e25f` | extract reveal, render and style modules | **done** (`094a0db`) |
-| 4 | `ce69525` | split service-worker and content-script monoliths | **partially done** (`9498d3e`); monolith wiring deferred |
-| 5 | `1a3b787` | unify settings application and re-theme chip | on hold; content-script monolith |
-| 6 | `c4f184c` | finish service-worker split into policy modules | on hold; depends on #4 |
-| 7 | `fae0464` | extract preview-resolver | on hold; content-script monolith |
-| 8 | `21fbae6` | split popup model | on hold; enterprise popup state |
-| 9 | `f2b0d16` | split options model | on hold; enterprise options state |
-| 10 | `e7ea5e5` | content-script entry registration test | on hold; expects refactor entry |
-| 11 | `ed5ed81` | extract page location and adapter selection | on hold; eight adapters |
-| 12 | `3258c0e` | extract review overlay controller | on hold; enforcement callbacks |
-| 13 | `ad2fdf2` | extract paste flow controller | on hold; drop/IME/fail-closed |
-| 14 | `142f018` | extract settings sync and storage listeners | on hold; managed-policy refresh |
+| 3 | `c17e25f` | extract reveal, render and style modules | **erledigt** (`094a0db`) |
+| 4 | `ce69525` | split service-worker and content-script monoliths | **teilweise erledigt** (`9498d3e`); Monolith-Verdrahtung zurückgestellt |
+| 5 | `1a3b787` | unify settings application and re-theme chip | on hold; Content-Script-Monolith |
+| 6 | `c4f184c` | finish service-worker split into policy modules | on hold; hängt von #4 ab |
+| 7 | `fae0464` | extract preview-resolver | on hold; Content-Script-Monolith |
+| 8 | `21fbae6` | split popup model | on hold; Enterprise-Popup-State |
+| 9 | `f2b0d16` | split options model | on hold; Enterprise-Options-State |
+| 10 | `e7ea5e5` | content-script entry registration test | on hold; erwartet Refactor-Entry |
+| 11 | `ed5ed81` | extract page location and adapter selection | on hold; acht Adapter |
+| 12 | `3258c0e` | extract review overlay controller | on hold; Enforcement-Callbacks |
+| 13 | `ad2fdf2` | extract paste flow controller | on hold; Drop/IME/Fail-closed |
+| 14 | `142f018` | extract settings sync and storage listeners | on hold; Managed-Policy-Refresh |
 | 15 | `5e6bdd4` | drop unused imports | on hold |
-| 16 | `2bcd596` | split offscreen modules | **done** (`7f99911`); paste-interceptor deferred |
-| 17 | `f64d3ba` | split scripts/model/release modules | **done** (`85d1973`) |
-| 18 | `3fcf75c` | split background router/secrets/activity | on hold; company-rule schema v2, signatures, LKG |
+| 16 | `2bcd596` | split offscreen modules | **erledigt** (`7f99911`); paste-interceptor zurückgestellt |
+| 17 | `f64d3ba` | split scripts/model/release modules | **erledigt** (`85d1973`) |
+| 18 | `3fcf75c` | split background router/secrets/activity | on hold; Company-Rule-Schema v2, Signaturen, LKG |
 
-## 6.1 Deferred work package (must be a separate branch/PR)
+## 6.1 Zurückgestelltes Arbeitspaket (muss ein separater Branch/PR sein)
 
-The following work is intentionally not part of this branch. It needs a
-function-level extraction, not a file-level cherry-pick, because the enterprise
-line added behaviour to the same functions the refactor extracted.
+Die folgende Arbeit ist bewusst nicht Teil dieses Branch. Sie braucht eine
+Extraktion auf Funktions-Ebene, keinen Cherry-Pick auf Datei-Ebene, weil die Enterprise-
+Linie Verhalten zu denselben Funktionen hinzugefügt hat, die der Refactor extrahiert hat.
 
-**Background (`service-worker.ts`, 1,107 lines)**
+**Background (`service-worker.ts`, 1.107 Zeilen)**
 
-1. Extract the message switch into `message-router.ts` or a new
-   `enterprise-message-router.ts`.
-2. Move the local `initializeCompanySecrets`/`runCompanySecretsSync`/alarm
-   handling into `company-secrets-lifecycle.ts`.
-3. Move the storage-change reaction into `settings-reaction.ts`.
-4. Move `isSupportedPageUrl`, `recordSupportedPageActivity`,
-   `clearSupportedPageActivity` into `supported-page-activity.ts`.
-5. Move `persistWarmupOutcome`/`warmUpLocalAiFromActivity` into
-   `local-ai-warmup.ts`.
-6. Keep exactly one `chrome.runtime.onMessage`, `onInstalled`, `onStartup`,
-   `onAlarm`, `tabs.onActivated`, `tabs.onUpdated` and `storage.onChanged`
-   registration.
-7. Add a test that asserts listener registration count and that
-   `registerBackgroundMessageRouter()` is called once.
+1. Den Message-Switch in `message-router.ts` oder einen neuen
+   `enterprise-message-router.ts` extrahieren.
+2. Das lokale `initializeCompanySecrets`/`runCompanySecretsSync`/Alarm-
+   Handling in `company-secrets-lifecycle.ts` verschieben.
+3. Die Storage-Change-Reaktion in `settings-reaction.ts` verschieben.
+4. `isSupportedPageUrl`, `recordSupportedPageActivity`,
+   `clearSupportedPageActivity` in `supported-page-activity.ts` verschieben.
+5. `persistWarmupOutcome`/`warmUpLocalAiFromActivity` in
+   `local-ai-warmup.ts` verschieben.
+6. Genau eine Registrierung von `chrome.runtime.onMessage`, `onInstalled`, `onStartup`,
+   `onAlarm`, `tabs.onActivated`, `tabs.onUpdated` und `storage.onChanged`
+   behalten.
+7. Einen Test ergänzen, der die Listener-Registrierungsanzahl und dass
+   `registerBackgroundMessageRouter()` einmal aufgerufen wird, prüft.
 
-**Content (`content-script.ts`, 1,379 lines)**
+**Content (`content-script.ts`, 1.379 Zeilen)**
 
-1. Adopt `page-location.ts` for the eight adapters and `preview-resolver.ts`.
-2. Adopt `review-overlay-controller.ts` and thread the enforcement callbacks
-   (`blocksOriginalPaste`, `requiresPasteConfirmation`, audit reasons) through
-   the controller.
-3. Adopt `paste-flow.ts` and keep drop/IME/fail-closed handling in
-   `paste-interceptor.ts`; delete the duplicate `new PasteInterceptor` wiring.
-4. Adopt `settings-sync.ts` and keep the managed-policy refresh path.
-5. Add a test that asserts exactly one `paste`, `drop` and `beforeinput`
-   listener and that a settings message applies theme to the status chip.
+1. `page-location.ts` für die acht Adapter und `preview-resolver.ts` übernehmen.
+2. `review-overlay-controller.ts` übernehmen und die Enforcement-Callbacks
+   (`blocksOriginalPaste`, `requiresPasteConfirmation`, Audit-Gründe) durch
+   den Controller fädeln.
+3. `paste-flow.ts` übernehmen und Drop/IME/Fail-closed-Handling in
+   `paste-interceptor.ts` behalten; die doppelte `new PasteInterceptor`-Verdrahtung löschen.
+4. `settings-sync.ts` übernehmen und den Managed-Policy-Refresh-Pfad behalten.
+5. Einen Test ergänzen, der genau einen `paste`-, `drop`- und `beforeinput`-
+   Listener prüft und dass eine Settings-Nachricht das Theme auf den Status-Chip anwendet.
 
 **Options/Popup**
 
-1. Distribute the enterprise stores/actions from `options-model.svelte.ts` into
-   the refactor per-domain models (`policy`, `audit`, `enforcement`, `vault`,
-   `rules`, `adapter-health`).
-2. Extend `popup/models/protection-model.ts` with `managed`, `composerMatch`,
-   `pageProtection` and vault-lock state.
-3. Update `AuditCard`, `EnforcementCard`, `ManagedPolicyNotice`,
-   `AdapterHealthCard`, `RuleDiagnosticsCard` and `RuleTestCard` to consume the
-   split models.
-4. Keep managed-policy locks visible and enforced; do not expose a local-only
-   write path.
+1. Die Enterprise-Stores/-Actions aus `options-model.svelte.ts` in
+   die Refactor-Domain-Modelle (`policy`, `audit`, `enforcement`, `vault`,
+   `rules`, `adapter-health`) verteilen.
+2. `popup/models/protection-model.ts` um `managed`, `composerMatch`,
+   `pageProtection` und Vault-Lock-State erweitern.
+3. `AuditCard`, `EnforcementCard`, `ManagedPolicyNotice`,
+   `AdapterHealthCard`, `RuleDiagnosticsCard` und `RuleTestCard` auf die
+   gesplitteten Modelle umstellen.
+4. Managed-Policy-Locks sichtbar und durchgesetzt halten; keinen local-only
+   Write-Pfad exponieren.
 
-**Why deferred**
+**Warum zurückgestellt**
 
-A file-level cherry-pick of these commits either deletes enterprise controls or
-creates duplicate listeners/interceptors. The safe path is the function-level
-extraction above, with the invariant tests added first.
+Ein Cherry-Pick dieser Commits auf Datei-Ebene löscht entweder Enterprise-Kontrollen oder
+erzeugt doppelte Listener/Interceptors. Der sichere Weg ist die funktionsweise
+Extraktion oben, mit zuerst ergänzten Invarianten-Tests.
 
-## 7. Invariants that every step must preserve
+## 7. Invarianten, die jeder Schritt bewahren muss
 
-- Managed policy > local > defaults. `loadSettings()` must return effective
-  settings and `saveSettings()` must strip locked fields.
-- Exactly one `paste` listener, one `drop` listener, one `beforeinput` listener
-  and one content-script message listener per page.
-- Exactly one `chrome.runtime.onMessage`, `onInstalled`, `onStartup` and
-  `onAlarm` registration per concern in the service worker.
-- Vault writes go through the encryption path; a locked vault is never
-  overwritten with plaintext.
-- Audit events are metadata-only; no prompt, response, or original PII.
-- Four bundled hosts plus policy-provided custom hosts remain in the manifest
-  and in `DEFAULT_CURATED_URLS`.
-- Company-rule bundles keep schema v2/v1 migration, signature verification,
-  last-known-good rollback and ReDoS limits.
-- SBOM, Sigstore signing and release packaging remain functional.
+- Managed Policy > lokal > Defaults. `loadSettings()` muss effektive
+  Einstellungen zurückgeben und `saveSettings()` muss gelockte Felder entfernen.
+- Genau ein `paste`-Listener, ein `drop`-Listener, ein `beforeinput`-Listener
+  und ein Content-Script-Message-Listener pro Seite.
+- Genau eine Registrierung von `chrome.runtime.onMessage`, `onInstalled`, `onStartup` und
+  `onAlarm` pro Belang im Service Worker.
+- Vault-Writes laufen über den Verschlüsselungspfad; ein gesperrter Vault wird nie
+  mit Klartext überschrieben.
+- Audit-Events sind metadata-only; kein Prompt, keine Response und keine Original-PII.
+- Vier gebündelte Hosts plus policy-bereitgestellte Custom-Hosts bleiben im Manifest
+  und in `DEFAULT_CURATED_URLS`.
+- Company-Rule-Bundles behalten Schema-v2/v1-Migration, Signaturverifikation,
+  Last-Known-Good-Rollback und ReDoS-Limits.
+- SBOM, Sigstore-Signierung und Release-Packaging bleiben funktionsfähig.
 
 ---
 
-## 8. Monolith extraction progress
+## 8. Fortschritt der Monolith-Extraktion
 
-Branch: `refactor/enterprise-monolith-split` (from the integration branch).
+Branch: `refactor/enterprise-monolith-split` (vom Integrations-Branch).
 
-### Step 1 — supported page activity, icon and warm-up
+### Schritt 1 — Supported-Page-Activity, Icon und Warm-up
 
-Done:
+Erledigt:
 
-- New `src/background/supported-page-activity.ts` owns the exact-origin
-  `isSupportedPageUrl()` and the last-foreground-supported-tab state.
-- `offscreen-lifecycle.ts` no longer keeps a second copy of that state; it
-  re-exports the supported-page helpers for existing callers and uses
-  `recentForegroundSupportedPageActivityAt()` for idle scheduling.
-- `icon-manager.ts` now uses the exact-origin check instead of
+- Neues `src/background/supported-page-activity.ts` besitzt das exakt-originige
+  `isSupportedPageUrl()` und den Last-Foreground-Supported-Tab-State.
+- `offscreen-lifecycle.ts` hält keinen zweiten Kopie dieses States mehr; es
+  re-exportiert die Supported-Page-Helfer für bestehende Aufrufer und nutzt
+  `recentForegroundSupportedPageActivityAt()` für die Idle-Planung.
+- `icon-manager.ts` nutzt nun die Exakt-Origin-Prüfung statt
   `curatedUrls.some(startsWith)`.
-- `service-worker.ts` imports `recordSupportedPageActivity()` and
-  `persistWarmupOutcome()` from `local-ai-warmup.ts`, and
-  `updateActiveTabIcon()`/`updateIcon()` from `icon-manager.ts`.
-- Removed the duplicate local state (`lastSupportedPageActivityAt`,
-  `lastSupportedPageActivityTabId`, `activityWarmupInFlight`) and the local
+- `service-worker.ts` importiert `recordSupportedPageActivity()` und
+  `persistWarmupOutcome()` aus `local-ai-warmup.ts` sowie
+  `updateActiveTabIcon()`/`updateIcon()` aus `icon-manager.ts`.
+- Der doppelte lokale State (`lastSupportedPageActivityAt`,
+  `lastSupportedPageActivityTabId`, `activityWarmupInFlight`) und die lokalen
   `isSupportedPageUrl`, `hasRecentForegroundSupportedPageActivity`,
   `persistWarmupOutcome`, `warmUpLocalAiFromActivity`,
-  `recordSupportedPageActivity`, `updateActiveTabIcon` and `updateIcon`.
-- Added `tests/background/supported-page-activity.test.ts` covering exact
-  origin matching and activity state.
+  `recordSupportedPageActivity`, `updateActiveTabIcon` und `updateIcon` wurden entfernt.
+- `tests/background/supported-page-activity.test.ts` ergänzt, das Exact-
+  Origin-Matching und Activity-State abdeckt.
 
-Verification:
+Verifikation:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **129 suites / 1327 tests PASS** |
+| `npm test -- --runInBand` | **129 Suites / 1327 Tests PASS** |
 | `tests/background/supported-page-activity.test.ts` | **3 / 3 PASS** |
 
-Remaining in this extraction:
+Verbleibend in dieser Extraktion:
 
-1. Move the offscreen lifecycle state and functions into
-   `offscreen-lifecycle.ts` (single `offscreenBusyCount`/idle timer).
-2. Move company-secrets initialization, sync and alarm handling into
-   `company-secrets-lifecycle.ts`.
-3. Move the settings storage-change reaction into `settings-reaction.ts`.
-4. Split the message switch into a router and add listener-count invariant
-   tests.
+1. Den Offscreen-Lifecycle-State und die Funktionen in
+   `offscreen-lifecycle.ts` verschieben (ein einzelner `offscreenBusyCount`/Idle-Timer).
+2. Company-Secrets-Initialisierung, -Sync und Alarm-Handling in
+   `company-secrets-lifecycle.ts` verschieben.
+3. Die Settings-Storage-Change-Reaktion in `settings-reaction.ts` verschieben.
+4. Den Message-Switch in einen Router splitten und Invarianten-Tests für die Listener-Anzahl
+   ergänzen.
 
-### Step 2 — offscreen lifecycle and system-check orchestration
+### Schritt 2 — Offscreen-Lifecycle und System-Check-Orchestrierung
 
-Done:
+Erledigt:
 
-- `offscreen-lifecycle.ts` is now the single owner of creation promise,
-  handshake promise, busy count, idle timer, last-activity timestamp and the
-  canceled-request set.
-- Added `rememberCanceledDetection()` / `consumeCanceledDetection()` to that
-  module so the cancellation marker no longer lives in the service worker.
-- `service-worker.ts` now imports `withOffscreenOperation()`,
+- `offscreen-lifecycle.ts` ist nun der einzige Eigentümer von Creation-Promise,
+  Handshake-Promise, Busy-Count, Idle-Timer, Last-Activity-Zeitstempel und dem
+  Canceled-Request-Set.
+- `rememberCanceledDetection()` / `consumeCanceledDetection()` wurden zu diesem
+  Modul ergänzt, damit der Cancellation-Marker nicht mehr im Service Worker lebt.
+- `service-worker.ts` importiert nun `withOffscreenOperation()`,
   `ensureOffscreen()`, `closeOffscreenBestEffort()`,
   `scheduleOffscreenIdleUnload()`, `cancelOffscreenBestEffort()`,
-  `canceledResponse()` and the cancellation helpers.
-- Removed the duplicate offscreen functions and state from `service-worker.ts`.
-- Reused `system-check-orchestrator.ts` for `collectPassiveSignals()`,
-  `ensureSystemCheckResult()` and `reconcileSystemCheckWithSettings()` instead
-  of keeping a second copy in the service worker.
-- `persistResolvedNerModel()` remains in the service worker because it is an
-  enterprise-only model-resolution side effect, not part of the lifecycle
-  module.
+  `canceledResponse()` und die Cancellation-Helfer.
+- Die doppelten Offscreen-Funktionen und -States wurden aus `service-worker.ts` entfernt.
+- `system-check-orchestrator.ts` wird für `collectPassiveSignals()`,
+  `ensureSystemCheckResult()` und `reconcileSystemCheckWithSettings()` wiederverwendet,
+  statt eine zweite Kopie im Service Worker zu halten.
+- `persistResolvedNerModel()` bleibt im Service Worker, weil es ein
+  Enterprise-only-Modellauflösungs-Seiteneffekt ist, nicht Teil des Lifecycle-
+  Moduls.
 
-Verification:
+Verifikation:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **129 suites / 1327 tests PASS** |
-| `tests/background` + `tests/system-check` | **12 suites / 96 tests PASS** |
+| `npm test -- --runInBand` | **129 Suites / 1327 Tests PASS** |
+| `tests/background` + `tests/system-check` | **12 Suites / 96 Tests PASS** |
 
-### Step 3 — company-secrets lifecycle and settings reaction
+### Schritt 3 — Company-Secrets-Lifecycle und Settings-Reaktion
 
-Done:
+Erledigt:
 
-- New `src/background/company-secrets-lifecycle.ts` owns the
-  `CompanySecretsSync` instance, the disable path, initialization, lazy sync
-  after a worker restart, and the fleet-status publication.
-- The service worker keeps one shared `chrome.alarms.onAlarm` listener and
-  delegates the `company-secrets-sync` branch to
-  `runCompanySecretsSync()`. This preserves the existing single-listener
-  contract and the recovery test.
-- New `src/background/settings-reaction.ts` owns:
-  - managed-policy changes (`policy.changed` audit, broadcast, runtime
-    re-evaluation),
-  - signed-policy changes,
-  - vault session-key changes (auto-lock schedule/clear),
-  - local settings changes (offscreen teardown tiers, vault auto-lock touch,
-    active-tab icon).
-- Removed the duplicate storage listener, the local broadcast/merge helpers and
-  the now-unused imports from `service-worker.ts`.
+- Neues `src/background/company-secrets-lifecycle.ts` besitzt die
+  `CompanySecretsSync`-Instanz, den Disable-Pfad, Initialisierung, Lazy-Sync
+  nach einem Worker-Neustart und die Flottenstatus-Veröffentlichung.
+- Der Service Worker behält einen geteilten `chrome.alarms.onAlarm`-Listener und
+  delegiert den `company-secrets-sync`-Zweig an
+  `runCompanySecretsSync()`. Das bewahrt den bestehenden Single-Listener-
+  Vertrag und den Recovery-Test.
+- Neues `src/background/settings-reaction.ts` besitzt:
+  - Managed-Policy-Änderungen (`policy.changed`-Audit, Broadcast, Runtime-
+    Neuauswertung),
+  - Signed-Policy-Änderungen,
+  - Vault-Session-Key-Änderungen (Auto-Lock planen/aufheben),
+  - lokale Settings-Änderungen (Offscreen-Teardown-Tiers, Vault-Auto-Lock-Touch,
+    Active-Tab-Icon).
+- Der doppelte Storage-Listener, die lokalen Broadcast-/Merge-Helfer und
+  die nun ungenutzten Imports wurden aus `service-worker.ts` entfernt.
 
-Verification:
+Verifikation:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **129 suites / 1327 tests PASS** |
-| `tests/background` + `tests/system-check` | **12 suites / 96 tests PASS** |
+| `npm test -- --runInBand` | **129 Suites / 1327 Tests PASS** |
+| `tests/background` + `tests/system-check` | **12 Suites / 96 Tests PASS** |
 
-### Step 4 — message router
+### Schritt 4 — Message-Router
 
-Done:
+Erledigt:
 
-- `src/background/message-router.ts` now owns the complete enterprise message
-  switch: sender validation, detection, cancellation, NER status, warm-up,
-  feedback, adapter health, custom sites, system check, audit query/verify/
-  export, vault activity and the `PII_RESULT` handshake.
-- The old base router's `canceledDetectionIds` set was removed; the router uses
-  `rememberCanceledDetection()` / `consumeCanceledDetection()` from
+- `src/background/message-router.ts` besitzt nun den vollständigen Enterprise-
+  Message-Switch: Sender-Validierung, Detection, Cancellation, NER-Status, Warm-up,
+  Feedback, Adapter-Health, Custom Sites, System-Check, Audit-Query/Verify/
+  Export, Vault-Activity und den `PII_RESULT`-Handshake.
+- Das `canceledDetectionIds`-Set des alten Basis-Routers wurde entfernt; der Router nutzt
+  `rememberCanceledDetection()` / `consumeCanceledDetection()` aus
   `offscreen-lifecycle.ts`.
-- `persistResolvedNerModel()` moved into the router.
-- `service-worker.ts` is now 128 lines: registration only plus install/startup,
-  alarm, tab and session-storage-access wiring.
-- Added `tests/background/service-worker-wiring.test.ts`, which asserts exactly
-  one `onMessage`, `onInstalled`, `onStartup`, `onAlarm` and
-  `storage.onChanged` registration.
+- `persistResolvedNerModel()` wanderte in den Router.
+- `service-worker.ts` hat nun 128 Zeilen: nur Registrierung plus Install/Startup,
+  Alarm-, Tab- und Session-Storage-Access-Verdrahtung.
+- `tests/background/service-worker-wiring.test.ts` ergänzt, das genau
+  eine Registrierung von `onMessage`, `onInstalled`, `onStartup`, `onAlarm` und
+  `storage.onChanged` prüft.
 
-Verification:
+Verifikation:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **133 suites / 1358 tests PASS** |
-| `npm run test:coverage -- --runInBand` | PASS; statements 86.05 %, branches 74.38 %, functions 84.58 %, lines 88.85 % |
+| `npm test -- --runInBand` | **133 Suites / 1358 Tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; Statements 86,05 %, Branches 74,38 %, Functions 84,58 %, Lines 88,85 % |
 | `tests/background/service-worker-wiring.test.ts` | **1 / 1 PASS** |
 | `tests/background/message-router.test.ts` | **14 / 14 PASS** |
 | `tests/background/offscreen-lifecycle.test.ts` | **5 / 5 PASS** |
 
-The background extraction is complete. Remaining deferred work is the
-content-script and options/popup extraction described in section 6.1.
+Die Background-Extraktion ist abgeschlossen. Verbleibende zurückgestellte Arbeit ist die
+Content-Script- und Options-/Popup-Extraktion aus Abschnitt 6.1.
 
-### Step 5 — content adapter selection and preview resolver
+### Schritt 5 — Content-Adapter-Auswahl und Preview-Resolver
 
-Done:
+Erledigt:
 
-- New `src/content/page-location.ts` owns the eight adapters and
+- Neues `src/content/page-location.ts` besitzt die acht Adapter und
   `normalizeConversationUrl()`.
-- Adapter matching is now exact-host for all eight bundled sites. A policy
-  custom host whose name merely contains `chatgpt.com` or `claude.ai` falls
-  back to `GenericAdapter`; it cannot inherit a vendor adapter by substring.
-- New `src/content/preview-resolver.ts` owns the preview-only replacement
-  factory and keeps the enterprise `effectiveEntityLabel()` custom-label path.
-- `content-script.ts` imports both modules and no longer carries the local
-  adapter switch or preview factory.
-- Added `tests/content/page-location.test.ts` covering all eight adapters,
-  lookalike hosts and URL normalization.
+- Adapter-Matching ist nun Exact-Host für alle acht gebündelten Seiten. Ein Policy-
+  Custom-Host, dessen Name bloß `chatgpt.com` oder `claude.ai` enthält, fällt
+  auf `GenericAdapter` zurück; er kann keinen Vendor-Adapter per Substring erben.
+- Neues `src/content/preview-resolver.ts` besitzt die Preview-only-Replacement-
+  Factory und behält den Enterprise-Pfad `effectiveEntityLabel()` für Custom-Labels.
+- `content-script.ts` importiert beide Module und trägt nicht mehr den lokalen
+  Adapter-Switch oder die Preview-Factory.
+- `tests/content/page-location.test.ts` ergänzt, das alle acht Adapter,
+  Lookalike-Hosts und URL-Normalisierung abdeckt.
 
-Verification:
+Verifikation:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **131 suites / 1339 tests PASS** |
+| `npm test -- --runInBand` | **131 Suites / 1339 Tests PASS** |
 | `tests/content/page-location.test.ts` | **11 / 11 PASS** |
 
-### Step 6 — content settings sync
+### Schritt 6 — Content-Settings-Sync
 
-Done:
+Erledigt:
 
-- New `src/content/settings-sync.ts` owns the unified `applySettings()` path,
-  the `SETTINGS_UPDATED` / `GET_PAGE_PROTECTION_STATE` message handling and the
-  `chrome.storage.onChanged` listener.
-- The storage listener re-reads through `loadSettings()` (managed policy on
-  top) instead of applying the raw local `newValue`; a local write cannot
-  override enterprise policy in the tab.
-- Vault and session-key changes use `reloadVaultFromStorage()` with the
-  encrypted vault state, not the old raw-record path.
-- `content-script.ts` now wires `createSettingsSync({...})` and keeps only the
-  page-specific callbacks (interceptor, clipboard, chip, activity, vault
-  reload, composer match).
-- Added `tests/content/settings-sync.test.ts` covering apply, message
-  handling, managed re-read, vault/session reload and system-check chip
-  updates.
+- Neues `src/content/settings-sync.ts` besitzt den vereinheitlichten `applySettings()`-Pfad,
+  die Behandlung der `SETTINGS_UPDATED` / `GET_PAGE_PROTECTION_STATE`-Nachrichten und den
+  `chrome.storage.onChanged`-Listener.
+- Der Storage-Listener liest über `loadSettings()` (Managed Policy obenauf) neu, statt den
+  rohen lokalen `newValue` anzuwenden; ein lokaler Write kann Enterprise-Policy im Tab nicht
+  überschreiben.
+- Vault- und Session-Key-Änderungen nutzen `reloadVaultFromStorage()` mit dem
+  verschlüsselten Vault-State, nicht den alten Raw-Record-Pfad.
+- `content-script.ts` verdrahtet nun `createSettingsSync({...})` und behält nur die
+  seitenspezifischen Callbacks (Interceptor, Clipboard, Chip, Activity, Vault-
+  Reload, Composer-Match).
+- `tests/content/settings-sync.test.ts` ergänzt, das Apply, Message-
+  Handling, Managed-Re-Read, Vault-/Session-Reload und System-Check-Chip-
+  Updates abdeckt.
 
-Verification:
+Verifikation:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **134 suites / 1364 tests PASS** |
-| `npm run test:coverage -- --runInBand` | PASS; statements 86.1 %, branches 74.44 %, functions 84.68 %, lines 88.94 % |
+| `npm test -- --runInBand` | **134 Suites / 1364 Tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; Statements 86,1 %, Branches 74,44 %, Functions 84,68 %, Lines 88,94 % |
 | `tests/content/settings-sync.test.ts` | **6 / 6 PASS** |
 
-Content script size: 1,379 → **1,233 lines**.
+Content-Script-Größe: 1.379 → **1.233 Zeilen**.
 
-### Step 7 — review overlay and paste flow
+### Schritt 7 — Review-Overlay und Paste-Flow
 
-Done:
+Erledigt:
 
-- New `src/content/review-overlay-controller.ts` owns the complete overlay
-  lifecycle: filtered spans, vault vs. legacy anonymization, vault persistence
-  and `VaultLockedError` handling, placeholder emission, feedback, allowlist
-  conflict handling and the options deep link.
-- Enterprise enforcement is preserved through deps:
-  `pasteOriginal(text, reasonCode)` for the enforced path and
-  `pasteOriginalDirect(text)` for the cancel path that has already enforced
-  policy. The controller cannot accidentally double-audit a cancel.
-- New `src/content/paste-flow.ts` owns `PasteInterceptor` construction,
-  scanning indicator lifecycle and the bypass/fail-closed callbacks. The
-  content script keeps the audit and policy decisions in its deps.
-- `content-script.ts` now wires both controllers and no longer contains the
-  local `new PasteInterceptor(...)` block or `showReviewOverlay()`.
-- Added `tests/content/review-overlay-controller.test.ts` (4 cases) and
-  `tests/content/paste-flow.test.ts` (3 cases).
+- Neues `src/content/review-overlay-controller.ts` besitzt den vollständigen Overlay-
+  Lifecycle: gefilterte Spans, Vault- vs. Legacy-Anonymisierung, Vault-Persistenz
+  und `VaultLockedError`-Handling, Platzhalter-Emission, Feedback, Allowlist-
+  Konfliktbehandlung und den Options-Deep-Link.
+- Enterprise-Enforcement bleibt über Deps erhalten:
+  `pasteOriginal(text, reasonCode)` für den erzwungenen Pfad und
+  `pasteOriginalDirect(text)` für den Cancel-Pfad, der Policy bereits durchgesetzt hat.
+  Der Controller kann einen Cancel nicht versehentlich doppelt auditieren.
+- Neues `src/content/paste-flow.ts` besitzt die `PasteInterceptor`-Konstruktion,
+  den Scanning-Indicator-Lifecycle und die Bypass-/Fail-closed-Callbacks. Das
+  Content Script behält Audit- und Policy-Entscheidungen in seinen Deps.
+- `content-script.ts` verdrahtet nun beide Controller und enthält nicht mehr den
+  lokalen `new PasteInterceptor(...)`-Block oder `showReviewOverlay()`.
+- `tests/content/review-overlay-controller.test.ts` (4 Fälle) und
+  `tests/content/paste-flow.test.ts` (3 Fälle) ergänzt.
 
-Verification:
+Verifikation:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **136 suites / 1371 tests PASS** |
-| `npm run test:coverage -- --runInBand` | PASS; statements 85.73 %, branches 74.2 %, functions 83.98 %, lines 88.5 % |
+| `npm test -- --runInBand` | **136 Suites / 1371 Tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; Statements 85,73 %, Branches 74,2 %, Functions 83,98 %, Lines 88,5 % |
 | `tests/content/review-overlay-controller.test.ts` | **4 / 4 PASS** |
 | `tests/content/paste-flow.test.ts` | **3 / 3 PASS** |
 
-Content script size: 1,233 → **1,060 lines**.
+Content-Script-Größe: 1.233 → **1.060 Zeilen**.
 
-### Step 8 — activity reporter
+### Schritt 8 — Activity-Reporter
 
-Done:
+Erledigt:
 
-- `src/content/activity-reporter.ts` now owns the supported-page activity
-  heartbeat, the visibility/blur/pagehide transitions and the throttle state.
-- `content-script.ts` uses `createActivityReporter(() => Boolean(settings?.enabled))`
-  for the settings-sync deps and for `init()`.
-- Removed the local `activityListenersStarted`, `lastActivityHeartbeatAt`,
-  `reportSupportedPageActivity`, `reportUserActivity`, `reportVisibility` and
-  `startSupportedPageActivityHeartbeat`.
+- `src/content/activity-reporter.ts` besitzt nun den Supported-Page-Activity-
+  Heartbeat, die Visibility-/Blur-/Pagehide-Übergänge und den Throttle-State.
+- `content-script.ts` nutzt `createActivityReporter(() => Boolean(settings?.enabled))`
+  für die Settings-Sync-Deps und für `init()`.
+- Die lokalen `activityListenersStarted`, `lastActivityHeartbeatAt`,
+  `reportSupportedPageActivity`, `reportUserActivity`, `reportVisibility` und
+  `startSupportedPageActivityHeartbeat` wurden entfernt.
 
-Verification:
+Verifikation:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **136 suites / 1371 tests PASS** |
+| `npm test -- --runInBand` | **136 Suites / 1371 Tests PASS** |
 
-Content script size: 1,060 → see current line count in the branch.
+Content-Script-Größe: 1.060 → siehe aktuelle Zeilenzahl im Branch.
 
-### Step 9 — status chip controller
+### Schritt 9 — Status-Chip-Controller
 
-Done:
+Erledigt:
 
-- New `src/content/status-chip-controller.ts` owns:
-  - `PageStatusChip` creation and refresh,
-  - `derivePageProtectionStatus` inputs (`composerMatch`, system status,
-    NER status, paste-blocked),
-  - composer lookup reporting and `probeComposer()`,
-  - critical Local AI modal,
-  - background system-status read and safe NER probe,
-  - fail-closed paste-blocked state.
-- `content-script.ts` wires `createStatusChipController({ getSettings, hasAdapterInput })`
-  and uses it from settings sync, paste flow, init and the init-failure path.
-- `settings-sync` now receives `statusChip.chip`, `statusChip.refresh`,
-  `statusChip.setSystemStatus` and `statusChip.composerMatch`.
-- The local DOM `showIndicator` implementation was replaced by the shared
-  `page-indicator` with a theme-aware wrapper.
-- Added `tests/content/status-chip-controller.test.ts` (6 cases).
+- Neues `src/content/status-chip-controller.ts` besitzt:
+  - `PageStatusChip`-Erzeugung und -Refresh,
+  - Eingaben für `derivePageProtectionStatus` (`composerMatch`, Systemstatus,
+    NER-Status, Paste-blocked),
+  - Composer-Lookup-Reporting und `probeComposer()`,
+  - kritisches Local-AI-Modal,
+  - Background-Systemstatus-Read und sicheren NER-Probe,
+  - Fail-closed Paste-blocked-State.
+- `content-script.ts` verdrahtet `createStatusChipController({ getSettings, hasAdapterInput })`
+  und nutzt ihn aus Settings-Sync, Paste-Flow, Init und dem Init-Failure-Pfad.
+- `settings-sync` erhält nun `statusChip.chip`, `statusChip.refresh`,
+  `statusChip.setSystemStatus` und `statusChip.composerMatch`.
+- Die lokale DOM-`showIndicator`-Implementierung wurde durch den geteilten
+  `page-indicator` mit einem theme-bewussten Wrapper ersetzt.
+- `tests/content/status-chip-controller.test.ts` (6 Fälle) ergänzt.
 
-Verification:
+Verifikation:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **137 suites / 1377 tests PASS** |
-| `npm run test:coverage -- --runInBand` | PASS; statements 85.55 %, branches 73.97 %, functions 83.93 %, lines 88.31 % |
+| `npm test -- --runInBand` | **137 Suites / 1377 Tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; Statements 85,55 %, Branches 73,97 %, Functions 83,93 %, Lines 88,31 % |
 | `tests/content/status-chip-controller.test.ts` | **6 / 6 PASS** |
 
-Content script size: 1,023 → **846 lines**.
+Content-Script-Größe: 1.023 → **846 Zeilen**.
 
-### Step 10 — options allowlist/blocklist models
+### Schritt 10 — Options-Allowlist-/Blocklist-Modelle
 
-Done:
+Erledigt:
 
-- Added `src/options/allowlist-model.ts`, `src/options/blocklist-model.ts`
-  and `src/options/list-error.ts`.
-- `options-model.svelte.ts` now composes both models through the existing
-  enterprise `saveAndBroadcast` path. Managed-policy precedence and audit
-  emission stay in `saveAndBroadcast`; the models only produce setting patches.
-- Removed the local allowlist/blocklist stores and methods from the model.
-- Added `tests/options/allowlist-blocklist.test.ts` covering cross-list
-  conflicts, add/remove, and category updates.
+- `src/options/allowlist-model.ts`, `src/options/blocklist-model.ts`
+  und `src/options/list-error.ts` ergänzt.
+- `options-model.svelte.ts` komponiert nun beide Modelle über den bestehenden
+  Enterprise-Pfad `saveAndBroadcast`. Managed-Policy-Präzedenz und Audit-
+  Emission bleiben in `saveAndBroadcast`; die Modelle erzeugen nur Setting-Patches.
+- Die lokalen Allowlist-/Blocklist-Stores und -Methoden wurden aus dem Modell entfernt.
+- `tests/options/allowlist-blocklist.test.ts` ergänzt, das Cross-List-
+  Konflikte, Add/Remove und Kategorie-Updates abdeckt.
 
-Verification:
+Verifikation:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **138 suites / 1381 tests PASS** |
-| `npm run test:coverage -- --runInBand` | PASS; statements 85.43 %, branches 73.89 %, functions 83.74 %, lines 88.24 % |
+| `npm test -- --runInBand` | **138 Suites / 1381 Tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; Statements 85,43 %, Branches 73,89 %, Functions 83,74 %, Lines 88,24 % |
 | `tests/options/allowlist-blocklist.test.ts` | **4 / 4 PASS** |
 
-Options model size: 852 → **814 lines**. Remaining options/popup domains need
-the same treatment, with the enterprise stores kept in the parent model until
-their own modules exist.
+Options-Modellgröße: 852 → **814 Zeilen**. Verbleibende Options-/Popup-Domains brauchen
+dieselbe Behandlung, wobei die Enterprise-Stores im Parent-Modell bleiben, bis
+ihre eigenen Module existieren.
 
-### Step 11 — options Local AI and settings actions
+### Schritt 11 — Options Local AI und Settings-Actions
 
-Done:
+Erledigt:
 
-- Added `src/options/local-ai-model.ts`, `src/options/local-ai-debug-model.ts`,
-  `src/options/debug-fixtures.ts` and `src/options/settings-actions-model.ts`.
-- `local-ai-model.ts` keeps the B2B managed-state refresh through an optional
-  `refreshSettings` hook. When supplied by the parent model, warming up,
-  enabling/disabling Local AI and rerunning the system check refresh both
-  `settings` and `managed`; the standalone module still works with the
-  refactor defaults.
-- `options-model.svelte.ts` composes `localAi.model` and `settingsActions`;
-  the local system-compatibility/warm-up functions and the local debug
-  fixtures were removed.
-- The existing `saveAndBroadcast` path stays in the parent, so
-  `policy.changed` audit events and managed locks are unchanged.
-- Added `tests/options/local-ai-model.test.ts` and
-  `tests/options/settings-actions-model.test.ts`.
+- `src/options/local-ai-model.ts`, `src/options/local-ai-debug-model.ts`,
+  `src/options/debug-fixtures.ts` und `src/options/settings-actions-model.ts` ergänzt.
+- `local-ai-model.ts` behält den B2B-Managed-State-Refresh über einen optionalen
+  `refreshSettings`-Hook. Wenn das Parent-Modell ihn liefert, aktualisieren Warm-up,
+  Aktivieren/Deaktivieren von Local AI und erneutes Ausführen des System-Checks sowohl
+  `settings` als auch `managed`; das eigenständige Modul funktioniert weiterhin mit
+  den Refactor-Defaults.
+- `options-model.svelte.ts` komponiert `localAi.model` und `settingsActions`;
+  die lokalen System-Kompatibilitäts-/Warm-up-Funktionen und die lokalen Debug-
+  Fixtures wurden entfernt.
+- Der bestehende `saveAndBroadcast`-Pfad bleibt im Parent, daher sind
+  `policy.changed`-Audit-Events und Managed-Locks unverändert.
+- `tests/options/local-ai-model.test.ts` und
+  `tests/options/settings-actions-model.test.ts` ergänzt.
 
-Verification:
+Verifikation:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **140 suites / 1388 tests PASS** |
-| `npm run test:coverage -- --runInBand` | PASS; statements 85.16 %, branches 73.25 %, functions 83.8 %, lines 88.03 % |
+| `npm test -- --runInBand` | **140 Suites / 1388 Tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; Statements 85,16 %, Branches 73,25 %, Functions 83,8 %, Lines 88,03 % |
 | `tests/options/local-ai-model.test.ts` | **5 / 5 PASS** |
 | `tests/options/settings-actions-model.test.ts` | **2 / 2 PASS** |
 
-Options model size: 814 → **582 lines**.
+Options-Modellgröße: 814 → **582 Zeilen**.
 
-### Step 12 — options vault model
+### Schritt 12 — Options-Vault-Modell
 
-Done:
+Erledigt:
 
-- Extended `src/options/vault-model.ts` from the base refactor into the full
-  B2B vault model:
-  - encrypted vault state and lock state,
-  - OS-keystore wrap/availability/provider,
-  - passphrase set/change/remove, unlock, OS unlock, lock and reset,
-  - record update/delete, export/import, clear-unpinned,
-  - audit events for encrypted/unlocked/locked/exported/reset.
-- `options-model.svelte.ts` composes `vault.model` and uses
-  `vault.refreshVaultState()` / `vault.refreshOsKeyStatus()` in init and the
-  storage listener.
-- The enterprise `saveAndBroadcast` path stays in the parent for vault settings.
-- Added `tests/options/vault-model.test.ts` covering lock, refresh, passphrase
-  paths, OS availability, record persistence, export/import and clear-unpinned.
+- `src/options/vault-model.ts` vom Basis-Refactor zum vollständigen
+  B2B-Vault-Modell erweitert:
+  - verschlüsselter Vault-State und Lock-State,
+  - OS-Keystore-Wrap/Verfügbarkeit/Provider,
+  - Passphrase setzen/ändern/entfernen, Entsperren, OS-Unlock, Lock und Reset,
+  - Record-Update/-Delete, Export/Import, Clear-Unpinned,
+  - Audit-Events für verschlüsselt/entsperrt/gesperrt/exportiert/zurückgesetzt.
+- `options-model.svelte.ts` komponiert `vault.model` und nutzt
+  `vault.refreshVaultState()` / `vault.refreshOsKeyStatus()` in Init und im
+  Storage-Listener.
+- Der Enterprise-Pfad `saveAndBroadcast` bleibt im Parent für Vault-Einstellungen.
+- `tests/options/vault-model.test.ts` ergänzt, das Lock, Refresh, Passphrase-
+  Pfade, OS-Verfügbarkeit, Record-Persistenz, Export/Import und Clear-Unpinned abdeckt.
 
-Verification:
+Verifikation:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **141 suites / 1396 tests PASS** |
-| `npm run test:coverage -- --runInBand` | PASS; statements 84.94 %, branches 73.06 %, functions 83.82 %, lines 87.82 % |
+| `npm test -- --runInBand` | **141 Suites / 1396 Tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; Statements 84,94 %, Branches 73,06 %, Functions 83,82 %, Lines 87,82 % |
 | `tests/options/vault-model.test.ts` | **8 / 8 PASS** |
 
-Options model size: 582 → **409 lines**.
+Options-Modellgröße: 582 → **409 Zeilen**.
 
-### Step 13 — options audit model
+### Schritt 13 — Options-Audit-Modell
 
-Done:
+Erledigt:
 
-- Added `src/options/audit-model.ts` with:
+- `src/options/audit-model.ts` ergänzt mit:
   - `auditEvents`, `auditVerification`, `auditBusy`,
   - `refreshAudit()`, `verifyAudit()`, `exportAudit()`, `clearAudit()`,
   - `setAuditEnabled()`, `setAuditRetentionDays()`, `setAuditMaxEntries()`.
-- `options-model.svelte.ts` composes `...audit`; the local audit stores and
-  functions were removed.
-- The audit model still calls `saveAndBroadcast`, so managed locks and
-  `policy.changed` audit remain in the parent path.
-- Added `tests/options/audit-model.test.ts` covering query, verify, export,
-  clear and settings writes.
+- `options-model.svelte.ts` komponiert `...audit`; die lokalen Audit-Stores und
+  -Funktionen wurden entfernt.
+- Das Audit-Modell ruft weiterhin `saveAndBroadcast` auf, daher bleiben Managed Locks und
+  `policy.changed`-Audit im Parent-Pfad.
+- `tests/options/audit-model.test.ts` ergänzt, das Query, Verify, Export,
+  Clear und Settings-Writes abdeckt.
 
-Verification:
+Verifikation:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **142 suites / 1401 tests PASS** |
-| `npm run test:coverage -- --runInBand` | PASS; branches 73.03 %, functions 83.93 %, lines 87.9 % |
+| `npm test -- --runInBand` | **142 Suites / 1401 Tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; Branches 73,03 %, Functions 83,93 %, Lines 87,9 % |
 | `tests/options/audit-model.test.ts` | **5 / 5 PASS** |
 
-Options model size: 409 → **348 lines**. Managed policy remains in the parent
-model until a dedicated policy model lands.
+Options-Modellgröße: 409 → **348 Zeilen**. Managed Policy bleibt im Parent-
+Modell, bis ein dediziertes Policy-Modell landet.
 
-### Step 14 — options policy and rules models
+### Schritt 14 — Options-Policy- und Rules-Modelle
 
-Done:
+Erledigt:
 
-- Added `src/options/policy-model.ts`:
-  - owns the `managed` store,
-  - `refresh()` reads `loadSettingsWithManaged()`, applies effective settings
-    and exposes the managed-policy state.
-- `options-model.svelte.ts` delegates `refreshSettings` and the managed storage
-  listener to `policy.refresh()`.
-- Added `src/options/rules-model.ts`:
-  - rule diagnostics,
-  - adapter health,
-  - clear rule hits,
-  - local rule test through the detection pipeline,
-  - custom-site permission grant and sync.
-- The storage listener still observes the rule/adapter keys and delegates to
-  the rules model.
-- Added `tests/options/policy-model.test.ts` and
-  `tests/options/rules-model.test.ts`.
+- `src/options/policy-model.ts` ergänzt:
+  - besitzt den `managed`-Store,
+  - `refresh()` liest `loadSettingsWithManaged()`, wendet effektive Settings an
+    und exponiert den Managed-Policy-State.
+- `options-model.svelte.ts` delegiert `refreshSettings` und den Managed-Storage-
+  Listener an `policy.refresh()`.
+- `src/options/rules-model.ts` ergänzt:
+  - Regel-Diagnose,
+  - Adapter-Health,
+  - Regel-Treffer löschen,
+  - lokaler Regel-Test über die Detektionspipeline,
+  - Custom-Site-Berechtigungsgewährung und -Sync.
+- Der Storage-Listener beobachtet weiterhin die Regel-/Adapter-Keys und delegiert an
+  das Rules-Modell.
+- `tests/options/policy-model.test.ts` und
+  `tests/options/rules-model.test.ts` ergänzt.
 
-Verification:
+Verifikation:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **144 suites / 1406 tests PASS** |
-| `npm run test:coverage -- --runInBand` | PASS; branches 72.96 %, functions 83.97 %, lines 87.94 % |
+| `npm test -- --runInBand` | **144 Suites / 1406 Tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; Branches 72,96 %, Functions 83,97 %, Lines 87,94 % |
 | `tests/options/policy-model.test.ts` | **1 / 1 PASS** |
 | `tests/options/rules-model.test.ts` | **4 / 4 PASS** |
 
-Options model size: 348 → **267 lines**.
+Options-Modellgröße: 348 → **267 Zeilen**.
 
-### Step 15 — options enforcement and popup navigation/categories
+### Schritt 15 — Options-Enforcement und Popup-Navigation/Kategorien
 
-Done:
+Erledigt:
 
-- Added `src/options/enforcement-model.ts` for `setEnforcementMode()` through
-  the shared `saveAndBroadcast` path.
-- Added `src/popup/models/navigation-model.ts`,
-  `src/popup/models/status-pill.ts` and
-  `src/popup/models/categories-model.ts`.
-- `popup-model.svelte.ts` now composes navigation and categories, re-exports
-  the shared types (`TabId`, `TabDefinition`, `StatusPill`, `StatusTone`,
-  `DetectionCategory`, `DetectionCategoryId`) and delegates category
-  apply/toggle/set/restore to the model.
-- Added `tests/popup/navigation-categories-model.test.ts`.
+- `src/options/enforcement-model.ts` für `setEnforcementMode()` über
+  den geteilten `saveAndBroadcast`-Pfad ergänzt.
+- `src/popup/models/navigation-model.ts`,
+  `src/popup/models/status-pill.ts` und
+  `src/popup/models/categories-model.ts` ergänzt.
+- `popup-model.svelte.ts` komponiert nun Navigation und Kategorien, re-exportiert
+  die geteilten Typen (`TabId`, `TabDefinition`, `StatusPill`, `StatusTone`,
+  `DetectionCategory`, `DetectionCategoryId`) und delegiert Kategorie-
+  Apply/Toggle/Set/Restore an das Modell.
+- `tests/popup/navigation-categories-model.test.ts` ergänzt.
 
-Verification:
+Verifikation:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **145 suites / 1410 tests PASS** |
-| `npm run test:coverage -- --runInBand` | PASS; branches 73.02 %, functions 84.28 %, lines 88.03 % |
+| `npm test -- --runInBand` | **145 Suites / 1410 Tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; Branches 73,02 %, Functions 84,28 %, Lines 88,03 % |
 | `tests/popup/navigation-categories-model.test.ts` | **4 / 4 PASS** |
 
-Popup model size: 582 → **531 lines**.
+Popup-Modellgröße: 582 → **531 Zeilen**.
 
-### Step 16 — popup vault and protection models
+### Schritt 16 — Popup-Vault- und Protection-Modelle
 
-Done:
+Erledigt:
 
-- Added `src/popup/models/vault-model.ts` (extended from the base refactor
-  with `vaultLocked`).
-- Added `src/popup/models/protection-model.ts`,
-  `src/popup/models/ner-status-model.ts` and
-  `src/popup/models/detection-config.ts`.
-- `popup-model.svelte.ts` now composes both models:
-  - vault lock/count and memory/replacement settings,
-  - enabled/WASM/NER/system/composer state,
-  - NER warm-up/refresh/render and page-protection lookup.
-- Managed policy remains in the parent model and is set during `init()` before
-  the protection model is initialized. The protection model uses the
-  already-loaded settings (`getSettings()`), so it cannot bypass managed
-  precedence.
-- Added `tests/popup/vault-model.test.ts` and
-  `tests/popup/protection-model.test.ts` (the latter reused from the refactor
-  branch and still passes against the B2B model).
+- `src/popup/models/vault-model.ts` ergänzt (vom Basis-Refactor um
+  `vaultLocked` erweitert).
+- `src/popup/models/protection-model.ts`,
+  `src/popup/models/ner-status-model.ts` und
+  `src/popup/models/detection-config.ts` ergänzt.
+- `popup-model.svelte.ts` komponiert nun beide Modelle:
+  - Vault-Lock/Count und Memory-/Replacement-Einstellungen,
+  - Enabled/WASM/NER/System/Composer-State,
+  - NER-Warm-up/Refresh/Render und Page-Protection-Lookup.
+- Managed Policy bleibt im Parent-Modell und wird während `init()` gesetzt, bevor
+  das Protection-Modell initialisiert wird. Das Protection-Modell nutzt die
+  bereits geladenen Settings (`getSettings()`), kann Managed-
+  Präzedenz also nicht umgehen.
+- `tests/popup/vault-model.test.ts` und
+  `tests/popup/protection-model.test.ts` ergänzt (letzteres vom Refactor-
+  Branch wiederverwendet und besteht weiterhin gegen das B2B-Modell).
 
-Verification:
+Verifikation:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **147 suites / 1422 tests PASS** |
-| `npm run test:coverage -- --runInBand` | PASS; branches 73.23 %, functions 84.62 %, lines 88.2 % |
+| `npm test -- --runInBand` | **147 Suites / 1422 Tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; Branches 73,23 %, Functions 84,62 %, Lines 88,2 % |
 | `tests/popup/vault-model.test.ts` | **3 / 3 PASS** |
 | `tests/popup/protection-model.test.ts` | **9 / 9 PASS** |
 
-Popup model size: 531 → **355 lines**.
+Popup-Modellgröße: 531 → **355 Zeilen**.
 
-### Step 17 — popup settings and test models
+### Schritt 17 — Popup-Settings- und Test-Modelle
 
-Done:
+Erledigt:
 
-- Added `src/popup/models/settings-model.ts`:
-  - minConfidence/debug/clipboard stores,
-  - NER model choice and choices,
-  - options/external links,
-  - settings writes through `saveAndBroadcast`; debug writes directly.
-- Added `src/popup/models/test-model.ts`:
-  - test input/run state/result/run count/feedback counts,
-  - detection run with allowlist/threshold/NER formatting,
-  - run-mock alias,
-  - feedback clear + stats refresh.
-- `popup-model.svelte.ts` composes both models. Protection/Test receive `nerModel`
-  lazily from the settings model, avoiding a circular initialization while
-  keeping the settings model as the single NER-model owner.
-- Added `tests/popup/settings-model.test.ts` and
-  `tests/popup/test-model.test.ts`.
+- `src/popup/models/settings-model.ts` ergänzt:
+  - minConfidence/Debug/Clipboard-Stores,
+  - NER-Modellauswahl und -optionen,
+  - Options-/externe Links,
+  - Settings-Writes über `saveAndBroadcast`; Debug schreibt direkt.
+- `src/popup/models/test-model.ts` ergänzt:
+  - Test-Input/Run-State/Result/Run-Count/Feedback-Zählungen,
+  - Detection-Lauf mit Allowlist/Threshold/NER-Formatierung,
+  - run-mock-Alias,
+  - Feedback-Clear + Stats-Refresh.
+- `popup-model.svelte.ts` komponiert beide Modelle. Protection/Test erhalten `nerModel`
+  lazy vom Settings-Modell, was eine zirkuläre Initialisierung vermeidet und
+  das Settings-Modell als einzigen NER-Modell-Eigentümer behält.
+- `tests/popup/settings-model.test.ts` und
+  `tests/popup/test-model.test.ts` ergänzt.
 
-Verification:
+Verifikation:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
 | `npx tsc --noEmit -p tsconfig.json` | PASS |
-| `npm test -- --runInBand` | **149 suites / 1430 tests PASS** |
-| `npm run test:coverage -- --runInBand` | PASS; branches 73.2 %, functions 84.67 %, lines 88.69 % |
+| `npm test -- --runInBand` | **149 Suites / 1430 Tests PASS** |
+| `npm run test:coverage -- --runInBand` | PASS; Branches 73,2 %, Functions 84,67 %, Lines 88,69 % |
 | `tests/popup/settings-model.test.ts` | **5 / 5 PASS** |
 | `tests/popup/test-model.test.ts` | **3 / 3 PASS** |
 
-Popup model size: 355 → **258 lines**. All popup domains are now extracted.
+Popup-Modellgröße: 355 → **258 Zeilen**. Alle Popup-Domains sind nun extrahiert.

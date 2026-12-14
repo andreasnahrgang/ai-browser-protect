@@ -1,83 +1,82 @@
 <!-- doc-face: evidence -->
-# Browser and OS coverage matrix
+# Browser- und OS-Coverage-Matrix
 
-The pilot must not assume that an extension that works in one browser/OS pair
-works everywhere. This page records what CI actually exercises and what remains
-manual.
+Der Pilot darf nicht annehmen, dass eine Extension, die in einem Browser/OS-Paar
+funktioniert, überall funktioniert. Diese Seite zeichnet auf, was CI tatsächlich
+übt und was manuell bleibt.
 
-## Browser matrix
+## Browser-Matrix
 
-| Browser | OS | Status | Evidence |
+| Browser | OS | Status | Evidenz |
 |---|---|---|---|
-| Chromium / Chrome for Testing (Playwright) | Ubuntu, Windows (all CI tiers), macOS (developer machine) | CI | `DAST smoke` matrix, `PG_BROWSER=chromium`; see [ci-minutes-budget.md](ci-minutes-budget.md) |
-| Google Chrome (branded) | Windows/macOS/Linux | **Manual/pilot** | Packaged install; branded builds block `--load-extension` |
-| Microsoft Edge (branded) | Windows | **Manual/pilot** | Edge Add-ons (hidden) or self-hosted CRX via policy; developer-mode sideload only for the pilot |
+| Chromium / Chrome for Testing (Playwright) | Ubuntu, Windows (alle CI-Tiers), macOS (Entwicklermaschine) | CI | `DAST smoke`-Matrix, `PG_BROWSER=chromium`; siehe [ci-minutes-budget.md](ci-minutes-budget.md) |
+| Google Chrome (gebrandet) | Windows/macOS/Linux | **Manuell/Pilot** | Paketierte Installation; gebrandete Builds blocken `--load-extension` |
+| Microsoft Edge (gebrandet) | Windows | **Manuell/Pilot** | Edge Add-ons (versteckt) oder selbst gehostetes CRX per Policy; Developer-Mode-Sideload nur für den Pilot; API-Abdeckung: [browser-support-matrix.md](browser-support-matrix.md) |
 
-The automated harness launches an unpacked build in Chromium (Chrome for
-Testing). Google Chrome and Edge branded builds no longer accept
-`--load-extension`, so those browsers need the packaged extension from the
-store, an enterprise policy, or a manual developer-mode install. They remain a
-manual pilot smoke, not a CI claim.
+Der automatisierte Harness startet einen unpacked Build in Chromium (Chrome for
+Testing). Gebrandete Builds von Google Chrome und Edge akzeptieren
+`--load-extension` nicht mehr, daher brauchen diese Browser die paketierte Extension aus
+dem Store, eine Enterprise-Policy oder eine manuelle Developer-Mode-Installation. Sie bleiben ein
+manueller Pilot-Smoke-Test, keine CI-Aussage.
 
-## OS matrix
+## OS-Matrix
 
-| OS | Tests | Evidence |
+| OS | Tests | Evidenz |
 |---|---|---|
-| Ubuntu | Jest, Rust, Go, Go NMH, browser harness | `validate`, `go` matrix, `dast` matrix |
-| Windows | Go NMH (DPAPI), installer/uninstaller, Chrome/Edge harness | `go` matrix, `Build Company Secrets`, `dast` matrix |
-| macOS | Go NMH (Keychain), browser harness | developer machine (`go test ./...`, extension harness), manual pilot; no CI leg (billed at 10x, see [ci-minutes-budget.md](ci-minutes-budget.md)) |
-| Linux | Go NMH (libsecret), browser harness | `go` matrix, `dast` matrix |
+| Ubuntu | Jest, Rust, Go, Go NMH, Browser-Harness | `validate`, `go`-Matrix, `dast`-Matrix |
+| Windows | Go NMH (DPAPI), Installer/Uninstaller, Chrome/Edge-Harness | `go`-Matrix, `Build Company Secrets`, `dast`-Matrix |
+| macOS | Go NMH (Keychain), Browser-Harness | Entwicklermaschine (`go test ./...`, Extension-Harness), manueller Pilot; kein CI-Leg (mit 10x abgerechnet, siehe [ci-minutes-budget.md](ci-minutes-budget.md)) |
+| Linux | Go NMH (libsecret), Browser-Harness | `go`-Matrix, `dast`-Matrix |
 
-Native host installation is packaged and integration-tested on Windows. macOS
-and Linux use the built binary and the OS keystore; they are covered by native
-Go tests and the browser harness, but there is no MSI/Intune installer for them
-yet.
+Die Installation des Native Host ist auf Windows paketiert und per Integrationstest geprüft. macOS
+und Linux nutzen das gebaute Binary und den OS-Keystore; sie werden durch native
+Go-Tests und den Browser-Harness abgedeckt, aber es gibt noch keinen MSI/Intune-Installer für sie.
 
-## Running locally
+## Lokal ausführen
 
 ```bash
 npm ci
 npm run build:ext
 
-# bundled Chromium
+# gebündeltes Chromium
 npm run test:e2e:harness
 
-# channel browsers
-PG_BROWSER=chrome npm run test:e2e:harness   # only where the branded build allows loading
-PG_BROWSER=msedge npm run test:e2e:harness   # only where the branded build allows loading
+# Channel-Browser
+PG_BROWSER=chrome npm run test:e2e:harness   # nur wo der gebrandete Build das Laden erlaubt
+PG_BROWSER=msedge npm run test:e2e:harness   # nur wo der gebrandete Build das Laden erlaubt
 ```
 
-Playwright installs the requested channel with
-`npx playwright install <browser>`; CI does this per matrix entry.
+Playwright installiert den angeforderten Channel mit
+`npx playwright install <browser>`; CI tut das pro Matrix-Eintrag.
 
-## Limits
+## Grenzen
 
-- **Branded Chrome/Edge are not automated in CI.** Recent branded builds
-  disable `--load-extension`; the CI harness uses Chromium/Chrome for Testing.
-  A real Chrome/Edge packaged-install smoke remains manual.
-- **Edge is a separate channel.** A Chrome Web Store listing reaches Edge only
-  through a per-user "allow extensions from other stores" opt-in that no
-  policy sets. Edge fleets use an Edge Add-ons listing (public or hidden) or a
-  self-hosted CRX; Edge only force-installs a self-hosted extension on
-  AD-joined Windows or MDM-managed macOS. See
+- **Gebrandetes Chrome/Edge werden in CI nicht automatisiert.** Neuere gebrandete Builds
+  deaktivieren `--load-extension`; der CI-Harness nutzt Chromium/Chrome for Testing.
+  Ein echter Paketinstall-Smoke-Test für Chrome/Edge bleibt manuell.
+- **Edge ist ein separater Kanal.** Ein Chrome-Web-Store-Listing erreicht Edge nur
+  über ein per-user „allow extensions from other stores“-Opt-in, das keine
+  Policy setzt. Edge-Flotten nutzen ein Edge-Add-ons-Listing (öffentlich oder versteckt) oder ein
+  selbst gehostetes CRX; Edge erzwingt die Installation einer selbst gehosteten Extension nur auf
+  AD-beigetretenem Windows oder MDM-verwaltetem macOS. Siehe
   [ADR 0005](../adr/0005-extension-distribution.md#amendment-2026-11-29-edge-is-not-served-by-the-chrome-web-store).
-- **Firefox is out of scope permanently.** The extension uses Chrome MV3 APIs
-  and native messaging, and no business case funds a separate Firefox
-  packaging, signing, and test track. See
+- **Firefox ist dauerhaft außerhalb des Geltungsbereichs.** Die Extension nutzt Chrome-MV3-APIs
+  und Native Messaging, und kein Business Case finanziert einen separaten Firefox-
+  Packaging-, Signing- und Test-Track. Siehe
   [ADR 0004](../adr/0004-platform-scope.md#amendment-2026-11-29-firefox-is-permanently-out-of-scope).
-- The browser matrix is a smoke test of the harness pages, not every supported
-  chat provider. Real-account smoke remains a pilot checklist item.
-- macOS/Linux do not have a signed installer in this repository; administrators
-  deploy the extension and host binary through their own tooling.
-- CI runners are not customer images. Browser extensions, proxies, and MDM
-  policies can still differ on managed endpoints.
-- A green matrix is evidence, not a compliance certification.
+- Die Browser-Matrix ist ein Smoke-Test der Harness-Seiten, nicht jedes unterstützten
+  Chat-Providers. Der Real-Account-Smoke-Test bleibt ein Punkt der Pilot-Checkliste.
+- macOS/Linux haben in diesem Repository keinen signierten Installer; Administratoren
+  deployen die Extension und das Host-Binary über ihre eigene Tooling-Umgebung.
+- CI-Runner sind keine Kunden-Images. Browser-Extensions, Proxies und MDM-
+  Policies können auf verwalteten Endpunkten trotzdem abweichen.
+- Eine grüne Matrix ist Evidenz, keine Compliance-Zertifizierung.
 
-## CI references
+## CI-Referenzen
 
-- `.github/workflows/ci.yml` → `go` matrix (OS) and `dast` matrix (browser),
-  Linux and Windows on every tier. Cost tiers:
+- `.github/workflows/ci.yml` → `go`-Matrix (OS) und `dast`-Matrix (Browser),
+  Linux und Windows auf jedem Tier. Kostentiers:
   [ci-minutes-budget.md](ci-minutes-budget.md).
-- `.github/workflows/docs.yml` → docs gate for Markdown-only pull requests.
-- `.github/workflows/build-company-secrets.yml` → Windows installer and
-  uninstall integration test.
+- `.github/workflows/docs.yml` → Docs-Gate für reine Markdown-Pull-Requests.
+- `.github/workflows/build-company-secrets.yml` → Windows-Installer- und
+  Uninstall-Integrationstest.

@@ -1,124 +1,124 @@
 <!-- doc-face: evidence -->
-# Company rule bundles: atomic apply, LKG, rollback
+# Firmenregel-Bundles: atomares Anwenden, LKG, Rollback
 
-Company rules can disable part of a tenant's protection if they are applied
-half-way. The bundle contract is therefore all-or-nothing.
+Firmenregeln können einen Teil des Schutzes eines Tenants deaktivieren, wenn sie
+halb angewendet werden. Der Bundle-Vertrag ist daher Alles-oder-nichts.
 
-## Schema v2 and v1 migration
+## Schema v2 und v1-Migration
 
-The current bundle schema is version 2:
+Das aktuelle Bundle-Schema ist Version 2:
 
 ```json
 { "schemaVersion": 2, "rules": [...] }
 ```
 
-v1 was a bare `{ "rules": [...] }` file (or, in managed policy, a rules array)
-with no schema marker. Both are accepted:
+v1 war eine bloße `{ "rules": [...] }`-Datei (oder, in Managed Policy, ein Rules-Array)
+ohne Schema-Marker. Beides wird akzeptiert:
 
-- v1 is migrated in memory: missing `schemaVersion` becomes 2, `lastSynced`
-  defaults to 0, `source` defaults to `intune`, and `version` defaults to 1.
-- v2 adds optional `description` (max 500 characters) and `tags` (max 20
-  strings of 64 characters) per rule. Both are metadata only.
-- `schemaVersion` 3 or newer is rejected; there is no silent downgrade.
-- The native host returns `schemaVersion: 2` and accepts v1 files.
-- The cache stores `schemaVersion: 2`.
+- v1 wird im Speicher migriert: fehlendes `schemaVersion` wird 2, `lastSynced`
+  ist standardmäßig 0, `source` standardmäßig `intune` und `version` standardmäßig 1.
+- v2 ergänzt pro Regel optional `description` (max. 500 Zeichen) und `tags` (max. 20
+  Strings à 64 Zeichen). Beides sind nur Metadaten.
+- `schemaVersion` 3 oder neuer wird abgelehnt; es gibt kein stilles Downgrade.
+- Der Native Host gibt `schemaVersion: 2` zurück und akzeptiert v1-Dateien.
+- Der Cache speichert `schemaVersion: 2`.
 
-Migration lives in `src/shared/company-rule-schema.ts`; the Go host mirrors the
-acceptance rule in `loadRules`.
+Die Migration lebt in `src/shared/company-rule-schema.ts`; der Go-Host spiegelt die
+Akzeptanzregel in `loadRules`.
 
-## Validation before apply
+## Validierung vor dem Anwenden
 
-`validateCompanyRuleBundle` checks every rule before anything reaches WASM:
+`validateCompanyRuleBundle` prüft jede Regel, bevor etwas WASM erreicht:
 
-- rule ID present and unique
-- `enabled` is a boolean
-- pattern present, within 2,048 characters, and RE2-safe
-- entity type is one of `PROJECT_CODE`, `TICKET_ID`, `INTERNAL_REF`, `CUSTOM_SECRET`
-- replacement template present and at most 256 characters
-- priority 100–200
-- source `intune`
-- version at least 1
-- bundle at most 5,000 rules
+- Regel-ID vorhanden und eindeutig
+- `enabled` ist ein Boolean
+- Pattern vorhanden, innerhalb 2.048 Zeichen und RE2-sicher
+- Entity-Typ ist einer von `PROJECT_CODE`, `TICKET_ID`, `INTERNAL_REF`, `CUSTOM_SECRET`
+- Ersetzungs-Template vorhanden und höchstens 256 Zeichen
+- Priorität 100–200
+- Quelle `intune`
+- Version mindestens 1
+- Bundle höchstens 5.000 Regeln
 
-A disabled rule is valid and counted as skipped. Any error rejects the **whole
-bundle**: no `UPDATE_COMPANY_RULES` message is sent for the new rules, and the
-cache is not replaced.
+Eine deaktivierte Regel ist gültig und wird als übersprungen gezählt. Jeder Fehler lehnt das **ganze
+Bundle** ab: Für die neuen Regeln wird keine `UPDATE_COMPANY_RULES`-Nachricht gesendet und der
+Cache wird nicht ersetzt.
 
-## Last known good (LKG)
+## Last Known Good (LKG)
 
-The local cache under `companySecretsCache` is the LKG. It is written only
-after a bundle has been validated, accepted by the offscreen document, and
-applied.
+Der lokale Cache unter `companySecretsCache` ist das LKG. Er wird erst
+geschrieben, nachdem ein Bundle validiert, vom Offscreen-Dokument akzeptiert und
+angewendet wurde.
 
-When a bundle is rejected:
+Wenn ein Bundle abgelehnt wird:
 
-1. The new rules are not applied.
-2. The cache is untouched.
-3. If `fallbackToCache` is enabled, the cached LKG is re-applied.
-4. The sync log records `success: false`, `source: 'cache'`, and the rejected
-   rule count.
-5. The audit log gets a metadata-only `rule.rejected` event with the rule IDs
-   and an `error` event.
+1. Die neuen Regeln werden nicht angewendet.
+2. Der Cache bleibt unberührt.
+3. Wenn `fallbackToCache` aktiviert ist, wird das gecachte LKG erneut angewendet.
+4. Das Sync-Log zeichnet `success: false`, `source: 'cache'` und die Anzahl
+   abgelehnter Regeln auf.
+5. Das Audit-Log erhält ein metadata-only `rule.rejected`-Event mit den Regel-IDs
+   und ein `error`-Event.
 
-If there is no usable LKG, company rules stay as they were (the offscreen
-document was never asked to replace them) and the sync reports failure.
+Wenn es kein nutzbares LKG gibt, bleiben die Firmenregeln, wie sie waren (das Offscreen-
+Dokument wurde nie gebeten, sie zu ersetzen), und der Sync meldet einen Fehler.
 
 ## Rollback
 
-The automatic fallback expires the cache after `maxCacheAgeHours`. An explicit
-operator rollback must not be blocked by that window, so
-`rollbackCompanyRules()` applies the cached LKG regardless of age. It still
-validates the cached bundle; a corrupted cache is rejected rather than applied.
+Der automatische Fallback lässt den Cache nach `maxCacheAgeHours` verfallen. Ein expliziter
+Operator-Rollback darf von diesem Fenster nicht blockiert werden, daher
+wendet `rollbackCompanyRules()` das gecachte LKG unabhängig vom Alter an. Es
+validiert das gecachte Bundle weiterhin; ein beschädigter Cache wird abgelehnt statt angewendet.
 
-There is no multi-version history yet. The cache holds one last known good
-bundle; a future version can keep a bounded history if operators need to roll
-back further.
+Es gibt noch keine Multi-Version-Historie. Der Cache hält ein letztes bekanntes gutes
+Bundle; eine künftige Version kann eine begrenzte Historie halten, wenn Operatoren weiter
+zurückrollen müssen.
 
-## WASM atomicity
+## WASM-Atomarität
 
-The JavaScript layer validates first, but the Rust matcher is the final
-authority. `update_company_rules` compiles every rule, returns an error if any
-rule is unsupported, and only replaces the process-global rule vector when all
-rules compiled. The offscreen document turns that into
-`{ success: false, error }`, so the service worker never assumes a partial
-apply.
+Die JavaScript-Schicht validiert zuerst, aber der Rust-Matcher ist die letzte
+Instanz. `update_company_rules` kompiliert jede Regel, gibt einen Fehler zurück, wenn eine
+Regel nicht unterstützt wird, und ersetzt den prozessglobalen Regel-Vektor erst, wenn alle
+Regeln kompiliert sind. Das Offscreen-Dokument macht daraus
+`{ success: false, error }`, sodass der Service Worker nie einen teilweisen
+Apply annimmt.
 
-## Replacement in the paste
+## Ersetzung im Paste
 
-`replacementTemplate` is part of the rule contract: the extension, the Go
-host, and the pack gate all reject a rule without one, and the value travels
-with the rule into the Rust matcher. It does not, in this build, choose the
-text that is actually inserted. The replacement a user sees comes from the
-same machinery as personal-data findings:
+`replacementTemplate` ist Teil des Regelvertrags: Die Extension, der Go-
+Host und das Pack-Gate lehnen alle eine Regel ohne Template ab, und der Wert reist
+mit der Regel in den Rust-Matcher. In diesem Build wählt er jedoch nicht den
+Text, der tatsächlich eingefügt wird. Die Ersetzung, die ein Nutzer sieht, kommt aus
+derselben Maschinerie wie bei personenbezogenen Daten:
 
-- without the identity vault, `anonymize` inserts `[ENTITY_TYPE_n]`
-  placeholders (for example `[PROJECT_CODE_1]`), counted per entity type;
-- with the vault, `anonymizeWithVault` inserts the record's active
-  replacement — the typed placeholder or a synthetic value, per the
-  record's replacement mode.
+- ohne Identity Vault fügt `anonymize` `[ENTITY_TYPE_n]`-
+  Platzhalter ein (zum Beispiel `[PROJECT_CODE_1]`), pro Entity-Typ gezählt;
+- mit Vault fügt `anonymizeWithVault` die aktive
+  Ersetzung des Datensatzes ein — den typisierten Platzhalter oder einen synthetischen Wert, je nach
+  Ersetzungsmodus des Datensatzes.
 
-A rule's `replacementTemplate` is therefore authoring intent today, not an
-output driver: a pack or policy that relies on a specific replacement string
-has no effect yet. The paste placeholder is built from the entity type; the
-`customEntityType` label surfaces in the rule test console. Whether the
-template should drive the replacement, or be simplified out of the contract,
-is an open product decision; until it is made, this section is the honest
-description of what ships.
+Das `replacementTemplate` einer Regel ist heute daher Autoring-Absicht, kein
+Output-Treiber: Ein Pack oder eine Policy, das auf einen bestimmten Ersetzungsstring setzt,
+hat noch keine Wirkung. Der Paste-Platzhalter wird aus dem Entity-Typ gebaut; das
+`customEntityType`-Label erscheint in der Rule-Test-Konsole. Ob das
+Template die Ersetzung treiben soll oder aus dem Vertrag vereinfacht werden sollte,
+ist eine offene Produktentscheidung; bis sie getroffen ist, beschreibt dieser Abschnitt ehrlich,
+was ausgeliefert wird.
 
 ## Tests
 
-- `tests/shared/company-rule-bundle.test.ts` — valid/disabled bundles, one bad
-  rule rejects all, duplicate IDs, over-limit bundles.
-- `tests/background/company-secrets-sync.test.ts` — invalid bundle leaves the
-  cache untouched, re-applies LKG, no cache means no apply, rollback ignores
-  the normal cache age.
-- `crate/src/regex_recognizers.rs` — invalid WASM bundle leaves the previous
-  rules active.
+- `tests/shared/company-rule-bundle.test.ts` — gültige/deaktivierte Bundles, eine schlechte
+  Regel lehnt alle ab, doppelte IDs, überlimitierte Bundles.
+- `tests/background/company-secrets-sync.test.ts` — ungültiges Bundle lässt den
+  Cache unberührt, wendet LKG erneut an, kein Cache bedeutet kein Apply, Rollback ignoriert
+  das normale Cache-Alter.
+- `crate/src/regex_recognizers.rs` — ungültiges WASM-Bundle lässt die vorherigen
+  Regeln aktiv.
 
-## Limits
+## Grenzen
 
-- The LKG cache is subject to `maxCacheAgeHours` for automatic fallback.
-- Explicit rollback needs a cache; once expired and purged, there is nothing
-  older to restore.
-- Rule bundles are validated structurally, not semantically. A valid regex can
-  still be a bad detection rule; the preview/test console work is separate.
+- Der LKG-Cache unterliegt für den automatischen Fallback `maxCacheAgeHours`.
+- Ein expliziter Rollback braucht einen Cache; ist er abgelaufen und gelöscht, gibt es nichts
+  Älteres zum Wiederherstellen.
+- Regel-Bundles werden strukturell validiert, nicht semantisch. Eine gültige Regex kann
+  trotzdem eine schlechte Erkennungsregel sein; die Arbeit an Preview/Test-Konsole ist separat.

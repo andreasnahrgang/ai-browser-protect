@@ -30,7 +30,7 @@ above (`pii@dfki.de`). See `PRIVACY.md` for the full data-protection policy.
 
 | Version | Support |
 | --- | --- |
-| `0.2.x` public beta | Security and privacy reports accepted |
+| `0.6.x` public beta | Security and privacy reports accepted |
 | earlier private/local versions | Not publicly supported |
 
 ## Security Expectations

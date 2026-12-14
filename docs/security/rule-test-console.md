@@ -1,63 +1,62 @@
 <!-- doc-face: evidence -->
-# Rule test console
+# Rule-Test-Konsole
 
-The options page includes a local sample tester for company rules. Operators can
-paste a synthetic text and see which active rules match, which placeholder would
-be produced, and the rule ID. Nothing is uploaded, stored, or written to the
-audit log.
+Die Options-Seite enthält einen lokalen Beispiel-Tester für Firmenregeln. Operatoren können
+einen synthetischen Text einfügen und sehen, welche aktiven Regeln matchen, welcher Platzhalter
+erzeugt würde und welche Regel-ID dazugehört. Nichts wird hochgeladen, gespeichert oder ins
+Audit-Log geschrieben.
 
-## How it works
+## Funktionsweise
 
-1. The operator enters a synthetic sample.
-2. The options page sends a normal `DETECT_PII` request with
-   `testConsole: true` to the background.
-3. The background forwards it to the offscreen WASM matcher with the current
-   settings.
-4. The result is rendered locally: type, placeholder, rule ID, score, matched
-   text.
-5. The request is marked as a test, so the background does not write a
-   `detection.*` audit event.
+1. Der Operator gibt ein synthetisches Beispiel ein.
+2. Die Options-Seite sendet eine normale `DETECT_PII`-Anfrage mit
+   `testConsole: true` an den Background.
+3. Der Background leitet sie mit den aktuellen Einstellungen an den Offscreen-WASM-Matcher weiter.
+4. Das Ergebnis wird lokal gerendert: Typ, Platzhalter, Regel-ID, Score, gematchter
+   Text.
+5. Die Anfrage ist als Test markiert, daher schreibt der Background kein
+   `detection.*`-Audit-Event.
 
-The sample exists only in the options page memory and the offscreen request. It
-is not persisted in `chrome.storage`, not sent to the native host, and not sent
-over the network.
+Das Beispiel existiert nur im Speicher der Options-Seite und in der Offscreen-Anfrage. Es
+wird nicht in `chrome.storage` persistiert, nicht an den Native Host gesendet und nicht
+über das Netzwerk gesendet.
 
-## What the table shows
+## Was die Tabelle zeigt
 
-| Column | Meaning |
+| Spalte | Bedeutung |
 |---|---|
-| Type | Effective label: built-in type or custom company label |
-| Placeholder | `[LABEL_n]` that the normal replacement flow would use |
-| Rule | Company rule ID, or `—` for built-in detectors |
-| Score | Detector confidence |
-| Match | The matched text from the synthetic sample |
+| Typ | Effektives Label: eingebauter Typ oder Custom-Firmenlabel |
+| Platzhalter | `[LABEL_n]`, den der normale Ersetzungs-Flow nutzen würde |
+| Regel | Firmenregel-ID oder `—` für eingebaute Detektoren |
+| Score | Detektor-Confidence |
+| Match | Der gematchte Text aus dem synthetischen Beispiel |
 
-At most 200 matches are rendered. The console does not alter the vault,
-feedback, settings, or rule cache.
+Es werden höchstens 200 Treffer gerendert. Die Konsole verändert weder Vault,
+Feedback, Einstellungen noch Regel-Cache.
 
-## Privacy
+## Datenschutz
 
-- Use synthetic examples, never real personal data. The sample is still visible
-  on the options page and in browser memory.
-- No network request is made by the test console.
-- No audit event is written for a `testConsole` request.
-- Detection still uses the packaged local model and the active company rules;
-  no remote inference.
-- Browser devtools can see the message payload, as with any extension page.
+- Synthetische Beispiele nutzen, nie echte personenbezogene Daten. Das Beispiel ist weiterhin
+  auf der Options-Seite und im Browser-Speicher sichtbar.
+- Die Test-Konsole stellt keine Netzwerk-Anfrage.
+- Für eine `testConsole`-Anfrage wird kein Audit-Event geschrieben.
+- Die Erkennung nutzt weiterhin das paketierte lokale Modell und die aktiven Firmenregeln;
+  keine Remote-Inferenz.
+- Browser-Devtools können den Nachrichten-Payload sehen, wie bei jeder Extension-Seite.
 
-## Limits
+## Grenzen
 
-- It is a detector preview, not a benchmark. A miss here is not a guarantee that
-  the rule is wrong, and a hit is not a judgement that the text is sensitive.
-- It uses the same WASM matcher as paste review, but not the vault replay or
-  review-overlay filtering.
-- The score is detector confidence, not a legal risk score.
-- The console does not test policy delivery, signing, or lifecycle.
+- Es ist eine Detektor-Vorschau, kein Benchmark. Ein Miss hier ist keine Garantie, dass
+  die Regel falsch ist, und ein Treffer ist kein Urteil, dass der Text sensibel ist.
+- Es nutzt denselben WASM-Matcher wie das Paste-Review, aber nicht das Vault-Replay oder
+  die Filterung des Review-Overlays.
+- Der Score ist Detektor-Confidence, kein rechtlicher Risiko-Score.
+- Die Konsole testet weder Policy-Auslieferung, Signierung noch Lebenszyklus.
 
 ## Tests
 
-- `tests/shared/rule-test-console.test.ts` — labels, placeholders, byte offsets,
-  custom company labels, match cap.
-- `tests/background/message-validation.test.ts` — options may send a detection
-  request; other contexts remain restricted.
-- `svelte-check` covers the card markup and model typing.
+- `tests/shared/rule-test-console.test.ts` — Labels, Platzhalter, Byte-Offsets,
+  Custom-Firmenlabels, Match-Cap.
+- `tests/background/message-validation.test.ts` — die Options-Seite darf eine Detection-
+  Anfrage senden; andere Kontexte bleiben eingeschränkt.
+- `svelte-check` deckt das Karten-Markup und die Modell-Typisierung ab.

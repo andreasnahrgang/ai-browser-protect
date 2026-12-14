@@ -1,52 +1,52 @@
 <!-- doc-face: evidence -->
-# Licensing: Apache-2.0 for the repository, commercial terms for the enterprise layer
+# Lizenzierung: Apache-2.0 für das Repository, kommerzielle Bedingungen für die Enterprise-Schicht
 
-- **Status:** Accepted — 2026-11-26
-- **Accepted with:** Keep the repository under Apache-2.0; the public core stays open source, and
-  the commercial enterprise layer may be offered under separate terms.
-- **Date:** 2026-11-26
+- **Status:** Angenommen — 2026-11-26
+- **Angenommen mit:** Das Repository unter Apache-2.0 halten; der öffentliche Kern bleibt Open Source, und
+  die kommerzielle Enterprise-Schicht kann unter separaten Bedingungen angeboten werden.
+- **Datum:** 2026-11-26
 - **Feature:** I6, M1, M2
-- **Supersedes:** [0008](0008-licensing.md)
+- **Ersetzt:** [0008](0008-licensing.md)
 
-## Context
+## Kontext
 
-ADR 0008 proposed an MIT-licensed public core with a commercial enterprise layer. The repository
-has always shipped an Apache License 2.0 `LICENSE` and `NOTICE`, and the release documentation
-already assumes Apache-2.0 redistribution duties. Relicensing to MIT would require the agreement
-of every copyright holder and would remove the express patent grant that Apache-2.0 provides.
-Keeping an MIT statement in the ADR while shipping Apache-2.0 is a contradiction that cannot reach
-a customer or a paid pilot.
+ADR 0008 schlug einen MIT-lizenzierten öffentlichen Kern mit kommerzieller Enterprise-Schicht vor. Das Repository
+lieferte schon immer eine Apache-License-2.0-`LICENSE` und `NOTICE` aus, und die Release-Dokumentation
+setzt bereits Apache-2.0-Weitergabepflichten voraus. Eine Umlizenzierung auf MIT würde die Zustimmung
+jedes Rechteinhabers erfordern und die ausdrückliche Patentgewährung entfernen, die Apache-2.0 bietet.
+Eine MIT-Aussage im ADR zu behalten, während Apache-2.0 ausgeliefert wird, ist ein Widerspruch, der keinen
+Kunden und keinen bezahlten Pilot erreichen darf.
 
-## Decision
+## Entscheidung
 
-- The repository is licensed under the **Apache License, Version 2.0**. `LICENSE` is the source of
-  truth; `package.json` and the public documentation state `Apache-2.0`.
-- The **public core** — detection, anonymization, overlay, site adapters, policy plumbing, vault,
-  and local audit — remains open source under Apache-2.0.
-- The **commercial enterprise layer** — customer-specific integrations, managed service wrappers,
-  support, and any separately delivered enterprise-only modules — may be offered under separate
-  commercial terms. It must live behind a clear build boundary so the public artifact remains
-  Apache-2.0.
-- Existing Apache-2.0 code is not relicensed retroactively.
-- Apache-2.0 obligations stay in force: keep `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md`, and
-  generated third-party licence sidecars in release artifacts; preserve attribution; mark modified
-  third-party files.
+- Das Repository ist unter der **Apache License, Version 2.0** lizenziert. `LICENSE` ist die Quelle der
+  Wahrheit; `package.json` und die öffentliche Dokumentation nennen `Apache-2.0`.
+- Der **öffentliche Kern** — Erkennung, Anonymisierung, Overlay, Site-Adapter, Policy-Plumbing, Vault
+  und lokales Audit — bleibt Open Source unter Apache-2.0.
+- Die **kommerzielle Enterprise-Schicht** — kundenspezifische Integrationen, Managed-Service-Wrapper,
+  Support und alle separat gelieferten Enterprise-only-Module — kann unter separaten
+  kommerziellen Bedingungen angeboten werden. Sie muss hinter einer klaren Build-Grenze liegen, damit das öffentliche Artefakt
+  Apache-2.0 bleibt.
+- Bestehender Apache-2.0-Code wird nicht rückwirkend umlizenziert.
+- Apache-2.0-Pflichten bleiben in Kraft: `LICENSE`, `NOTICE`, `THIRD_PARTY_NOTICES.md` und
+  generierte Third-Party-Lizenz-Sidecars in Release-Artefakten behalten; Attribution bewahren; modifizierte
+  Third-Party-Dateien markieren.
 
-## Considered options
+## Abgewogene Optionen
 
-**Relicense the core to MIT.** Rejected: unnecessary legal work, requires all copyright holders,
-and gives up the patent grant. Apache-2.0 is already enterprise-friendly.
+**Den Kern auf MIT umlizenzieren.** Abgelehnt: unnötige Rechtsarbeit, erfordert alle Rechteinhaber
+und gibt die Patentgewährung auf. Apache-2.0 ist bereits enterprise-freundlich.
 
-**AGPL for the enterprise layer.** Rejected: many enterprises refuse AGPL and it complicates
-embedding.
+**AGPL für die Enterprise-Schicht.** Abgelehnt: viele Enterprises lehnen AGPL ab und es kompliziert
+das Einbetten.
 
-**Closed source entirely.** Rejected: removes the public trust and community position.
+**Komplett Closed Source.** Abgelehnt: entfernt öffentliches Vertrauen und Community-Position.
 
-## Consequences
+## Konsequenzen
 
-- ADR 0008 is superseded; its MIT statements are historical.
-- A licence-boundary map is still required for the enterprise layer.
-- Legal must still draft the EULA, DPA, SLA, support terms, and export-control classification for
-  paid distribution.
-- Contributors need a CLA or DCO before enterprise-only code lands.
-- The release checklist must keep Apache-2.0 attribution and `NOTICE` duties.
+- ADR 0008 ist ersetzt; seine MIT-Aussagen sind historisch.
+- Eine Lizenz-Boundary-Map ist weiterhin für die Enterprise-Schicht nötig.
+- Recht muss weiterhin EULA, DPA, SLA, Support-Bedingungen und Exportkontroll-Klassifizierung für
+  den bezahlten Vertrieb entwerfen.
+- Beitragende brauchen eine CLA oder DCO, bevor Enterprise-only-Code landet.
+- Die Release-Checkliste muss Apache-2.0-Attribution und `NOTICE`-Pflichten behalten.

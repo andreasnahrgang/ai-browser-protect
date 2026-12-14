@@ -1,81 +1,81 @@
 <!-- doc-face: evidence -->
-# Company rule validation and dry run
+# Validierung und Dry Run von Firmenregeln
 
-Rule authors need to find broken or conflicting rules before a bundle reaches a
-tenant. The validation CLI applies the same schema and the same RE2 engine as
-the native host, then runs the enabled rules over a synthetic corpus.
+Regel-Autoren müssen kaputte oder konfligierende Regeln finden, bevor ein Bundle einen
+Tenant erreicht. Die Validierungs-CLI wendet dasselbe Schema und dieselbe RE2-Engine an wie
+der Native Host und führt dann die aktivierten Regeln über einen synthetischen Korpus aus.
 
-## What it checks
+## Was geprüft wird
 
-Validation is strict and whole-bundle:
+Die Validierung ist strikt und ganz-bündel-bezogen:
 
-- schema version 2, with v1 (`0` or missing) migrated in memory; newer versions
-  are rejected,
-- at most 5,000 rules,
-- rule IDs are UUIDs and unique,
-- no two rules share the same pattern and entity type,
-- pattern is present, at most 2,048 bytes, and compiles as RE2,
-- entity type is one of `PROJECT_CODE`, `TICKET_ID`, `INTERNAL_REF`,
+- Schema-Version 2, mit v1 (`0` oder fehlend) im Speicher migriert; neuere Versionen
+  werden abgelehnt,
+- höchstens 5.000 Regeln,
+- Regel-IDs sind UUIDs und eindeutig,
+- keine zwei Regeln teilen dasselbe Pattern und denselben Entity-Typ,
+- Pattern ist vorhanden, höchstens 2.048 Bytes und kompiliert als RE2,
+- Entity-Typ ist einer von `PROJECT_CODE`, `TICKET_ID`, `INTERNAL_REF`,
   `CUSTOM_SECRET`,
-- replacement template is present and at most 256 bytes,
-- priority is 100–200,
-- source is `intune`, version is at least 1,
-- optional `description` is at most 500 characters, `tags` at most 20 strings
-  of 64 characters.
+- Ersetzungs-Template ist vorhanden und höchstens 256 Bytes,
+- Priorität ist 100–200,
+- Quelle ist `intune`, Version mindestens 1,
+- optionale `description` hat höchstens 500 Zeichen, `tags` höchstens 20 Strings
+  à 64 Zeichen.
 
-Disabled rules are validated too, so enabling one later cannot surface a latent
-error. A valid disabled rule is counted as disabled, not applied.
+Deaktivierte Regeln werden ebenfalls validiert, damit das spätere Aktivieren keinen latenten
+Fehler aufdeckt. Eine gültige deaktivierte Regel wird als deaktiviert gezählt, nicht angewendet.
 
-## Dry run and conflicts
+## Dry Run und Konflikte
 
-The CLI runs every enabled rule over each corpus text. It reports:
+Die CLI führt jede aktivierte Regel über jeden Korpus-Text aus. Sie meldet:
 
-| Finding | Severity | Meaning |
+| Befund | Severity | Bedeutung |
 |---|---|---|
-| `overlap-conflict` | error | Two rules with the same priority overlap and produce different entity types or replacements |
-| `overlap-duplicate` | warning | Two rules overlap and produce the same entity type and replacement |
-| `overlap-priority` | warning | Two rules overlap and the higher priority wins deterministically |
+| `overlap-conflict` | error | Zwei Regeln gleicher Priorität überlappen und erzeugen unterschiedliche Entity-Typen oder Ersetzungen |
+| `overlap-duplicate` | warning | Zwei Regeln überlappen und erzeugen denselben Entity-Typ und dieselbe Ersetzung |
+| `overlap-priority` | warning | Zwei Regeln überlappen und die höhere Priorität gewinnt deterministisch |
 
-Overlaps are reported once per rule pair and corpus text. Matched text, pattern
-content, and corpus content are never printed; the report contains rule IDs,
-offsets, corpus file names, and fixed metadata only.
+Überlappungen werden einmal pro Regelpaar und Korpus-Text gemeldet. Gematchter Text, Pattern-
+Inhalt und Korpus-Inhalt werden nie gedruckt; der Report enthält nur Regel-IDs,
+Offsets, Korpus-Dateinamen und feste Metadaten.
 
-A conflict is not automatically a bug. A broad rule and a specific rule can
-overlap intentionally; the warning makes the precedence visible. Same-priority
-rules that disagree are errors because the outcome depends on sort order rather
-than on an explicit decision.
+Ein Konflikt ist nicht automatisch ein Bug. Eine breite Regel und eine spezifische Regel können
+absichtlich überlappen; die Warnung macht die Präzedenz sichtbar. Regeln gleicher Priorität, die
+sich widersprechen, sind Fehler, weil das Ergebnis von der Sortierreihenfolge statt von
+einer expliziten Entscheidung abhängt.
 
-## Usage
+## Nutzung
 
 ```bash
-# from the repository root
+# aus dem Repository-Root
 npm run rules:validate -- -in company-secrets.json
 
-# from native-messaging-host/
+# aus native-messaging-host/
 go run ./cmd/validate-rules -in company-secrets.json
 
-# custom corpus file or directory
+# eigene Korpus-Datei oder eigenes Verzeichnis
 go run ./cmd/validate-rules -in company-secrets.json -corpus testdata/dry-run-corpus
 ```
 
 Flags:
 
-| Flag | Default | Meaning |
+| Flag | Standard | Bedeutung |
 |---|---|---|
-| `-in` | required | Rule bundle path |
-| `-corpus` | `testdata/dry-run-corpus` | A `.txt` file or a directory of `.txt` files |
-| `-json` | off | Machine-readable report |
-| `-strict` | off | Treat warnings as failures |
-| `-max-conflicts` | 20 | Cap reported conflicts |
+| `-in` | erforderlich | Pfad des Regel-Bundles |
+| `-corpus` | `testdata/dry-run-corpus` | Eine `.txt`-Datei oder ein Verzeichnis mit `.txt`-Dateien |
+| `-json` | aus | Maschinenlesbarer Report |
+| `-strict` | aus | Warnungen als Fehler behandeln |
+| `-max-conflicts` | 20 | Gemeldete Konflikte begrenzen |
 
-Exit codes: `0` pass, `1` validation or conflict failure, `2` usage or I/O
-error.
+Exit-Codes: `0` bestanden, `1` Validierungs- oder Konfliktfehler, `2` Nutzungs- oder I/O-
+Fehler.
 
-The repository corpus in `native-messaging-host/testdata/dry-run-corpus/` is
-synthetic and matches the sample rules. Replace it with tenant-shaped synthetic
-text for a real dry run; never commit real company data or real personal data.
+Der Repository-Korpus in `native-messaging-host/testdata/dry-run-corpus/` ist
+synthetisch und passt zu den Beispielregeln. Ersetze ihn für einen echten Dry Run durch tenant-förmigen synthetischen
+Text; committe nie echte Firmendaten oder echte personenbezogene Daten.
 
-## JSON report
+## JSON-Report
 
 ```json
 {
@@ -91,28 +91,28 @@ text for a real dry run; never commit real company data or real personal data.
 }
 ```
 
-`errors` and `conflicts` explain a `fail` result. The same shape is stable for
-CI parsing.
+`errors` und `conflicts` erklären ein `fail`-Ergebnis. Dieselbe Form ist stabil für
+CI-Parsing.
 
-## Limits
+## Grenzen
 
-- **No signature verification.** The CLI is a separate binary and does not
-  embed the host's public key. The native host verifies the Ed25519 signature
-  at load time; sign the bundle with `cmd/sign-rules` before publishing.
-- **The corpus is not a benchmark.** It proves that rules compile and shows
-  overlaps on the supplied text. It does not estimate false positives or false
-  negatives in production.
-- **Dry-run matches use Go's RE2 engine**, which is the same engine family as
-  the Rust matcher. A rule that compiles in Go is expected to compile in Rust;
-  the host still rejects the whole bundle if Rust disagrees.
-- **No semantic review.** A rule can be valid and still detect the wrong thing.
+- **Keine Signaturverifikation.** Die CLI ist ein separates Binary und bettet den
+  Public Key des Host nicht ein. Der Native Host verifiziert die Ed25519-Signatur
+  beim Laden; signiere das Bundle mit `cmd/sign-rules`, bevor du veröffentlichst.
+- **Der Korpus ist kein Benchmark.** Er beweist, dass Regeln kompilieren, und zeigt
+  Überlappungen im gelieferten Text. Er schätzt keine False Positives oder False
+  Negatives in der Produktion.
+- **Dry-Run-Treffer nutzen Go's RE2-Engine**, dieselbe Engine-Familie wie
+  der Rust-Matcher. Eine Regel, die in Go kompiliert, sollte in Rust kompilieren;
+  der Host lehnt das ganze Bundle trotzdem ab, wenn Rust widerspricht.
+- **Kein semantisches Review.** Eine Regel kann gültig sein und trotzdem das Falsche erkennen.
 
 ## Tests
 
-- `native-messaging-host/rules/validation_test.go` — schema migration, limits,
-  duplicate IDs and detection keys, disabled rules, metadata.
-- `native-messaging-host/rules/conflicts_test.go` — error, duplicate, priority,
-  no-overlap, and cap behavior.
-- `native-messaging-host/cmd/validate-rules/main_test.go` — exit codes, text
-  output, strict mode, JSON report.
-- CI runs the CLI against `company-secrets.json` and the repository corpus.
+- `native-messaging-host/rules/validation_test.go` — Schema-Migration, Grenzen,
+  doppelte IDs und Detection-Keys, deaktivierte Regeln, Metadaten.
+- `native-messaging-host/rules/conflicts_test.go` — Fehler, Duplikat, Priorität,
+  keine Überlappung und Cap-Verhalten.
+- `native-messaging-host/cmd/validate-rules/main_test.go` — Exit-Codes, Text-
+  Ausgabe, Strict-Modus, JSON-Report.
+- CI führt die CLI gegen `company-secrets.json` und den Repository-Korpus aus.

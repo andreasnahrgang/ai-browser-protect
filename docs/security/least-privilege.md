@@ -1,87 +1,118 @@
 <!-- doc-face: evidence -->
-# Native host least privilege
+# Least Privilege des Native Host
 
-The native messaging host reads company rules and optionally wraps the vault
-key with the OS keystore. It is not a Windows service: Chrome, Edge, or
-Chromium starts it per browser profile, under the signed-in user's token and at
-medium integrity. The host never asks for elevation and has no network access.
+Der Native-Messaging-Host liest Firmenregeln und wrappt optional den Vault-
+Schlüssel mit dem OS-Keystore. Er ist kein Windows-Dienst: Chrome, Edge oder
+Chromium startet ihn pro Browser-Profil, unter dem Token des angemeldeten Nutzers und mit
+mittlerer Integrität. Der Host fordert nie Elevation an und öffnet Netzwerkverbindungen ausschließlich für die opt-in SIEM-Weiterleitung (mTLS oder Bearer, ADR 0021).
 
-This page covers what the installer does to keep it that way, and what is
-explicitly out of scope.
+Diese Seite beschreibt, was der Installer tut, damit das so bleibt, und was
+explizit außerhalb des Geltungsbereichs liegt.
 
-## Install directory ACL
+## ACL des Installationsverzeichnisses
 
-`install.ps1` requires elevation only for the install step. It removes ACL
-inheritance on `%ProgramData%\PrivacyGuardrail` and sets explicit,
-language-independent SIDs:
+`install.ps1` benötigt Elevation nur für den Installationsschritt. Es entfernt die ACL-
+Vererbung auf `%ProgramData%\PrivacyGuardrail` und setzt explizite,
+sprachunabhängige SIDs:
 
-| Principal | Access on the directory |
+| Principal | Zugriff auf das Verzeichnis |
 |---|---|
-| `Administrators` (`S-1-5-32-544`) | Full control |
-| `SYSTEM` (`S-1-5-18`) | Full control |
-| `Users` (`S-1-5-32-545`) | Read and execute, inherited to files |
+| `Administrators` (`S-1-5-32-544`) | Vollzugriff |
+| `SYSTEM` (`S-1-5-18`) | Vollzugriff |
+| `Users` (`S-1-5-32-545`) | Lesen und Ausführen, auf Dateien vererbt |
 
-The result: any user can start the host, but only administrators or SYSTEM can
-replace the executable, the manifest, or the rules. A local user cannot drop a
-tampered binary or rule file into the directory.
+Das Ergebnis: Jeder Nutzer kann den Host starten, aber nur Administratoren oder SYSTEM können
+das Executable, das Manifest oder die Regeln ersetzen. Ein lokaler Nutzer kann kein
+manipuliertes Binary oder keine Regeldatei in das Verzeichnis legen.
 
-The manifest is generated with the real extension ID, so a different extension
-cannot connect even if it guesses the host name. The executable path is
-absolute and quoted in the manifest; there is no unquoted path to hijack.
+Das Manifest wird mit der echten Extension-ID erzeugt, sodass eine andere Extension
+sich nicht verbinden kann, selbst wenn sie den Host-Namen errät. Der Executable-Pfad ist
+absolut und im Manifest gequotet; es gibt keinen ungequoteten Pfad zum Hijacken.
 
-## Optional rules service account
+## Optionales Rules-Service-Konto
 
-Some deployments publish rules from automation rather than from Intune. For
-those, `-RulesServiceAccount` grants one dedicated identity the minimum needed
-to publish:
+Einige Deployments veröffentlichen Regeln aus Automatisierung statt aus Intune. Für
+diese gewährt `-RulesServiceAccount` einer dedizierten Identität das Minimum, das zum
+Veröffentlichen nötig ist:
 
 ```powershell
 ./install.ps1 -ExtensionId <id> `
   -RulesServiceAccount "CONTOSO\svc-pg-rules"
 ```
 
-- Read and execute on the install directory (traverse and read the manifest and
-  executable).
-- Modify on `company-secrets.json` and `company-secrets.json.sig` only.
-- No write access to the executable, the manifest, or the directory itself, so
-  the account cannot plant a new binary or replace the manifest.
+- Lesen und Ausführen auf dem Installationsverzeichnis (Durchqueren und Lesen von Manifest und
+  Executable).
+- Ändern nur auf `company-secrets.json` und `company-secrets.json.sig`.
+- Kein Schreibzugriff auf das Executable, das Manifest oder das Verzeichnis selbst, sodass
+  das Konto kein neues Binary platzieren oder das Manifest ersetzen kann.
 
-The account is resolved to a SID before any file is touched. Broad principals
-are rejected: `Everyone`, `Interactive`, `Authenticated Users`, `Users`,
-`Guests`, `Administrators`, and `SYSTEM`. An unknown account also fails the
-install. `LOCAL SERVICE` and `NETWORK SERVICE` are accepted because they exist
-on every Windows installation and are useful for integration tests.
+Das Konto wird zu einer SID aufgelöst, bevor eine Datei berührt wird. Breite Principals
+werden abgelehnt: `Everyone`, `Interactive`, `Authenticated Users`, `Users`,
+`Guests`, `Administrators` und `SYSTEM`. Ein unbekanntes Konto lässt die
+Installation ebenfalls fehlschlagen. `LOCAL SERVICE` und `NETWORK SERVICE` werden akzeptiert, weil sie
+auf jeder Windows-Installation existieren und für Integrationstests nützlich sind.
 
-Without `-RulesServiceAccount`, only administrators and SYSTEM can write rules,
-which is the right default for Intune-managed deployments (Intune runs as
-SYSTEM). The installer records the chosen account in
-`HKLM:\SOFTWARE\Policies\PrivacyGuardrail\RulesServiceAccount` for auditing.
+Ohne `-RulesServiceAccount` können nur Administratoren und SYSTEM Regeln schreiben,
+was der richtige Default für Intune-verwaltete Deployments ist (Intune läuft als
+SYSTEM). Der Installer zeichnet das gewählte Konto in
+`HKLM:\SOFTWARE\Policies\PrivacyGuardrail\RulesServiceAccount` für das Auditing auf.
 
-## What the account cannot do
+## Was das Konto nicht kann
 
-A rules publisher can change detection results for the tenant. That is the
-point of the role, and it is why the rules are signed: a production build with
-an embedded Ed25519 public key rejects unsigned or tampered rule files even if
-the file write succeeds. The ACL and the signature are independent controls.
+Ein Regel-Publisher kann die Erkennungsergebnisse für den Tenant ändern. Das ist der
+Sinn der Rolle, und deshalb sind die Regeln signiert: ein Produktions-Build mit
+eingebettetem Ed25519-Public-Key lehnt unsignierte oder manipulierte Regeln-Dateien ab, selbst wenn
+der Datei-Write gelingt. ACL und Signatur sind unabhängige Kontrollen.
 
-## Verification
+## SIEM-Weiterleitung: Netzwerk und Custody
 
-`test-install.ps1` runs on `windows-latest` in the Company Secrets workflow as
-administrator. It installs with `NT AUTHORITY\LOCAL SERVICE`, then checks with
-`Get-Acl` that:
+Netzwerk-Egress gibt es nur für die opt-in SIEM-Weiterleitung (ADR 0021), und nur
+host-seitig: Die Extension öffnet für Audit-Daten nie eine Verbindung, sie übergibt
+metadata-only Batches über den lokalen Native-Messaging-Kanal. Der Host sendet
+ausschließlich ausgehend per HTTPS an den per Policy aktivierten Kunden-Endpoint;
+er lauscht auf keinem Port. Ist die Weiterleitung aus oder schlägt TLS fehl, bleibt
+das lokale Audit unberührt und die Events bleiben gespoolt.
 
-- Users have no write access to the install directory or the executable.
-- The service account has read/execute on the directory and no write rights
-  there.
-- The service account has modify rights on the rules file.
-- A second install with the same account is idempotent.
-- `-RulesServiceAccount "Users"` is rejected.
-- Uninstall removes the directory and registry entries.
+Zertifikat, Private Key, CA-Bundle und der host-lokale Endpoint/Token liegen unter
+`%ProgramData%\PrivacyGuardrail` und erben **nicht** die `Users: RX`-Regel aus dem
+Installationsverzeichnis. `install.ps1` entfernt die Vererbung und setzt:
 
-## Out of scope
+| Pfad | ACL | Inhalt |
+|---|---|---|
+| `pki\` | `Administrators`/`SYSTEM` Vollzugriff, kein `Users`-Eintrag | Client-Zertifikat (`client.crt`), Private Key (`client.key`), gepinnte CA (`ca.pem`) |
+| `siem-host.json` | `Administrators`/`SYSTEM`, Lesegrant für die Host-Identität nötig (E2) | Endpoint, Bearer-Token, relative Pfade nach `pki\` |
 
-- A compromised browser profile runs the host with the user's rights. The host
-  does not try to defend against its own caller.
-- The host does not run as a service, so there is no service account for the
-  host process itself. Creating one would add privilege, not remove it.
-- ProgramData is machine-wide. Per-user rule files are not supported.
+- Die Extension sieht weder Token noch Pfade noch Key-Material. `GET_SIEM_STATUS`
+  liefert nur Metadaten, `VALIDATE_SIEM_CONFIG` nur Fehlerklassen.
+- Der Host läuft unter dem Nutzer-Token. Die Datei-ACL schützt gegen andere lokale
+  Nutzer, nicht gegen den Aufrufer selbst; HSM/TPM oder der Windows Certificate
+  Store sind ein eigenes Paket (E1).
+- Ein abgelaufenes Zertifikat ist ein terminaler Fehler mit gespoolten Events, kein
+  stiller Bearer-Fallback. Ab 30 Tagen Restlaufzeit erscheint eine Rotationswarnung;
+  Cert und Key werden bei laufendem Host ersetzt.
+- Pilot-Ablauf, Abnahmekriterien und Rollback: [SIEM-Pilot](siem-pilot.md); die
+  Begründung steht in ADR 0021.
+
+## Verifikation
+
+`test-install.ps1` läuft auf `windows-latest` im Company-Secrets-Workflow als
+Administrator. Es installiert mit `NT AUTHORITY\LOCAL SERVICE` und prüft dann mit
+`Get-Acl`, dass:
+
+- Users keinen Schreibzugriff auf das Installationsverzeichnis oder das Executable haben.
+- Das Service-Konto Lesen/Ausführen auf dem Verzeichnis und dort keine Schreibrechte
+  hat.
+- Das Service-Konto Änderungsrechte auf der Regeln-Datei hat.
+- `pki\` und `siem-host.json` keinen `Users`-Eintrag haben und eine Neuinstallation
+  eine vorhandene SIEM-Konfiguration nicht überschreibt.
+- Eine zweite Installation mit demselben Konto idempotent ist.
+- `-RulesServiceAccount "Users"` abgelehnt wird.
+- Uninstall das Verzeichnis und die Registry-Einträge entfernt.
+
+## Außerhalb des Geltungsbereichs
+
+- Ein kompromittiertes Browser-Profil führt den Host mit den Rechten des Nutzers aus. Der Host
+  versucht nicht, sich gegen seinen eigenen Aufrufer zu verteidigen.
+- Der Host läuft nicht als Dienst, daher gibt es kein Service-Konto für den
+  Host-Prozess selbst. Eines zu erstellen würde Privilegien hinzufügen, nicht entfernen.
+- ProgramData ist maschinenweit. Per-User-Regeldateien werden nicht unterstützt.

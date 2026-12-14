@@ -126,6 +126,14 @@ Verifiziert im echten Host bei gestopptem Gateway: HTTP 503, der Mock-Upstream e
 Chat-Aufruf. Der eigenständige Verifier muss mit derselben Go-Toolchain wie das Plugin laufen
 (hier 1.27.5), sonst schlägt `plugin.Open` an `internal/godebugs` fehl.
 
+## Windows
+
+Go plugins (`-buildmode=plugin`) are not supported on Windows. V4 on Windows
+therefore uses the HTTP adapter only: Bifrost (or LiteLLM) calls the gateway
+service over HTTP, and the detection service itself runs fine on Windows
+because it is plain Node.js. The Bifrost Go shim is distributed for Linux and
+macOS only.
+
 Hinweis zur Go-Version: Die Bifrost-Produktmodule deklarieren `go 1.27.4`; das lokale
 `go.work` des Hosts deklariert 1.27.5. Host, Plugin und Verifier müssen mit derselben
 Toolchain gebaut werden – im Host-E2E war das 1.27.5.

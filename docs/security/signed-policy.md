@@ -1,15 +1,15 @@
 <!-- doc-face: evidence -->
-# Signed policy bundles
+# Signierte Policy-Bundles
 
-A signed policy bundle lets an administrator deliver managed settings without
-trusting the browser profile's local storage. The native host verifies an
-Ed25519 signature over the exact bundle bytes, checks the key ID, expiry, and
-rollback counter, and only then returns the policy to the extension.
+Ein signiertes Policy-Bundle erlaubt einem Administrator, Managed Settings auszuliefern, ohne
+dem lokalen Storage des Browser-Profils zu vertrauen. Der Native Host verifiziert eine
+Ed25519-Signatur über die exakten Bundle-Bytes, prüft Key-ID, Ablauf und
+Rollback-Zähler und gibt erst dann die Policy an die Extension zurück.
 
-This is A5 (#30). It is separate from signing rule bundles (B4) and from the
-admin CLI's out-of-band policy signature helpers.
+Das ist A5 (#30). Es ist getrennt vom Signieren von Regel-Bundles (B4) und von den
+Out-of-Band-Policy-Signaturhelfern der Admin-CLI.
 
-## Bundle format
+## Bundle-Format
 
 ```json
 {
@@ -26,96 +26,96 @@ admin CLI's out-of-band policy signature helpers.
 }
 ```
 
-| Field | Meaning |
+| Feld | Bedeutung |
 |---|---|
-| `schemaVersion` | Bundle schema, currently `1` |
-| `policyVersion` | Monotonic policy version, at least 1 |
-| `issuedAt` / `expiresAt` | Epoch milliseconds; expiry must be after issue |
-| `rollbackCounter` | Monotonic counter used to reject older bundles |
-| `policy` | Flat Chrome managed-policy object, validated by the extension |
+| `schemaVersion` | Bundle-Schema, aktuell `1` |
+| `policyVersion` | Monotone Policy-Version, mindestens 1 |
+| `issuedAt` / `expiresAt` | Epoch-Millisekunden; Ablauf muss nach der Ausstellung liegen |
+| `rollbackCounter` | Monotoner Zähler zum Ablehnen älterer Bundles |
+| `policy` | Flaches Chrome-Managed-Policy-Objekt, von der Extension validiert |
 
-The detached signature file is `<bundle>.sig` in the key-aware format:
+Die Detached-Signaturdatei ist `<bundle>.sig` im schlüsselbewussten Format:
 
 ```
 PG-SIG-1 <keyId> <base64 Ed25519 signature>
 ```
 
-`keyId` is the first 16 bytes of SHA-256(raw public key), hex encoded. A bare
-base64 signature is accepted as the legacy format.
+`keyId` sind die ersten 16 Bytes von SHA-256(raw public key), hex-kodiert. Eine bloße
+Base64-Signatur wird als Legacy-Format akzeptiert.
 
-## Delivery
+## Auslieferung
 
-The host reads `policy.json` and `policy.json.sig` from the same install
-directory as the rules file:
+Der Host liest `policy.json` und `policy.json.sig` aus demselben Installations-
+verzeichnis wie die Regeln-Datei:
 
-| Platform | Default path |
+| Plattform | Standardpfad |
 |---|---|
 | Windows | `%ProgramData%\PrivacyGuardrail\policy.json` |
-| Other | `$ProgramData/PrivacyGuardrail/policy.json` (or `PG_POLICY_PATH`) |
+| Sonstige | `$ProgramData/PrivacyGuardrail/policy.json` (oder `PG_POLICY_PATH`) |
 
-The public keys are compiled into the host, not read from the policy directory:
+Die Public Keys werden in den Host kompiliert, nicht aus dem Policy-Verzeichnis gelesen:
 
 ```powershell
 $env:PG_POLICY_PUBLIC_KEYS = "<old base64>,<new base64>"
 ./build-intune.ps1 -Version 1.2.0
 ```
 
-`PG_POLICY_PUBLIC_KEY` remains available for one key. If a key is malformed, the
-host fails closed. A build without a policy key is a development build and
-accepts unsigned bundles; production packages must embed at least one key.
+`PG_POLICY_PUBLIC_KEY` bleibt für einen Schlüssel verfügbar. Wenn ein Schlüssel fehlerhaft ist,
+schlägt der Host fail-closed. Ein Build ohne Policy-Key ist ein Entwicklungs-Build und
+akzeptiert unsignierte Bundles; Produktionspakete müssen mindestens einen Schlüssel einbetten.
 
-## Verification
+## Verifikation
 
-The host `GET_POLICY` request performs these checks in order:
+Die `GET_POLICY`-Anfrage des Host führt diese Prüfungen in dieser Reihenfolge aus:
 
-1. Parse the bundle and enforce the schema, version, timestamps, counter, and
-   policy-object size (256 KiB).
-2. Verify the detached signature against the trusted policy key ring; an
-   unknown key ID or a tampered file is rejected.
-3. Reject an expired bundle.
-4. Reject `rollbackCounter` below the `lastRollbackCounter` sent by the
-   extension.
+1. Bundle parsen und Schema, Version, Zeitstempel, Zähler und
+   Policy-Objektgröße (256 KiB) erzwingen.
+2. Die Detached-Signatur gegen den vertrauenswürdigen Policy-Key-Ring verifizieren; eine
+   unbekannte Key-ID oder eine manipulierte Datei wird abgelehnt.
+3. Ein abgelaufenes Bundle ablehnen.
+4. `rollbackCounter` unterhalb des von der
+   Extension gesendeten `lastRollbackCounter` ablehnen.
 
-The response carries `policy`, `policyVersion`, `policyIssuedAt`,
+Die Antwort trägt `policy`, `policyVersion`, `policyIssuedAt`,
 `policyExpiresAt`, `policyRollbackCounter`, `policyKeyId`,
-`policySignatureValid`, and `policySignatureRequired`.
+`policySignatureValid` und `policySignatureRequired`.
 
-The extension validates the returned policy with the same
-`validateManagedPolicy` code as Chrome managed storage, re-checks expiry and
-counter, and stores the bundle only after acceptance. A rejected update leaves
-the last verified bundle in place.
+Die Extension validiert die zurückgegebene Policy mit demselben
+`validateManagedPolicy`-Code wie Chrome Managed Storage, prüft Ablauf und
+Zähler erneut und speichert das Bundle erst nach Annahme. Ein abgelehntes Update lässt
+das zuletzt verifizierte Bundle bestehen.
 
-## Precedence and application
+## Präzedenz und Anwendung
 
-| Source | Precedence |
+| Quelle | Präzedenz |
 |---|---|
-| Chrome managed policy (`chrome.storage.managed`) | Highest |
-| Verified signed policy bundle | Middle |
-| Local settings | Lowest |
+| Chrome Managed Policy (`chrome.storage.managed`) | Höchste |
+| Verifiziertes signiertes Policy-Bundle | Mittlere |
+| Lokale Einstellungen | Niedrigste |
 
-A signed bundle is applied when no Chrome managed policy is active. Policy
-fields are locked in the UI and `saveSettings` refuses to override them. If
-both sources exist, Chrome managed policy wins; remove it to let the signed
-bundle take effect.
+Ein signiertes Bundle wird angewendet, wenn keine Chrome Managed Policy aktiv ist. Policy-
+Felder werden in der UI gesperrt und `saveSettings` verweigert das Überschreiben. Wenn
+beide Quellen existieren, gewinnt Chrome Managed Policy; entferne sie, damit das signierte
+Bundle greift.
 
-The extension syncs the bundle at install, browser start, and every 60 minutes.
-A changed bundle triggers the same settings broadcast as a Chrome managed-policy
-change. An expired bundle is ignored and local settings apply again.
+Die Extension synchronisiert das Bundle bei Installation, Browser-Start und alle 60 Minuten.
+Ein geändertes Bundle löst denselben Settings-Broadcast aus wie eine Chrome Managed-Policy-
+Änderung. Ein abgelaufenes Bundle wird ignoriert und lokale Einstellungen gelten wieder.
 
-## Rollback protection
+## Rollback-Schutz
 
-The extension stores the last accepted `rollbackCounter` next to the bundle in
-`chrome.storage.local`. A lower counter is rejected by both the host and the
-extension.
+Die Extension speichert den zuletzt akzeptierten `rollbackCounter` neben dem Bundle in
+`chrome.storage.local`. Ein niedrigerer Zähler wird sowohl vom Host als auch von der
+Extension abgelehnt.
 
-This is best-effort: a local user who can rewrite extension storage can also
-reset the counter. The same trust boundary applies to any endpoint-side policy
-cache. The signed bundle prevents forged policy content; it does not make a
-compromised profile trustworthy.
+Das ist Best-Effort: Ein lokaler Nutzer, der Extension-Storage umschreiben kann, kann auch
+den Zähler zurücksetzen. Dieselbe Vertrauensgrenze gilt für jeden endpointseitigen Policy-
+Cache. Das signierte Bundle verhindert gefälschte Policy-Inhalte; es macht ein
+kompromittiertes Profil nicht vertrauenswürdig.
 
-## Creating a bundle
+## Ein Bundle erstellen
 
-Use the admin CLI:
+Nutze die Admin-CLI:
 
 ```bash
 npm run build:admin
@@ -133,34 +133,34 @@ export PG_POLICY_PUBLIC_KEY="<base64 public key>"
 npm run admin -- verify-bundle policy.bundle.json --last-counter 11
 ```
 
-`verify-bundle` checks the envelope, policy validation, expiry, counter, and
-signature. It exits 1 for an expired bundle, a rollback, an invalid policy, or a
-bad signature.
+`verify-bundle` prüft Envelope, Policy-Validierung, Ablauf, Zähler und
+Signatur. Es endet mit 1 bei einem abgelaufenen Bundle, einem Rollback, einer ungültigen Policy oder einer
+falschen Signatur.
 
-## Limits
+## Grenzen
 
-- **No revocation list.** Rotate keys by rebuilding the host with the new ring;
-  an old bundle remains valid until it expires or the key is removed.
-- **Local clock.** Expiry uses the endpoint clock. A badly skewed clock can
-  reject a valid bundle or accept one slightly longer.
-- **One active bundle.** There is no staged rollout or multi-tenant selection.
-- **Chrome managed policy wins.** Signed bundles are not a replacement for
-  enrollment policy when both are present.
-- **The host must be installed.** A browser-only build cannot fetch a signed
-  bundle.
-- **Unsigned development builds** accept bundles when no policy key is embedded.
-  Production packaging must set the key.
+- **Keine Revocation-Liste.** Schlüssel werden durch Neu-Bauen des Host mit dem neuen Ring rotiert;
+  ein altes Bundle bleibt gültig, bis es abläuft oder der Schlüssel entfernt wird.
+- **Lokale Uhr.** Der Ablauf nutzt die Endpoint-Uhr. Eine stark abweichende Uhr kann
+  ein gültiges Bundle ablehnen oder eines etwas länger akzeptieren.
+- **Ein aktives Bundle.** Es gibt keinen gestaffelten Rollout oder Multi-Tenant-Auswahl.
+- **Chrome Managed Policy gewinnt.** Signierte Bundles sind kein Ersatz für
+  Enrollment-Policy, wenn beide vorhanden sind.
+- **Der Host muss installiert sein.** Ein reiner Browser-Build kann ein signiertes
+  Bundle nicht holen.
+- **Unsignierte Entwicklungs-Builds** akzeptieren Bundles, wenn kein Policy-Key eingebettet ist.
+  Produktions-Packaging muss den Schlüssel setzen.
 
 ## Tests
 
-- `native-messaging-host/policy/policy_test.go` — envelope validation, expiry,
-  policy type/size, rollback.
-- `native-messaging-host/policy_test.go` — `GET_POLICY` success, tamper, expiry,
-  rollback, unknown key, missing file, unsigned development mode.
-- `tests/shared/signed-policy.test.ts` — parse, expiry, rollback, state
-  selection, Chrome precedence.
-- `tests/background/signed-policy-sync.test.ts` — apply, rollback, expiry,
-  signature requirement, removal, host unavailable.
-- `tests/shared/storage.test.ts` — signed policy application, Chrome
-  precedence, expiry, locked fields.
-- `npm run admin:smoke` — bundle, sign, verify, rollback and expiry rejection.
+- `native-messaging-host/policy/policy_test.go` — Envelope-Validierung, Ablauf,
+  Policy-Typ/Größe, Rollback.
+- `native-messaging-host/policy_test.go` — `GET_POLICY` Erfolg, Manipulation, Ablauf,
+  Rollback, unbekannter Schlüssel, fehlende Datei, unsignierter Entwicklungsmodus.
+- `tests/shared/signed-policy.test.ts` — Parse, Ablauf, Rollback, State-
+  Auswahl, Chrome-Präzedenz.
+- `tests/background/signed-policy-sync.test.ts` — Anwenden, Rollback, Ablauf,
+  Signatur-Pflicht, Entfernen, Host nicht verfügbar.
+- `tests/shared/storage.test.ts` — Anwendung signierter Policy, Chrome-
+  Präzedenz, Ablauf, gesperrte Felder.
+- `npm run admin:smoke` — Bundle, Signieren, Verifizieren, Rollback- und Ablauf-Ablehnung.

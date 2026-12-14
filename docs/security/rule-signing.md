@@ -1,74 +1,74 @@
 <!-- doc-face: evidence -->
-# Company rule signing and key rotation
+# Signieren von Firmenregeln und Schlüsselrotation
 
-Company rules decide what a tenant treats as sensitive. A local attacker who can
-replace the rules file could silence detections or create false positives. The
-native host therefore verifies a detached Ed25519 signature over the exact file
-bytes before it returns any rule.
+Firmenregeln entscheiden, was ein Tenant als sensibel behandelt. Ein lokaler Angreifer, der die
+Regeln-Datei ersetzen kann, könnte Erkennungen stummschalten oder False Positives erzeugen. Der
+Native Host verifiziert daher eine Detached-Ed25519-Signatur über die exakten Datei-
+Bytes, bevor er eine Regel zurückgibt.
 
-This page covers the signature format, the trusted key ring, and the rotation
-runbook.
+Diese Seite behandelt das Signaturformat, den vertrauenswürdigen Key-Ring und das Rotations-
+Runbook.
 
-## Trust model
+## Vertrauensmodell
 
-- The public keys are compiled into the host binary. They are not read from
-  the rules directory, the registry, or the extension.
-- The private seed never leaves the signing environment. It is supplied through
-  `PG_RULES_SIGNING_KEY` or `-key`.
-- A build without a public key is a development build. It accepts unsigned
-  rules and reports `signatureRequired: false`. Production packages must embed
-  at least one key.
-- A missing, malformed, unknown-key, or invalid signature rejects the whole
-  file. The host returns an error; the extension falls back to the last known
-  good bundle, as described in `docs/security/company-rule-bundles.md`.
-- The signature covers the file bytes, so there is no canonicalization step
-  that could disagree between signer and verifier.
+- Die Public Keys werden in das Host-Binary kompiliert. Sie werden nicht aus
+  dem Regeln-Verzeichnis, der Registry oder der Extension gelesen.
+- Der private Seed verlässt nie die Signing-Umgebung. Er wird über
+  `PG_RULES_SIGNING_KEY` oder `-key` bereitgestellt.
+- Ein Build ohne Public Key ist ein Entwicklungs-Build. Er akzeptiert unsignierte
+  Regeln und meldet `signatureRequired: false`. Produktionspakete müssen
+  mindestens einen Schlüssel einbetten.
+- Eine fehlende, fehlerhafte, unbekannte oder ungültige Signatur lehnt die ganze
+  Datei ab. Der Host gibt einen Fehler zurück; die Extension fällt auf das letzte bekannte
+  gute Bundle zurück, wie in `docs/security/company-rule-bundles.md` beschrieben.
+- Die Signatur deckt die Datei-Bytes ab, daher gibt es keinen Kanonisierungs-Schritt,
+  der zwischen Signer und Verifier abweichen könnte.
 
-## Signature formats
+## Signaturformate
 
-The current format is key-aware:
+Das aktuelle Format ist schlüsselbewusst:
 
 ```
 PG-SIG-1 <keyId> <base64 Ed25519 signature>
 ```
 
-`keyId` is the first 16 bytes of SHA-256(public key), hex encoded (32
-characters). It is a fingerprint, not a secret. The host selects exactly that
-trusted key and rejects the file if the ID is unknown. This makes rotation
-deterministic: a signature names the key that must verify it.
+`keyId` sind die ersten 16 Bytes von SHA-256(public key), hex-kodiert (32
+Zeichen). Es ist ein Fingerprint, kein Geheimnis. Der Host wählt genau diesen
+vertrauenswürdigen Schlüssel und lehnt die Datei ab, wenn die ID unbekannt ist. Das macht Rotation
+deterministisch: Eine Signatur benennt den Schlüssel, der sie verifizieren muss.
 
-The legacy format is a bare base64 signature. It carries no key ID, so the host
-verifies it against every trusted key in a stable order. It stays accepted
-during migration, but new signatures should use `PG-SIG-1`.
+Das Legacy-Format ist eine bloße Base64-Signatur. Sie trägt keine Key-ID, daher
+verifiziert der Host sie gegen jeden vertrauenswürdigen Schlüssel in stabiler Reihenfolge. Sie bleibt während
+der Migration akzeptiert, aber neue Signaturen sollten `PG-SIG-1` nutzen.
 
-Hosts built before the key-aware format only accept the legacy bytes. Deploy
-the key-aware host first, then switch the signer; `-legacy` keeps the old output
-while a fleet is being updated.
+Hosts, die vor dem schlüsselbewussten Format gebaut wurden, akzeptieren nur die Legacy-Bytes. Deploye
+zuerst den schlüsselbewussten Host und stelle dann den Signer um; `-legacy` behält die alte Ausgabe,
+solange eine Flotte aktualisiert wird.
 
-The response includes `rulesKeyId` next to `signatureValid` and
-`signatureRequired`, so an administrator can audit which key signed the active
-rules.
+Die Antwort enthält `rulesKeyId` neben `signatureValid` und
+`signatureRequired`, sodass ein Administrator auditieren kann, welcher Schlüssel die aktiven
+Regeln signiert hat.
 
-## Trusted key ring
+## Vertrauenswürdiger Key-Ring
 
-The host supports one or more public keys:
+Der Host unterstützt einen oder mehrere Public Keys:
 
-| Build input | Meaning |
+| Build-Input | Bedeutung |
 |---|---|
-| `rulesPublicKeyBase64` | Legacy single key (`PG_RULES_PUBLIC_KEY`) |
-| `rulesPublicKeysBase64` | Comma-separated key ring (`PG_RULES_PUBLIC_KEYS`) |
+| `rulesPublicKeyBase64` | Legacy-Einzelschlüssel (`PG_RULES_PUBLIC_KEY`) |
+| `rulesPublicKeysBase64` | Kommagetrennter Key-Ring (`PG_RULES_PUBLIC_KEYS`) |
 
-Both can be combined; duplicate keys collapse to one entry. If any supplied key
-is malformed, the host fails closed rather than ignoring it.
+Beides kann kombiniert werden; doppelte Schlüssel fallen zu einem Eintrag zusammen. Wenn ein übergebener Schlüssel
+fehlerhaft ist, schlägt der Host fail-closed, statt ihn zu ignorieren.
 
-Build examples:
+Build-Beispiele:
 
 ```powershell
-# one key
+# ein Schlüssel
 $env:PG_RULES_PUBLIC_KEY = "<base64 public key>"
 ./build-intune.ps1 -Version 1.2.0
 
-# rotation overlap
+# Rotations-Überlappung
 $env:PG_RULES_PUBLIC_KEYS = "<old base64>,<new base64>"
 ./build-intune.ps1 -Version 1.2.0
 ```
@@ -77,80 +77,81 @@ $env:PG_RULES_PUBLIC_KEYS = "<old base64>,<new base64>"
 go build -ldflags "-X main.rulesPublicKeysBase64=<old>,<new>" .
 ```
 
-## Rotation runbook
+## Rotations-Runbook
 
-Generate the new key pair offline and keep the old private key available until
-the last step. The order matters: the fleet must trust the new key before any
-rule is signed with it, and the old key must stay trusted until every rule file
-has been re-signed.
+Erzeuge das neue Schlüsselpaar offline und halte den alten Private Key bis
+zum letzten Schritt verfügbar. Die Reihenfolge ist wichtig: Die Flotte muss dem neuen Schlüssel vertrauen, bevor eine
+Regel damit signiert wird, und der alte Schlüssel muss vertrauenswürdig bleiben, bis jede Regeln-Datei
+neu signiert ist.
 
-1. **Prepare.** Generate the new Ed25519 key pair. Record the new key ID:
+1. **Vorbereiten.** Erzeuge das neue Ed25519-Schlüsselpaar. Notiere die neue Key-ID:
    `go run ./cmd/sign-rules -key <seed> -print-key-id`.
-2. **Widen trust.** Build and deploy a host with both keys:
-   `PG_RULES_PUBLIC_KEYS=<old>,<new>`. Existing rules signed with the old key
-   keep working. Verify `rulesKeyId` in `GET_RULES` for a sample endpoint.
-3. **Re-sign rules.** Sign the bundle with the new key:
-   `go run ./cmd/sign-rules -in company-secrets.json`. The default output is
-   `PG-SIG-1 <newKeyId> <signature>`. Deploy the rules and signature together.
-   Verify that `rulesKeyId` now reports the new key ID.
-4. **Narrow trust.** Once all deployments use the new signature, rebuild and
-   deploy the host with `<new>` only. Old signatures are now rejected with
-   `unknown key id`.
-5. **Retire.** Destroy the old private seed according to the key-management
-   policy. Keep the old public key fingerprint in the change record.
+2. **Vertrauen erweitern.** Baue und deploye einen Host mit beiden Schlüsseln:
+   `PG_RULES_PUBLIC_KEYS=<old>,<new>`. Mit dem alten Schlüssel signierte bestehende Regeln
+   funktionieren weiter. Prüfe `rulesKeyId` in `GET_RULES` an einem Beispiel-Endpoint.
+3. **Regeln neu signieren.** Signiere das Bundle mit dem neuen Schlüssel:
+   `go run ./cmd/sign-rules -in company-secrets.json`. Die Standardausgabe ist
+   `PG-SIG-1 <newKeyId> <signature>`. Deploye Regeln und Signatur zusammen.
+   Prüfe, dass `rulesKeyId` jetzt die neue Key-ID meldet.
+4. **Vertrauen verengen.** Sobald alle Deployments die neue Signatur nutzen, baue und
+   deploye den Host nur mit `<new>`. Alte Signaturen werden nun mit
+   `unknown key id` abgelehnt.
+5. **Zurückziehen.** Vernichte den alten privaten Seed gemäß der Key-Management-
+   Policy. Behalte den alten Public-Key-Fingerprint im Change-Record.
 
-If a step fails, do not remove the old key. A host that trusts both keys is
-safe; a host that trusts only a key that has not signed the active rules is not.
+Wenn ein Schritt fehlschlägt, entferne den alten Schlüssel nicht. Ein Host, der beiden Schlüsseln vertraut, ist
+sicher; ein Host, der nur einem Schlüssel vertraut, der die aktiven Regeln nicht signiert hat, ist es nicht.
 
-## Signing commands
+## Signing-Befehle
 
 ```powershell
-# print the public key and its fingerprint
+# Public Key und Fingerprint drucken
 go run ./cmd/sign-rules -key $env:PG_RULES_SIGNING_KEY -print-public-key
 go run ./cmd/sign-rules -key $env:PG_RULES_SIGNING_KEY -print-key-id
 
-# sign with the current key-aware format (default)
+# mit dem aktuellen schlüsselbewussten Format signieren (Standard)
 go run ./cmd/sign-rules -in company-secrets.json
 
-# sign the legacy bare-base64 format during migration
+# das Legacy-Bare-Base64-Format während der Migration signieren
 go run ./cmd/sign-rules -in company-secrets.json -legacy
 ```
 
-`-out` overrides the signature path; the default is `<in>.sig`.
+`-out` überschreibt den Signaturpfad; Standard ist `<in>.sig`.
 
-## Failure behavior
+## Fehlerverhalten
 
-| Condition | Result |
+| Bedingung | Ergebnis |
 |---|---|
-| No public key in the build | Unsigned rules accepted; `signatureRequired: false` |
-| Key configured, signature file missing | Error: `signature required but missing` |
-| Malformed header or base64 | Error; whole file rejected |
-| Unknown `keyId` | Error: `unknown key id`; no fallback to another key |
-| Signature does not verify | Error: `signature is invalid` |
-| Valid signature | `signatureValid: true`, `rulesKeyId: <id>` |
+| Kein Public Key im Build | Unsignierte Regeln akzeptiert; `signatureRequired: false` |
+| Schlüssel konfiguriert, Signaturdatei fehlt | Fehler: `signature required but missing` |
+| Fehlerhafter Header oder Base64 | Fehler; ganze Datei abgelehnt |
+| Unbekannte `keyId` | Fehler: `unknown key id`; kein Fallback auf einen anderen Schlüssel |
+| Signatur verifiziert nicht | Fehler: `signature is invalid` |
+| Gültige Signatur | `signatureValid: true`, `rulesKeyId: <id>` |
 
-## Limits
+## Grenzen
 
-- **No revocation list or online check.** Rotation is a build-and-deploy
-  operation. There is no OCSP or CRL.
-- **One signature per file.** During overlap, either trusted key may sign. There
-  is no threshold or multi-signature requirement.
-- **A compromised signing key is an incident.** Rotate immediately with the
-  runbook; the ACL and bundle validation do not compensate for a valid
-  signature by an attacker.
-- **The signing key stays outside the repository.** CI release builds consume it
-  from a secret; local builds without it produce development hosts.
-- **The extension trusts the host result.** Signature verification happens in
-  the native host, not in the browser. A compromised host binary is outside this
-  control; the host itself is covered by release signing and the ProgramData ACL
+- **Keine Online-Revocation-Prüfung.** Die lokale Revocation-Liste
+  (`trusted-keys/revoked.json`) wird beim Laden geprüft; es gibt kein OCSP oder CRL.
+  Rotation ist eine Build-and-Deploy-Operation.
+- **Eine Signatur pro Datei.** Während der Überlappung darf jeder vertrauenswürdige Schlüssel signieren. Es
+  gibt keine Schwellen- oder Multi-Signatur-Anforderung.
+- **Ein kompromittierter Signing-Key ist ein Incident.** Sofort mit dem
+  Runbook rotieren; ACL und Bundle-Validierung kompensieren keine gültige
+  Signatur eines Angreifers.
+- **Der Signing-Key bleibt außerhalb des Repositorys.** CI-Release-Builds beziehen ihn
+  aus einem Secret; lokale Builds ohne ihn erzeugen Entwicklungs-Hosts.
+- **Die Extension vertraut dem Host-Ergebnis.** Die Signaturverifikation geschieht im
+  Native Host, nicht im Browser. Ein kompromittiertes Host-Binary liegt außerhalb dieser
+  Kontrolle; der Host selbst ist durch Release-Signierung und die ProgramData-ACL abgedeckt
   (`docs/security/least-privilege.md`).
 
 ## Tests
 
-- `native-messaging-host/rules/signature_test.go` — key ID stability and length,
-  key-aware and legacy parsing, malformed headers, short signatures.
-- `native-messaging-host/rules_test.go` — valid key-aware signature, rotation
-  overlap, retired key rejection, unknown key ID, legacy signature against a key
-  ring, tampered file, malformed key ring, `rulesKeyId` in `GET_RULES`.
-- `native-messaging-host/cmd/sign-rules/main_test.go` — key-aware and legacy
-  output, key ID printing, missing key.
+- `native-messaging-host/rules/signature_test.go` — Stabilität und Länge der Key-ID,
+  schlüsselbewusstes und Legacy-Parsing, fehlerhafte Header, kurze Signaturen.
+- `native-messaging-host/rules_test.go` — gültige schlüsselbewusste Signatur, Rotations-
+  Überlappung, Ablehnung des zurückgezogenen Schlüssels, unbekannte Key-ID, Legacy-Signatur gegen einen
+  Key-Ring, manipulierte Datei, fehlerhafter Key-Ring, `rulesKeyId` in `GET_RULES`.
+- `native-messaging-host/cmd/sign-rules/main_test.go` — schlüsselbewusste und Legacy-
+  Ausgabe, Drucken der Key-ID, fehlender Schlüssel.

@@ -14,6 +14,14 @@ The CI `package` job runs on `main` and produces:
 All files are uploaded as the `privacy-guardrail-build` and `privacy-guardrail-sbom` workflow
 artifacts.
 
+The manual release packaging (`npm run package:release`) adds the gate CLI; details in
+[pgscan-distribution.md](pgscan-distribution.md):
+
+| File | Contents |
+|---|---|
+| `release/privacy-guardrail-pgscan-<version>-<platform>-<arch>` | `pgscan` gate CLI binary |
+| `release/<pgscan binary>.SHA256SUMS` | SHA-256 of the pgscan binary |
+
 ## 1. Verify the checksum
 
 ```bash
@@ -50,10 +58,41 @@ The signature is keyless: GitHub OIDC identifies the workflow, Fulcio issues a s
 certificate, and Rekor records the signature in the public transparency log. There is no long-lived
 signing key to steal. The artifact hash is public through Rekor; the artifact contents are not.
 
-## 3. Inspect the SBOM
+## 3. Verify the pgscan gate CLI
+
+`npm run package:release` builds `cargo build --release --bin pgscan`, copies
+`crate/target/release/pgscan` to
+`release/privacy-guardrail-pgscan-<version>-<platform>-<arch>` and writes
+`release/<binary>.SHA256SUMS` next to it. The binary is the only gate CLI (ADR 0024 §4); the Node
+shim no longer exists. Distribution and `PGSCAN_PATH` wiring are described in
+[pgscan-distribution.md](pgscan-distribution.md).
+
+```bash
+shasum -a 256 -c privacy-guardrail-pgscan-<version>-<platform>-<arch>.SHA256SUMS   # macOS
+sha256sum -c privacy-guardrail-pgscan-<version>-<platform>-<arch>.SHA256SUMS       # Linux
+```
+
+The CI `package` job signs the ZIP and the SBOM, not the Rust binary. When a release publishes a
+`.sigstore.json` bundle for the binary, verify it exactly like the other artifacts:
+
+```bash
+cosign verify-blob \
+  --bundle privacy-guardrail-pgscan-<version>-<platform>-<arch>.sigstore.json \
+  --certificate-identity "$IDENTITY" \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com \
+  privacy-guardrail-pgscan-<version>-<platform>-<arch>
+```
+
+Use the same `IDENTITY` as for the ZIP and the SBOM. A binary from an ad-hoc local build never has a
+bundle, so absence of a bundle is not a verification failure — it means the signature step did not
+run for that binary.
+
+## 4. Inspect the SBOM
 
 `sbom.cyclonedx.json` is generated with Syft over the repository. It covers the npm, Rust/Cargo, and
-Go module graphs that are present in the checkout and the downloaded `dist/`.
+Go module graphs that are present in the checkout and the downloaded `dist/`. The `pgscan` binary is
+listed as an application component; locally, `npm run sbom` appends the same component to the
+npm-only SBOM.
 
 For a quick local production-npm SBOM, run:
 
@@ -97,5 +136,6 @@ What it does not prove: that a published artifact was built from this commit (th
 identity attests the CI workflow), that the SBOM is complete (Syft output is dependency-level), or
 that a customer verified a signature. Per-variant status: the V1 extension ZIP is signed in CI;
 the V2 tarball and the V3 VSIX are distributed through the partner channel without a signature
-today; V4 container images are not signed in this repository. Treat those as open items, not as
-claims.
+today; V4 container images are not signed in this repository; the `pgscan` binary is packaged with
+a SHA-256 checksum, and its Sigstore signature is still open (the CI package job does not build the
+Rust binary yet). Treat those as open items, not as claims.

@@ -1,36 +1,36 @@
 <!-- doc-face: evidence -->
-# Identity vault encryption
+# Verschlüsselung des Identity Vault
 
-| Field | Value |
+| Feld | Wert |
 |---|---|
-| Status | Implemented (passphrase + optional OS keystore) |
-| Date | 2026-11-26 |
+| Status | Implementiert (Passphrase + optionaler OS-Keystore) |
+| Datum | 2026-11-26 |
 | ADR | [0006](../adr/0006-vault-crypto.md) |
 | Issue | #23, #185 |
-| Scope | AES-256-GCM envelope, passphrase-wrapped data key, optional OS-keystore unlock through the NMH |
+| Geltungsbereich | AES-256-GCM-Envelope, passphrase-gewrappter Datenschlüssel, optionale OS-Keystore-Entsperrung über den NMH |
 
-## What is protected
+## Was geschützt ist
 
-The identity vault maps placeholders and synthetic values back to the original
-PII. It is the most sensitive store in the extension. In a profile with
-encryption enabled, the value under `pg_identity_vault` in
-`chrome.storage.local` is an AES-256-GCM envelope instead of a plaintext
-`IdentityVaultData` object.
+Der Identity Vault bildet Platzhalter und synthetische Werte auf die ursprüngliche
+PII ab. Er ist der sensibelste Speicher der Extension. In einem Profil mit
+aktivierter Verschlüsselung ist der Wert unter `pg_identity_vault` in
+`chrome.storage.local` ein AES-256-GCM-Envelope statt eines Klartext-
+`IdentityVaultData`-Objekts.
 
-Encryption covers:
+Die Verschlüsselung umfasst:
 
-- `originalText`, `normalizedKey`, notes, counters, and timestamps
-- the placeholder-to-original mapping as a whole
+- `originalText`, `normalizedKey`, Notizen, Zähler und Zeitstempel
+- das Platzhalter-zu-Original-Mapping als Ganzes
 
-Encryption does **not** cover:
+Die Verschlüsselung umfasst **nicht**:
 
-- the fact that a vault exists,
-- record counts or usage metadata outside the envelope (none are stored
-  outside), or
-- an exported JSON file. Export writes plaintext by design and is a deliberate
-  user action.
+- die Tatsache, dass ein Vault existiert,
+- Datensatzanzahlen oder Nutzungs-Metadaten außerhalb des Envelope (es werden keine
+  außerhalb gespeichert), oder
+- eine exportierte JSON-Datei. Der Export schreibt konstruktionsbedingt Klartext und ist eine bewusste
+  Nutzeraktion.
 
-## Envelope and algorithms
+## Envelope und Algorithmen
 
 ```json
 {
@@ -49,166 +49,167 @@ Encryption does **not** cover:
 }
 ```
 
-- A random 256-bit data key (DEK) is generated per vault.
-- The DEK is wrapped with a key-encryption key (KEK) derived from the user
-  passphrase with PBKDF2-SHA-256 and a random 16-byte salt.
-- The vault is encrypted with the DEK using AES-256-GCM and a fresh 12-byte IV.
-- WebCrypto appends the 16-byte GCM tag to `ciphertext`; there is no separate
-  tag field.
-- `keyId` detects a stale session key after a passphrase change. A mismatched
-  key is rejected before decrypting.
-- `osWrap` is optional. It identifies the OS-keystore path: DPAPI stores an
-  encrypted blob in the envelope; Keychain and libsecret store the raw data key
-  under the `keyId` and return only a handle.
+- Ein zufälliger 256-Bit-Datenschlüssel (DEK) wird pro Vault erzeugt.
+- Der DEK wird mit einem Key-Encryption-Key (KEK) gewrappt, der aus der Nutzer-
+  Passphrase mit PBKDF2-SHA-256 und einem zufälligen 16-Byte-Salt abgeleitet wird.
+- Der Vault wird mit dem DEK mittels AES-256-GCM und einem frischen 12-Byte-IV verschlüsselt.
+- WebCrypto hängt das 16-Byte-GCM-Tag an `ciphertext` an; es gibt kein separates
+  Tag-Feld.
+- `keyId` erkennt einen veralteten Session-Key nach einer Passphrase-Änderung. Ein nicht passender
+  Key wird vor dem Entschlüsseln abgelehnt.
+- `osWrap` ist optional. Es identifiziert den OS-Keystore-Pfad: DPAPI speichert einen
+  verschlüsselten Blob im Envelope; Keychain und libsecret speichern den rohen Datenschlüssel
+  unter der `keyId` und geben nur ein Handle zurück.
 
-Implementation: `src/shared/crypto/vault-crypto.ts`. Tests:
+Implementierung: `src/shared/crypto/vault-crypto.ts`. Tests:
 `tests/shared/vault-crypto.test.ts`.
 
-## Key custody
+## Schlüsselverwahrung
 
-| Stage | Key | Where it lives |
+| Stufe | Schlüssel | Wo er liegt |
 |---|---|---|
-| Unlock | Passphrase | Never stored; entered by the user |
-| Unlock | KEK | Derived in memory, discarded after unwrap |
-| Session | DEK | `chrome.storage.session` under `pg_vault_dek` (memory only) |
-| At rest | Wrapped DEK | Envelope in `chrome.storage.local` |
-| At rest | Vault ciphertext | Envelope in `chrome.storage.local` |
-| Session lifetime | DEK | Cleared by manual lock, idle auto-lock, or browser-session end |
-| OS unlock | DEK / wrap | DPAPI blob in the envelope (Windows); Keychain entry (macOS); libsecret entry (Linux) |
+| Entsperren | Passphrase | Nie gespeichert; vom Nutzer eingegeben |
+| Entsperren | KEK | Im Speicher abgeleitet, nach dem Unwrap verworfen |
+| Session | DEK | `chrome.storage.session` unter `pg_vault_dek` (nur Speicher) |
+| At rest | Gewrappter DEK | Envelope in `chrome.storage.local` |
+| At rest | Vault-Ciphertext | Envelope in `chrome.storage.local` |
+| Session-Lebensdauer | DEK | Gelöscht durch manuelles Lock, Idle-Auto-Lock oder Ende der Browser-Session |
+| OS-Entsperrung | DEK / Wrap | DPAPI-Blob im Envelope (Windows); Keychain-Eintrag (macOS); libsecret-Eintrag (Linux) |
 
-`chrome.storage.session` is cleared by the browser at the end of the browser
-session. It is not written to disk. Content scripts need the DEK to decrypt the
-vault for a paste, so the service worker raises the session area to
-`TRUSTED_AND_UNTRUSTED_CONTEXTS`; the content script runs in an isolated world
-and page scripts cannot reach `chrome.storage`.
+`chrome.storage.session` wird vom Browser am Ende der Browser-
+Session geleert. Es wird nicht auf die Festplatte geschrieben. Content Scripts brauchen den DEK, um den
+Vault für einen Paste zu entschlüsseln, daher hebt der Service Worker den Session-Bereich auf
+`TRUSTED_AND_UNTRUSTED_CONTEXTS`; das Content Script läuft in einer isolierten World
+und Page-Scripts können `chrome.storage` nicht erreichen.
 
-The passphrase is never persisted. There is no recovery key and no backdoor.
+Die Passphrase wird nie persistiert. Es gibt keinen Recovery-Key und keine Backdoor.
 
-## Lock, unlock, and change
+## Lock, Unlock und Ändern
 
-The options page, Vault card, owns the controls:
+Die Options-Seite, Karte Vault, besitzt die Bedienelemente:
 
-- **Encrypt vault** — sets a passphrase and migrates a plaintext vault.
-- **Unlock** — derives the KEK, unwraps the DEK, verifies the vault, and stores
-  the DEK in session storage.
-- **Lock now** — clears the session DEK. Ciphertext stays on disk.
-- **Idle auto-lock** — clears the session DEK after `vaultAutoLockMinutes`
-  (default 15, 0 disables). Unlock, a saved replacement, an export, and an
-  explicit reveal reset the timer.
-- **Change passphrase** — verifies the current passphrase, re-wraps the same
-  DEK under a new KEK, and stores the new envelope.
-- **Remove encryption** — verifies the passphrase and writes plaintext again.
-  The UI warns first.
-- **Unlock with OS keystore** — asks the NMH to unwrap the DEK from DPAPI,
-  Keychain, or libsecret. No passphrase is needed on the same user/profile.
-- **Enable / disable OS unlock** — adds or removes the `osWrap` path. The
-  passphrase remains a fallback.
-- **Reset vault** — deletes the locked vault and its records, including the OS
-  entry when one exists.
+- **Vault verschlüsseln** — setzt eine Passphrase und migriert einen Klartext-Vault.
+- **Entsperren** — leitet den KEK ab, entpackt den DEK, verifiziert den Vault und speichert
+  den DEK im Session-Storage.
+- **Jetzt sperren** — löscht den Session-DEK. Der Ciphertext bleibt auf der Festplatte.
+- **Idle-Auto-Lock** — löscht den Session-DEK nach `vaultAutoLockMinutes`
+  (Standard 15, 0 deaktiviert). Entsperren, eine gespeicherte Ersetzung, ein Export und ein
+  explizites Reveal setzen den Timer zurück.
+- **Passphrase ändern** — verifiziert die aktuelle Passphrase, wrappt denselben
+  DEK unter einem neuen KEK neu und speichert den neuen Envelope.
+- **Verschlüsselung entfernen** — verifiziert die Passphrase und schreibt wieder Klartext.
+  Die UI warnt vorher.
+- **Mit OS-Keystore entsperren** — bittet den NMH, den DEK aus DPAPI,
+  Keychain oder libsecret zu entpacken. Auf demselben Nutzer/Profil ist keine Passphrase nötig.
+- **OS-Entsperrung aktivieren/deaktivieren** — fügt den `osWrap`-Pfad hinzu oder entfernt ihn. Die
+  Passphrase bleibt ein Fallback.
+- **Vault zurücksetzen** — löscht den gesperrten Vault und seine Datensätze, einschließlich des OS-
+  Eintrags, wenn einer existiert.
 
-When the vault is locked:
+Wenn der Vault gesperrt ist:
 
-- the records table is hidden,
-- edits and imports are disabled,
-- `saveIdentityVault` throws `VaultLockedError` instead of overwriting
-  ciphertext with plaintext,
-- the content script falls back to the per-conversation map for the current
-  page and does not persist new vault records.
+- ist die Datensatztabelle verborgen,
+- sind Bearbeitungen und Importe deaktiviert,
+- wirft `saveIdentityVault` einen `VaultLockedError`, statt Ciphertext mit Klartext zu
+  überschreiben,
+- fällt das Content Script auf die per-Konversation-Map der aktuellen
+  Seite zurück und persistiert keine neuen Vault-Datensätze.
 
 ## Migration
 
-`setupIdentityVaultEncryption` reads the current plaintext value, builds and
-verifies the envelope in memory, writes the envelope, and only then stores the
-session key. If any step fails, the plaintext value remains in place and no
-records are lost. The "rollback copy" is the pre-write value held by the
-function, not a second plaintext artifact on disk.
+`setupIdentityVaultEncryption` liest den aktuellen Klartextwert, baut und
+verifiziert den Envelope im Speicher, schreibt den Envelope und speichert erst dann den
+Session-Key. Wenn ein Schritt fehlschlägt, bleibt der Klartextwert bestehen und es gehen
+keine Datensätze verloren. Die „Rollback-Kopie“ ist der Vor-Schreib-Wert, den die
+Funktion hält, kein zweites Klartext-Artefakt auf der Festplatte.
 
-Migration is covered by `tests/shared/vault-encryption.test.ts`.
+Die Migration wird von `tests/shared/vault-encryption.test.ts` abgedeckt.
 
-## Recovery after a lost passphrase
+## Wiederherstellung nach verlorener Passphrase
 
-There is no recovery key. If the passphrase is lost:
+Es gibt keinen Recovery-Key. Wenn die Passphrase verloren geht:
 
-- **OS unlock enabled and the same OS user/profile/device:** **Unlock with OS
-  keystore** may still work.
-- **Another machine, another OS user, or no OS entry:** the DEK cannot be
-  unwrapped and the records are unrecoverable.
+- **OS-Entsperrung aktiviert und derselbe OS-Nutzer/Profil/Gerät:** **Mit OS-
+  Keystore entsperren** kann weiterhin funktionieren.
+- **Andere Maschine, anderer OS-Nutzer oder kein OS-Eintrag:** Der DEK kann nicht
+  entpackt werden und die Datensätze sind unwiederbringlich.
 
-The only remaining path is **Reset vault**, which deletes the ciphertext and the
-OS entry. Users must be told this before they enable encryption. Export a
-plaintext JSON backup before enabling encryption if the records matter.
+Der einzige verbleibende Pfad ist **Vault zurücksetzen**, was den Ciphertext und den
+OS-Eintrag löscht. Nutzer müssen das erfahren, bevor sie die Verschlüsselung aktivieren. Exportiere vor dem Aktivieren der Verschlüsselung ein
+Klartext-JSON-Backup, wenn die Datensätze wichtig sind.
 
-## Retention and secure delete
+## Retention und sicheres Löschen
 
-- Records remain until the user deletes them or resets the vault.
-- `clearIdentityVault` removes `pg_identity_vault`, clears the session DEK, and
-  deletes the OS-keystore entry (DPAPI blob by dropping the envelope; Keychain
-  and libsecret by deleting the key ID).
-- Removing encryption and disabling OS unlock also delete the OS entry.
-- Chrome storage does not guarantee a physical overwrite. Deletion removes the
-  extension's reference; filesystem-level remanence is outside the extension's
-  control. This is stated in the privacy policy.
-- An exported JSON file is outside the extension's retention control.
+- Datensätze bleiben, bis der Nutzer sie löscht oder den Vault zurücksetzt.
+- `clearIdentityVault` entfernt `pg_identity_vault`, löscht den Session-DEK und
+  löscht den OS-Keystore-Eintrag (DPAPI-Blob durch Verwerfen des Envelope; Keychain
+  und libsecret durch Löschen der Key-ID).
+- Das Entfernen der Verschlüsselung und das Deaktivieren der OS-Entsperrung löschen ebenfalls den OS-
+  Eintrag.
+- Chrome Storage garantiert kein physisches Überschreiben. Löschen entfernt die
+  Referenz der Extension; Remanenz auf Dateisystemebene liegt außerhalb der
+  Kontrolle der Extension. Das steht in der Datenschutzrichtlinie.
+- Eine exportierte JSON-Datei liegt außerhalb der Retention-Kontrolle der Extension.
 
-## Limits
+## Grenzen
 
-- Encryption protects data at rest. While unlocked, the DEK is in session
-  memory and any code running in an extension context can use it.
-- A compromised browser profile, a malicious extension with storage access, or
-  a compromised OS can read the DEK while the vault is unlocked.
-- Idle auto-lock is implemented: the background owns one one-shot alarm and
-  clears the session key when it fires. The UI flips to locked through the
-  existing session-storage listeners, without a reload.
-- OS keystore unlock requires the native messaging host and an unlocked OS
-  keystore session. On macOS the `security` CLI receives the key as an argv
-  value during the call; on Linux `secret-tool` needs a working D-Bus session.
-  If the provider is unavailable, the vault falls back to the passphrase.
-- The DPAPI blob is stored in the vault envelope, but it is only decryptable by
-  the same Windows user/profile. Copying the envelope to another user fails.
-- Keychain/libsecret entries are tied to the OS user and are not portable.
-- The OS path protects the key at rest; while the vault is unlocked, the DEK is
-  still in extension session memory.
-- Export is plaintext. Treat exported files as sensitive.
+- Verschlüsselung schützt Daten at rest. Solange entsperrt, liegt der DEK im Session-
+  Speicher und jeder Code, der in einem Extension-Kontext läuft, kann ihn nutzen.
+- Ein kompromittiertes Browser-Profil, eine bösartige Extension mit Storage-Zugriff oder
+  ein kompromittiertes OS können den DEK lesen, solange der Vault entsperrt ist.
+- Idle-Auto-Lock ist implementiert: Der Background besitzt einen One-Shot-Alarm und
+  löscht den Session-Key, wenn er feuert. Die UI kippt über die
+  bestehenden Session-Storage-Listener auf gesperrt, ohne Reload.
+- Die OS-Keystore-Entsperrung benötigt den Native-Messaging-Host und eine entsperrte OS-
+  Keystore-Session. Auf macOS erhält die `security`-CLI den Schlüssel während des Aufrufs als argv-
+  Wert; auf Linux braucht `secret-tool` eine funktionierende D-Bus-Session.
+  Wenn der Provider nicht verfügbar ist, fällt der Vault auf die Passphrase zurück.
+- Der DPAPI-Blob wird im Vault-Envelope gespeichert, ist aber nur durch
+  denselben Windows-Nutzer/Profil entschlüsselbar. Das Kopieren des Envelope auf einen anderen Nutzer schlägt fehl.
+- Keychain-/libsecret-Einträge sind an den OS-Nutzer gebunden und nicht portabel.
+- Der OS-Pfad schützt den Schlüssel at rest; solange der Vault entsperrt ist, liegt der DEK
+  weiterhin im Session-Speicher der Extension.
+- Der Export ist Klartext. Behandle exportierte Dateien als sensibel.
 
-## Downgrade to 0.5.0
+## Downgrade auf 0.5.0
 
-Downgrading an extension profile from a current build to 0.5.0 after encryption
-was enabled is **not supported and loses access to the encrypted records**.
-0.5.0 expects a plaintext `IdentityVaultData` object (schema version 1) under
-`pg_identity_vault` and cannot read the AES-256-GCM envelope (version 2): its
-vault appears empty. The envelope itself survives a read, but the first vault
-write under 0.5.0 (adding a record, a save) overwrites the stored value with
-plaintext 0.5.0 data, and the encrypted records are gone.
+Ein Downgrade eines Extension-Profils von einem aktuellen Build auf 0.5.0, nachdem die Verschlüsselung
+aktiviert wurde, wird **nicht unterstützt und verliert den Zugriff auf die verschlüsselten Datensätze**.
+0.5.0 erwartet ein Klartext-`IdentityVaultData`-Objekt (Schema-Version 1) unter
+`pg_identity_vault` und kann den AES-256-GCM-Envelope (Version 2) nicht lesen: Sein
+Vault erscheint leer. Der Envelope selbst übersteht einen Read, aber der erste Vault-
+Write unter 0.5.0 (Hinzufügen eines Datensatzes, Speichern) überschreibt den gespeicherten Wert mit
+Klartext-0.5.0-Daten, und die verschlüsselten Datensätze sind weg.
 
-This is a deliberate non-guarantee, not a silent data-loss path: an operator
-who must downgrade removes encryption first. `removeIdentityVaultEncryption`
-writes the vault back as plaintext before the downgrade, and a plaintext JSON
-export serves the same purpose. No code exists to unwrap an envelope in 0.5.0,
-and none will be added to a released tag.
+Das ist eine bewusste Nicht-Garantie, kein stiller Datenverlustpfad: Ein Operator,
+der downgraden muss, entfernt zuerst die Verschlüsselung. `removeIdentityVaultEncryption`
+schreibt den Vault vor dem Downgrade wieder als Klartext, und ein Klartext-JSON-
+Export dient demselben Zweck. Es existiert kein Code, um einen Envelope in 0.5.0 zu entpacken,
+und keiner wird zu einem veröffentlichten Tag hinzugefügt.
 
 ## Tests
 
-- `tests/shared/vault-crypto.test.ts` — round-trip, wrong passphrase, corrupted
-  ciphertext, stale key, envelope validation, large base64 payloads.
-- `tests/shared/vault-encryption.test.ts` — migration, lock/unlock, save while
-  locked, passphrase change, encryption removal, clear, corrupted envelope.
-- `tests/migration/v0.5.0-storage.test.ts` — a full 0.5.0 storage state (23-field
-  settings, plaintext vault with schema version 1, feedback, conversation
-  records) loads with no field loss, and the plaintext vault migrates into the
-  envelope with all records, counters, and metadata preserved.
-- `tests/shared/vault-os-wrap.test.ts` — enable/disable OS unlock, OS unlock,
-  lost OS entry with passphrase fallback, passphrase change re-wrap, remove/clear
-  deletion.
-- `tests/shared/os-vault-key.test.ts` — native-messaging request/response
-  handling, invalid data keys, unavailable host.
-- Go tests: `oswrap_test.go` protocol validation; `oswrap_windows_test.go`
-  DPAPI round-trip; `oswrap_darwin_test.go` Keychain round-trip;
-  `oswrap_linux_test.go` libsecret when available.
-- Real Chrome for Testing on macOS: enable OS unlock with the NMH installed,
-  confirm the Keychain entry holds a 32-byte key, lock, and unlock with the OS
-  keystore without the passphrase.
-- Real-browser check (Chrome for Testing, built `dist/`): encrypt from the
-  options page, confirm `chrome.storage.local` holds only the envelope and
-  `chrome.storage.session` holds the data key, lock, confirm the session key is
-  gone and the envelope remains, unlock with the right passphrase, and confirm a
-  wrong passphrase does not create a session key.
+- `tests/shared/vault-crypto.test.ts` — Round-Trip, falsche Passphrase, beschädigter
+  Ciphertext, veralteter Key, Envelope-Validierung, große Base64-Payloads.
+- `tests/shared/vault-encryption.test.ts` — Migration, Lock/Unlock, Speichern im
+  gesperrten Zustand, Passphrase-Änderung, Entfernen der Verschlüsselung, Clear, beschädigter Envelope.
+- `tests/migration/v0.5.0-storage.test.ts` — ein vollständiger 0.5.0-Storage-Zustand (23-Feld-
+  Einstellungen, Klartext-Vault mit Schema-Version 1, Feedback, Konversations-
+  aufzeichnungen) lädt ohne Feldverlust, und der Klartext-Vault migriert in den
+  Envelope mit allen Datensätzen, Zählern und Metadaten erhalten.
+- `tests/shared/vault-os-wrap.test.ts` — Aktivieren/Deaktivieren der OS-Entsperrung, OS-Entsperrung,
+  verlorener OS-Eintrag mit Passphrase-Fallback, Re-Wrap bei Passphrase-Änderung, Löschen
+  durch Remove/Clear.
+- `tests/shared/os-vault-key.test.ts` — Native-Messaging-Request/Response-
+  Behandlung, ungültige Datenschlüssel, nicht verfügbarer Host.
+- Go-Tests: `oswrap_test.go` Protokollvalidierung; `oswrap_windows_test.go`
+  DPAPI-Round-Trip; `oswrap_darwin_test.go` Keychain-Round-Trip;
+  `oswrap_linux_test.go` libsecret, wenn verfügbar.
+- Echtes Chrome for Testing auf macOS: OS-Entsperrung mit installiertem NMH aktivieren,
+  bestätigen, dass der Keychain-Eintrag einen 32-Byte-Schlüssel hält, sperren und mit dem OS-
+  Keystore ohne Passphrase entsperren.
+- Echtes-Browser-Prüfung (Chrome for Testing, gebautes `dist/`): von der
+  Options-Seite aus verschlüsseln, bestätigen, dass `chrome.storage.local` nur den Envelope und
+  `chrome.storage.session` den Datenschlüssel hält, sperren, bestätigen, dass der Session-Key
+  weg ist und der Envelope bleibt, mit der richtigen Passphrase entsperren und bestätigen, dass eine
+  falsche Passphrase keinen Session-Key erzeugt.

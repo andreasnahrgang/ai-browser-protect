@@ -1,37 +1,37 @@
 <!-- doc-face: evidence -->
-# Rule lifecycle and four eyes
+# Regel-Lebenszyklus und Vier-Augen-Prinzip
 
-Company-rule changes can silence detection, so a single person must not be able
-to publish them alone. The admin CLI enforces a `draft → review → approve →
-publish → retire` lifecycle with a hash-chained ledger and a four-eyes rule.
+Änderungen an Firmenregeln können die Erkennung stummschalten, daher darf eine einzelne Person sie nicht
+allein veröffentlichen können. Die Admin-CLI erzwingt einen `draft → review → approve →
+publish → retire`-Lebenszyklus mit einem hash-verketteten Ledger und einer Vier-Augen-Regel.
 
-## States
+## Zustände
 
-| State | Meaning |
+| Zustand | Bedeutung |
 |---|---|
-| `draft` | The author proposes this exact bundle |
-| `review` | A different person reviewed it |
-| `approved` | A third person approved it |
-| `published` | It may be distributed and signed |
-| `retired` | It is no longer valid for new deployments |
+| `draft` | Der Autor schlägt genau dieses Bundle vor |
+| `review` | Eine andere Person hat es reviewt |
+| `approved` | Eine dritte Person hat es freigegeben |
+| `published` | Es darf verteilt und signiert werden |
+| `retired` | Es ist für neue Deployments nicht mehr gültig |
 
-Transitions are strict: review requires draft, approve requires review, publish
-requires approved, and retire requires published. A published bundle cannot be
-drafted again; change the rules and start a new lifecycle.
+Die Übergänge sind strikt: Review erfordert Draft, Approve erfordert Review, Publish
+erfordert Approved und Retire erfordert Published. Ein veröffentlichtes Bundle kann nicht erneut
+gedraftet werden; ändere die Regeln und starte einen neuen Lebenszyklus.
 
-## Four eyes
+## Vier Augen
 
-- The reviewer must differ from the author.
-- The approver must differ from both the author and the reviewer.
-- Publishing and retiring may be done by any actor.
+- Der Reviewer muss sich vom Autor unterscheiden.
+- Der Approver muss sich von Autor und Reviewer unterscheiden.
+- Veröffentlichen und Zurückziehen darf jeder Akteur.
 
-Actor names are explicit CLI values or `PG_ACTOR`. They are administrative
-identities, not end-user identities. In a GitOps flow, map them to the Git
-author/approver and protect the ledger with CODEOWNERS and branch protection.
+Akteursnamen sind explizite CLI-Werte oder `PG_ACTOR`. Sie sind administrative
+Identitäten, keine Endnutzer-Identitäten. In einem GitOps-Flow bilde sie auf den Git-
+Autor/Approver ab und schütze das Ledger mit CODEOWNERS und Branch Protection.
 
 ## Ledger
 
-The default ledger is `<bundle>.lifecycle.json`; override with `--ledger`.
+Das Standard-Ledger ist `<bundle>.lifecycle.json`; überschreibbar mit `--ledger`.
 
 ```json
 {
@@ -51,77 +51,77 @@ The default ledger is `<bundle>.lifecycle.json`; override with `--ledger`.
 }
 ```
 
-Every record contains only the bundle hash, rule IDs, action, state, actor,
-timestamp, and chain hashes. Patterns, replacements, prompts, and user content
-never enter the ledger.
+Jeder Datensatz enthält nur den Bundle-Hash, Regel-IDs, Aktion, Zustand, Akteur,
+Zeitstempel und Ketten-Hashes. Patterns, Ersetzungen, Prompts und Nutzerinhalte
+gelangen nie ins Ledger.
 
-The bundle hash is over the exact file bytes. Changing one character in the
-rules starts a new lifecycle and invalidates all earlier approvals. This is the
-important property: approvals cannot be carried over to different content.
+Der Bundle-Hash gilt über die exakten Datei-Bytes. Ein Zeichen in den
+Regeln zu ändern, startet einen neuen Lebenszyklus und entwertet alle früheren Freigaben. Das ist die
+wichtige Eigenschaft: Freigaben können nicht auf andere Inhalte übertragen werden.
 
-Records are hash-chained. `rules verify-ledger` recomputes every hash and checks
-the previous-hash link, so an edited actor, state, timestamp, or rule ID is
-detected. The ledger itself is a file; Git history or your document store is the
-external anchor.
+Die Datensätze sind hash-verkettet. `rules verify-ledger` berechnet jeden Hash neu und prüft
+die Previous-Hash-Verknüpfung, sodass ein bearbeiteter Akteur, Zustand, Zeitstempel oder eine Regel-ID
+erkannt wird. Das Ledger selbst ist eine Datei; die Git-Historie oder dein Dokumentenstore ist der
+externe Anchor.
 
-## Commands
+## Befehle
 
 ```bash
 npm run build:admin
 
-# author
+# Autor
 npm run admin -- rules draft rules.json --actor alice
 
-# reviewer (must differ from alice)
+# Reviewer (muss sich von alice unterscheiden)
 npm run admin -- rules review rules.json --actor bob
 
-# approver (must differ from alice and bob)
+# Approver (muss sich von alice und bob unterscheiden)
 npm run admin -- rules approve rules.json --actor carol
 
-# distribution
+# Verteilung
 npm run admin -- rules publish rules.json --actor dave
 
-# status and audit
+# Status und Audit
 npm run admin -- rules status rules.json
 npm run admin -- rules verify-ledger rules.json
 
-# end of life
+# End of Life
 npm run admin -- rules retire rules.json --actor eve
 ```
 
-All commands accept `--json`. Exit codes are `0` success, `1` rejected
-transition or invalid ledger, `2` usage or I/O.
+Alle Befehle akzeptieren `--json`. Exit-Codes sind `0` Erfolg, `1` abgelehnter
+Übergang oder ungültiges Ledger, `2` Nutzung oder I/O.
 
-The bundle itself is validated first with the same schema and RE2 checks as the
-host. A bundle that fails validation cannot enter the lifecycle.
+Das Bundle selbst wird zuerst mit demselben Schema und denselben RE2-Prüfungen wie der
+Host validiert. Ein Bundle, das die Validierung nicht besteht, kann den Lebenszyklus nicht betreten.
 
-## Distribution
+## Verteilung
 
-Publishing does not sign or deploy the bundle. The next steps remain explicit:
+Veröffentlichen signiert oder deployt das Bundle nicht. Die nächsten Schritte bleiben explizit:
 
-1. `rules publish` marks the exact content approved.
-2. Sign it with `rules:sign` / `cmd/sign-rules` using the rule key.
-3. Deploy the signed bundle through Intune/NMH.
-4. Keep the signed bundle and ledger together in the change record.
+1. `rules publish` markiert den exakten Inhalt als freigegeben.
+2. Mit `rules:sign` / `cmd/sign-rules` und dem Regel-Schlüssel signieren.
+3. Das signierte Bundle über Intune/NMH deployen.
+4. Signiertes Bundle und Ledger gemeinsam im Change-Record aufbewahren.
 
-This separation lets a reviewer approve content without holding the signing key.
+Diese Trennung erlaubt einem Reviewer, Inhalt freizugeben, ohne den Signing-Key zu besitzen.
 
-## Limits
+## Grenzen
 
-- Actor names are self-asserted; the CLI is not an identity provider. Use Git
-  identity, SSO-backed CI, or code-owner enforcement for real attribution.
-- The ledger is append-only by convention, not by storage. The hash chain
-  detects edits and reordering, but a writer who rewrites the whole chain can
-  forge a consistent history unless the ledger head is anchored externally.
-- There is no expiry or automatic retirement. Retire explicitly.
-- Lifecycle is a pre-distribution control. The extension does not check the
-  ledger; it checks the signature and the bundle contents.
-- One actor can hold multiple roles across different bundles; separation is
-  enforced per transition, not globally.
+- Akteursnamen sind selbst angegeben; die CLI ist kein Identity Provider. Nutze Git-
+  Identität, SSO-gestützte CI oder Code-Owner-Durchsetzung für echte Zuordnung.
+- Das Ledger ist per Konvention append-only, nicht per Storage. Die Hash-Kette
+  erkennt Edits und Umsortierung, aber ein Writer, der die ganze Kette umschreibt, kann
+  eine konsistente Historie fälschen, es sei denn der Ledger-Head wird extern geanchort.
+- Es gibt keinen Ablauf und kein automatisches Zurückziehen. Explizit zurückziehen.
+- Der Lebenszyklus ist eine Kontrolle vor der Verteilung. Die Extension prüft nicht das
+  Ledger; sie prüft die Signatur und den Bundle-Inhalt.
+- Ein Akteur kann über verschiedene Bundles mehrere Rollen halten; die Trennung wird
+  pro Übergang erzwungen, nicht global.
 
 ## Tests
 
-- `tests/shared/rule-lifecycle.test.ts` — full flow, four eyes, state machine,
-  invalid actors/IDs/hashes, tamper detection, ledger parsing.
-- `npm run admin:smoke` — draft/review/approve/publish/retire, self-approval
-  rejection, ledger verification, and tamper rejection with the sample bundle.
+- `tests/shared/rule-lifecycle.test.ts` — voller Flow, vier Augen, State Machine,
+  ungültige Akteure/IDs/Hashes, Tamper-Erkennung, Ledger-Parsing.
+- `npm run admin:smoke` — draft/review/approve/publish/retire, Ablehnung der
+  Selbstfreigabe, Ledger-Verifikation und Tamper-Ablehnung mit dem Beispiel-Bundle.

@@ -1,85 +1,85 @@
 <!-- doc-face: evidence -->
-# Doc faces: every documentation file declares how it may be used externally
+# Doc Faces: jede Dokumentationsdatei deklariert, wie sie extern genutzt werden darf
 
-- **Status:** Accepted — 2026-12-07
-- **Date:** 2026-12-07
-- **Feature:** Repository process
-- **Supersedes:** none (extends the claim word guard beyond `docs/release/**`)
+- **Status:** Angenommen — 2026-12-07
+- **Datum:** 2026-12-07
+- **Feature:** Repository-Prozess
+- **Ersetzt:** keines (erweitert den Claim-Wort-Guard über `docs/release/**` hinaus)
 
-## Context
+## Kontext
 
-The claim word guard in `scripts/check-docs.js` was location-based: a prefix
-list (`README.md`, root public files, `docs/user/`, `docs/release/`,
-`docs/developer/`) was scanned for forbidden claims and an exclude list
-(`docs/status/`, `docs/adr/`, `docs/security/`) was skipped. The directory
-was a proxy for "externally citable", and the proxy broke:
+Der Claim-Wort-Guard in `scripts/check-docs.js` war ortsbasiert: Eine Präfix-
+liste (`README.md`, öffentliche Root-Dateien, `docs/user/`, `docs/release/`,
+`docs/developer/`) wurde auf verbotene Claims gescannt und eine Ausschlussliste
+(`docs/status/`, `docs/adr/`, `docs/security/`) übersprungen. Das Verzeichnis
+war ein Proxy für „extern zitierbar“, und der Proxy brach:
 
-1. On 2026-12-07, two planning documents landed in `docs/plans/` whose titles
-   contain words that are forbidden as claims ("DLP-Integration",
-   "ISO-Zertifizierung"). CI was green because `docs/plans/` was in neither
-   list — a silent pass-through zone. Renaming the files would break the
-   159 issue bodies that cite them by local path and the README mapping.
-2. Per-lane handover checklists ("run the word list over your files before
-   you commit") are symptom treatment: they must be re-remembered by every
-   lane for every file, and the 2026-12-07 `#261` merge showed a parallel
-   lane's commits riding a branch the reviewing lane never read.
+1. Am 2026-12-07 landeten zwei Planungsdokumente in `docs/plans/`, deren Titel
+   Wörter enthalten, die als Claims verboten sind („DLP-Integration“,
+   „ISO-Zertifizierung“). CI war grün, weil `docs/plans/` in keiner der beiden
+   Listen stand — eine stille Durchreichzone. Die Dateien umzubenennen würde die
+   159 Issue-Bodies brechen, die sie per lokalem Pfad zitieren, und das README-Mapping.
+2. Übergabe-Checklisten pro Lane („das Wortliste vor dem Commit über deine Dateien laufen lassen“)
+   sind Symptombehandlung: Jede Lane muss sie für jede Datei neu erinnern, und der
+   Merge `#261` vom 2026-12-07 zeigte, dass Commits einer parallelen Lane auf einem Branch ritten,
+   den die reviewende Lane nie gelesen hatte.
 
-The excluded directories, meanwhile, were never *internal*: README links the
-threat model, the DPIA draft, the license ADR, and the claim matrix by
-design. They are public evidence that deliberately discusses false or
-planned claims; what separates them from marketing copy is that they are
-not claim surface, not that they are secret.
+Die ausgeschlossenen Verzeichnisse waren unterdessen nie *intern*: Das README verlinkt
+das Threat Model, den DPIA-Entwurf, das Lizenz-ADR und die Claim-Matrix
+bewusst. Sie sind öffentliche Evidenz, die absichtlich über falsche oder
+geplante Claims diskutiert; was sie von Marketingtext trennt, ist, dass sie
+keine Claim-Oberfläche sind, nicht dass sie geheim sind.
 
-## Decision
+## Entscheidung
 
-1. **Every `.md` file under `docs/` declares its face in line 1:**
-   `<!-- doc-face: external -->`, `<!-- doc-face: evidence -->`, or
-   `<!-- doc-face: internal -->`. A file without a declaration fails
-   `npm run check:docs`.
+1. **Jede `.md`-Datei unter `docs/` deklariert ihr Face in Zeile 1:**
+   `<!-- doc-face: external -->`, `<!-- doc-face: evidence -->` oder
+   `<!-- doc-face: internal -->`. Eine Datei ohne Deklaration lässt
+   `npm run check:docs` fehlschlagen.
 2. **Faces:**
-   - *external* — claim surface. The forbidden-claim word guard (with the
-     existing negation tolerance) applies.
-   - *evidence* — publicly linkable supporting material (threat models,
-     ADRs, security analyses, the claim matrix). Exempt from the word guard
-     because it deliberately discusses claims; never citable as marketing.
-   - *internal* — working documents (plans, strategy, management notes).
-     No word guard, but **no external or evidence document may link to
-     one**: the reference is what leaks a claim, so the link fails CI.
-3. **Faces by definition, no marker needed:** `docs/release/**` and the
-   root public files (`README.md`, `CHANGELOG.md`, `PRIVACY.md`,
-   `SECURITY.md`, `TERMS.md`, `TEST_REPORT.md`) are external. An explicit
-   marker on them wins.
-4. **Guard scope is the repository** (`git ls-files --cached --others
-   --exclude-standard`): tracked files plus untracked-but-not-ignored.
-   Gitignored scratch files (the top-level `docs/*.md` ignore rule) are not
-   repo content. An untracked `.md` is checked in the working tree, so its
-   lane must declare a face before its pull request can go green.
-5. **Zone guidance for new files** (the marker still decides): `docs/user/`
-   and `docs/developer/` are expected external; `docs/adr/` and
-   `docs/security/` are expected evidence; `docs/plans/`, `docs/strategy/`,
-   and `docs/management/` are expected internal; `docs/status/` is mixed —
-   status records are evidence, German working documents are internal — so
-   each file there declares explicitly.
-6. **Markdown files outside the face system** (nested tool READMEs such as
-   `native-messaging-host/README.md`) keep their current treatment. Named
-   limit: revisit if one becomes marketing copy.
-7. **Untracked hygiene:** untracked files are work in progress, not an
-   archive: at the end of a session each is landed with a face, converted
-   to an issue/ADR, or deleted.
+   - *external* — Claim-Oberfläche. Der Verbotene-Claim-Wort-Guard (mit der
+     bestehenden Negations-Toleranz) gilt.
+   - *evidence* — öffentlich verlinkbares Begleitmaterial (Threat Models,
+     ADRs, Security-Analysen, die Claim-Matrix). Vom Wort-Guard ausgenommen,
+     weil es absichtlich Claims diskutiert; nie als Marketing zitierbar.
+   - *internal* — Arbeitsdokumente (Pläne, Strategie, Management-Notizen).
+     Kein Wort-Guard, aber **kein externes oder Evidence-Dokument darf auf
+     eines verlinken**: Die Referenz ist das, was einen Claim leakt, also lässt der Link CI fehlschlagen.
+3. **Faces per Definition, kein Marker nötig:** `docs/release/**` und die
+   öffentlichen Root-Dateien (`README.md`, `CHANGELOG.md`, `PRIVACY.md`,
+   `SECURITY.md`, `TERMS.md`, `TEST_REPORT.md`) sind external. Ein expliziter
+   Marker auf ihnen gewinnt.
+4. **Guard-Umfang ist das Repository** (`git ls-files --cached --others
+   --exclude-standard`): getrackte Dateien plus untracked-but-not-ignored.
+   Gitignorierte Scratch-Dateien (die Top-Level-`docs/*.md`-Ignore-Regel) sind
+   kein Repo-Inhalt. Eine untracked `.md` wird im Working Tree geprüft, also muss ihre
+   Lane ein Face deklarieren, bevor ihr Pull Request grün werden kann.
+5. **Zonen-Leitlinie für neue Dateien** (der Marker entscheidet weiterhin): `docs/user/`
+   und `docs/developer/` werden als external erwartet; `docs/adr/` und
+   `docs/security/` als evidence; `docs/plans/`, `docs/strategy/`
+   und `docs/management/` als internal; `docs/status/` ist gemischt —
+   Status-Aufzeichnungen sind evidence, deutsche Arbeitsdokumente internal — daher
+   deklariert jede Datei dort explizit.
+6. **Markdown-Dateien außerhalb des Face-Systems** (verschachtelte Tool-READMEs wie
+   `native-messaging-host/README.md`) behalten ihre aktuelle Behandlung. Benannte
+   Grenze: erneut prüfen, falls eine zu Marketingtext wird.
+7. **Untracked-Hygiene:** untracked Dateien sind Arbeit in Arbeit, kein
+   Archiv: Am Ende einer Session wird jede mit einem Face abgelegt, in ein
+   Issue/ADR umgewandelt oder gelöscht.
 
-## Consequences
+## Konsequenzen
 
-- The handover checklist per lane becomes obsolete: declaration, word
-  guard, and reference discipline are mechanical.
-- The `docs/plans/` files keep their filenames; the 159 issue-body citations
-  stay stable. They carry the internal face plus one visible sentence
-  stating that their vocabulary describes targets, not the product state.
-- A face is a claim-discipline label, not access control: a public
-  repository still serves the bytes. Internal means "never cite externally
-  as a claim", enforced by the reference rule; evidence means "publicly
-  linkable, never as marketing copy", enforced by the word guard.
-- The word guard gains `CHANGELOG.md` as external claim surface; the former
-  `docs/status/`, `docs/adr/`, `docs/security/` exclusions become evidence
-  faces, preserving their role while becoming declarative.
-- `check:docs` stays O(files) with no new dependencies; one `git ls-files`
-  call replaces filesystem scope with repository scope.
+- Die Übergabe-Checkliste pro Lane wird obsolet: Deklaration, Wort-
+  Guard und Referenzdisziplin sind mechanisch.
+- Die `docs/plans/`-Dateien behalten ihre Dateinamen; die 159 Issue-Body-Zitationen
+  bleiben stabil. Sie tragen das internal-Face plus einen sichtbaren Satz,
+  der feststellt, dass ihr Vokabular Ziele beschreibt, nicht den Produktzustand.
+- Ein Face ist ein Claim-Disziplin-Label, keine Zugriffskontrolle: Ein öffentliches
+  Repository liefert die Bytes weiterhin aus. Internal heißt „nie extern
+  als Claim zitieren“, erzwungen durch die Referenzregel; evidence heißt „öffentlich
+  verlinkbar, nie als Marketingtext“, erzwungen durch den Wort-Guard.
+- Der Wort-Guard erhält `CHANGELOG.md` als externe Claim-Oberfläche; die früheren
+  `docs/status/`, `docs/adr/`, `docs/security/`-Ausschlüsse werden Evidence-
+  Faces und bewahren ihre Rolle, während sie deklarativ werden.
+- `check:docs` bleibt O(files) ohne neue Abhängigkeiten; ein `git ls-files`-
+  Aufruf ersetzt den Dateisystem-Umfang durch den Repository-Umfang.

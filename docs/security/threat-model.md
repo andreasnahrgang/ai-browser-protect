@@ -1,82 +1,82 @@
 <!-- doc-face: evidence -->
 # Threat Model
 
-Privacy Guardrail is a public beta Chrome extension for local, assistive PII review before text is pasted into supported LLM chat apps. This document describes the intended security and privacy boundary for the public source at `git@github.com:dfki-dsa/pii-guardrail-browser-extension.git`.
+Privacy Guardrail ist eine Public-Beta-Chrome-Extension für lokale, assistive PII-Prüfung, bevor Text in unterstützte LLM-Chat-Apps eingefügt wird. Dieses Dokument beschreibt die beabsichtigte Sicherheits- und Datenschutzgrenze für den öffentlichen Quellcode unter `git@github.com:dfki-dsa/pii-guardrail-browser-extension.git`.
 
 ## Assets
 
-The extension handles:
+Die Extension verarbeitet:
 
-- Clipboard text being pasted into supported chat inputs.
-- Detected entity spans and category labels.
-- Placeholder maps used to replace sensitive text with stable placeholders.
-- Identity vault records used for consistent local placeholder restoration.
-- Local settings, allow/block lists, Local AI state, and feedback/correction records when enabled.
-- Packaged WASM, ONNX Runtime Web, and local model assets.
+- Clipboard-Text, der in unterstützte Chat-Eingaben eingefügt wird.
+- Erkannte Entity-Spans und Kategorie-Labels.
+- Platzhalter-Maps, die sensiblen Text durch stabile Platzhalter ersetzen.
+- Identity-Vault-Datensätze für konsistente lokale Platzhalter-Wiederherstellung.
+- Lokale Einstellungen, Allow-/Block-Listen, Local-AI-Zustand und Feedback-/Korrektur-Datensätze, wenn aktiviert.
+- Paketiertes WASM, ONNX Runtime Web und lokale Modell-Assets.
 
-These assets should remain local to the browser profile unless the user deliberately exports or shares sanitized information outside the extension.
+Diese Assets sollten im Browser-Profil bleiben, es sei denn der Nutzer exportiert oder teilt bewusst bereinigte Informationen außerhalb der Extension.
 
-## Trust Boundaries
+## Vertrauensgrenzen
 
-### Extension Pages
+### Extension-Seiten
 
-The popup, options page, background service worker, and offscreen document run as extension pages. They can use extension storage and message passing. Extension pages must not add telemetry, analytics, automatic crash uploads, remote feedback upload, or remote model inference without a new privacy and security review.
+Popup, Options-Seite, Background-Service-Worker und Offscreen-Dokument laufen als Extension-Seiten. Sie können Extension-Storage und Message Passing nutzen. Extension-Seiten dürfen ohne neues Privacy- und Security-Review keine Telemetrie, Analytics, automatischen Crash-Upload, Remote-Feedback-Upload oder Remote-Modell-Inferenz hinzufügen.
 
 ### Content Scripts
 
-Content scripts run on the supported beta sites:
+Content Scripts laufen auf den unterstützten Beta-Seiten:
 
 - `chatgpt.com`
 - `chat.openai.com`
 - `claude.ai`
 - `gemini.google.com`
 
-They should limit interaction to supported chat UI behavior needed for paste interception, review display, placeholder insertion, page status, and restoration where supported.
+Sie sollten die Interaktion auf unterstütztes Chat-UI-Verhalten beschränken, das für Paste-Interception, Review-Anzeige, Platzhalter-Einfügung, Seitenstatus und Wiederherstellung wo unterstützt nötig ist.
 
-### Page Context Script
+### Page-Context-Script
 
-The clipboard interceptor includes a page-world script where needed to observe paste behavior. Treat this boundary as exposed to page behavior: only pass the minimum data needed, validate messages, and avoid trusting page-provided state for security decisions.
+Der Clipboard-Interceptor enthält wo nötig ein Page-World-Script, um Paste-Verhalten zu beobachten. Behandle diese Grenze als dem Seitenverhalten ausgesetzt: nur die minimal nötigen Daten übergeben, Nachrichten validieren und page-gelieferten Zustand nicht für Sicherheitsentscheidungen vertrauen.
 
-### Local Model Runtime
+### Lokale Modell-Runtime
 
-Transformer NER runs locally using packaged model and ONNX Runtime Web assets. The release package should include reviewed local assets. Runtime code must not fetch a remote model or send model input to a remote service.
+Transformer-NER läuft lokal mit paketierten Modell- und ONNX-Runtime-Web-Assets. Das Release-Paket sollte reviewte lokale Assets enthalten. Runtime-Code darf kein Remote-Modell holen oder Modell-Eingaben an einen Remote-Dienst senden.
 
-## In Scope Threats
+## Bedrohungen im Geltungsbereich
 
-- Accidental upload of pasted text, prompts, responses, detected entities, identity maps, vault data, feedback logs, or model input.
-- Overbroad extension permissions or host access.
-- Unsupported-site behavior being mistaken for supported beta protection.
-- Silent Local AI degradation that leaves users with weaker detection without a clear state.
-- Unsafe public issue reports containing real personal data, secrets, prompts, responses, or private documents.
-- Supply-chain and license risk from bundled model/runtime assets.
-- Extension storage exposure through browser profile compromise or local machine compromise.
+- Versehentlicher Upload eingefügten Texts, von Prompts, Responses, erkannten Entities, Identity Maps, Vault-Daten, Feedback-Logs oder Modell-Eingaben.
+- Zu breite Extension-Berechtigungen oder Host-Zugriff.
+- Verhalten auf nicht unterstützten Seiten, das mit dem Schutz der unterstützten Beta verwechselt wird.
+- Stille Local-AI-Degradation, die Nutzer mit schwächerer Erkennung ohne klaren Zustand zurücklässt.
+- Unsichere öffentliche Issue-Reports mit echten personenbezogenen Daten, Secrets, Prompts, Responses oder privaten Dokumenten.
+- Supply-Chain- und Lizenzrisiko durch gebündelte Modell-/Runtime-Assets.
+- Storage-Exponierung der Extension durch Kompromittierung des Browser-Profils oder der lokalen Maschine.
 
-## Non-Goals
+## Nicht-Ziele
 
-Privacy Guardrail does not claim to:
+Privacy Guardrail behauptet nicht:
 
-- Prevent every sensitive-data disclosure.
-- Provide legal or regulatory compliance.
-- Protect against a compromised browser, operating system, Chrome profile, or malicious extension with broader permissions.
-- Protect content after the user sends it to a third-party site.
-- Support generic/custom sites in the first public beta.
-- Replace organizational data-loss prevention controls.
+- jede Offenlegung sensibler Daten zu verhindern.
+- rechtliche oder regulatorische Compliance zu liefern.
+- gegen einen kompromittierten Browser, ein kompromittiertes Betriebssystem, Chrome-Profil oder eine bösartige Extension mit breiteren Berechtigungen zu schützen.
+- Inhalte zu schützen, nachdem der Nutzer sie an eine Drittseite gesendet hat.
+- generische/Custom-Seiten in der ersten öffentlichen Beta zu unterstützen.
+- organisatorische Data-Loss-Prevention-Kontrollen zu ersetzen.
 
-## Controls
+## Kontrollen
 
-- Local deterministic detection runs through the bundled Rust/WASM engine.
-- Local transformer detection uses packaged assets when available.
-- The public beta support scope is limited to Chrome desktop stable and the supported sites listed above.
-- Public docs and issue templates require synthetic or sanitized examples.
-- Sensitive security/privacy reports are routed through `SECURITY.md`.
-- Generated model assets, local model sources, local test corpora, and private planning docs are excluded from Git.
-- Release validation must include permission review, source-boundary review, model-free checks, strict model-asset checks, manual site smoke tests, and package review.
+- Lokale deterministische Erkennung läuft über die gebündelte Rust/WASM-Engine.
+- Lokale Transformer-Erkennung nutzt paketierte Assets, wenn verfügbar.
+- Der Support-Umfang der öffentlichen Beta ist auf Chrome Desktop Stable und die oben gelisteten unterstützten Seiten begrenzt.
+- Öffentliche Docs und Issue-Templates verlangen synthetische oder bereinigte Beispiele.
+- Sensible Security-/Privacy-Reports laufen über `SECURITY.md`.
+- Generierte Modell-Assets, lokale Modellquellen, lokale Test-Korpora und private Planungsdokumente sind von Git ausgeschlossen.
+- Release-Validierung muss Permission-Review, Source-Boundary-Review, modellfreie Checks, strikte Modell-Asset-Checks, manuelle Site-Smoke-Tests und Package-Review umfassen.
 
-## Residual Beta Risks
+## Verbleibende Beta-Risiken
 
-- Detection can miss sensitive content or flag harmless content.
-- Supported sites can change their DOM or paste behavior without notice.
-- Local AI may be unavailable on some systems or may fall back to slower CPU/WASM execution.
-- Local storage persists in the browser profile until the user clears it or the extension removes it.
-- Model/runtime dependencies may require renewed license and provenance review before each public release.
-- Manual Chrome Web Store upload can select the wrong artifact unless the package checksum is checked against the GitHub pre-release.
+- Die Erkennung kann sensiblen Inhalt verfehlen oder harmlosen Inhalt flaggen.
+- Unterstützte Seiten können ihr DOM oder Paste-Verhalten ohne Ankündigung ändern.
+- Local AI kann auf manchen Systemen nicht verfügbar sein oder auf langsamere CPU/WASM-Ausführung zurückfallen.
+- Lokaler Storage bleibt im Browser-Profil, bis der Nutzer ihn löscht oder die Extension ihn entfernt.
+- Modell-/Runtime-Abhängigkeiten können vor jedem öffentlichen Release ein erneutes Lizenz- und Provenance-Review erfordern.
+- Ein manueller Chrome-Web-Store-Upload kann das falsche Artefakt wählen, wenn die Paket-Checksumme nicht gegen das GitHub-Pre-Release geprüft wird.

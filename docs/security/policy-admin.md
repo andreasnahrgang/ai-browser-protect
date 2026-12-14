@@ -1,12 +1,12 @@
 <!-- doc-face: evidence -->
-# Policy admin CLI
+# Policy-Admin-CLI
 
-`scripts/admin-cli.ts` is the operator entry point for managed policy. It
-validates with the same code the extension uses, signs and verifies a detached
-policy signature, produces a redacted diff, and simulates the effective
-settings and company rules against a synthetic corpus.
+`scripts/admin-cli.ts` ist der Operator-Einstiegspunkt für Managed Policy. Es
+validiert mit demselben Code, den die Extension nutzt, signiert und verifiziert eine Detached-
+Policy-Signatur, erzeugt einen redigierten Diff und simuliert die effektiven
+Einstellungen und Firmenregeln gegen einen synthetischen Korpus.
 
-## Commands
+## Befehle
 
 ```bash
 npm run build:admin
@@ -15,99 +15,99 @@ npm run admin -- diff examples/sample-tenant/policy.json examples/sample-tenant/
 npm run admin -- simulate examples/sample-tenant/policy.json --corpus examples/sample-tenant/corpus
 ```
 
-| Command | Purpose |
+| Befehl | Zweck |
 |---|---|
-| `validate <policy.json>` | Validate every managed-policy key with `validateManagedPolicy` |
-| `bundle <policy.json>` | Build a signed-policy envelope with version, expiry, and counter |
-| `sign <policy.json\|bundle.json>` | Write `PG-SIG-1 <keyId> <signature>` to `<file>.sig` |
-| `verify <policy.json\|bundle.json>` | Verify a detached signature against a public key |
-| `verify-bundle <bundle.json>` | Verify envelope, policy, expiry, counter, and signature |
-| `diff <old> <new>` | Structural diff, redacted by default |
-| `simulate <policy.json>` | Effective settings plus a company-rule dry run |
-| `rules <action> <bundle>` | draft/review/approve/publish/retire, or status/verify-ledger |
+| `validate <policy.json>` | Jeden Managed-Policy-Key mit `validateManagedPolicy` validieren |
+| `bundle <policy.json>` | Einen Signed-Policy-Envelope mit Version, Ablauf und Zähler bauen |
+| `sign <policy.json\|bundle.json>` | `PG-SIG-1 <keyId> <signature>` in `<file>.sig` schreiben |
+| `verify <policy.json\|bundle.json>` | Eine Detached-Signatur gegen einen Public Key verifizieren |
+| `verify-bundle <bundle.json>` | Envelope, Policy, Ablauf, Zähler und Signatur verifizieren |
+| `diff <old> <new>` | Struktureller Diff, standardmäßig redigiert |
+| `simulate <policy.json>` | Effektive Einstellungen plus Company-Rule-Dry-Run |
+| `rules <action> <bundle>` | draft/review/approve/publish/retire oder status/verify-ledger |
 
-Common flags: `--json`, `--help`. Command-specific flags:
+Gemeinsame Flags: `--json`, `--help`. Befehlsspezifische Flags:
 
-| Flag | Used by | Meaning |
+| Flag | Genutzt von | Bedeutung |
 |---|---|---|
-| `--out <path>` | `sign` | Signature path, default `<policy>.sig` |
-| `--sig <path>` | `verify` | Signature input path |
-| `--key <base64>` | `sign` | Ed25519 seed; default `PG_POLICY_SIGNING_KEY` |
-| `--public-key <base64>` | `verify` | Ed25519 public key; default `PG_POLICY_PUBLIC_KEY` |
-| `--corpus <path>` | `simulate` | `.txt` file or directory |
-| `--show-values` | `diff` | Include non-sensitive scalar values |
-| `--version <n>` | `bundle` | Policy version |
-| `--expires <iso\|epoch-ms>` | `bundle` | Expiry, required |
-| `--issued <iso\|epoch-ms>` | `bundle` | Issue time, default now |
-| `--counter <n>` | `bundle` | Rollback counter, required |
-| `--last-counter <n>` | `verify-bundle` | Reject a bundle below this counter |
-| `--actor <name>` | `rules` transitions | Actor identity (or `PG_ACTOR`) |
-| `--ledger <path>` | `rules` | Lifecycle ledger, default `<bundle>.lifecycle.json` |
+| `--out <path>` | `sign` | Signaturpfad, Standard `<policy>.sig` |
+| `--sig <path>` | `verify` | Eingabepfad der Signatur |
+| `--key <base64>` | `sign` | Ed25519-Seed; Standard `PG_POLICY_SIGNING_KEY` |
+| `--public-key <base64>` | `verify` | Ed25519-Public-Key; Standard `PG_POLICY_PUBLIC_KEY` |
+| `--corpus <path>` | `simulate` | `.txt`-Datei oder Verzeichnis |
+| `--show-values` | `diff` | Nicht-sensible skalare Werte einschließen |
+| `--version <n>` | `bundle` | Policy-Version |
+| `--expires <iso\|epoch-ms>` | `bundle` | Ablauf, erforderlich |
+| `--issued <iso\|epoch-ms>` | `bundle` | Ausstellungszeit, Standard jetzt |
+| `--counter <n>` | `bundle` | Rollback-Zähler, erforderlich |
+| `--last-counter <n>` | `verify-bundle` | Ein Bundle unterhalb dieses Zählers ablehnen |
+| `--actor <name>` | `rules`-Übergänge | Actor-Identität (oder `PG_ACTOR`) |
+| `--ledger <path>` | `rules` | Lifecycle-Ledger, Standard `<bundle>.lifecycle.json` |
 
-Exit codes: `0` pass, `1` validation or signature failure, `2` usage or I/O.
+Exit-Codes: `0` bestanden, `1` Validierungs- oder Signaturfehler, `2` Nutzung oder I/O.
 
-## Validation
+## Validierung
 
-Validation is the extension's own validator, not a copy:
+Die Validierung ist der Validator der Extension selbst, keine Kopie:
 
-- unknown policy keys are errors,
-- types, enums, numeric ranges, and `companySecrets` nesting are checked,
-- company rules are checked for ID, RE2-safe pattern, entity type, replacement,
-  priority, source, version, and metadata.
+- unbekannte Policy-Keys sind Fehler,
+- Typen, Enums, numerische Bereiche und `companySecrets`-Verschachtelung werden geprüft,
+- Firmenregeln werden auf ID, RE2-sicheres Pattern, Entity-Typ, Ersetzung,
+  Priorität, Quelle, Version und Metadaten geprüft.
 
-The output lists the locked field names. `--json` is suitable for CI.
+Die Ausgabe listet die gesperrten Feldnamen. `--json` ist für CI geeignet.
 
-## Diff and redaction
+## Diff und Redaktion
 
-The default diff never prints values. It reports added, removed, and changed
-paths, plus the value types. Company rules are compared by rule ID and field
-name; a changed pattern or replacement is reported as `value redacted`, never
-printed. Allow/block/curated lists are reported as a length change, not as
-entries.
+Der Standard-Diff druckt nie Werte. Er meldet hinzugefügte, entfernte und geänderte
+Pfade plus die Werttypen. Firmenregeln werden nach Regel-ID und Feld-
+namen verglichen; ein geändertes Pattern oder eine geänderte Ersetzung wird als `value redacted` gemeldet, nie
+gedruckt. Allow-/Block-/Kuratierte Listen werden als Längenänderung gemeldet, nicht als
+Einträge.
 
-`--show-values` includes values only for non-sensitive scalar paths. Lists,
-rule patterns, replacement templates, and URL lists remain redacted.
+`--show-values` schließt Werte nur für nicht-sensible skalare Pfade ein. Listen,
+Regel-Patterns, Ersetzungstemplates und URL-Listen bleiben redigiert.
 
 ## Simulation
 
-`simulate` merges the policy over the local defaults with the same
-`applyManagedPolicy` function as the extension and shows:
+`simulate` merged die Policy über die lokalen Defaults mit derselben
+`applyManagedPolicy`-Funktion wie die Extension und zeigt:
 
-- protection, `failClosed`, replacement mode, NER provider,
-- allow/block/curated list counts,
-- enabled detection groups,
-- company-rule totals and per-rule match counts on the corpus,
-- validation errors.
+- Schutz, `failClosed`, Ersetzungsmodus, NER-Provider,
+- Zählungen von Allow-/Block-/Kuratierte Listen,
+- aktivierte Detection-Gruppen,
+- Firmenregel-Gesamtzahlen und per-Regel-Match-Zählungen auf dem Korpus,
+- Validierungsfehler.
 
-The company-rule dry run uses JavaScript `RegExp` **after** the RE2-subset
-safety check. The Rust matcher and the Go host remain authoritative. For exact
-RE2 behaviour use:
+Der Company-Rule-Dry-Run nutzt JavaScript `RegExp` **nach** dem RE2-Subset-
+Sicherheitscheck. Der Rust-Matcher und der Go-Host bleiben maßgeblich. Für exaktes
+RE2-Verhalten:
 
 ```bash
 npm run rules:validate -- -in native-messaging-host/company-secrets.json -corpus native-messaging-host/testdata/dry-run-corpus
 ```
 
-## Signing
+## Signieren
 
-Policy signatures use the same key-aware envelope as rule signatures:
+Policy-Signaturen nutzen denselben schlüsselbewussten Envelope wie Regel-Signaturen:
 
 ```
 PG-SIG-1 <keyId> <base64 Ed25519 signature>
 ```
 
-`keyId` is the first 16 bytes of SHA-256(raw public key), hex encoded. The
-private seed is a 32-byte base64 value. The signature covers the exact policy
-file bytes.
+`keyId` sind die ersten 16 Bytes von SHA-256(raw public key), hex-kodiert. Der
+private Seed ist ein 32-Byte-Base64-Wert. Die Signatur deckt die exakten Policy-
+Datei-Bytes ab.
 
-Policy bundles are enforced by the extension: the native host verifies the
-signature, key ID, expiry, and rollback counter, and the extension applies the
-policy only when no Chrome managed policy is active. See
+Policy-Bundles werden von der Extension erzwungen: Der Native Host verifiziert die
+Signatur, Key-ID, Ablauf und den Rollback-Zähler, und die Extension wendet die
+Policy nur an, wenn keine Chrome Managed Policy aktiv ist. Siehe
 `docs/security/signed-policy.md`.
 
-The CLI's `sign` and `verify` commands remain useful for out-of-band exchange;
-`verify-bundle` additionally checks the envelope and policy.
+Die Befehle `sign` und `verify` der CLI bleiben für Out-of-Band-Austausch nützlich;
+`verify-bundle` prüft zusätzlich Envelope und Policy.
 
-The command uses a policy-specific key:
+Der Befehl nutzt einen policy-spezifischen Schlüssel:
 
 ```bash
 export PG_POLICY_SIGNING_KEY="<base64 seed>"
@@ -117,16 +117,16 @@ export PG_POLICY_PUBLIC_KEY="<base64 public key>"
 npm run admin -- verify policy.json
 ```
 
-Key IDs and seeds are not written to the repository. Rotate policy keys with the
-same overlap pattern as rule keys: trust old and new, re-sign, then remove the
-old key from the verification configuration.
+Key-IDs und Seeds werden nicht ins Repository geschrieben. Policy-Keys werden mit
+demselben Überlappungsmuster wie Regel-Keys rotiert: alt und neu vertrauen, neu signieren, dann den
+alten Schlüssel aus der Verifikationskonfiguration entfernen.
 
-## Rule lifecycle
+## Regel-Lebenszyklus
 
-The `rules` subcommands enforce `draft → review → approve → publish → retire`
-with a hash-chained ledger and four eyes. See
-`docs/security/rule-lifecycle.md` for the state machine, actor rules, and
-limits.
+Die `rules`-Subbefehle erzwingen `draft → review → approve → publish → retire`
+mit einem hash-verketteten Ledger und Vier-Augen-Prinzip. Siehe
+`docs/security/rule-lifecycle.md` für die State Machine, Actor-Regeln und
+Grenzen.
 
 ```bash
 npm run admin -- rules draft examples/sample-tenant/rules.json --actor alice
@@ -136,35 +136,35 @@ npm run admin -- rules publish examples/sample-tenant/rules.json --actor dave
 npm run admin -- rules verify-ledger examples/sample-tenant/rules.json
 ```
 
-## Sample tenant
+## Beispiel-Tenant
 
-`examples/sample-tenant/` contains:
+`examples/sample-tenant/` enthält:
 
-| File | Purpose |
+| Datei | Zweck |
 |---|---|
-| `policy.json` | Baseline with four company rules |
-| `policy-next.json` | Adds a rule, disables one, changes priority/sync/confidence |
-| `policy-kill-switch.json` | Emergency policy that disables protection |
-| `corpus/*.txt` | Synthetic texts for the simulator |
+| `policy.json` | Baseline mit vier Firmenregeln |
+| `policy-next.json` | Fügt eine Regel hinzu, deaktiviert eine, ändert Priorität/Sync/Confidence |
+| `policy-kill-switch.json` | Notfall-Policy, die den Schutz deaktiviert |
+| `corpus/*.txt` | Synthetische Texte für den Simulator |
 
-`npm run admin:smoke` builds the CLI, validates the baseline, diffs both
-versions, and simulates against the corpus. CI runs the same command.
+`npm run admin:smoke` baut die CLI, validiert die Baseline, diffed beide
+Versionen und simuliert gegen den Korpus. CI führt denselben Befehl aus.
 
-## Limits
+## Grenzen
 
-- The policy format is the flat Chrome managed-policy object, not an envelope.
-- The simulator does not run the WASM detector; it shows policy effects and
-  company-rule matches only.
-- The JavaScript rule dry run is an approximation of the Rust matcher.
-- The diff reports paths and types, not values, by default. That is deliberate:
-  policy files can contain internal hostnames.
-- No policy signature verification in the extension until A5.
+- Das Policy-Format ist das flache Chrome-Managed-Policy-Objekt, kein Envelope.
+- Der Simulator führt den WASM-Detektor nicht aus; er zeigt nur Policy-Effekte und
+  Firmenregel-Treffer.
+- Der JavaScript-Regel-Dry-Run ist eine Annäherung an den Rust-Matcher.
+- Der Diff meldet standardmäßig Pfade und Typen, keine Werte. Das ist bewusst:
+  Policy-Dateien können interne Hostnamen enthalten.
+- Policy-Signaturverifikation ist in der Extension implementiert (A5), siehe `docs/security/signed-policy.md`.
 
 ## Tests
 
-- `tests/shared/admin-policy.test.ts` — validation, redacted diff, list length
-  handling, rule field diff, simulation, invalid rules.
-- `npm run admin:smoke` — compiled CLI over the sample tenant, plus
-  sign/verify/tamper and bundle/sign/verify/rollback/expiry smoke tests with a
-  test-only key.
-- CI runs the smoke command in `validate:ci`.
+- `tests/shared/admin-policy.test.ts` — Validierung, redigierter Diff, Listenlängen-
+  Behandlung, Regelfeld-Diff, Simulation, ungültige Regeln.
+- `npm run admin:smoke` — kompilierte CLI über den Beispiel-Tenant plus
+  Smoke-Tests für Sign/Verify/Tamper und Bundle/Sign/Verify/Rollback/Expiry mit einem
+  test-only Schlüssel.
+- CI führt den Smoke-Befehl in `validate:ci` aus.

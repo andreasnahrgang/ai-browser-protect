@@ -1,133 +1,133 @@
 <!-- doc-face: evidence -->
-# Baseline Report
+# Baseline-Report
 
-Snapshot of the repository state before the enterprise-readiness work starts.
-This file is generated as part of Phase 0.2 of the enterprise plan.
+Snapshot des Repository-Zustands, bevor die Enterprise-Readiness-Arbeit beginnt.
+Diese Datei wird als Teil von Phase 0.2 des Enterprise-Plans erzeugt.
 
-| Field | Value |
+| Feld | Wert |
 |---|---|
-| Date (UTC) | 2026-11-26T12:39:29Z |
-| Branch | `main` (tracking `b2b/main`) |
+| Datum (UTC) | 2026-11-26T12:39:29Z |
+| Branch | `main` (trackt `b2b/main`) |
 | Commit | `d44f932` — docs: Add comprehensive README, test report, deployment guide, architecture docs |
-| Working tree | **dirty** — 25 tracked files changed (221 insertions, 2,678 deletions), 19 untracked files |
-| Platform | macOS (darwin, arm64) |
+| Working Tree | **dirty** — 25 getrackte Dateien geändert (221 Einfügungen, 2.678 Löschungen), 19 untracked Dateien |
+| Plattform | macOS (darwin, arm64) |
 | Node.js | v22.22.3 |
 | npm | 10.9.8 |
 | Go | go1.27.1 darwin/arm64 |
-| Rust | **not installed** on this machine (`rustc` / `cargo` unavailable) |
+| Rust | **nicht installiert** auf dieser Maschine (`rustc` / `cargo` nicht verfügbar) |
 
-## Verified results
+## Verifizierte Ergebnisse
 
-| Check | Command | Result |
+| Prüfung | Befehl | Ergebnis |
 |---|---|---|
-| TypeScript | `npx tsc --noEmit -p tsconfig.json` | **PASS** (exit 0) |
-| Jest suites | `npm test -- --runInBand` | **PASS** — 81 / 81 suites |
-| Jest tests | `npm test -- --runInBand` | **PASS** — 936 / 936 tests |
+| TypeScript | `npx tsc --noEmit -p tsconfig.json` | **PASS** (Exit 0) |
+| Jest-Suites | `npm test -- --runInBand` | **PASS** — 81 / 81 Suites |
+| Jest-Tests | `npm test -- --runInBand` | **PASS** — 936 / 936 Tests |
 | Snapshots | `npm test -- --runInBand` | 0 |
-| Runtime | `npm test -- --runInBand` | ~16 s |
+| Laufzeit | `npm test -- --runInBand` | ~16 s |
 
-## Not verified in this snapshot
+## In diesem Snapshot nicht verifiziert
 
-| Check | Reason |
+| Prüfung | Grund |
 |---|---|
-| `cargo test` (`npm run test:rust`) | Rust toolchain not installed on the baseline machine |
-| `npm run build:ext` | Not executed during baseline capture |
-| `npm run check:svelte` | Not executed during baseline capture |
-| `npm run check:permissions` | Not executed during baseline capture |
-| `npm run check:privacy-boundary` | Not executed during baseline capture |
-| `npm run validate:ci` | Not executed during baseline capture |
-| Playwright / live E2E | Requires Chrome and model assets; not executed |
+| `cargo test` (`npm run test:rust`) | Rust-Toolchain auf der Baseline-Maschine nicht installiert |
+| `npm run build:ext` | Während der Baseline-Erfassung nicht ausgeführt |
+| `npm run check:svelte` | Während der Baseline-Erfassung nicht ausgeführt |
+| `npm run check:permissions` | Während der Baseline-Erfassung nicht ausgeführt |
+| `npm run check:privacy-boundary` | Während der Baseline-Erfassung nicht ausgeführt |
+| `npm run validate:ci` | Während der Baseline-Erfassung nicht ausgeführt |
+| Playwright / Live-E2E | Benötigt Chrome und Modell-Assets; nicht ausgeführt |
 
-## Working tree state
+## Zustand des Working Tree
 
-The working tree contains an in-progress refactor that has not been committed:
+Der Working Tree enthält einen laufenden Refactor, der noch nicht committet ist:
 
-- 5 renamed and modified files (`src/benchmark/*` → `benchmark/*`)
-- 20 modified files (service worker, content script, NER provider, options/popup models, tests, webpack config)
-- 19 untracked files, including new background modules:
+- 5 umbenannte und geänderte Dateien (`src/benchmark/*` → `benchmark/*`)
+- 20 geänderte Dateien (Service Worker, Content Script, NER-Provider, Options-/Popup-Modelle, Tests, Webpack-Config)
+- 19 untracked Dateien, darunter neue Background-Module:
   - `src/background/icon-manager.ts`
   - `src/background/local-ai-warmup.ts`
   - `src/background/message-router.ts`
   - `src/background/offscreen-lifecycle.ts`
   - `src/background/system-check-orchestrator.ts`
-  - further new content/offscreen/shared modules
+  - weitere neue Content-/Offscreen-/Shared-Module
 
-**Consequence:** the green test result above applies to the dirty tree, not to `d44f932`.
-Phase 0.1 must commit or stash this state before any baseline tag is created.
+**Konsequenz:** Das obige grüne Testergebnis gilt für den dirty Tree, nicht für `d44f932`.
+Phase 0.1 muss diesen Zustand committen oder stashen, bevor ein Baseline-Tag erstellt wird.
 
-## Known gaps confirmed at baseline
+## Zur Baseline bestätigte bekannte Lücken
 
-- No `storage.managed_schema` in `manifest.json`; `loadSettings()` reads only `chrome.storage.local`.
-- `manifest.json` lacks `alarms` and `nativeMessaging` permissions although the code calls both APIs.
-- No stable extension `key`; the native messaging host manifest still contains `<EXTENSION_ID>`.
-- Company rules live only in the offscreen WASM instance and are not re-applied after the offscreen document is closed.
-- No tests for `company-secrets-sync`, managed policy, or the native messaging host.
-- Only one GitHub Actions workflow exists (`.github/workflows/build-company-secrets.yml`); it contains Bash syntax in a PowerShell step.
-- `TEST_REPORT.md` and `README.md` reference files, scripts, workflows, and results that do not exist in the repository.
+- Kein `storage.managed_schema` in `manifest.json`; `loadSettings()` liest nur `chrome.storage.local`.
+- `manifest.json` fehlen die Berechtigungen `alarms` und `nativeMessaging`, obwohl der Code beide APIs aufruft.
+- Kein stabiler Extension-`key`; das Manifest des Native-Messaging-Host enthält noch `<EXTENSION_ID>`.
+- Firmenregeln leben nur in der Offscreen-WASM-Instanz und werden nach dem Schließen des Offscreen-Dokuments nicht erneut angewendet.
+- Keine Tests für `company-secrets-sync`, Managed Policy oder den Native-Messaging-Host.
+- Es existiert nur ein GitHub-Actions-Workflow (`.github/workflows/build-company-secrets.yml`); er enthält Bash-Syntax in einem PowerShell-Schritt.
+- `TEST_REPORT.md` und `README.md` verweisen auf Dateien, Skripte, Workflows und Ergebnisse, die im Repository nicht existieren.
 
-## Post-baseline progress (2026-11-26)
+## Fortschritt nach der Baseline (2026-11-26)
 
-The snapshot above records `d44f932` plus the dirty tree. Since then, the following P0 work landed on `main`:
+Der obige Snapshot zeichnet `d44f932` plus den dirty Tree auf. Seitdem ist die folgende P0-Arbeit auf `main` gelandet:
 
-| Issue | Change | PR |
+| Issue | Änderung | PR |
 |---|---|---|
-| #14 | Public/enterprise manifest variants, `alarms`, managed schema, minimum Chrome version; stable extension key in #183 | #174, #183 |
-| #15 | Managed policy merge, locks, UI, and enforcement; Test 6 open | #175 |
-| #16 | Chrome-compatible managed policy schema | #175 |
-| #17 | Company rules re-applied after an offscreen restart | #176 |
-| #18 | Native messaging host protocol v2, signature, ACLs, installer | #177 |
-| #92 | Native host least privilege and optional rules service account | #202 |
-| #37 | Rule validation CLI, dry-run corpus, conflict detection | #204 |
-| #39 | Rule signing key ring and rotation | #205 |
-| #34 | Fleet inventory status and MDM reader | #206 |
-| #33 | Policy admin CLI, diff, simulator, sample tenant | #207 |
-| #30 | Signed policy bundles with expiry and rollback | #208 |
-| #31 | Emergency kill switch and revocation audit | #209 |
-| #41 | Rule lifecycle, four eyes, hash-chained ledger | #210 |
-| #42 | Rule distribution channels and 7-day offline grace | #211 |
-| #43 | Rule diagnostics and privacy-safe hit counters | #212 |
-| #44 | Custom entity labels end-to-end | #213 |
-| #32 | Enforcement modes and per-site policy | #214 |
-| #56 | Bypass resistance for paste/drop/IME/context menu | #215 |
-| #45 | Rule test console | #216 |
-| #58 | Additional sites and policy custom domains | #217 |
-| #62 | Adapter health canary and diagnostics | #218 |
-| #61 | OS coverage matrix | this PR |
-| #60 | Chromium browser matrix (Chrome/Edge manual) | this PR, partial |
-| #20 | Company-secrets, policy, and NMH tests | #178 |
-| #21 | CI baseline on every PR and on `main` | #178 |
-| #24 | Exact-origin matching for curated sites | #180 |
-| #25 | Visible `protected`/`degraded`/`unprotected` page status and a managed `failClosed` paste gate | #184 |
-| #23 | Optional AES-256-GCM vault envelope, passphrase wrap, lock/unlock, migration, privacy/DPIA docs | #186 |
-| #22 | Local content-free audit log with hash chain, HMAC checkpoint, retention, JSON export, offline verifier | #187 |
-| #19 | README/claim matrix cleanup, `check:docs` gate, generated `TEST_REPORT.md` | #189 |
-| #15 | Automated Test 6 exact-origin fixture | #190 |
-| #185a | Idle auto-lock clears the vault session key and records a metadata-only event | #191 |
-| #185b | OS-keystore vault key wrap via NMH (DPAPI/Keychain/libsecret) with passphrase fallback | #192 |
-| #72/#91/#121 | Signed build artifacts, CycloneDX SBOM, Sigstore bundles and verification docs | #195 |
-| #86 | Sender-bound runtime message validation | #196 |
-| #38 | Regex safety, ReDoS caps, and corpus | #197 |
-| #88 | SAST (Semgrep) and DAST extension harness | #198 |
-| #116 | Global and per-module coverage gates | #199 |
-| #40 | Atomic company-rule apply, LKG, and rollback | #200 |
-| #36 | Company rule schema v2 and v1 migration | #201 |
+| #14 | Public-/Enterprise-Manifest-Varianten, `alarms`, Managed Schema, minimale Chrome-Version; stabiler Extension-Key in #183 | #174, #183 |
+| #15 | Managed-Policy-Merge, Locks, UI und Enforcement; Test 6 offen | #175 |
+| #16 | Chrome-kompatibles Managed-Policy-Schema | #175 |
+| #17 | Firmenregeln nach einem Offscreen-Neustart erneut angewendet | #176 |
+| #18 | Native-Messaging-Host-Protokoll v2, Signatur, ACLs, Installer | #177 |
+| #92 | Least Privilege des Native Host und optionales Rules-Service-Konto | #202 |
+| #37 | Rule-Validierungs-CLI, Dry-Run-Korpus, Konflikterkennung | #204 |
+| #39 | Rule-Signing-Key-Ring und -Rotation | #205 |
+| #34 | Fleet-Inventory-Status und MDM-Reader | #206 |
+| #33 | Policy-Admin-CLI, Diff, Simulator, Beispiel-Tenant | #207 |
+| #30 | Signierte Policy-Bundles mit Ablauf und Rollback | #208 |
+| #31 | Notfall-Kill-Switch und Revocation-Audit | #209 |
+| #41 | Rule-Lebenszyklus, Vier-Augen, hash-verkettetes Ledger | #210 |
+| #42 | Rule-Verteilungskanäle und 7-Tage-Offline-Grace | #211 |
+| #43 | Rule-Diagnose und datenschutzsichere Trefferzähler | #212 |
+| #44 | Custom-Entity-Labels Ende-zu-Ende | #213 |
+| #32 | Enforcement-Modi und per-Site-Policy | #214 |
+| #56 | Bypass-Resistenz für Paste/Drop/IME/Kontextmenü | #215 |
+| #45 | Rule-Test-Konsole | #216 |
+| #58 | Weitere Seiten und Policy-Custom-Domains | #217 |
+| #62 | Adapter-Health-Canary und -Diagnose | #218 |
+| #61 | OS-Coverage-Matrix | dieser PR |
+| #60 | Chromium-Browser-Matrix (Chrome/Edge manuell) | dieser PR, teilweise |
+| #20 | Company-Secrets-, Policy- und NMH-Tests | #178 |
+| #21 | CI-Baseline bei jedem PR und auf `main` | #178 |
+| #24 | Exaktes Origin-Matching für kuratierte Seiten | #180 |
+| #25 | Sichtbarer `protected`/`degraded`/`unprotected`-Seitenstatus und ein managed `failClosed`-Paste-Gate | #184 |
+| #23 | Optionale AES-256-GCM-Vault-Envelope, Passphrase-Wrap, Lock/Unlock, Migration, Privacy-/DPIA-Docs | #186 |
+| #22 | Lokales inhaltsfreies Audit-Log mit Hash-Kette, HMAC-Checkpoint, Retention, JSON-Export, Offline-Verifier | #187 |
+| #19 | README-/Claim-Matrix-Bereinigung, `check:docs`-Gate, generierter `TEST_REPORT.md` | #189 |
+| #15 | Automatisierte Test-6-Exact-Origin-Fixture | #190 |
+| #185a | Idle-Auto-Lock löscht den Vault-Session-Key und zeichnet ein metadata-only Event auf | #191 |
+| #185b | OS-Keystore-Vault-Key-Wrap über NMH (DPAPI/Keychain/libsecret) mit Passphrase-Fallback | #192 |
+| #72/#91/#121 | Signierte Build-Artefakte, CycloneDX-SBOM, Sigstore-Bundles und Verifikations-Docs | #195 |
+| #86 | Absendergebundene Runtime-Nachrichtenvalidierung | #196 |
+| #38 | Regex-Sicherheit, ReDoS-Caps und Korpus | #197 |
+| #88 | SAST (Semgrep) und DAST-Extension-Harness | #198 |
+| #116 | Globale und modulweise Coverage-Gates | #199 |
+| #40 | Atomares Anwenden von Firmenregeln, LKG und Rollback | #200 |
+| #36 | Firmenregel-Schema v2 und v1-Migration | #201 |
 
-Current `main` after browser/OS matrix:
+Aktuelles `main` nach der Browser/OS-Matrix:
 
-| Check | Result |
+| Prüfung | Ergebnis |
 |---|---|
-| Jest | 1286 / 1286 tests, 122 suites |
-| Rust | 93 tests |
-| Go | 93 tests |
+| Jest | 1286 / 1286 Tests, 122 Suites |
+| Rust | 93 Tests |
+| Go | 93 Tests |
 | `tsc --noEmit` | pass |
-| `check:svelte` | 0 errors, 0 warnings |
-| `check:docs` | pass (links, claims, generated report) |
+| `check:svelte` | 0 Fehler, 0 Warnungen |
+| `check:docs` | pass (Links, Claims, generierter Report) |
 | `check:extension-id` | pass, ID `gpjhocajjbfabmaamiabdnnmckfapbkl` |
-| CI | `validate`, `go`, `scans` on every PR; artifact job on `main` |
+| CI | `validate`, `go`, `scans` bei jedem PR; Artefakt-Job auf `main` |
 
-Open: Test 6 (#15). The dirty tree described above is still uncommitted and is not part of these results.
+Offen: Test 6 (#15). Der oben beschriebene dirty Tree ist weiterhin uncommittet und nicht Teil dieser Ergebnisse.
 
-## Reproduction
+## Reproduktion
 
 ```bash
 git rev-parse --short HEAD

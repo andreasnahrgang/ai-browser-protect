@@ -1,47 +1,47 @@
 <!-- doc-face: evidence -->
-# Licensing: keep the public core open, sell the enterprise layer under a commercial licence
+# Lizenzierung: öffentlichen Kern offen halten, Enterprise-Schicht unter kommerzieller Lizenz verkaufen
 
-> **Superseded by [ADR 0009](0009-license-apache-2.md).** The repository remains under
-> Apache-2.0. This record is kept for history; its MIT statements are not the current licence.
+> **Ersetzt durch [ADR 0009](0009-license-apache-2.md).** Das Repository bleibt unter
+> Apache-2.0. Diese Aufzeichnung wird aus historischen Gründen behalten; ihre MIT-Aussagen sind nicht die aktuelle Lizenz.
 
-- **Status:** Superseded by [ADR 0009](0009-license-apache-2.md) — 2026-11-26
-- **Accepted with:** MIT core plus commercial enterprise layer; superseded because the repository ships Apache-2.0.
-- **Date:** 2026-11-26
+- **Status:** Ersetzt durch [ADR 0009](0009-license-apache-2.md) — 2026-11-26
+- **Angenommen mit:** MIT-Kern plus kommerzielle Enterprise-Schicht; ersetzt, weil das Repository Apache-2.0 ausliefert.
+- **Datum:** 2026-11-26
 - **Feature:** I6, M1, M2
-- **Supersedes:** none
+- **Ersetzt:** keines
 
-## Context
+## Kontext
 
-The repository is MIT-licensed. Enterprise customers typically require an EULA, support terms, a
-DPA, security commitments, and clarity about what is open source and what is commercial.
+Das Repository steht unter MIT-Lizenz. Enterprise-Kunden verlangen üblicherweise eine EULA, Support-Bedingungen, einen
+DPA, Sicherheitszusagen und Klarheit darüber, was Open Source und was kommerziell ist.
 
-MIT allows anyone to fork and redistribute the code, including a competitor. It also provides no
-warranty or support obligation.
+MIT erlaubt jedem, den Code zu forken und weiterzuvertreiben, auch einem Wettbewerber. Es begründet auch keine
+Gewährleistungs- oder Supportpflicht.
 
-## Decision (proposed)
+## Entscheidung (vorgeschlagen)
 
-- Keep the **public core** under MIT: detection, anonymization, overlay, site adapters.
-- Put the **enterprise layer** (managed policy, company rules, NMH, audit/SIEM, admin tooling) under
-  a commercial enterprise licence with an EULA, support tiers, and a DPA.
-- Publish a clear boundary document that lists which files and features are MIT and which are
-  commercial.
-- Do not relicense existing MIT code retroactively; new enterprise-only code starts under the
-  commercial terms.
+- Den **öffentlichen Kern** unter MIT behalten: Erkennung, Anonymisierung, Overlay, Site-Adapter.
+- Die **Enterprise-Schicht** (Managed Policy, Firmenregeln, NMH, Audit/SIEM, Admin-Tooling) unter
+  eine kommerzielle Enterprise-Lizenz mit EULA, Support-Tiers und DPA stellen.
+- Ein klares Boundary-Dokument veröffentlichen, das listet, welche Dateien und Features MIT und welche
+  kommerziell sind.
+- Bestehenden MIT-Code nicht rückwirkend umlizenzieren; neuer Enterprise-only-Code startet unter den
+  kommerziellen Bedingungen.
 
-## Considered options
+## Abgewogene Optionen
 
-**Stay MIT for everything and sell support only.** Viable and simplest, but weakens pricing power
-and lets competitors resell the enterprise features.
+**Alles bei MIT lassen und nur Support verkaufen.** Machbar und am einfachsten, schwächt aber die Preissetzungsmacht
+und lässt Wettbewerber die Enterprise-Features weiterverkaufen.
 
-**Copyleft (AGPL) for the enterprise layer.** Rejected for now: many enterprises refuse AGPL, and it
-complicates embedding in customer environments.
+**Copyleft (AGPL) für die Enterprise-Schicht.** Vorerst abgelehnt: viele Enterprises lehnen AGPL ab, und es
+kompliziert das Einbetten in Kundenumgebungen.
 
-**Closed source entirely.** Rejected: destroys the public trust and community position that the
-project currently relies on.
+**Komplett Closed Source.** Abgelehnt: zerstört das öffentliche Vertrauen und die Community-Position, auf die das
+Projekt aktuell baut.
 
-## Consequences
+## Konsequenzen
 
-- The repository needs a licence boundary map and per-directory licence headers.
-- Legal must draft the EULA, DPA, SLA, and export-control classification.
-- The build must be able to produce a public artifact without enterprise-only code.
-- Contributors need a CLA or DCO before enterprise code lands.
+- Das Repository braucht eine Lizenz-Boundary-Map und Lizenz-Header pro Verzeichnis.
+- Recht muss EULA, DPA, SLA und Exportkontroll-Klassifizierung entwerfen.
+- Der Build muss ein öffentliches Artefakt ohne Enterprise-only-Code erzeugen können.
+- Beitragende brauchen eine CLA oder DCO, bevor Enterprise-Code landet.

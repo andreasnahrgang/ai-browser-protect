@@ -1,10 +1,10 @@
 <!-- doc-face: evidence -->
-# Emergency kill switch
+# Notfall-Kill-Switch
 
-The kill switch is a managed-policy field that stops detection and clears
-company rules. It is designed for incident response and emergency revocation:
-publish `killSwitch: true`, wait for the policy path to apply, verify the fleet
-status, then remove it when the incident is over.
+Der Kill-Switch ist ein Managed-Policy-Feld, das die Erkennung stoppt und
+Firmenregeln leert. Er ist für Incident Response und Notfall-Widerruf gedacht:
+`killSwitch: true` veröffentlichen, warten, bis der Policy-Pfad greift, den Flotten-
+status prüfen und ihn dann entfernen, wenn der Incident vorbei ist.
 
 ## Policy
 
@@ -16,52 +16,52 @@ status, then remove it when the incident is over.
 }
 ```
 
-`killSwitch: true` overrides `enabled`, so a bundle that contains both still
-stops protection. The field is only accepted from managed policy or a verified
-signed policy bundle; local settings cannot turn it off while the policy is
-active.
+`killSwitch: true` überschreibt `enabled`, sodass ein Bundle, das beides enthält, den Schutz trotzdem
+stoppt. Das Feld wird nur aus Managed Policy oder einem verifizierten
+signierten Policy-Bundle akzeptiert; lokale Einstellungen können ihn nicht abschalten, solange die Policy
+aktiv ist.
 
-## What happens
+## Was geschieht
 
-Within the policy sync:
+Innerhalb des Policy-Syncs:
 
-1. `applyManagedPolicy` forces the effective `enabled` to `false`.
-2. The master switch is locked in the UI.
-3. The background closes the offscreen detector, freeing the NER/WASM runtime.
-4. The company-secrets alarm is cleared.
-5. Active company rules are removed from the matcher with an empty
-   `UPDATE_COMPANY_RULES`.
-6. A `policy.changed` audit event is written with severity `critical`,
-   `reasonCode: "kill-switch"`, and the locked setting names. No values.
-7. Open tabs receive the updated settings and stop reviewing pastes.
+1. `applyManagedPolicy` erzwingt das effektive `enabled` auf `false`.
+2. Der Master-Schalter ist in der UI gesperrt.
+3. Der Background schließt den Offscreen-Detektor und gibt die NER/WASM-Runtime frei.
+4. Der Company-Secrets-Alarm wird geleert.
+5. Aktive Firmenregeln werden mit einem leeren
+   `UPDATE_COMPANY_RULES` aus dem Matcher entfernt.
+6. Ein `policy.changed`-Audit-Event wird mit Severity `critical`,
+   `reasonCode: "kill-switch"` und den gesperrten Setting-Namen geschrieben. Keine Werte.
+7. Offene Tabs erhalten die aktualisierten Einstellungen und stoppen die Review von Pastes.
 
-Content scripts keep the page-world observer installed, but no detection or
-replacement runs while protection is disabled.
+Content Scripts behalten den Page-World-Observer installiert, aber es läuft keine Erkennung oder
+Ersetzung, solange der Schutz deaktiviert ist.
 
-## Latency
+## Latenz
 
-| Policy source | Latency |
+| Policy-Quelle | Latenz |
 |---|---|
-| Chrome managed policy | On the next `storage.onChanged` event, normally immediate |
-| Signed policy bundle | On the next policy sync (`policySyncIntervalMinutes`, default 60 minutes), or at browser start/install |
+| Chrome Managed Policy | Beim nächsten `storage.onChanged`-Event, normalerweise sofort |
+| Signiertes Policy-Bundle | Beim nächsten Policy-Sync (`policySyncIntervalMinutes`, Standard 60 Minuten) oder beim Browser-Start/-Install |
 
-For an emergency, prefer Chrome managed policy if the fleet is enrolled. The
-signed bundle is the fallback for deployments without Chrome policy. A shorter
-sync interval reduces the window: `policySyncIntervalMinutes` (lockable via
-managed policy, 5..1440, default 60) controls it, and a changed value applies
-at the next browser start.
+Für einen Notfall ist Chrome Managed Policy vorzuziehen, wenn die Flotte enrolled ist. Das
+signierte Bundle ist der Fallback für Deployments ohne Chrome-Policy. Ein kürzeres
+Sync-Intervall verkleinert das Fenster: `policySyncIntervalMinutes` (per
+Managed Policy lockbar, 5..1440, Standard 60) steuert es, und ein geänderter Wert greift
+beim nächsten Browser-Start.
 
-## Restore
+## Wiederherstellen
 
-Remove `killSwitch` or set it to `false`, or publish a new signed bundle with
-the next rollback counter. The next policy apply restores detection, recreates
-the offscreen document on demand, and resyncs company rules. The kill switch
-does not delete the rule cache or the last known good bundle; it only clears
-the active matcher.
+`killSwitch` entfernen oder auf `false` setzen, oder ein neues signiertes Bundle mit
+dem nächsten Rollback-Zähler veröffentlichen. Der nächste Policy-Apply stellt die Erkennung wieder her, erzeugt
+das Offscreen-Dokument bei Bedarf neu und synchronisiert Firmenregeln erneut. Der Kill-Switch
+löscht weder den Regel-Cache noch das letzte bekannte gute Bundle; er leert nur
+den aktiven Matcher.
 
 ## Audit
 
-The audit event is metadata only:
+Das Audit-Event enthält nur Metadaten:
 
 ```json
 {
@@ -73,28 +73,28 @@ The audit event is metadata only:
 }
 ```
 
-The event does not include the policy values, rule patterns, prompts, or user
-content. The local audit log remains tamper-evident with its existing hash
-chain and HMAC checkpoint.
+Das Event enthält keine Policy-Werte, Regel-Patterns, Prompts oder Nutzer-
+inhalte. Das lokale Audit-Log bleibt mit seiner bestehenden Hash-
+Kette und seinem HMAC-Checkpoint tamper-evident.
 
-## Limits
+## Grenzen
 
-- A local administrator can remove the policy or stop the extension. The kill
-  switch is a control, not an unbypassable enforcement mechanism.
-- The signed bundle path is bounded by the policy sync interval (default 60 minutes).
-- The kill switch does not uninstall the extension, delete local vault data, or
-  change the browser's own settings.
-- A profile that is offline keeps its last policy until it can sync again.
-- The policy field is new in the managed-policy schema; older extension builds
-  reject it as an unknown key rather than silently ignoring it.
+- Ein lokaler Administrator kann die Policy entfernen oder die Extension stoppen. Der Kill-
+  Switch ist eine Kontrolle, kein nicht umgehbarer Durchsetzungsmechanismus.
+- Der Pfad über das signierte Bundle ist durch das Policy-Sync-Intervall begrenzt (Standard 60 Minuten).
+- Der Kill-Switch deinstalliert die Extension nicht, löscht keine lokalen Vault-Daten und
+  ändert nicht die Einstellungen des Browsers selbst.
+- Ein Profil, das offline ist, behält seine letzte Policy, bis es wieder synchronisieren kann.
+- Das Policy-Feld ist neu im Managed-Policy-Schema; ältere Extension-Builds
+  lehnen es als unbekannten Key ab, statt es still zu ignorieren.
 
 ## Tests
 
-- `tests/shared/managed-policy.test.ts` — `killSwitch` accepted as a boolean,
-  non-boolean rejected.
-- `tests/shared/storage.test.ts` — effective `enabled: false`, master switch
-  locked.
-- `tests/background/service-worker-company-secrets.test.ts` — alarm cleared,
-  rules emptied, critical `policy.changed` audit event.
-- `tests/shared/admin-policy.test.ts` — simulator reports protection off.
-- `schemas/managed-policy.json` advertises the field.
+- `tests/shared/managed-policy.test.ts` — `killSwitch` als Boolean akzeptiert,
+  Nicht-Boolean abgelehnt.
+- `tests/shared/storage.test.ts` — effektives `enabled: false`, Master-Schalter
+  gesperrt.
+- `tests/background/service-worker-company-secrets.test.ts` — Alarm geleert,
+  Regeln geleert, kritisches `policy.changed`-Audit-Event.
+- `tests/shared/admin-policy.test.ts` — Simulator meldet Schutz aus.
+- `schemas/managed-policy.json` führt das Feld.

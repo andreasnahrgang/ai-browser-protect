@@ -49,7 +49,7 @@ Diese Nutzungsbedingungen treten neben die Apache License, Version 2.0 (nachfolg
 
 (1) Die Software unterstützt in der aktuellen Version die KI-Chat-Anwendungen ChatGPT (chat.openai.com, chatgpt.com), Claude (claude.ai) und Gemini (gemini.google.com); weitere können folgen. Ein Anspruch auf Unterstützung bestimmter Anwendungen, deren Fortbestand oder Kompatibilität mit künftigen Änderungen dieser Dienste besteht nicht.
 
-(2) Die Software führt ein Transformer-NER-Modell direkt im Browser aus und stellt daher erhöhte Anforderungen. Voraussetzung ist Google Chrome Desktop in der neuesten stabilen Version; andere Chromium-basierte Browser sowie mobile Chrome-Versionen werden in dieser Version nicht unterstützt.
+(2) Die Software führt ein Transformer-NER-Modell direkt im Browser aus und stellt daher erhöhte Anforderungen. Voraussetzung ist ein Chromium-basierter Desktop-Browser (Google Chrome oder Microsoft Edge, mindestens Version 111). Offiziell unterstützt wird Google Chrome Desktop in der neuesten stabilen Version; Edge wird auf Best-Effort-Basis geprüft (siehe docs/status/browser-support-matrix.md). Mobile Chrome-Versionen werden in dieser Version nicht unterstützt.
 
 (3) Für die lokale KI-gestützte Erkennung (Local AI) werden mindestens 16 GB Arbeitsspeicher und eine WebGPU-fähige Grafikkarte empfohlen. Auf Systemen mit 2 GB oder weniger browserseitig gemeldetem Arbeitsspeicher wird Local AI automatisch deaktiviert; die Software fällt auf die ausschließlich musterbasierte Erkennung zurück. Zwischen mehr als 2 GB und bis zu 4 GB bleibt Local AI aktiv, jedoch kann ein Hinweis auf Leistungseinbußen erscheinen.
 

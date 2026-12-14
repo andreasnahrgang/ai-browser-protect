@@ -38,6 +38,16 @@ extension does not send prompts, responses, detected entities, vault data, or au
   [claim matrix](docs/status/claim-matrix.md) for what is implemented and what is not.
 - **No public-key audit signature.** Audit exports use HMAC-SHA-256 and the key is not exported.
 
+## Structured paste (tables) — in progress
+
+Stage A of [ADR 0012](docs/adr/0012-structured-paste-detection.md) extends the existing paste review to spreadsheet selections: read the table from the clipboard's `text/html`, review it cell by cell, and emit TSV. The table parser, TSV cell redaction, cell-matrix overlay model, and the shared WASM cell scan (`detect_company_cells` with per-cell `complete`/`partial`/`skipped`) are in the tree. **The paste path still reviews `text/plain` only, so cell mode is not active in a release yet; treat it as planned.**
+
+Limits by design:
+
+- **Paste only.** No file-upload or file-drop inspection, no `.xlsx`/`.docx`/PDF parsing, and no file redaction.
+- The parser caps tables at 2,000 rows, 20,000 cells, 10,000 characters per cell, and 200,000 characters per table. A table over a cap falls back to the plain-text path with a visible label; nothing is truncated.
+- Cell mode is deterministic (built-in patterns and company rules); the local NER model does not run on individual cells.
+
 ## Supported sites
 
 - `https://chatgpt.com`
@@ -58,7 +68,7 @@ The exact-origin matching rule is documented in
 - Node.js 20 or newer (CI uses 22)
 - Rust stable with the `wasm32-unknown-unknown` target
 - `wasm-bindgen-cli` 0.2.129
-- Chrome or Edge 111 or newer (the manifest minimum). WebGPU support is recommended for Local AI.
+- Chrome or Edge 111 or newer (the manifest minimum; WebGPU for Local AI needs 113+). Officially supported is Chrome desktop stable – Edge is best effort, see [browser support matrix](docs/status/browser-support-matrix.md).
 
 ### Build
 

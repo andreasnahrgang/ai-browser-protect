@@ -1,84 +1,106 @@
 <!-- doc-face: evidence -->
-# Bypass resistance
+# Bypass-Resistenz
 
-Enforcement is only meaningful if the obvious non-paste paths are covered too.
-This page lists what the content script intercepts, what it deliberately leaves
-alone, and how warn/block modes apply.
+Durchsetzung ist nur sinnvoll, wenn auch die offensichtlichen Nicht-Paste-Pfade abgedeckt sind.
+Diese Seite listet, was das Content Script abfängt, was es bewusst unberührt
+lässt und wie warn/block-Modi gelten.
 
-## Covered paths
+## Abgedeckte Pfade
 
-| Path | Handling |
+| Pfad | Behandlung |
 |---|---|
-| Paste (keyboard, context menu, programmatic paste event) | The existing capture-phase `paste` listener reviews the text before insertion. |
-| Drop | A capture-phase `drop` listener takes `text/plain`, prevents the default insertion, and runs the same review flow. |
-| IME composition | A capture-phase `beforeinput` listener sees `insertCompositionText` / `insertFromComposition`. |
-| Context-menu paste | Chrome dispatches a normal `paste` event, so it goes through the same listener. |
+| Paste (Tastatur, Kontextmenü, programmatisches Paste-Event) | Der bestehende Capture-Phase-`paste`-Listener prüft den Text vor der Einfügung. |
+| Drop | Ein Capture-Phase-`drop`-Listener nimmt `text/plain`, verhindert die Standard-Einfügung und führt denselben Review-Flow aus. |
+| IME-Komposition | Ein Capture-Phase-`beforeinput`-Listener sieht `insertCompositionText` / `insertFromComposition`. |
+| Kontextmenü-Paste | Chrome löst ein normales `paste`-Event aus, daher läuft es durch denselben Listener. |
 
-All reviewed paths share the enforcement modes:
+Alle geprüften Pfade teilen die Enforcement-Modi:
 
-- `assistive`: review, replace, or paste the original on request.
-- `warn`: require explicit confirmation before the original.
-- `block`: refuse the original; replace or cancel.
+- `assistive`: prüfen, ersetzen oder das Original auf Anfrage pasten.
+- `warn`: explizite Bestätigung vor dem Original verlangen.
+- `block`: das Original verweigern; ersetzen oder abbrechen.
 
-A drop or paste with no detected PII is inserted normally. A drop or paste with
-PII opens the review overlay.
+Ein Drop oder Paste ohne erkannte PII wird normal eingefügt. Ein Drop oder Paste mit
+PII öffnet das Review-Overlay.
 
-## IME behavior
+## IME-Verhalten
 
-IME text is not clipboard text and cannot be reviewed before composition
-without breaking the input method. The content script therefore enforces at the
-`beforeinput` boundary:
+IME-Text ist kein Clipboard-Text und kann vor der Komposition nicht geprüft werden,
+ohne die Eingabemethode zu brechen. Das Content Script setzt daher an der
+`beforeinput`-Grenze durch:
 
-| Mode | IME behavior |
+| Modus | IME-Verhalten |
 |---|---|
-| `assistive` | Allowed, no warning. |
-| `warn` | Allowed, with a throttled warning indicator (once per 10 seconds) and an audit event. |
-| `block` | Composition into a verified/plausible composer is prevented; the user is told to paste and review instead. |
+| `assistive` | Erlaubt, keine Warnung. |
+| `warn` | Erlaubt, mit gedrosseltem Warn-Indikator (einmal pro 10 Sekunden) und einem Audit-Event. |
+| `block` | Komposition in einen verifizierten/plausiblen Composer wird verhindert; der Nutzer wird angewiesen, stattdessen zu pasten und zu prüfen. |
 
-Blocking IME is intentionally coarse. It is a policy control for high-sensitivity
-tenants, not a claim that all typed text is inspected.
+Das Blockieren von IME ist bewusst grob. Es ist eine Policy-Kontrolle für hochsensible
+Tenants, nicht die Aussage, dass aller getippte Text geprüft wird.
 
 ## Fail-closed
 
-With `failClosed` enabled, a drop or paste into an editable target that cannot
-be tied to a verified or plausible message box is blocked, even if it would
-otherwise be a stray paste. The page status reports the blocked lookup.
+Mit aktivem `failClosed` wird ein Drop oder Paste in ein editierbares Ziel, das nicht
+an eine verifizierte oder plausible Message-Box gebunden werden kann, blockiert, selbst wenn es
+sonst ein verirrter Paste wäre. Der Seitenstatus meldet den blockierten Lookup.
+
+## Strukturierte Pastes (Tabellen)
+
+Ein Tabellen-Paste auf dem Paste-Pfad wird künftig zusätzlich aus `text/html` als
+Zellmatrix gelesen und zellweise geprüft (ADR 0012, Stufe A). Parser, TSV-Redaktion,
+Overlay-Modell und WASM-Zellscan liegen im Tree; der Paste-Interceptor liest weiterhin
+nur `text/plain`, daher ist der Zellmodus noch nicht aktiv. Die Grenzen bleiben:
+
+- **Nur Einfügen:** Datei-Uploads, Datei-Drops und `.xlsx`/`.docx`/PDF-Inhalte werden
+  nicht geparst und nicht redigiert.
+- Caps: 2.000 Zeilen, 20.000 Zellen, 10.000 Zeichen pro Zelle, 200.000 Zeichen pro
+  Tabelle. Eine Tabelle über einem Cap fällt sichtbar auf den Fließtextpfad zurück;
+  es wird nie abgeschnitten.
+- Der Zellmodus ist deterministisch (Built-in-Regex und Firmenregeln); NER läuft nicht
+  pro Zelle.
+
+Details: [ADR 0012](../adr/0012-structured-paste-detection.md).
 
 ## Audit
 
-Metadata-only events:
+Metadata-only-Events:
 
-| Reason | Meaning |
+| Grund | Bedeutung |
 |---|---|
-| `bypass-blocked-ime` | Block mode refused IME composition; severity `critical` |
-| `bypass-warning-ime` | Warn mode allowed IME composition after warning |
-| `enforcement-block` | Block mode refused an original paste |
-| `review-paste-original` / `explicit-cancel-paste-original` | Original paste after review/cancel |
+| `bypass-blocked-ime` | Block-Modus verweigerte die IME-Komposition; Severity `critical` |
+| `bypass-warning-ime` | Warn-Modus erlaubte die IME-Komposition nach Warnung |
+| `enforcement-block` | Block-Modus verweigerte einen Original-Paste |
+| `review-paste-original` / `explicit-cancel-paste-original` | Original-Paste nach Review/Abbruch |
 
-No text, composition buffer, or dropped payload enters the audit log.
+Kein Text, Kompositionspuffer oder gedroppter Payload gelangt ins Audit-Log.
 
-## What is still not covered
+## Was weiterhin nicht abgedeckt ist
 
-- **Typing**: ordinary keystrokes are not reviewed. Blocking all typing would
-  make the product unusable and is out of scope for this control.
-- **Drag-and-drop of files/images**: only `text/plain` drops are reviewed.
-- **Other apps/browsers, other profiles, extension disabled**: client-side
-  controls cannot stop these.
-- **Page scripts that insert text directly** into the composer without a
-  paste/drop/beforeinput event.
-- **Browser autofill, spellcheck replacements, or dictation** that do not
-  produce the intercepted events.
-- **Rich editors that ignore `beforeinput` cancellation** can still accept IME
-  text; the status chip and audit warn do not make that text reviewed.
+- **Tippen**: normale Tastendrücke werden nicht geprüft. Alles Tippen zu blockieren würde
+  das Produkt unbenutzbar machen und liegt außerhalb des Geltungsbereichs dieser Kontrolle.
+- **Drag-and-Drop von Dateien/Bildern**: nur `text/plain`-Drops werden geprüft.
+  Datei-Drops und Datei-Uploads bleiben auch mit dem Tabellen-Paste außerhalb des
+  Geltungsbereichs (ADR 0012).
+- **Andere Apps/Browser, andere Profile, deaktivierte Extension**: clientseitige
+  Kontrollen können das nicht verhindern.
+- **Page-Scripts, die Text direkt** in den Composer einfügen, ohne ein
+  Paste/Drop/beforeinput-Event.
+- **Browser-Autofill, Spellcheck-Ersetzungen oder Diktat**, die die abgefangenen Events nicht
+  erzeugen.
+- **Rich-Editoren, die den `beforeinput`-Abbruch ignorieren**, können IME-
+  Text trotzdem annehmen; der Status-Chip und die Audit-Warnung machen diesen Text nicht zu geprüftem Text.
 
-The product remains assistive. These controls reduce accidental bypasses; they
-do not make the client non-bypassable.
+Das Produkt bleibt assistiv. Diese Kontrollen reduzieren versehentliche Bypässe; sie
+machen den Client nicht unumgehbar.
 
 ## Tests
 
-- `tests/content/paste-interceptor.test.ts` — paste hold, drop review, IME block
-  and warn, fail-closed drop, composer target handling.
-- `tests/shared/enforcement.test.ts` — mode and per-site resolution.
-- `tests/ui/overlay-cancel.test.ts` — overlay keep-open/close behavior when the
-  original paste is refused or allowed.
-- `docs/security/enforcement-modes.md` — mode semantics and policy locking.
+- `tests/content/paste-interceptor.test.ts` — Paste-Hold, Drop-Review, IME-Block
+  und -Warnung, fail-closed Drop, Composer-Zielbehandlung.
+- `tests/shared/enforcement.test.ts` — Modus- und per-Site-Auflösung.
+- `tests/ui/overlay-cancel.test.ts` — Overlay-Keep-open/Close-Verhalten, wenn der
+  Original-Paste verweigert oder erlaubt wird.
+- `tests/content/table-parser.test.ts`, `tests/content/table-redaction.test.ts` —
+  Zellparser, Caps, sichtbarer Fallback, TSV-Round-Trip; die WASM-Zellscans deckt
+  `crate/src/regex_recognizers.rs` ab.
+- `docs/security/enforcement-modes.md` — Modus-Semantik und Policy-Locking.

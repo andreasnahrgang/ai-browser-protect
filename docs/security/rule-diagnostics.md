@@ -1,27 +1,27 @@
 <!-- doc-face: evidence -->
-# Rule status and hit counters
+# Regelstatus und Trefferzähler
 
-The options page shows a local diagnostics card for company rules: rule count,
-enabled/disabled counts, last sync result and source, error count, and per-rule
-hit counters. The data is privacy-safe by construction.
+Die Options-Seite zeigt eine lokale Diagnosekarte für Firmenregeln: Regelanzahl,
+aktivierte/deaktivierte Zählungen, Ergebnis und Quelle des letzten Syncs, Fehleranzahl und
+per-Regel-Trefferzähler. Die Daten sind konstruktionsbedingt datenschutzsicher.
 
-## What is shown
+## Was gezeigt wird
 
-| Field | Source |
+| Feld | Quelle |
 |---|---|
-| Rule total / enabled / skipped | Cached bundle plus the last sync log |
-| Last sync time, success, source | `companySecretsSyncLog` |
-| Last successful sync | `companySecretsCache.lastSuccessfulSync` |
-| Error count | Number of errors in the last sync log entry, never the messages |
-| Hit total and per-rule hits | `pg_rule_hits`, keyed by rule ID |
+| Regeln gesamt / aktiviert / übersprungen | Gecachtes Bundle plus letztes Sync-Log |
+| Letzte Sync-Zeit, Erfolg, Quelle | `companySecretsSyncLog` |
+| Letzter erfolgreicher Sync | `companySecretsCache.lastSuccessfulSync` |
+| Fehleranzahl | Anzahl der Fehler im letzten Sync-Log-Eintrag, nie die Meldungen |
+| Treffer gesamt und per-Regel-Treffer | `pg_rule_hits`, nach Regel-ID geschlüsselt |
 
-The card lists at most 100 rules and never shows patterns, replacement
-templates, matched text, prompts, responses, vault data, or user identifiers.
+Die Karte listet höchstens 100 Regeln und zeigt nie Patterns, Ersetzungs-
+templates, gematchten Text, Prompts, Responses, Vault-Daten oder Nutzer-Identifikatoren.
 
-## Hit counters
+## Trefferzähler
 
-The Rust matcher stamps each company-rule span with its rule ID. The offscreen
-document counts those IDs after a detection and persists the counters under
+Der Rust-Matcher versieht jeden Firmenregel-Span mit seiner Regel-ID. Das Offscreen-
+Dokument zählt diese IDs nach einer Erkennung und persistiert die Zähler unter
 `pg_rule_hits`:
 
 ```json
@@ -33,44 +33,44 @@ document counts those IDs after a detection and persists the counters under
 }
 ```
 
-- Only rule IDs and integers are stored.
-- IDs must match a restricted identifier pattern; unknown or malformed IDs are
-  dropped.
-- Counts are capped at 1,000,000,000 per rule.
-- Counters survive an offscreen restart because they are read back from
-  `chrome.storage.local`.
-- They are per browser profile, not per user account or device fleet. MDM
-  fleet status still carries aggregate counts, not per-rule hits.
-- **Reset counters** removes `pg_rule_hits`; the cache and sync log stay.
+- Es werden nur Regel-IDs und Ganzzahlen gespeichert.
+- IDs müssen einem eingeschränkten Identifikator-Pattern entsprechen; unbekannte oder fehlerhafte IDs werden
+  verworfen.
+- Zählungen sind auf 1.000.000.000 pro Regel begrenzt.
+- Zähler überdauern einen Offscreen-Neustart, weil sie aus
+  `chrome.storage.local` zurückgelesen werden.
+- Sie gelten per Browser-Profil, nicht per Nutzerkonto oder Geräteflotte. Der MDM-
+  Flottenstatus trägt weiterhin aggregierte Zählungen, keine per-Regel-Treffer.
+- **Zähler zurücksetzen** entfernt `pg_rule_hits`; Cache und Sync-Log bleiben.
 
-Hit counts are diagnostic, not a security control. A local user who can edit
-extension storage can inflate or reset them. They do not prove that a rule
-fired in a specific message; the audit log remains the event record.
+Trefferzählungen sind Diagnose, keine Sicherheitskontrolle. Ein lokaler Nutzer, der
+Extension-Storage bearbeiten kann, kann sie aufblähen oder zurücksetzen. Sie beweisen nicht, dass eine Regel
+in einer bestimmten Nachricht ausgelöst hat; das Audit-Log bleibt die Event-Aufzeichnung.
 
-## Operational reading
+## Operative Lesart
 
-- **Hits = 0 for an enabled rule** is normal if the rule's pattern never
-  appears. It is also the first thing to check after a rule rollout.
-- **High skipped count** means rules were disabled or rejected; the card shows
-  the count, while the validator/sync log has the details.
-- **lastSyncSuccess false** with a recent `lastSuccessfulSync` means the
-  last-known-good bundle is active.
-- **source `cache`** means the last sync fell back to the LKG cache; see
+- **Treffer = 0 bei einer aktiven Regel** ist normal, wenn das Pattern der Regel nie
+  vorkommt. Es ist auch das erste, was nach einem Regel-Rollout zu prüfen ist.
+- **Hohe übersprungene Anzahl** bedeutet, dass Regeln deaktiviert oder abgelehnt wurden; die Karte zeigt
+  die Anzahl, während der Validator/das Sync-Log die Details hat.
+- **lastSyncSuccess false** mit einem aktuellen `lastSuccessfulSync` bedeutet, dass
+  das letzte bekannte gute Bundle aktiv ist.
+- **Quelle `cache`** bedeutet, dass der letzte Sync auf den LKG-Cache zurückgefallen ist; siehe
   `docs/security/rule-distribution.md`.
-- **Error count > 0** points to a failed or partially rejected sync. The card
-  intentionally does not print error strings because they can contain paths.
+- **Fehleranzahl > 0** deutet auf einen fehlgeschlagenen oder teilweise abgelehnten Sync hin. Die Karte
+  druckt absichtlich keine Fehlertexte, weil sie Pfade enthalten können.
 
-## Privacy
+## Datenschutz
 
-The diagnostics page is local. It performs no network request, no telemetry,
-and no upload. The counters contain no content and no identifier beyond the
-rule ID that the administrator already deploys.
+Die Diagnose-Seite ist lokal. Sie stellt keine Netzwerk-Anfrage, keine Telemetrie
+und keinen Upload. Die Zähler enthalten keinen Inhalt und keinen Identifikator jenseits der
+Regel-ID, die der Administrator ohnehin deployt.
 
 ## Tests
 
-- `tests/shared/rule-diagnostics.test.ts` — counter sanitization, hit totals,
-  last-sync/error metadata, no patterns or templates in the snapshot.
-- `tests/offscreen/rule-hit-recorder.test.ts` — increments, restart recovery,
-  ignore spans without a rule ID, storage failure tolerance.
-- `crate/src/regex_recognizers.rs` — company spans carry the rule ID.
-- `tests/background/company-secrets-sync.test.ts` — rule bundles include IDs.
+- `tests/shared/rule-diagnostics.test.ts` — Zähler-Bereinigung, Treffer-Gesamtzahlen,
+  Metadata des letzten Syncs/Fehlers, keine Patterns oder Templates im Snapshot.
+- `tests/offscreen/rule-hit-recorder.test.ts` — Inkremente, Neustart-Wiederherstellung,
+  Ignorieren von Spans ohne Regel-ID, Toleranz bei Storage-Fehler.
+- `crate/src/regex_recognizers.rs` — Firmen-Spans tragen die Regel-ID.
+- `tests/background/company-secrets-sync.test.ts` — Regel-Bundles enthalten IDs.

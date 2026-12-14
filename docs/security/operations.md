@@ -3,244 +3,244 @@
 
 Zusammengeführt am 2026-12-12 aus `adapter-health.md`, `fleet-inventory.md`, `protection-status.md` und `enforcement-modes.md`. Jeder Abschnitt entspricht einem früheren Einzeldokument; die Inhalte sind vollständig übernommen. Kanonische Policies, Threat Models und Evidence-Dokumente bleiben separat.
 
-## 1. Site adapter health
+## 1. Health der Site-Adapter
 
-Each supported chat page reports whether its adapter still finds a composer. The report is local, content-free metadata. A missing composer is the early signal that a vendor changed its DOM and the page is running on the generic or fail-closed path.
+Jede unterstützte Chat-Seite meldet, ob ihr Adapter noch einen Composer findet. Der Report ist lokale, inhaltsfreie Metadaten. Ein fehlender Composer ist das frühe Signal, dass ein Vendor sein DOM geändert hat und die Seite auf dem generischen oder fail-closed Pfad läuft.
 
-### What is reported
+### Was gemeldet wird
 
-| Field | Meaning |
+| Feld | Bedeutung |
 |---|---|
-| `host` | Lowercase hostname |
-| `adapter` | Adapter name (`ChatGPT`, `Claude`, `Gemini`, `Generic`, …) |
-| `status` | `ok` or `missing-input` |
-| `inputFound` | Whether `getInputElement()` returned a composer |
-| `responseCount` | Response containers currently found |
-| `userMessageCount` | User message containers currently found |
-| `checkedAt` | Local epoch timestamp |
+| `host` | Kleingeschriebener Hostname |
+| `adapter` | Adapter-Name (`ChatGPT`, `Claude`, `Gemini`, `Generic`, …) |
+| `status` | `ok` oder `missing-input` |
+| `inputFound` | Ob `getInputElement()` einen Composer zurückgab |
+| `responseCount` | Aktuell gefundene Response-Container |
+| `userMessageCount` | Aktuell gefundene User-Message-Container |
+| `checkedAt` | Lokaler Epoch-Zeitstempel |
 
-The content script reports at page start (after a short delay), every 60 seconds, and the options page can refresh the stored map. Reports are kept under `pg_adapter_health`, newest per host, capped at 50 entries.
+Das Content Script meldet beim Seitenstart (nach kurzer Verzögerung), alle 60 Sekunden, und die Options-Seite kann die gespeicherte Map aktualisieren. Reports liegen unter `pg_adapter_health`, neueste pro Host, begrenzt auf 50 Einträge.
 
-No prompt, response, placeholder, URL path, or user identifier is stored. The hostname and adapter name are already known from the supported-site list.
+Es werden kein Prompt, keine Response, kein Platzhalter, kein URL-Pfad und kein Nutzer-Identifikator gespeichert. Hostname und Adapter-Name sind bereits aus der Liste unterstützter Seiten bekannt.
 
-### Reading it
+### Lesen
 
-- **`ok`**: the composer selector matched. Response count may be zero on a new conversation; that is not a failure.
-- **`missing-input`**: the adapter did not find a composer. The page falls back to the generic/plausible-composer path, and fail-closed applies if enabled.
-- **Stale > 24 h**: the page has not been opened recently; the report is a historical snapshot, not live state.
+- **`ok`**: Der Composer-Selektor hat gematcht. Die Response-Anzahl kann in einer neuen Konversation null sein; das ist kein Fehler.
+- **`missing-input`**: Der Adapter fand keinen Composer. Die Seite fällt auf den generischen/plausiblen Composer-Pfad zurück, und fail-closed gilt, wenn aktiviert.
+- **Älter als 24 h**: Die Seite wurde kürzlich nicht geöffnet; der Report ist ein historischer Snapshot, kein Live-Zustand.
 
-The first `missing-input` transition per host writes an `error` audit event with `errorCode: adapter-input-missing`. Repeated reports do not duplicate it. The event contains no page content.
+Der erste `missing-input`-Übergang pro Host schreibt ein `error`-Audit-Event mit `errorCode: adapter-input-missing`. Wiederholte Reports duplizieren es nicht. Das Event enthält keinen Seiteninhalt.
 
-### Options card
+### Options-Karte
 
-`Site adapter health` lists the stored reports, their status, counts, and check time. It is read-only; there is no remote health check and no upload.
+`Site adapter health` listet die gespeicherten Reports, ihren Status, Zählungen und Prüfzeit. Sie ist read-only; es gibt keinen Remote-Health-Check und keinen Upload.
 
-### Limits
+### Grenzen
 
-- A report only exists after the page has been opened with the extension active. A machine that never visits a site has no row.
-- The canary checks the composer, not every response selector. A broken response selector with a working composer still reports `ok`; response counts are informational.
-- A selector can match the wrong element; "input found" is not proof of correct composer behavior. The page status chip and review flow remain the runtime checks.
-- Users can reset extension storage, and local tools can edit reports. Treat them as diagnostics, not attestation.
-- Custom hosts use the generic adapter and therefore do not validate a site-specific selector contract.
+- Ein Report existiert erst, nachdem die Seite mit aktiver Extension geöffnet wurde. Eine Maschine, die eine Seite nie besucht, hat keine Zeile.
+- Der Canary prüft den Composer, nicht jeden Response-Selektor. Ein kaputter Response-Selektor bei funktionierendem Composer meldet weiterhin `ok`; Response-Zählungen sind informativ.
+- Ein Selektor kann das falsche Element matchen; „Input gefunden“ ist kein Beweis korrekten Composer-Verhaltens. Der Seitenstatus-Chip und der Review-Flow bleiben die Runtime-Checks.
+- Nutzer können Extension-Storage zurücksetzen, und lokale Tools können Reports bearbeiten. Behandle sie als Diagnose, nicht als Attestierung.
+- Custom-Hosts nutzen den generischen Adapter und validieren daher keinen seitenspezifischen Selektor-Vertrag.
 
 ### Tests
 
-- `tests/shared/adapter-health.test.ts` — ok/missing reports, stale detection, stored-map sanitizing.
-- `tests/background/message-validation.test.ts` — content-only health reports.
-- `tests/content/new-site-adapters.test.ts` — selector adapters find their composer/response fixtures.
+- `tests/shared/adapter-health.test.ts` — ok/missing-Reports, Stale-Erkennung, Bereinigung der gespeicherten Map.
+- `tests/background/message-validation.test.ts` — nur Content-Health-Reports.
+- `tests/content/new-site-adapters.test.ts` — Selektor-Adapter finden ihre Composer-/Response-Fixtures.
 
-## 2. Fleet inventory status
+## 2. Flotten-Inventar-Status
 
-Enterprises need to answer three questions without reading user content: which version is deployed, which policy is active, and when did company rules last sync successfully. The extension produces a small redacted snapshot; the native host writes it to a per-user file that an MDM tool can read.
+Enterprises müssen drei Fragen beantworten können, ohne Nutzerinhalte zu lesen: welche Version deployt ist, welche Policy aktiv ist und wann Firmenregeln zuletzt erfolgreich synchronisiert wurden. Die Extension erzeugt einen kleinen redigierten Snapshot; der Native Host schreibt ihn in eine per-User-Datei, die ein MDM-Tool lesen kann.
 
-### What is written
+### Was geschrieben wird
 
-The host writes `status.json` on every `REPORT_STATUS` request:
+Der Host schreibt `status.json` bei jeder `REPORT_STATUS`-Anfrage:
 
-| Platform | Path |
+| Plattform | Pfad |
 |---|---|
 | Windows | `%APPDATA%\PrivacyGuardrail\status.json` |
 | macOS | `~/Library/Application Support/PrivacyGuardrail/status.json` |
 | Linux | `~/.config/PrivacyGuardrail/status.json` |
 
-The file is written atomically (temp file + rename) with mode `0600` where the platform supports POSIX permissions. Windows inherits the user-profile ACL. The directory and file are per user because the host runs as the signed-in browser user, not as SYSTEM.
+Die Datei wird atomar geschrieben (Temp-Datei + Rename) mit Modus `0600`, wo die Plattform POSIX-Berechtigungen unterstützt. Windows erbt die User-Profile-ACL. Verzeichnis und Datei sind per User, weil der Host als angemeldeter Browser-Nutzer läuft, nicht als SYSTEM.
 
-### Fields
+### Felder
 
-| Field | Meaning |
+| Feld | Bedeutung |
 |---|---|
-| `schemaVersion` | Status schema, currently `1` |
-| `generatedAt` | Extension collection time (epoch ms) |
-| `storedAt` | Host write time (epoch ms), added by the host |
-| `extensionVersion` | Chrome extension version |
-| `hostVersion` | Native host version; the host overwrites this |
-| `policySource` | `managed` for Chrome managed policy, `signed` for a verified bundle, otherwise `local` |
-| `policyHash` | FNV-1a change detector over policy metadata; not a security hash |
-| `policyLockedFields` | Count of policy-locked setting names |
-| `policyErrors` | Count of rejected managed-policy keys |
-| `companyRulesEnabled` | Company-rule feature switch |
-| `rulesSchemaVersion` | Rule bundle schema (`1`, `2`, or `null`) |
-| `rulesCount` | Active rules reported by the host |
-| `rulesSkipped` | Disabled or invalid rules |
-| `rulesKeyId` | Signing-key fingerprint, or `null` |
-| `signatureValid` / `signatureRequired` | Host signature state |
-| `lastRulesSyncAt` | Last sync attempt (epoch ms, or `null`) |
-| `lastRulesSyncSuccess` | Last attempt result, or `null` |
-| `lastRulesSyncSource` | `intune`, `cache`, or `none` |
-| `lastSuccessfulRulesSyncAt` | Last successful sync (epoch ms, or `null`) |
-| `protectionEnabled` | Master protection switch |
-| `failClosed` | Fail-closed paste policy |
+| `schemaVersion` | Status-Schema, aktuell `1` |
+| `generatedAt` | Erfassungszeit der Extension (Epoch ms) |
+| `storedAt` | Schreibzeit des Host (Epoch ms), vom Host ergänzt |
+| `extensionVersion` | Chrome-Extension-Version |
+| `hostVersion` | Version des Native Host; der Host überschreibt dies |
+| `policySource` | `managed` für Chrome Managed Policy, `signed` für ein verifiziertes Bundle, sonst `local` |
+| `policyHash` | FNV-1a-Change-Detector über Policy-Metadaten; kein Security-Hash |
+| `policyLockedFields` | Anzahl policy-gelockter Setting-Namen |
+| `policyErrors` | Anzahl abgelehnter Managed-Policy-Keys |
+| `companyRulesEnabled` | Feature-Schalter für Firmenregeln |
+| `rulesSchemaVersion` | Regel-Bundle-Schema (`1`, `2` oder `null`) |
+| `rulesCount` | Vom Host gemeldete aktive Regeln |
+| `rulesSkipped` | Deaktivierte oder ungültige Regeln |
+| `rulesKeyId` | Signing-Key-Fingerprint oder `null` |
+| `signatureValid` / `signatureRequired` | Signaturzustand des Host |
+| `lastRulesSyncAt` | Letzter Sync-Versuch (Epoch ms oder `null`) |
+| `lastRulesSyncSuccess` | Ergebnis des letzten Versuchs oder `null` |
+| `lastRulesSyncSource` | `intune`, `cache` oder `none` |
+| `lastSuccessfulRulesSyncAt` | Letzter erfolgreicher Sync (Epoch ms oder `null`) |
+| `protectionEnabled` | Master-Schutzschalter |
+| `failClosed` | Fail-closed Paste-Policy |
 
-There is no field for prompts, responses, detected entities, original or synthetic values, vault contents, URLs, rule patterns, allow/block-list entries, user identifiers, device identifiers, or free text. Unknown fields sent by a caller are dropped before the host writes the file.
+Es gibt kein Feld für Prompts, Responses, erkannte Entities, Original- oder synthetische Werte, Vault-Inhalte, URLs, Regel-Patterns, Allow-/Block-List-Einträge, Nutzer-Identifikatoren, Geräte-Identifikatoren oder Freitext. Unbekannte Felder, die ein Aufrufer sendet, werden verworfen, bevor der Host die Datei schreibt.
 
-`policyHash` covers policy metadata and list *lengths*, not list contents. It detects that the policy shape changed; it cannot reconstruct a URL or a rule.
+`policyHash` deckt Policy-Metadaten und Listen-*Längen* ab, nicht Listen-Inhalte. Er erkennt, dass sich die Policy-Form geändert hat; er kann keine URL und keine Regel rekonstruieren.
 
-### How it is produced
+### Wie er erzeugt wird
 
-1. After install, browser start, and each company-rule sync, the extension collects the snapshot.
-2. It stores the snapshot in `chrome.storage.local` under `pg_fleet_status` for local diagnostics and the MDM snapshot.
-3. It sends `REPORT_STATUS` over native messaging.
-4. The host validates the whitelist and ranges, caps the payload at 8 KiB, adds `hostVersion` and `storedAt`, and writes the file atomically.
-5. A missing host is not an error. The local snapshot remains and the next publish retries.
+1. Nach Installation, Browser-Start und jedem Firmenregel-Sync sammelt die Extension den Snapshot.
+2. Sie speichert den Snapshot in `chrome.storage.local` unter `pg_fleet_status` für lokale Diagnose und den MDM-Snapshot.
+3. Sie sendet `REPORT_STATUS` über Native Messaging.
+4. Der Host validiert Whitelist und Wertebereiche, begrenzt den Payload auf 8 KiB, ergänzt `hostVersion` und `storedAt` und schreibt die Datei atomar.
+5. Ein fehlender Host ist kein Fehler. Der lokale Snapshot bleibt, und die nächste Veröffentlichung versucht es erneut.
 
-The host also answers `GET_STATUS` with the last written snapshot, for local debugging. It never returns content because none is stored.
+Der Host beantwortet außerdem `GET_STATUS` mit dem zuletzt geschriebenen Snapshot, für lokales Debugging. Er gibt nie Inhalte zurück, weil keine gespeichert sind.
 
-### MDM reading
+### MDM-Lesen
 
-`native-messaging-host/mdm/Get-PrivacyGuardrailStatus.ps1` reads all user profiles by default:
+`native-messaging-host/mdm/Get-PrivacyGuardrailStatus.ps1` liest standardmäßig alle User-Profile:
 
 ```powershell
-# inventory table
+# Inventar-Tabelle
 .\Get-PrivacyGuardrailStatus.ps1
 
-# machine-readable JSON
+# Maschinenlesbares JSON
 .\Get-PrivacyGuardrailStatus.ps1 -Json
 
-# compliance check: fail when nothing is found, a file is broken, a snapshot
-# is older than 7 days, or a required signature is invalid
+# Compliance-Check: fehlschlagen, wenn nichts gefunden wird, eine Datei kaputt ist,
+# ein Snapshot älter als 7 Tage ist oder eine erforderliche Signatur ungültig ist
 .\Get-PrivacyGuardrailStatus.ps1 -FailOnStale
 ```
 
-Parameters:
+Parameter:
 
-| Parameter | Default | Meaning |
+| Parameter | Standard | Bedeutung |
 |---|---|---|
-| `-Path` | all profiles + current user | Status file or directory |
-| `-MaxAgeHours` | `168` (7 days) | Staleness threshold |
-| `-FailOnStale` | off | Exit 1 for missing, broken, stale, or unsigned status |
-| `-Json` | off | JSON array instead of a table |
+| `-Path` | alle Profile + aktueller Nutzer | Statusdatei oder Verzeichnis |
+| `-MaxAgeHours` | `168` (7 Tage) | Staleness-Schwelle |
+| `-FailOnStale` | aus | Exit 1 bei fehlendem, kaputtem, veraltetem oder unsigniertem Status |
+| `-Json` | aus | JSON-Array statt Tabelle |
 
-Use it as an Intune remediation/detection script or wrap it in your inventory pipeline. The Windows workflow runs a smoke test of the reader.
+Nutze es als Intune-Remediation-/Detection-Script oder wrappe es in deine Inventar-Pipeline. Der Windows-Workflow führt einen Smoke-Test des Readers aus.
 
-### Trust boundary
+### Vertrauensgrenze
 
-The file is user-writable. A local user or administrator can delete or alter it, so it is **inventory evidence, not attestation**. Do not treat it as proof that the extension was active at a given time. MDM/EDR telemetry remains the trusted layer; this file fills the product-specific gap that MDM cannot see.
+Die Datei ist nutzerbeschreibbar. Ein lokaler Nutzer oder Administrator kann sie löschen oder ändern, daher ist sie **Inventar-Evidenz, keine Attestierung**. Behandle sie nicht als Beweis, dass die Extension zu einer Zeit aktiv war. MDM/EDR-Telemetrie bleibt die vertrauenswürdige Schicht; diese Datei füllt die produktspezifische Lücke, die MDM nicht sehen kann.
 
-`signatureValid` is the host's report about the last rules file it loaded. A compromised host binary can lie. Release signing and the ProgramData ACL protect the binary; see `docs/security/least-privilege.md`.
+`signatureValid` ist der Report des Host über die zuletzt geladene Regeln-Datei. Ein kompromittiertes Host-Binary kann lügen. Release-Signierung und die ProgramData-ACL schützen das Binary; siehe `docs/security/least-privilege.md`.
 
-### Retention and deletion
+### Retention und Löschung
 
-- Each publish replaces the file.
-- `status.json` remains until the next publish, the user deletes it, the profile is removed, or the host is uninstalled.
-- The Windows uninstaller removes the status directory in every user profile.
-- The extension itself keeps a copy under `pg_fleet_status` until uninstall or local storage deletion.
-- There is no server-side copy and no automatic upload.
+- Jede Veröffentlichung ersetzt die Datei.
+- `status.json` bleibt bis zur nächsten Veröffentlichung, bis der Nutzer sie löscht, das Profil entfernt wird oder der Host deinstalliert wird.
+- Der Windows-Uninstaller entfernt das Status-Verzeichnis in jedem User-Profil.
+- Die Extension selbst behält eine Kopie unter `pg_fleet_status` bis zur Deinstallation oder Löschung des lokalen Storage.
+- Es gibt keine serverseitige Kopie und keinen automatischen Upload.
 
-### Limits
+### Grenzen
 
-- Requires the native messaging host. The browser-only build cannot write the file.
-- Only updates while the browser profile runs; a machine that never starts the browser has no snapshot.
-- No central aggregation, SIEM forwarding, or alerting. That is separate work.
-- No tenant or device identifier in the file. The MDM already knows which device and profile it is reading.
-- `policyHash` is a change detector, not a cryptographically strong policy digest.
+- Erfordert den Native Messaging Host. Der browser-only Build kann die Datei nicht schreiben.
+- Aktualisiert nur, solange das Browser-Profil läuft; eine Maschine, die den Browser nie startet, hat keinen Snapshot.
+- Keine zentrale Aggregation, SIEM-Weiterleitung oder Alerting. Das ist separate Arbeit.
+- Kein Tenant- oder Geräte-Identifikator in der Datei. Das MDM weiß bereits, welches Gerät und Profil es liest.
+- `policyHash` ist ein Change-Detector, kein kryptographisch starker Policy-Digest.
 
 ### Tests
 
-- `tests/shared/fleet-status.test.ts` — whitelist, enum and range validation, dropped unknown fields, policy hash stability, staleness.
-- `tests/background/fleet-status.test.ts` — collection from settings, managed policy, cache, sync log, host health; local publish; host-unavailable path; no patterns in the snapshot.
-- `native-messaging-host/fleet/status_test.go` — validation, atomic write, permissions, unknown-content drop, oversized payload, round trip.
-- `native-messaging-host/status_test.go` — `REPORT_STATUS` and `GET_STATUS`, host timestamp, invalid payload not written.
-- `native-messaging-host/mdm/Get-PrivacyGuardrailStatus.ps1` — smoke-tested in the Windows workflow with fresh and stale snapshots.
+- `tests/shared/fleet-status.test.ts` — Whitelist, Enum- und Bereichsvalidierung, verworfene unbekannte Felder, Policy-Hash-Stabilität, Staleness.
+- `tests/background/fleet-status.test.ts` — Sammlung aus Settings, Managed Policy, Cache, Sync-Log, Host-Health; lokale Veröffentlichung; Host-nicht-verfügbar-Pfad; keine Patterns im Snapshot.
+- `native-messaging-host/fleet/status_test.go` — Validierung, atomares Schreiben, Berechtigungen, Verwerfen unbekannten Inhalts, überlanger Payload, Round Trip.
+- `native-messaging-host/status_test.go` — `REPORT_STATUS` und `GET_STATUS`, Host-Zeitstempel, ungültiger Payload wird nicht geschrieben.
+- `native-messaging-host/mdm/Get-PrivacyGuardrailStatus.ps1` — im Windows-Workflow mit frischen und veralteten Snapshots smoke-getestet.
 
-## 3. Page protection status and fail-closed
+## 3. Seiten-Schutzstatus und fail-closed
 
-The content script derives one page-level protection state and shows it in the status chip on every supported page. The same state answers the popup's `GET_PAGE_PROTECTION_STATE` query indirectly through `composerMatch`.
+Das Content Script leitet einen Seiten-Schutzzustand ab und zeigt ihn im Status-Chip auf jeder unterstützten Seite. Derselbe Zustand beantwortet die `GET_PAGE_PROTECTION_STATE`-Abfrage des Popups indirekt über `composerMatch`.
 
-### States
+### Zustände
 
-| Level | Meaning | User consequence |
+| Level | Bedeutung | Konsequenz für den Nutzer |
 |---|---|---|
-| `protected` | A known composer was found and the detection pipeline is healthy | Pastes are reviewed locally before they reach the page |
-| `degraded` | Protection works with a caveat: a generic composer, Local AI off/failed, low memory, CPU fallback, or the composer is not verified yet | Pastes are still reviewed, but with reduced coverage |
-| `unprotected` | The extension is disabled, no message box was found, or fail-closed just blocked a paste | Text is not reviewed, or the paste was refused |
+| `protected` | Ein bekannter Composer wurde gefunden und die Detektionspipeline ist gesund | Pastes werden lokal geprüft, bevor sie die Seite erreichen |
+| `degraded` | Schutz funktioniert mit Vorbehalt: generischer Composer, Local AI aus/fehlgeschlagen, wenig Speicher, CPU-Fallback oder Composer noch nicht verifiziert | Pastes werden weiterhin geprüft, aber mit reduzierter Abdeckung |
+| `unprotected` | Die Extension ist deaktiviert, keine Message-Box gefunden oder fail-closed hat gerade einen Paste blockiert | Text wird nicht geprüft oder der Paste wurde verweigert |
 
-### Derivation order
+### Ableitungsreihenfolge
 
-`derivePageProtectionStatus` in `src/shared/page-protection-status.ts` applies this order, first match wins:
+`derivePageProtectionStatus` in `src/shared/page-protection-status.ts` wendet diese Reihenfolge an, erster Treffer gewinnt:
 
 1. `enabled === false` → `unprotected` / `extension-disabled`.
-2. A fail-closed block happened on this page → `unprotected` / `paste-blocked`.
+2. Ein fail-closed Block geschah auf dieser Seite → `unprotected` / `paste-blocked`.
 3. `composerMatch === 'none'` → `unprotected` / `composer-not-found`.
 4. `composerMatch === 'generic'` → `degraded` / `generic-composer`.
-5. A degraded model or memory reason from `deriveChipReason` → `degraded`.
+5. Ein degradierter Modell- oder Speichergrund aus `deriveChipReason` → `degraded`.
 6. `composerMatch === null` → `degraded` / `composer-unverified`.
-7. Otherwise → `protected`.
+7. Sonst → `protected`.
 
-A disabled extension or a missing message box outranks every model or memory reason: those describe reduced detection, not an absent guard.
+Eine deaktivierte Extension oder eine fehlende Message-Box rangiert vor jedem Modell- oder Speichergrund: Diese beschreiben reduzierte Erkennung, nicht einen fehlenden Guard.
 
-While the one-time critical Local AI modal is pending, the chip is suppressed (`shouldSuppressPageChip`). The modal owns that surface; a green "Protection active" chip behind it would contradict it. The chip returns when the modal is dismissed and the next status arrives.
+Solange das einmalige kritische Local-AI-Modal aussteht, ist der Chip unterdrückt (`shouldSuppressPageChip`). Das Modal besitzt diese Oberfläche; ein grüner „Schutz aktiv“-Chip dahinter würde ihm widersprechen. Der Chip kehrt zurück, wenn das Modal geschlossen wird und der nächste Status eintrifft.
 
-### Composer matching
+### Composer-Matching
 
-`composerMatch` is one of:
+`composerMatch` ist eines von:
 
-| Value | Source |
+| Wert | Quelle |
 |---|---|
-| `adapter` | The site adapter resolved the composer; the intended case |
-| `generic` | The adapter did not vouch for the target, but the paste target is a plausible composer (textarea or contenteditable); the paste is still reviewed |
-| `none` | No message box was found, and reviewed text may have nowhere to land |
+| `adapter` | Der Site-Adapter hat den Composer aufgelöst; der beabsichtigte Fall |
+| `generic` | Der Adapter hat das Ziel nicht verbürgt, aber das Paste-Ziel ist ein plausibler Composer (textarea oder contenteditable); der Paste wird weiterhin geprüft |
+| `none` | Keine Message-Box gefunden, und geprüfter Text hat womöglich kein Ziel |
 
-The chip's `composer-not-found` warning is cleared as soon as a later lookup succeeds, including a lookup triggered by a paste aimed elsewhere on the page.
+Die `composer-not-found`-Warnung des Chips wird gelöscht, sobald ein späterer Lookup gelingt, auch ein Lookup, der durch einen Paste an eine andere Stelle der Seite ausgelöst wurde.
 
 ### Fail-closed
 
-`failClosed` is a managed-policy option (default `false`) that closes the last paste path the extension cannot review:
+`failClosed` ist eine Managed-Policy-Option (Standard `false`), die den letzten Paste-Pfad schließt, den die Extension nicht prüfen kann:
 
-- A paste into a target the adapter owns is reviewed normally.
-- A paste into a plausible composer is reviewed through the generic path.
-- A paste into any other **editable** target (for example a bare `<input type="text">`) is blocked when `failClosed` is true: the event is cancelled, the chip shows `paste-blocked`, and no text is inserted.
-- A paste into a non-editable element is ignored, as before.
+- Ein Paste in ein Ziel, das der Adapter besitzt, wird normal geprüft.
+- Ein Paste in einen plausiblen Composer wird über den generischen Pfad geprüft.
+- Ein Paste in jedes andere **editierbare** Ziel (zum Beispiel ein bloßes `<input type="text">`) wird blockiert, wenn `failClosed` true ist: Das Event wird abgebrochen, der Chip zeigt `paste-blocked`, und es wird kein Text eingefügt.
+- Ein Paste in ein nicht editierbares Element wird wie bisher ignoriert.
 
-Fail-closed does not intercept typing or drag-and-drop. It is a paste gate, not a claim of non-bypassable oversight; that limitation is tracked in ADR 0003 and the claim matrix.
+Fail-closed fängt weder Tippen noch Drag-and-Drop ab. Es ist ein Paste-Gate, keine Aussage über nicht umgehbare Aufsicht; diese Einschränkung ist in ADR 0003 und der Claim-Matrix verfolgt.
 
-Fail-closed is applied once settings (including managed policy) have loaded. A paste that lands in the first moments after page load, before that read completes, follows the public default (`false`). The window is short and the content script already holds initial pastes for the normal review path, but it is a real limit and is documented rather than hidden.
+Fail-closed gilt, sobald die Einstellungen (inklusive Managed Policy) geladen sind. Ein Paste in den ersten Momenten nach dem Seitenladen, bevor dieser Read abgeschlossen ist, folgt dem öffentlichen Default (`false`). Das Fenster ist kurz, und das Content Script hält erste Pastes bereits für den normalen Review-Pfad zurück, aber es ist eine echte Grenze und wird dokumentiert statt versteckt.
 
 ### Tests
 
-- `tests/shared/page-protection-status.test.ts` — every level and the precedence order.
-- `tests/content/paste-interceptor.test.ts` — fail-closed blocks an unverified editable target, lets it through when off, ignores non-editable targets, and still reviews a plausible composer.
-- `tests/ui/page-status-chip.test.ts` — the chip renders the level and copy.
-- `tests/shared/managed-policy.test.ts` — `failClosed` is validated and locked.
+- `tests/shared/page-protection-status.test.ts` — jedes Level und die Präzedenzreihenfolge.
+- `tests/content/paste-interceptor.test.ts` — fail-closed blockiert ein unverifiziertes editierbares Ziel, lässt es bei aus durch, ignoriert nicht editierbare Ziele und prüft weiterhin einen plausiblen Composer.
+- `tests/ui/page-status-chip.test.ts` — der Chip rendert Level und Text.
+- `tests/shared/managed-policy.test.ts` — `failClosed` wird validiert und gelockt.
 
-## 4. Enforcement modes and per-site policy
+## 4. Enforcement-Modi und per-Site-Policy
 
-Enforcement decides what happens when the review overlay detects personal data. The default mode is `assistive`; managed policy can lock a stricter mode and override it per host.
+Enforcement entscheidet, was passiert, wenn das Review-Overlay personenbezogene Daten erkennt. Der Standardmodus ist `assistive`; Managed Policy kann einen strengeren Modus locken und ihn pro Host überschreiben.
 
-### Modes
+### Modi
 
-| Mode | Behavior |
+| Modus | Verhalten |
 |---|---|
-| `assistive` | Review, replace, or paste the original on request. Current beta behavior. |
-| `warn` | Review, then require an explicit confirmation before pasting the original. Cancel returns to the review overlay. |
-| `block` | Review and replacement only. The original paste is refused; canceling the scan never pastes it. |
+| `assistive` | Prüfen, ersetzen oder das Original auf Anfrage einfügen. Aktuelles Beta-Verhalten. |
+| `warn` | Prüfen, dann eine explizite Bestätigung verlangen, bevor das Original eingefügt wird. Abbrechen kehrt zum Review-Overlay zurück. |
+| `block` | Nur Prüfen und Ersetzen. Der Original-Paste wird verweigert; das Abbrechen des Scans fügt ihn nie ein. |
 
-Replacing detected items with placeholders is allowed in every mode. The mode only gates the **original** text.
+Das Ersetzen erkannter Elemente durch Platzhalter ist in jedem Modus erlaubt. Der Modus gated nur den **Original**-Text.
 
-### Severity locks for company rules
+### Severity-Locks für Firmenregeln
 
-Company rules deployed by an administrator can carry a severity (`high`, `medium`, or `low`). Since 0.6.0 the review overlay treats `high` as policy: the span is preselected and cannot be deselected, retyped, or dismissed. Managed policy `companySecrets.enforceSeverity` (`high`, the default, or `medium`) widens the lock to medium-severity rules. Matching itself is unchanged — severity never selects or ranks detections — and pasting the original text remains the explicit way out, subject to the mode table above.
+Von einem Administrator deployte Firmenregeln können eine Severity tragen (`high`, `medium` oder `low`). Seit 0.6.0 behandelt das Review-Overlay `high` als Policy: Der Span ist vorausgewählt und kann nicht abgewählt, umgetypt oder verworfen werden. Managed Policy `companySecrets.enforceSeverity` (`high`, der Standard, oder `medium`) erweitert die Sperre auf Medium-Severity-Regeln. Das Matching selbst ist unverändert — Severity wählt oder rankt nie Detektionen — und das Einfügen des Originaltexts bleibt der explizite Ausweg, vorbehaltlich der Modustabelle oben.
 
-### Per-site policy
+### Per-Site-Policy
 
 ```json
 {
@@ -253,41 +253,41 @@ Company rules deployed by an administrator can carry a severity (`high`, `medium
 }
 ```
 
-- Keys are exact lowercase hostnames; no scheme, path, port, or wildcard.
-- `sub.chatgpt.com` and `evil-chatgpt.com` do not match `chatgpt.com`.
-- Unknown hosts use `enforcementMode`.
-- The map is policy-delivered; the options page only edits the default mode.
+- Keys sind exakte kleingeschriebene Hostnamen; kein Schema, Pfad, Port oder Wildcard.
+- `sub.chatgpt.com` und `evil-chatgpt.com` matchen nicht `chatgpt.com`.
+- Unbekannte Hosts nutzen `enforcementMode`.
+- Die Map wird per Policy ausgeliefert; die Options-Seite editiert nur den Standardmodus.
 
-### Policy locking
+### Policy-Locking
 
-Managed policy wins over local settings. When `enforcementMode` is policy-controlled, the options select is disabled and `saveSettings` drops local writes to it. `siteEnforcement` is policy-only and has no local control.
+Managed Policy gewinnt gegen lokale Einstellungen. Wenn `enforcementMode` policy-kontrolliert ist, ist das Options-Select deaktiviert und `saveSettings` verwirft lokale Writes darauf. `siteEnforcement` ist policy-only und hat keine lokale Kontrolle.
 
-Signed policy bundles and Chrome managed policy both flow through the same validator, so a signed bundle can lock the mode as well.
+Signierte Policy-Bundles und Chrome Managed Policy fließen beide durch denselben Validator, daher kann auch ein signiertes Bundle den Modus locken.
 
 ### Audit
 
-Overrides are audit metadata only:
+Overrides sind nur Audit-Metadaten:
 
-| Reason | When |
+| Grund | Wann |
 |---|---|
-| `review-paste-original` | Assistive/warn user pasted the original from the review overlay |
-| `review-empty-confirm` | User confirmed with every item unchecked |
-| `explicit-cancel-paste-original` | User chose to paste after canceling detection |
-| `enforcement-block` | Block mode refused an original paste; severity `critical` |
+| `review-paste-original` | Assistiv/Warn-Nutzer hat das Original aus dem Review-Overlay eingefügt |
+| `review-empty-confirm` | Nutzer hat bestätigt, obwohl jedes Element ungeprüft war |
+| `explicit-cancel-paste-original` | Nutzer hat nach Abbruch der Erkennung eingefügt |
+| `enforcement-block` | Block-Modus verweigerte einen Original-Paste; Severity `critical` |
 
-The audit event contains counts and a fixed reason code, never text.
+Das Audit-Event enthält Zählungen und einen festen Reason-Code, nie Text.
 
-### Scope and limits
+### Umfang und Grenzen
 
-- This is a client-side control. A user can type instead of pasting, use another browser/profile, or disable the extension. Block mode is not a network DLP.
-- Only paste into supported sites is enforced. Typing, drag-and-drop, IME, and context-menu paste remain outside the current paste gate (ADR 0003).
-- `warn` uses a local modal; it does not require a second person or a reason field. Override-with-reason is a separate feature (D9).
-- Site matching is exact-host only. Wildcards and path scopes are deliberately not supported yet.
-- The options select controls the default mode; per-site entries are editable only through managed policy or a signed bundle.
+- Das ist eine clientseitige Kontrolle. Ein Nutzer kann tippen statt pasten, einen anderen Browser/ein anderes Profil nutzen oder die Extension deaktivieren. Der Block-Modus ist kein Netzwerk-DLP.
+- Nur Paste in unterstützte Seiten wird durchgesetzt. Tippen, Drag-and-Drop, IME und Kontextmenü-Paste bleiben außerhalb des aktuellen Paste-Gates (ADR 0003).
+- `warn` nutzt ein lokales Modal; es verlangt keine zweite Person und kein Begründungsfeld. Override-mit-Begründung ist ein separates Feature (D9).
+- Site-Matching ist nur exakter Host. Wildcards und Pfad-Scopes werden bewusst noch nicht unterstützt.
+- Das Options-Select steuert den Standardmodus; Per-Site-Einträge sind nur über Managed Policy oder ein signiertes Bundle editierbar.
 
 ### Tests
 
-- `tests/shared/enforcement.test.ts` — default/site resolution, exact-host matching, invalid maps, warn/block helpers.
-- `tests/shared/managed-policy.test.ts` — mode enum and per-site validation.
-- `tests/ui/overlay-cancel.test.ts` — overlay callback teardown behavior.
-- `tests/content/*` — paste review paths (mode-specific modal behavior is exercised through the shared helpers and content integration).
+- `tests/shared/enforcement.test.ts` — Default-/Site-Auflösung, Exact-Host-Matching, ungültige Maps, warn/block-Helfer.
+- `tests/shared/managed-policy.test.ts` — Modus-Enum und Per-Site-Validierung.
+- `tests/ui/overlay-cancel.test.ts` — Teardown-Verhalten der Overlay-Callbacks.
+- `tests/content/*` — Paste-Review-Pfade (modusspezifisches Modal-Verhalten wird über die geteilten Helfer und die Content-Integration geübt).

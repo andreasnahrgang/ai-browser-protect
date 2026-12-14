@@ -1,59 +1,59 @@
 <!-- doc-face: evidence -->
-# Merge discipline on the free plan: the merge gate replaces branch protection
+# Merge-Disziplin im Free Plan: das Merge-Gate ersetzt Branch Protection
 
-- **Status:** Accepted — 2026-12-01
-- **Accepted with:** No paid plan before first revenue. `scripts/merge-gate.sh`
-  is the binding merge path for every pull request into `main`.
-- **Date:** 2026-12-01
-- **Feature:** Repository process
-- **Supersedes:** none
+- **Status:** Angenommen — 2026-12-01
+- **Angenommen mit:** Kein bezahlter Plan vor dem ersten Umsatz. `scripts/merge-gate.sh`
+  ist der verbindliche Merge-Pfad für jeden Pull Request nach `main`.
+- **Datum:** 2026-12-01
+- **Feature:** Repository-Prozess
+- **Ersetzt:** keines
 
-## Context
+## Kontext
 
-Branch protection with required status checks is paywalled on private
-repositories; the free plan answers every protection API call with
-"Upgrade to GitHub Pro or make this repository public." Public is not an
-option for a repository that carries signed tenant rule packs.
+Branch Protection mit erforderlichen Status-Checks ist bei privaten
+Repositories paywalled; der Free Plan beantwortet jeden Protection-API-Aufruf mit
+„Upgrade to GitHub Pro or make this repository public.“ Öffentlich ist keine
+Option für ein Repository, das signierte Tenant-Regel-Packs trägt.
 
-The 2026-12-01 release night ran the whole merge chain without protection:
-every merge waited for green checks **by procedure**, and two failure classes
-were survived precisely because unprotected merges allowed informed repairs:
+Die Release-Nacht des 2026-12-01 lief die ganze Merge-Kette ohne Protection:
+Jeder Merge wartete **prozedural** auf grüne Checks, und zwei Fehlerklassen
+wurden gerade deshalb überlebt, weil ungeschützte Merges informierte Reparaturen erlaubten:
 
-1. An Actions-budget outage (all checks die as billing cancellations).
-2. A broken workflow file on `main` — every fix PR inherits the broken
-   workflow in its merge ref, so no PR can pass its own checks.
+1. Ein Actions-Budget-Ausfall (alle Checks sterben als Billing-Cancellations).
+2. Eine kaputte Workflow-Datei auf `main` — jeder Fix-PR erbt den kaputten
+   Workflow in seinem Merge-Ref, also kann kein PR seine eigenen Checks bestehen.
 
-## Decision
+## Entscheidung
 
-1. **Merges to `main` run through `scripts/merge-gate.sh <PR>`.** The gate
-   merges (squash) only when the pull request is OPEN, no context reports
-   FAILURE, and every required context is COMPLETED/SUCCESS. `--check`
-   validates without merging.
-2. **Required contexts:** the seven ci.yml PR-tier jobs on code pull
-   requests; the Documentation guard on docs-only pull requests.
-   Path-filtered workflows (the NMH Windows build) must not fail, but their
-   absence is not blocking.
-3. **Escape hatch, narrow and logged:** a direct push to `main` is allowed
-   only for the two failure classes above (a broken workflow that blocks
-   every PR, or a budget outage during an urgent repair). Every use records
-   its reason in the commit message: `emergency merge-gate bypass: <reason>`.
-4. **Upgrade trigger:** GitHub Pro is purchased when the first revenue
-   arrives or the first external contributor joins. The protection
-   configuration below then applies in one call and supersedes the gate.
+1. **Merges nach `main` laufen über `scripts/merge-gate.sh <PR>`.** Das Gate
+   mergt (Squash) nur, wenn der Pull Request OPEN ist, kein Kontext FAILURE meldet
+   und jeder erforderliche Kontext COMPLETED/SUCCESS ist. `--check`
+   validiert ohne zu mergen.
+2. **Erforderliche Kontexte:** die sieben ci.yml-Jobs des PR-Tiers bei Code-Pull-
+   Requests; der Documentation Guard bei docs-only Pull Requests.
+   Pfadgefilterte Workflows (der NMH-Windows-Build) dürfen nicht fehlschlagen, aber ihr
+   Fehlen ist nicht blockierend.
+3. **Escape Hatch, eng und protokolliert:** Ein direkter Push auf `main` ist
+   nur für die beiden obigen Fehlerklassen erlaubt (ein kaputter Workflow, der
+   jeden PR blockiert, oder ein Budget-Ausfall während einer dringenden Reparatur). Jede Nutzung zeichnet
+   ihren Grund in der Commit-Nachricht auf: `emergency merge-gate bypass: <reason>`.
+4. **Upgrade-Trigger:** GitHub Pro wird gekauft, wenn der erste Umsatz
+   kommt oder der erste externe Contributor beitritt. Die Protection-
+   Konfiguration unten gilt dann in einem Aufruf und ersetzt das Gate.
 
-## Consequences
+## Konsequenzen
 
-- The discipline is mechanical through the tool, not enforced against a
-  determined bypass: the tool is the contract, the escape hatch is honest.
-- Required reviews stay off: a solo maintainer cannot approve their own
-  pull requests, so protection would add nothing there.
-- The nightly pattern becomes the free-tier replacement for auto-merge:
-  an automation calls the gate; refused because checks are pending means
-  reschedule; refused because a check FAILED means stop and report.
-- [ci-minutes-budget.md](../status/ci-minutes-budget.md) names the gate in
-  its push rules.
+- Die Disziplin ist mechanisch durch das Tool, nicht gegen einen
+  entschlossenen Bypass erzwungen: Das Tool ist der Vertrag, das Escape Hatch ist ehrlich.
+- Erforderliche Reviews bleiben aus: Ein Solo-Maintainer kann seine eigenen
+  Pull Requests nicht freigeben, Protection würde dort also nichts bringen.
+- Das Nightly-Muster wird der Free-Tier-Ersatz für Auto-Merge:
+  Eine Automatisierung ruft das Gate; „abgelehnt, weil Checks ausstehen“ bedeutet
+  neu planen; „abgelehnt, weil ein Check FAILED ist“ bedeutet stoppen und melden.
+- [ci-minutes-budget.md](../status/ci-minutes-budget.md) nennt das Gate in
+  seinen Push-Regeln.
 
-## Appendix: the protection configuration for the upgrade day
+## Anhang: die Protection-Konfiguration für den Upgrade-Tag
 
 ```bash
 gh api -X PUT repos/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/branches/main/protection --input - <<'EOF'
@@ -81,6 +81,6 @@ gh api -X PUT repos/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/b
 EOF
 ```
 
-`enforce_admins` stays false: it is the documented escape hatch for the two
-failure classes above. Rollback is
+`enforce_admins` bleibt false: Es ist das dokumentierte Escape Hatch für die beiden
+Fehlerklassen oben. Rollback ist
 `gh api -X DELETE repos/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/branches/main/protection`.

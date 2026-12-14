@@ -79,7 +79,7 @@ npm run test:report
 npm run check:docs
 ```
 
-`TEST_REPORT.md` is generated; do not edit it by hand. `check:docs` fails on dead links, stale npm-script references, unsupported certification claims, and a hand-edited report. It does not download, prepare, or require large model assets. There is no ESLint setup in this tree, so no lint step runs.
+`TEST_REPORT.md` is generated; do not edit it by hand. `check:docs` fails on dead links, stale npm-script references, unsupported certification claims, and a hand-edited report. It does not download, prepare, or require large model assets. `npm run lint` runs in `validate:ci` and `validate:release-strict`.
 
 Release-strict checks with prepared BardsAI assets:
 

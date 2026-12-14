@@ -1,61 +1,61 @@
 <!-- doc-face: evidence -->
-# Platform scope: Windows and macOS first, Linux best-effort, Chrome and Edge first
+# Plattform-Geltungsbereich: zuerst Windows und macOS, Linux Best-Effort, zuerst Chrome und Edge
 
-- **Status:** Accepted — 2026-11-26
-- **Accepted with:** Chrome and Edge, Windows and macOS are GA; Linux is best-effort; Firefox is later.
-- **Date:** 2026-11-26
+- **Status:** Angenommen — 2026-11-26
+- **Angenommen mit:** Chrome und Edge, Windows und macOS sind GA; Linux ist Best-Effort; Firefox folgt später.
+- **Datum:** 2026-11-26
 - **Feature:** D6, D7, F1, F2
-- **Supersedes:** none
+- **Ersetzt:** keines
 
-## Context
+## Kontext
 
-The current enterprise path is Windows-only: PowerShell installer, Intune Win32 app, and a Windows
-native messaging host. Enterprise demand is broader, but every additional platform multiplies
-installer, signing, MDM, and support work.
+Der aktuelle Enterprise-Pfad ist Windows-only: PowerShell-Installer, Intune-Win32-App und ein Windows-
+Native-Messaging-Host. Die Enterprise-Nachfrage ist breiter, aber jede zusätzliche Plattform vervielfacht
+Installer-, Signing-, MDM- und Support-Arbeit.
 
-## Decision (proposed)
+## Entscheidung (vorgeschlagen)
 
-| Dimension | GA scope | Later / best-effort |
+| Dimension | GA-Umfang | Später / Best-Effort |
 |---|---|---|
 | Browser | Chrome, Edge (Chromium) | Firefox ESR |
 | OS | Windows 10/11, macOS 13+ | Linux (DEB/RPM) |
-| Install | MSI/MSIX, PKG | DEB/RPM, tarball |
+| Installation | MSI/MSIX, PKG | DEB/RPM, Tarball |
 | MDM | Intune, GPO/ADMX, Jamf | Workspace ONE |
-| NMH | Windows service/executable, macOS LaunchAgent | Linux systemd unit |
+| NMH | Windows-Dienst/-Executable, macOS LaunchAgent | Linux systemd-Unit |
 
-- Windows and macOS are release-blocking for GA.
-- Linux is supported best-effort until a customer funds the packaging and support work.
-- Firefox is a separate build and is not part of the first enterprise release.
+- Windows und macOS sind release-blockierend für GA.
+- Linux wird Best-Effort unterstützt, bis ein Kunde die Packaging- und Support-Arbeit finanziert.
+- Firefox ist ein separater Build und nicht Teil des ersten Enterprise-Release.
 
-## Considered options
+## Abgewogene Optionen
 
-**Windows-only.** Rejected: excludes a large share of enterprise fleets and blocks macOS-heavy
-customers.
+**Nur Windows.** Abgelehnt: schließt einen großen Anteil der Enterprise-Flotten aus und blockiert macOS-lastige
+Kunden.
 
-**All platforms at once.** Rejected: too much surface for the first enterprise release; signing,
-notarization, and MDM templates each need real testing.
+**Alle Plattformen auf einmal.** Abgelehnt: zu viel Oberfläche für das erste Enterprise-Release; Signing,
+Notarisierung und MDM-Templates brauchen jeweils echte Tests.
 
-**Browser-only, no NMH.** Rejected as the only path: managed storage cannot carry signed rule
-bundles and some customers require local file delivery.
+**Nur Browser, kein NMH.** Abgelehnt als einziger Pfad: Managed Storage kann keine signierten Regel-
+Bundles tragen, und manche Kunden verlangen lokale Dateiauslieferung.
 
-## Consequences
+## Konsequenzen
 
-- Code signing and notarization become release-blocking on two platforms.
-- The native messaging host needs a cross-platform protocol and per-OS installation.
-- Support must document a compatibility matrix and known limitations per platform.
-- The extension manifest and permission audit must be identical across Chrome and Edge.
+- Code-Signierung und Notarisierung werden auf zwei Plattformen release-blockierend.
+- Der Native Messaging Host braucht ein plattformübergreifendes Protokoll und per-OS-Installation.
+- Support muss eine Kompatibilitätsmatrix und bekannte Einschränkungen pro Plattform dokumentieren.
+- Extension-Manifest und Berechtigungs-Audit müssen über Chrome und Edge hinweg identisch sein.
 
 ## Amendment 2026-11-29: Firefox is permanently out of scope
 
-The decision table above lists Firefox ESR under "Later / best-effort", and the
-"Accepted with" line defers it. Both are withdrawn. Firefox is out of scope
-permanently, not deferred:
+Die Entscheidungstabelle oben listet Firefox ESR unter „Später / Best-Effort“, und die
+Zeile „Angenommen mit“ verschiebt es. Beides wird zurückgezogen. Firefox ist dauerhaft außerhalb des
+Geltungsbereichs, nicht verschoben:
 
-- The upstream Privacy Guardrail extension does not ship a Firefox build.
-- This extension relies on Chrome MV3 APIs, native messaging, and the
-  Chromium extension loading used by the test harness; a port needs its own
-  packaging, signing, and test track.
-- No customer or market requirement funds that track.
+- Die Upstream-Privacy-Guardrail-Extension liefert keinen Firefox-Build aus.
+- Diese Extension stützt sich auf Chrome-MV3-APIs, Native Messaging und das
+  Chromium-Extension-Laden, das der Test-Harness nutzt; ein Port braucht seinen eigenen
+  Packaging-, Signing- und Test-Track.
+- Keine Kunden- oder Marktanforderung finanziert diesen Track.
 
-Do not list Firefox in plans, coverage matrices, issue triage, or extension
-points. Browsers in scope remain Chrome and Edge (Chromium).
+Firefox nicht in Plänen, Coverage-Matrizen, Issue-Triage oder Extension-
+Punkten listen. Browser im Geltungsbereich bleiben Chrome und Edge (Chromium).

@@ -1,64 +1,64 @@
 <!-- doc-face: evidence -->
-# CI minutes budget
+# CI-Minuten-Budget
 
-| Field | Value |
+| Feld | Wert |
 |---|---|
-| Purpose | Keep GitHub Actions usage inside the included 2,000 minutes per billing cycle across all projects |
-| Status | Active since 2026-12-01 |
-| Scope | This repository is private; every runner minute is billed, with multipliers (Linux 1x, Windows 2x, macOS 10x) |
+| Zweck | GitHub-Actions-Nutzung innerhalb der enthaltenen 2.000 Minuten pro Abrechnungszyklus über alle Projekte halten |
+| Status | Aktiv seit 2026-12-01 |
+| Geltungsbereich | Dieses Repository ist privat; jede Runner-Minute wird abgerechnet, mit Multiplikatoren (Linux 1x, Windows 2x, macOS 10x) |
 
-## Cost facts
+## Kostenfakten
 
-- Branch pushes cost nothing: `ci.yml` triggers only on pushes to `main` and
-  on pull requests. Pushing a feature branch alone starts no run.
-- A pull request runs the pipeline against its merge ref; every force-push to
-  an open PR re-runs its tier. Force-pushes and micro-commit pushes are the
-  main source of waste.
-- `concurrency` with `cancel-in-progress` cancels superseded runs per ref.
+- Branch-Pushes kosten nichts: `ci.yml` triggert nur bei Pushes auf `main` und
+  bei Pull Requests. Ein Push eines Feature-Branch allein startet keinen Lauf.
+- Ein Pull Request führt die Pipeline gegen seinen Merge-Ref aus; jeder Force-Push
+  auf einen offenen PR lässt sein Tier erneut laufen. Force-Pushes und Mikro-Commit-Pushes sind die
+  Hauptverschwendung.
+- `concurrency` mit `cancel-in-progress` bricht überholte Läufe pro Ref ab.
 
 ## Tiers
 
-| Tier | When | Jobs | Estimate (billed minutes) |
+| Tier | Wann | Jobs | Schätzung (abgerechnete Minuten) |
 |---|---|---|---|
-| Docs-only PR | PR touches only `**.md` or `docs/**` | `docs` gate ([docs.yml](../../.github/workflows/docs.yml)) | ~1 |
-| PR | any code change | `validate`, `go` (Linux, Windows), `scans`, `sast`, `dast` (Linux, Windows) | ~90-110 |
-| main push / dispatch | merge to `main`, manual run | full tier plus the signed `package` job | ~120-140 |
-| NMH workflow | PR or main push touching `native-messaging-host/**` | Windows installer and uninstall integration ([build-company-secrets.yml](../../.github/workflows/build-company-secrets.yml)) | ~30-40 |
+| Docs-only-PR | PR berührt nur `**.md` oder `docs/**` | `docs`-Gate ([docs.yml](../../.github/workflows/docs.yml)) | ~1 |
+| PR | jede Code-Änderung | `validate`, `go` (Linux, Windows), `scans`, `sast`, `dast` (Linux, Windows) | ~90-110 |
+| main push / dispatch | Merge auf `main`, manueller Lauf | volles Tier plus der signierte `package`-Job | ~120-140 |
+| NMH-Workflow | PR oder main push, der `native-messaging-host/**` berührt | Windows-Installer- und Uninstall-Integration ([build-company-secrets.yml](../../.github/workflows/build-company-secrets.yml)) | ~30-40 |
 
-Estimates, measured against the 2,000 included minutes per cycle.
+Schätzungen, gemessen gegen die 2.000 enthaltenen Minuten pro Zyklus.
 
-## Decisions
+## Entscheidungen
 
-1. macOS legs are removed from the `go` and `dast` matrices. The developer
-   machine is macOS, so `go test ./...` and the extension harness run locally
-   before every push; a CI macOS leg billed at 10x would duplicate that
-   coverage.
-2. The `dast` legs run Linux and Windows on every tier. A job-level `if`
-   cannot reference the `matrix` context (the rejected expression in the
-   first #244 cut), and an expression workaround is not worth hiding a leg:
-   the Windows leg bills at 2x and keeps DPAPI-era behaviour visible early.
-3. Windows stays in the `go` matrix on pull requests because the DPAPI code
-   only compiles on Windows.
-4. Docs-only pull requests run the docs gate instead of the full matrix;
-   `check:docs` also runs locally in every case (`npm run check:docs`).
-5. `wasm-bindgen-cli` installs as a pinned binary (`taiki-e/install-action`)
-   instead of `cargo install`, saving several minutes per run.
+1. Die macOS-Legs werden aus den `go`- und `dast`-Matrizen entfernt. Die Entwickler-
+   maschine ist macOS, daher laufen `go test ./...` und der Extension-Harness lokal
+   vor jedem Push; ein CI-macOS-Leg mit 10x-Abrechnung würde diese
+   Abdeckung duplizieren.
+2. Die `dast`-Legs laufen auf jedem Tier auf Linux und Windows. Ein job-weites `if`
+   kann den `matrix`-Kontext nicht referenzieren (der abgelehnte Ausdruck im
+   ersten #244-Schnitt), und ein Ausdrucks-Workaround ist es nicht wert, ein Leg zu verstecken:
+   Das Windows-Leg wird mit 2x abgerechnet und hält DPAPI-Ära-Verhalten früh sichtbar.
+3. Windows bleibt bei Pull Requests in der `go`-Matrix, weil der DPAPI-Code
+   nur auf Windows kompiliert.
+4. Docs-only-Pull-Requests führen das Docs-Gate statt der vollen Matrix aus;
+   `check:docs` läuft ohnehin in jedem Fall lokal (`npm run check:docs`).
+5. `wasm-bindgen-cli` wird als gepinntes Binary (`taiki-e/install-action`)
+   statt per `cargo install` installiert, was mehrere Minuten pro Lauf spart.
 
-## Rules for pushing
+## Regeln zum Pushen
 
-- Push feature branches freely; open the pull request once, when local
-  verification is green (`npm run validate:ci`).
-- Do not force-push an open PR for cosmetics; each force-push re-runs the tier.
-- Merges run through `scripts/merge-gate.sh <PR>` — the free-plan substitute
-  for branch protection ([ADR 0011](../adr/0011-merge-discipline.md)).
-- Squash-merge so `main` gets one run per feature, not one per commit.
-- Other private projects: same rules, plus drop macOS runners and prefer
-  Linux runners wherever the coverage already exists locally.
+- Feature-Branches frei pushen; den Pull Request einmal öffnen, wenn die lokale
+  Verifikation grün ist (`npm run validate:ci`).
+- Einen offenen PR nicht aus kosmetischen Gründen force-pushen; jeder Force-Push lässt das Tier erneut laufen.
+- Merges laufen über `scripts/merge-gate.sh <PR>` — den Free-Plan-Ersatz
+  für Branch Protection ([ADR 0011](../adr/0011-merge-discipline.md)).
+- Squash-Merge, damit `main` einen Lauf pro Feature bekommt, nicht einen pro Commit.
+- Andere private Projekte: dieselben Regeln, plus macOS-Runner streichen und
+  Linux-Runner bevorzugen, wo immer die Abdeckung lokal bereits existiert.
 
-## Reproduce
+## Reproduzieren
 
-The estimates assume the workflow files in `.github/workflows/ci.yml` and
-`.github/workflows/build-company-secrets.yml` as of this document. The
-coverage consequences are recorded in
-[browser-os-matrix.md](browser-os-matrix.md) and
-[test-strategy.md](test-strategy.md).
+Die Schätzungen setzen die Workflow-Dateien `.github/workflows/ci.yml` und
+`.github/workflows/build-company-secrets.yml` zum Stand dieses Dokuments voraus. Die
+Coverage-Konsequenzen sind in
+[browser-os-matrix.md](browser-os-matrix.md) und
+[test-strategy.md](test-strategy.md) aufgezeichnet.
