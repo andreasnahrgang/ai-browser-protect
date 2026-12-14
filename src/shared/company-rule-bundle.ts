@@ -38,6 +38,112 @@ export interface CompanyRuleBundleValidation {
   errors: string[];
 }
 
+function ruleFieldError(rule: CompanySecretRule): string | null {
+  if (
+    typeof rule.pattern !== 'string'
+    || rule.pattern.length === 0
+    || rule.pattern.length > MAX_COMPANY_RULE_PATTERN_LENGTH
+    || !checkCompanyRulePattern(rule.pattern).ok
+  ) {
+    return 'pattern is missing, oversized, or unsafe.';
+  }
+  if (!ENTITY_TYPES.has(rule.entityType)) {
+    return 'entityType is invalid.';
+  }
+  if (
+    typeof rule.replacementTemplate !== 'string'
+    || rule.replacementTemplate.length === 0
+    || rule.replacementTemplate.length > MAX_REPLACEMENT_LENGTH
+  ) {
+    return 'replacementTemplate is invalid.';
+  }
+  if (typeof rule.priority !== 'number' || rule.priority < 100 || rule.priority > 200) {
+    return 'priority must be between 100 and 200.';
+  }
+  if (rule.source !== 'intune' && rule.source !== 'pack') {
+    return 'source must be "intune" or "pack".';
+  }
+  if (typeof rule.version !== 'number' || rule.version < 1) {
+    return 'version must be at least 1.';
+  }
+  if (
+    rule.description !== undefined
+    && (typeof rule.description !== 'string' || rule.description.length > 500)
+  ) {
+    return 'description is invalid.';
+  }
+  if (
+    rule.tags !== undefined
+    && (
+      !Array.isArray(rule.tags)
+      || rule.tags.length > 20
+      || rule.tags.some((tag) => typeof tag !== 'string' || tag.length > 64)
+    )
+  ) {
+    return 'tags is invalid.';
+  }
+  if (rule.customEntityType !== undefined) {
+    if (rule.entityType !== 'CUSTOM_SECRET') {
+      return 'customEntityType requires entityType CUSTOM_SECRET.';
+    }
+    if (!isValidCustomEntityType(rule.customEntityType)) {
+      return 'customEntityType is invalid.';
+    }
+  }
+  if (rule.severity !== undefined && !isCompanySecretSeverity(rule.severity)) {
+    return 'severity must be high, medium, or low.';
+  }
+  if (
+    rule.context !== undefined
+    && (
+      !Array.isArray(rule.context.keywords)
+      || rule.context.keywords.length === 0
+      || rule.context.keywords.length > 32
+      || rule.context.keywords.some(
+        (keyword) => typeof keyword !== 'string' || keyword.length === 0 || keyword.length > 64,
+      )
+      || !Number.isInteger(rule.context.window)
+      || rule.context.window < 1
+      || rule.context.window > 2000
+    )
+  ) {
+    return 'context is invalid.';
+  }
+  if (
+    rule.allowlist !== undefined
+    && (
+      !Array.isArray(rule.allowlist)
+      || rule.allowlist.length > 100
+      || rule.allowlist.some((entry) => typeof entry !== 'string' || entry.length === 0 || entry.length > 256)
+    )
+  ) {
+    return 'allowlist is invalid.';
+  }
+  if (
+    rule.displayLabel !== undefined
+    && (typeof rule.displayLabel !== 'string' || rule.displayLabel.length === 0 || rule.displayLabel.length > 80)
+  ) {
+    return 'displayLabel is invalid.';
+  }
+  return null;
+}
+
+function toWasmRule(rule: CompanySecretRule, id: string): WasmCompanyRule {
+  return {
+    id,
+    pattern: rule.pattern,
+    ...(rule.customEntityType ? { custom_entity_type: rule.customEntityType } : {}),
+    entity_type: rule.entityType,
+    replacement: rule.replacementTemplate,
+    priority: rule.priority,
+    ...(rule.context ? { context: rule.context } : {}),
+    ...(rule.allowlist ? { allowlist: rule.allowlist } : {}),
+    ...(rule.displayLabel ? { display_label: rule.displayLabel } : {}),
+    ...(rule.severity ? { severity: rule.severity } : {}),
+    source: 'company-secret',
+  };
+}
+
 export function validateCompanyRuleBundle(rules: CompanySecretRule[]): CompanyRuleBundleValidation {
   const result: CompanyRuleBundleValidation = {
     valid: false,
@@ -87,134 +193,14 @@ export function validateCompanyRuleBundle(rules: CompanySecretRule[]): CompanyRu
       continue;
     }
 
-    if (
-      typeof rule.pattern !== 'string'
-      || rule.pattern.length === 0
-      || rule.pattern.length > MAX_COMPANY_RULE_PATTERN_LENGTH
-      || !checkCompanyRulePattern(rule.pattern).ok
-    ) {
-      result.errors.push(`rules[${index}].pattern is missing, oversized, or unsafe.`);
-      result.rejectedRuleIds.push(id);
-      continue;
-    }
-    if (!ENTITY_TYPES.has(rule.entityType)) {
-      result.errors.push(`rules[${index}].entityType is invalid.`);
-      result.rejectedRuleIds.push(id);
-      continue;
-    }
-    if (
-      typeof rule.replacementTemplate !== 'string'
-      || rule.replacementTemplate.length === 0
-      || rule.replacementTemplate.length > MAX_REPLACEMENT_LENGTH
-    ) {
-      result.errors.push(`rules[${index}].replacementTemplate is invalid.`);
-      result.rejectedRuleIds.push(id);
-      continue;
-    }
-    if (typeof rule.priority !== 'number' || rule.priority < 100 || rule.priority > 200) {
-      result.errors.push(`rules[${index}].priority must be between 100 and 200.`);
-      result.rejectedRuleIds.push(id);
-      continue;
-    }
-    if (rule.source !== 'intune' && rule.source !== 'pack') {
-      result.errors.push(`rules[${index}].source must be "intune" or "pack".`);
-      result.rejectedRuleIds.push(id);
-      continue;
-    }
-    if (typeof rule.version !== 'number' || rule.version < 1) {
-      result.errors.push(`rules[${index}].version must be at least 1.`);
-      result.rejectedRuleIds.push(id);
-      continue;
-    }
-    if (
-      rule.description !== undefined
-      && (typeof rule.description !== 'string' || rule.description.length > 500)
-    ) {
-      result.errors.push(`rules[${index}].description is invalid.`);
-      result.rejectedRuleIds.push(id);
-      continue;
-    }
-    if (
-      rule.tags !== undefined
-      && (
-        !Array.isArray(rule.tags)
-        || rule.tags.length > 20
-        || rule.tags.some((tag) => typeof tag !== 'string' || tag.length > 64)
-      )
-    ) {
-      result.errors.push(`rules[${index}].tags is invalid.`);
-      result.rejectedRuleIds.push(id);
-      continue;
-    }
-    if (rule.customEntityType !== undefined) {
-      if (rule.entityType !== 'CUSTOM_SECRET') {
-        result.errors.push(`rules[${index}].customEntityType requires entityType CUSTOM_SECRET.`);
-        result.rejectedRuleIds.push(id);
-        continue;
-      }
-      if (!isValidCustomEntityType(rule.customEntityType)) {
-        result.errors.push(`rules[${index}].customEntityType is invalid.`);
-        result.rejectedRuleIds.push(id);
-        continue;
-      }
-    }
-    if (rule.severity !== undefined && !isCompanySecretSeverity(rule.severity)) {
-      result.errors.push(`rules[${index}].severity must be high, medium, or low.`);
-      result.rejectedRuleIds.push(id);
-      continue;
-    }
-    if (
-      rule.context !== undefined
-      && (
-        !Array.isArray(rule.context.keywords)
-        || rule.context.keywords.length === 0
-        || rule.context.keywords.length > 32
-        || rule.context.keywords.some(
-          (keyword) => typeof keyword !== 'string' || keyword.length === 0 || keyword.length > 64,
-        )
-        || !Number.isInteger(rule.context.window)
-        || rule.context.window < 1
-        || rule.context.window > 2000
-      )
-    ) {
-      result.errors.push(`rules[${index}].context is invalid.`);
-      result.rejectedRuleIds.push(id);
-      continue;
-    }
-    if (
-      rule.allowlist !== undefined
-      && (
-        !Array.isArray(rule.allowlist)
-        || rule.allowlist.length > 100
-        || rule.allowlist.some((entry) => typeof entry !== 'string' || entry.length === 0 || entry.length > 256)
-      )
-    ) {
-      result.errors.push(`rules[${index}].allowlist is invalid.`);
-      result.rejectedRuleIds.push(id);
-      continue;
-    }
-    if (
-      rule.displayLabel !== undefined
-      && (typeof rule.displayLabel !== 'string' || rule.displayLabel.length === 0 || rule.displayLabel.length > 80)
-    ) {
-      result.errors.push(`rules[${index}].displayLabel is invalid.`);
+    const fieldError = ruleFieldError(rule);
+    if (fieldError) {
+      result.errors.push(`rules[${index}].${fieldError}`);
       result.rejectedRuleIds.push(id);
       continue;
     }
 
-    result.wasmRules.push({
-      id,
-      pattern: rule.pattern,
-      ...(rule.customEntityType ? { custom_entity_type: rule.customEntityType } : {}),
-      entity_type: rule.entityType,
-      replacement: rule.replacementTemplate,
-      priority: rule.priority,
-      ...(rule.context ? { context: rule.context } : {}),
-      ...(rule.allowlist ? { allowlist: rule.allowlist } : {}),
-      ...(rule.displayLabel ? { display_label: rule.displayLabel } : {}),
-      ...(rule.severity ? { severity: rule.severity } : {}),
-      source: 'company-secret',
-    });
+    result.wasmRules.push(toWasmRule(rule, id));
     result.appliedRuleIds.push(id);
   }
 
