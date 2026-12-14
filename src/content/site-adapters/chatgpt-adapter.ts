@@ -1,5 +1,5 @@
 import type { SiteAdapter } from './adapter-interface';
-import { insertTextCompat } from './adapter-interface';
+import { insertTextCompat, observeResponseElements } from './adapter-interface';
 
 /**
  * ChatGPT serves two different web builds whose DOM contracts share nothing.
@@ -107,25 +107,6 @@ export class ChatGptAdapter implements SiteAdapter {
   }
 
   observeResponses(callback: (element: HTMLElement) => void): MutationObserver {
-    // Observe `main` (the app shell) rather than the transcript element:
-    // both clients replace the transcript on conversation switches, which
-    // would silently disconnect an observer bound to it.
-    const container =
-      document.querySelector('main') || document.body;
-
-    const seen = new WeakSet<HTMLElement>();
-
-    const observer = new MutationObserver(() => {
-      const responses = this.getResponseElements();
-      for (const el of responses) {
-        if (!seen.has(el)) {
-          seen.add(el);
-          callback(el);
-        }
-      }
-    });
-
-    observer.observe(container, { childList: true, subtree: true });
-    return observer;
+    return observeResponseElements(() => this.getResponseElements(), callback);
   }
 }

@@ -31,6 +31,31 @@ export interface SiteAdapter {
   observeResponses(callback: (element: HTMLElement) => void): MutationObserver;
 }
 
+/**
+ * Watch the app shell for new AI response elements and report each once.
+ *
+ * Observes `main` rather than the transcript: clients replace the transcript
+ * on conversation switches, which would silently disconnect an observer
+ * bound to it.
+ */
+export function observeResponseElements(
+  getResponseElements: () => HTMLElement[],
+  callback: (element: HTMLElement) => void,
+): MutationObserver {
+  const container = document.querySelector('main') || document.body;
+  const seen = new WeakSet<HTMLElement>();
+  const observer = new MutationObserver(() => {
+    for (const el of getResponseElements()) {
+      if (!seen.has(el)) {
+        seen.add(el);
+        callback(el);
+      }
+    }
+  });
+  observer.observe(container, { childList: true, subtree: true });
+  return observer;
+}
+
 const TEXT_INPUT_TYPES = new Set(['text', 'search', 'url', 'email', 'tel', '']);
 
 /**
