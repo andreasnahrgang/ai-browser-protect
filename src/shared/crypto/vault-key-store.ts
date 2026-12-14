@@ -78,16 +78,6 @@ export async function readVaultDataKeyRaw(): Promise<VaultBytes | null> {
   }
 }
 
-export async function getVaultDataKey(): Promise<CryptoKey | null> {
-  const raw = await readVaultDataKeyRaw();
-  if (!raw) return null;
-  try {
-    return await importVaultDataKey(raw);
-  } catch {
-    return null;
-  }
-}
-
 export async function hasVaultDataKey(): Promise<boolean> {
   return (await readVaultDataKeyRaw()) !== null;
 }

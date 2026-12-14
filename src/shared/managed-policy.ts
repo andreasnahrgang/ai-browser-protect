@@ -477,7 +477,3 @@ export function applyKillSwitchLock(state: ManagedPolicyState): ManagedPolicySta
   return { ...state, locked: [...state.locked, 'enabled'] };
 }
 
-/** Whether a setting is controlled by the managed policy. */
-export function isSettingLocked(state: ManagedPolicyState, key: keyof Settings): boolean {
-  return state.locked.includes(key);
-}

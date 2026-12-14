@@ -19,10 +19,6 @@ export function initDebugFlag(): void {
   });
 }
 
-export function isDebugEnabled(): boolean {
-  return debugEnabled;
-}
-
 export function debugLog(...args: unknown[]): void {
   // eslint-disable-next-line no-console -- the debug channel sink, gated by the debug setting
   if (debugEnabled) console.log(...args);

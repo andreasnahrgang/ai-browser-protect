@@ -8,8 +8,6 @@
 
 export type EnforcementMode = 'assistive' | 'warn' | 'block';
 
-export const ENFORCEMENT_MODES: readonly EnforcementMode[] = ['assistive', 'warn', 'block'];
-
 const HOST_PATTERN = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
 
 export function isEnforcementMode(value: unknown): value is EnforcementMode {

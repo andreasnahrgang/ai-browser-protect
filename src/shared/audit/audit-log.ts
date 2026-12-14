@@ -559,11 +559,6 @@ export async function appendAuditEvent(
   });
 }
 
-export interface AuditVerificationOptions {
-  /** Injectable clock for tests. */
-  now?: number;
-}
-
 export async function verifyAuditStore(
   store: AuditLogContainer & { checkpoint: AuditCheckpoint | null },
   rawKey: Uint8Array<ArrayBuffer> | null,

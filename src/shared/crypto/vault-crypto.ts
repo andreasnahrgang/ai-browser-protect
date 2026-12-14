@@ -26,9 +26,6 @@ export const VAULT_ENVELOPE_VERSION = 2;
 export const VAULT_ENVELOPE_FORMAT = 'aes-256-gcm';
 export const PBKDF2_ITERATIONS = 600_000;
 export const MIN_PBKDF2_ITERATIONS = 1_000;
-export const DEFAULT_VAULT_AUTO_LOCK_MINUTES = 30;
-export const NO_AUTO_LOCK = 0;
-
 /** Typed array backed by a plain ArrayBuffer, as WebCrypto requires. */
 export type VaultBytes = Uint8Array<ArrayBuffer>;
 

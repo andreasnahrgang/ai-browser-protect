@@ -22,7 +22,3 @@ export async function touchVaultActivity(): Promise<void> {
   }
 }
 
-/** Test-only reset for the module-level throttle. */
-export function resetVaultActivityThrottleForTests(): void {
-  lastSentAt = 0;
-}

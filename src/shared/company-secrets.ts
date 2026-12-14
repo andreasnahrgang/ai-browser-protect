@@ -121,13 +121,6 @@ export interface CompanySecretsConfig {
   rulesSignatureUrl?: string;
 }
 
-export interface CompanySecretsCache {
-  schemaVersion?: number;
-  rules: CompanySecretRule[];
-  lastSuccessfulSync: number;
-  configVersion: number;
-}
-
 export interface CompanySecretsSyncResult {
   success: boolean;
   rulesApplied: number;
@@ -150,15 +143,6 @@ export interface WasmCompanyRule {
   display_label?: string;
   severity?: 'high' | 'medium' | 'low';
 }
-
-export const COMPANY_SECRET_DEFAULTS: CompanySecretsConfig = {
-  enabled: true,
-  syncIntervalMinutes: 60,
-  fallbackToCache: true,
-  maxCacheAgeHours: 168,
-  baseline: 'core10',
-  enforceSeverity: 'high',
-};
 
 export const COMPANY_SECRETS_SYNC_LOG_KEY = 'companySecretsSyncLog';
 

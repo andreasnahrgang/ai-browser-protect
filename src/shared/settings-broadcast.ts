@@ -1,5 +1,4 @@
 import type { Settings, SettingsUpdatedMessage } from './message-types';
-import { loadSettings, saveSettings } from './storage';
 
 /**
  * Push the current settings snapshot to every open tab so content scripts,
@@ -14,18 +13,3 @@ export async function broadcastSettings(settings: Settings): Promise<void> {
   );
 }
 
-/**
- * Persist a partial settings update, re-read the authoritative settings from
- * storage, hand them to the caller's UI-state applier, and broadcast the new
- * snapshot. Returns the updated settings for any follow-up work.
- */
-export async function saveSettingsAndBroadcast(
-  partial: Partial<Settings>,
-  applySettings: (settings: Settings) => void,
-): Promise<Settings> {
-  await saveSettings(partial);
-  const updated = await loadSettings();
-  applySettings(updated);
-  await broadcastSettings(updated);
-  return updated;
-}
