@@ -8,7 +8,6 @@ import type {
   GetNerStatusRequest,
   Message,
   NerStatusResponse,
-  OpenOptionsPageRequest,
   PiiResultResponse,
   SystemCompatibilityStatusResponse,
 } from "../shared/message-types";
@@ -153,470 +152,538 @@ async function recordDetectionAudit(
 }
 
 
+type SendResponse = (response: unknown) => void;
+
+type RoutedMessage<T extends Message["type"]> = Extract<Message, { type: T }>;
+
 async function handleMessage(
   message: Message,
   sender: chrome.runtime.MessageSender,
-  sendResponse: (response: unknown) => void,
+  sendResponse: SendResponse,
 ): Promise<void> {
   switch (message.type) {
-    case "DETECT_PII": {
-      // Typing reviews are debounced per keystroke burst; auditing them would
-      // flood the hash chain (ADR 0020). Paste and pre-send keep their audit.
-      const auditDetection = message.payload.testConsole !== true && message.payload.origin !== "typing";
-      if (message.payload.text.length > MAX_DETECTION_TEXT_LENGTH) {
-        if (auditDetection) {
-          await recordAudit({
-            type: "detection.failed",
-            severity: "warning",
-            source: "background",
-            spanCount: 0,
-            durationMs: 0,
-            errorCode: "text-too-long",
-          });
-        }
-        sendResponse({
-          type: "PII_RESULT",
-          payload: {
-            requestId: message.payload.requestId,
-            spans: [],
-            timings: { totalMs: 0 },
-          },
-          error: "text-too-long",
-        } satisfies PiiResultResponse);
-        break;
-      }
-      const settings = await loadSettings();
-      const config = detectionOptionsFromSettings(settings, message.payload.config);
-      const request: DetectPiiRequest = {
-        ...message,
-        payload: { ...message.payload, config },
-      };
-      // Forward to offscreen document and relay response back. If explicit
-      // cancellation force-closes the offscreen document, translate the broken
-      // message channel back into a normal cancellation response.
-      try {
-        const response = await withOffscreenOperation(async () => {
-          const forwardedResponse = await chrome.runtime.sendMessage(request);
-          if ((forwardedResponse as PiiResultResponse | undefined)?.type === "PII_RESULT") {
-            await persistResolvedNerModel(config);
-          }
-          return forwardedResponse;
-        });
-        const result = response as PiiResultResponse | DetectionCanceledResponse | undefined;
-        if (
-          auditDetection
-          && result?.type === "PII_RESULT"
-          && !("error" in result && result.error)
-        ) {
-          await recordDetectionAudit("completed", result.payload.spans, result.payload.timings?.totalMs ?? 0);
-        }
-        sendResponse(response);
-      } catch (err) {
-        if (consumeCanceledDetection(message.payload.requestId)) {
-          sendResponse(canceledResponse(message.payload.requestId));
-          break;
-        }
-        if (auditDetection) {
-          await recordDetectionAudit("failed", [], 0);
-        }
-        sendResponse({
-          type: "PII_RESULT",
-          payload: { requestId: message.payload.requestId, spans: [], timings: { totalMs: 0 } },
-          error: err instanceof Error ? err.message : String(err),
-        });
-      }
-      break;
-    }
-
-    case "CANCEL_DETECTION": {
-      const { requestId } = message.payload;
-      rememberCanceledDetection(requestId);
-      sendResponse(canceledResponse(requestId));
-      void cancelOffscreenBestEffort(requestId);
-      break;
-    }
-
-    case "ADAPTER_HEALTH": {
-      const stored = await chrome.storage.local.get(ADAPTER_HEALTH_STORAGE_KEY);
-      const reports = parseAdapterHealth(stored[ADAPTER_HEALTH_STORAGE_KEY]);
-      const previous = reports[message.payload.host];
-      reports[message.payload.host] = message.payload;
-      const trimmed = Object.fromEntries(
-        Object.entries(reports)
-          .sort((a, b) => b[1].checkedAt - a[1].checkedAt)
-          .slice(0, 50),
-      );
-      await chrome.storage.local.set({ [ADAPTER_HEALTH_STORAGE_KEY]: trimmed });
-      if (!message.payload.inputFound && previous?.inputFound !== false) {
-        void appendConfiguredAuditEvent({
-          type: "error",
-          severity: "warning",
-          source: "content",
-          errorCode: "adapter-input-missing",
-        }).catch(() => undefined);
-      }
-      sendResponse({ success: true });
-      break;
-    }
-
-    case "SYNC_CUSTOM_SITES": {
-      const registered = await syncCustomSites();
-      sendResponse({ success: true, registered });
-      break;
-    }
-
-    case "GET_COMPANY_SECRETS_STATUS": {
-      const stored = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.STATUS);
-      sendResponse({
-        type: "COMPANY_SECRETS_STATUS",
-        payload: parseCompanySecretsPackStatus(stored[COMPANY_SECRET_STORAGE_KEYS.STATUS]),
-      } satisfies CompanySecretsStatusResponse);
-      break;
-    }
-
-    case "ROLLBACK_COMPANY_RULES": {
-      const settings = await loadSettings();
-      if (!settings.enabled || settings.killSwitch === true || !settings.companySecrets?.enabled) {
-        sendResponse({
-          type: "ROLLBACK_COMPANY_RULES_RESULT",
-          payload: {
-            success: false,
-            applied: 0,
-            error: "Company rules are disabled or locked by the kill switch.",
-          },
-        } satisfies RollbackCompanyRulesResponse);
-        break;
-      }
-      try {
-        const result = await rollbackCompanyRules();
-        await appendConfiguredAuditEvent({
-          type: "policy.changed",
-          severity: "warning",
-          source: "background",
-          reasonCode: "company-rules-rollback",
-        }).catch(() => undefined);
-        sendResponse({
-          type: "ROLLBACK_COMPANY_RULES_RESULT",
-          payload: { success: true, applied: result.applied, skipped: result.skipped },
-        } satisfies RollbackCompanyRulesResponse);
-      } catch (error) {
-        sendResponse({
-          type: "ROLLBACK_COMPANY_RULES_RESULT",
-          payload: {
-            success: false,
-            applied: 0,
-            error: error instanceof Error ? error.message : String(error),
-          },
-        } satisfies RollbackCompanyRulesResponse);
-      }
-      break;
-    }
-
-    case "APPLY_DEV_COMPANY_RULES": {
-      const settings = await loadSettings();
-      if (!settings.enabled || settings.killSwitch === true || !settings.companySecrets?.enabled) {
-        sendResponse({
-          type: "APPLY_DEV_COMPANY_RULES_RESULT",
-          payload: {
-            success: false,
-            error: "Company rules are disabled or locked by the kill switch.",
-          },
-        } satisfies ApplyDevCompanyRulesResponse);
-        break;
-      }
-      try {
-        const normalized = normalizeCompanyRuleBundle(message.payload.bundle);
-        await chrome.storage.local.set({
-          [COMPANY_SECRET_STORAGE_KEYS.DEV_RULES]: normalized,
-        });
-        await ensureOffscreen();
-        const result = await applyCompanyRules(normalized.rules);
-        await appendConfiguredAuditEvent({
-          type: "policy.changed",
-          severity: "warning",
-          source: "background",
-          reasonCode: "company-rules-dev-applied",
-        }).catch(() => undefined);
-        sendResponse({
-          type: "APPLY_DEV_COMPANY_RULES_RESULT",
-          payload: { success: true, applied: result.applied, skipped: result.skipped },
-        } satisfies ApplyDevCompanyRulesResponse);
-      } catch (error) {
-        sendResponse({
-          type: "APPLY_DEV_COMPANY_RULES_RESULT",
-          payload: {
-            success: false,
-            error: error instanceof CompanyRuleBundleError
-              ? error.errors.join(" ")
-              : error instanceof Error ? error.message : String(error),
-          },
-        } satisfies ApplyDevCompanyRulesResponse);
-      }
-      break;
-    }
-
-    case "CLEAR_DEV_COMPANY_RULES": {
-      try {
-        const stored = await chrome.storage.local.get([
-          COMPANY_SECRET_STORAGE_KEYS.DEV_RULES,
-          COMPANY_SECRET_STORAGE_KEYS.CACHE,
-        ]);
-        const devRules = stored[COMPANY_SECRET_STORAGE_KEYS.DEV_RULES]?.rules;
-        const cachedRules = stored[COMPANY_SECRET_STORAGE_KEYS.CACHE]?.rules;
-        await chrome.storage.local.remove(COMPANY_SECRET_STORAGE_KEYS.DEV_RULES);
-        // The last applied bundle is also the rollback target. Drop it only
-        // when it is the dev bundle, so a company LKG survives a clear.
-        if (sameRuleIds(devRules, cachedRules)) {
-          await chrome.storage.local.remove(COMPANY_SECRET_STORAGE_KEYS.CACHE);
-        }
-        await ensureOffscreen();
-        await applyCompanyRules([]);
-        await runCompanySecretsSync();
-        await appendConfiguredAuditEvent({
-          type: "policy.changed",
-          severity: "warning",
-          source: "background",
-          reasonCode: "company-rules-dev-cleared",
-        }).catch(() => undefined);
-        sendResponse({
-          type: "CLEAR_DEV_COMPANY_RULES_RESULT",
-          payload: { success: true },
-        } satisfies ClearDevCompanyRulesResponse);
-      } catch (error) {
-        sendResponse({
-          type: "CLEAR_DEV_COMPANY_RULES_RESULT",
-          payload: {
-            success: false,
-            error: error instanceof Error ? error.message : String(error),
-          },
-        } satisfies ClearDevCompanyRulesResponse);
-      }
-      break;
-    }
-
-    case "GET_NER_STATUS": {
-      const settings = await loadSettings();
-      const config = detectionOptionsFromSettings(settings, message.payload?.config);
-      if (config.ner_provider === "off") {
-        sendResponse({
-          type: "NER_STATUS",
-          payload: fallbackNerStatus("off", "Local AI detection is turned off."),
-        } satisfies NerStatusResponse);
-        break;
-      }
-
-      const request: GetNerStatusRequest = {
-        type: "GET_NER_STATUS",
-        payload: { config },
-      };
-      try {
-        const response: NerStatusResponse = await withOffscreenOperation(() => chrome.runtime.sendMessage(request));
-        sendResponse(response);
-      } catch (err) {
-        sendResponse({
-          type: "NER_STATUS",
-          payload: fallbackNerStatus(
-            config.ner_provider ?? settings.nerProvider,
-            err instanceof Error ? err.message : String(err),
-          ),
-        } satisfies NerStatusResponse);
-      }
-      break;
-    }
-
-    case "LOG_FEEDBACK": {
-      await logFeedback(message.payload);
-      sendResponse({ ok: true });
-      break;
-    }
-
-    case "PII_RESULT": {
-      // This comes from the offscreen document — forward to the requesting tab
-      // The content script will receive this via its own message listener
-      sendResponse({ ok: true });
-      break;
-    }
-
-    case "OPEN_OPTIONS_PAGE": {
-      const req = message as OpenOptionsPageRequest;
-      await chrome.tabs.create({ url: req.payload.url });
-      sendResponse({ ok: true });
-      break;
-    }
-
-    case "GET_SYSTEM_COMPATIBILITY_STATUS": {
-      const response = await ensureSystemCheckResult();
-      sendResponse(response);
-      break;
-    }
-
-    case "WARM_UP_LOCAL_AI": {
-      const settings = await loadSettings();
-      const config = detectionOptionsFromSettings(settings, message.payload?.config);
-      if (config.ner_provider === "off") {
-        sendResponse({
-          type: "NER_STATUS",
-          payload: fallbackNerStatus("off", "Local AI detection is turned off."),
-        } satisfies NerStatusResponse);
-        break;
-      }
-
-      try {
-        const status: NerStatusResponse = await withOffscreenOperation(async () => {
-          await chrome.runtime.sendMessage({
-            type: "DETECT_PII",
-            payload: {
-              requestId: `local-ai-warmup-${Date.now()}`,
-              text: "Alice from Acme visited Berlin.",
-              config,
-            },
-          } satisfies DetectPiiRequest);
-          return chrome.runtime.sendMessage({ type: "GET_NER_STATUS", payload: { config } });
-        });
-        await persistWarmupOutcome(status.payload);
-        sendResponse(status);
-      } catch (err) {
-        const fallback = fallbackNerStatus(
-          config.ner_provider ?? settings.nerProvider,
-          err instanceof Error ? err.message : String(err),
-        );
-        await persistWarmupOutcome(fallback);
-        sendResponse({ type: "NER_STATUS", payload: fallback } satisfies NerStatusResponse);
-      }
-      break;
-    }
-
-    case "SUPPORTED_PAGE_ACTIVITY": {
-      await recordSupportedPageActivity(sender, message.payload.visible);
-      sendResponse({ ok: true });
-      break;
-    }
-
-    case "RE_RUN_SYSTEM_CHECK": {
-      const signals = await collectPassiveSignals();
-      const previous = await loadSystemCheckResult();
-      const rebuilt = buildSystemCheckResult(signals, Date.now(), previous);
-      await saveSystemCheckResult(rebuilt);
-
-      const settings = await loadSettings();
-      const pendingCriticalRecommendation =
-        rebuilt.recommendation === "auto-disable-local-ai"
-        && settings.nerProvider === "transformers"
-        && !rebuilt.lowMemoryOverride;
-
-      sendResponse({
-        type: "SYSTEM_COMPATIBILITY_STATUS",
-        payload: rebuilt,
-        pendingCriticalRecommendation,
-      });
-      break;
-    }
-
-    case "APPLY_CRITICAL_RECOMMENDATION": {
-      const current = await loadSystemCheckResult();
-      if (!current) {
-        sendResponse({ error: "No stored system check result" });
-        break;
-      }
-      if (message.payload.accepted) {
-        const settings = await loadSettings();
-        if (settings.nerProvider === "transformers") {
-          await saveSettings({ nerProvider: "off" });
-        }
-        await closeOffscreenBestEffort();
-        const updated = await recordLowMemoryAutoDisable(current);
-        sendResponse({ type: "SYSTEM_COMPATIBILITY_STATUS", payload: updated } satisfies SystemCompatibilityStatusResponse);
-      } else {
-        const updated = await recordRecommendationDeclined();
-        sendResponse({
-          type: "SYSTEM_COMPATIBILITY_STATUS",
-          payload: updated ?? current,
-        } satisfies SystemCompatibilityStatusResponse);
-      }
-      break;
-    }
-
-    case "DISMISS_CRITICAL_LOCAL_AI_MODAL": {
-      const updated = await markCriticalModalDismissed();
-      sendResponse({ ok: true, payload: updated });
-      break;
-    }
-
-    case "SET_LOCAL_AI_DETECTION": {
-      const response = await ensureSystemCheckResult();
-      if (message.payload.enabled) {
-        await saveSettings({ nerProvider: "transformers" });
-        const updated = response.payload.tier === "critical"
-          ? await recordLowMemoryOverride()
-          : await recordLocalAiEnabled();
-        sendResponse({ type: "SYSTEM_COMPATIBILITY_STATUS", payload: updated ?? response.payload } satisfies SystemCompatibilityStatusResponse);
-      } else {
-        await saveSettings({ nerProvider: "off" });
-        await closeOffscreenBestEffort();
-        const current = await loadSystemCheckResult();
-        const updated = current ? await recordUserLocalAiOff(current) : response.payload;
-        sendResponse({ type: "SYSTEM_COMPATIBILITY_STATUS", payload: updated } satisfies SystemCompatibilityStatusResponse);
-      }
-      break;
-    }
-
-    case "AUDIT_APPEND": {
-      try {
-        const event = await appendConfiguredAuditEvent({
-          ...message.payload,
-          source: auditSourceFromSender(sender),
-        });
-        sendResponse({
-          type: "AUDIT_APPEND_RESULT",
-          payload: event ? { accepted: true, sequence: event.sequence } : { accepted: true },
-        });
-      } catch {
-        // Rejecting an invalid or out-of-sequence append must not break the
-        // caller. The result is explicit so a test can assert it.
-        sendResponse({
-          type: "AUDIT_APPEND_RESULT",
-          payload: { accepted: false },
-        });
-      }
-      break;
-    }
-
-    case "AUDIT_QUERY": {
-      const requested = message.payload?.limit ?? 200;
-      const limit = Number.isFinite(requested)
-        ? Math.min(1_000, Math.max(1, Math.floor(requested)))
-        : 200;
-      const events = await loadAuditEvents();
-      sendResponse({
-        type: "AUDIT_QUERY_RESULT",
-        payload: { events: events.slice(-limit) },
-      });
-      break;
-    }
-
-    case "AUDIT_VERIFY": {
-      sendResponse({
-        type: "AUDIT_VERIFY_RESULT",
-        payload: await verifyAuditChain(),
-      });
-      break;
-    }
-
-    case "AUDIT_EXPORT": {
-      sendResponse({
-        type: "AUDIT_EXPORT_RESULT",
-        payload: await buildAuditExport(),
-      });
-      break;
-    }
-
-    case "VAULT_ACTIVITY": {
-      await touchVaultAutoLock();
-      sendResponse({ ok: true });
-      break;
-    }
-
+    case "DETECT_PII":
+      return handleDetectPii(message, sendResponse);
+    case "CANCEL_DETECTION":
+      return handleCancelDetection(message, sendResponse);
+    case "ADAPTER_HEALTH":
+      return handleAdapterHealth(message, sendResponse);
+    case "SYNC_CUSTOM_SITES":
+      return handleSyncCustomSites(sendResponse);
+    case "GET_COMPANY_SECRETS_STATUS":
+      return handleGetCompanySecretsStatus(sendResponse);
+    case "ROLLBACK_COMPANY_RULES":
+      return handleRollbackCompanyRules(sendResponse);
+    case "APPLY_DEV_COMPANY_RULES":
+      return handleApplyDevCompanyRules(message, sendResponse);
+    case "CLEAR_DEV_COMPANY_RULES":
+      return handleClearDevCompanyRules(sendResponse);
+    case "GET_NER_STATUS":
+      return handleGetNerStatus(message, sendResponse);
+    case "LOG_FEEDBACK":
+      return handleLogFeedback(message, sendResponse);
+    case "PII_RESULT":
+      return handlePiiResult(sendResponse);
+    case "OPEN_OPTIONS_PAGE":
+      return handleOpenOptionsPage(message, sendResponse);
+    case "GET_SYSTEM_COMPATIBILITY_STATUS":
+      return handleGetSystemCompatibilityStatus(sendResponse);
+    case "WARM_UP_LOCAL_AI":
+      return handleWarmUpLocalAi(message, sendResponse);
+    case "SUPPORTED_PAGE_ACTIVITY":
+      return handleSupportedPageActivity(message, sender, sendResponse);
+    case "RE_RUN_SYSTEM_CHECK":
+      return handleReRunSystemCheck(sendResponse);
+    case "APPLY_CRITICAL_RECOMMENDATION":
+      return handleApplyCriticalRecommendation(message, sendResponse);
+    case "DISMISS_CRITICAL_LOCAL_AI_MODAL":
+      return handleDismissCriticalLocalAiModal(sendResponse);
+    case "SET_LOCAL_AI_DETECTION":
+      return handleSetLocalAiDetection(message, sendResponse);
+    case "AUDIT_APPEND":
+      return handleAuditAppend(message, sender, sendResponse);
+    case "AUDIT_QUERY":
+      return handleAuditQuery(message, sendResponse);
+    case "AUDIT_VERIFY":
+      return handleAuditVerify(sendResponse);
+    case "AUDIT_EXPORT":
+      return handleAuditExport(sendResponse);
+    case "VAULT_ACTIVITY":
+      return handleVaultActivity(sendResponse);
     default:
       sendResponse({ error: "Unknown message type" });
   }
+}
+
+async function handleDetectPii(
+  message: RoutedMessage<"DETECT_PII">,
+  sendResponse: SendResponse,
+): Promise<void> {
+  // Typing reviews are debounced per keystroke burst; auditing them would
+  // flood the hash chain (ADR 0020). Paste and pre-send keep their audit.
+  const auditDetection = message.payload.testConsole !== true && message.payload.origin !== "typing";
+  if (message.payload.text.length > MAX_DETECTION_TEXT_LENGTH) {
+    if (auditDetection) {
+      await recordAudit({
+        type: "detection.failed",
+        severity: "warning",
+        source: "background",
+        spanCount: 0,
+        durationMs: 0,
+        errorCode: "text-too-long",
+      });
+    }
+    sendResponse({
+      type: "PII_RESULT",
+      payload: {
+        requestId: message.payload.requestId,
+        spans: [],
+        timings: { totalMs: 0 },
+      },
+      error: "text-too-long",
+    } satisfies PiiResultResponse);
+    return;
+  }
+  const settings = await loadSettings();
+  const config = detectionOptionsFromSettings(settings, message.payload.config);
+  const request: DetectPiiRequest = {
+    ...message,
+    payload: { ...message.payload, config },
+  };
+  // Forward to offscreen document and relay response back. If explicit
+  // cancellation force-closes the offscreen document, translate the broken
+  // message channel back into a normal cancellation response.
+  try {
+    const response = await withOffscreenOperation(async () => {
+      const forwardedResponse = await chrome.runtime.sendMessage(request);
+      if ((forwardedResponse as PiiResultResponse | undefined)?.type === "PII_RESULT") {
+        await persistResolvedNerModel(config);
+      }
+      return forwardedResponse;
+    });
+    const result = response as PiiResultResponse | DetectionCanceledResponse | undefined;
+    if (
+      auditDetection
+      && result?.type === "PII_RESULT"
+      && !("error" in result && result.error)
+    ) {
+      await recordDetectionAudit("completed", result.payload.spans, result.payload.timings?.totalMs ?? 0);
+    }
+    sendResponse(response);
+  } catch (err) {
+    if (consumeCanceledDetection(message.payload.requestId)) {
+      sendResponse(canceledResponse(message.payload.requestId));
+      return;
+    }
+    if (auditDetection) {
+      await recordDetectionAudit("failed", [], 0);
+    }
+    sendResponse({
+      type: "PII_RESULT",
+      payload: { requestId: message.payload.requestId, spans: [], timings: { totalMs: 0 } },
+      error: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
+async function handleCancelDetection(
+  message: RoutedMessage<"CANCEL_DETECTION">,
+  sendResponse: SendResponse,
+): Promise<void> {
+  const { requestId } = message.payload;
+  rememberCanceledDetection(requestId);
+  sendResponse(canceledResponse(requestId));
+  void cancelOffscreenBestEffort(requestId);
+}
+
+async function handleAdapterHealth(
+  message: RoutedMessage<"ADAPTER_HEALTH">,
+  sendResponse: SendResponse,
+): Promise<void> {
+  const stored = await chrome.storage.local.get(ADAPTER_HEALTH_STORAGE_KEY);
+  const reports = parseAdapterHealth(stored[ADAPTER_HEALTH_STORAGE_KEY]);
+  const previous = reports[message.payload.host];
+  reports[message.payload.host] = message.payload;
+  const trimmed = Object.fromEntries(
+    Object.entries(reports)
+      .sort((a, b) => b[1].checkedAt - a[1].checkedAt)
+      .slice(0, 50),
+  );
+  await chrome.storage.local.set({ [ADAPTER_HEALTH_STORAGE_KEY]: trimmed });
+  if (!message.payload.inputFound && previous?.inputFound !== false) {
+    void appendConfiguredAuditEvent({
+      type: "error",
+      severity: "warning",
+      source: "content",
+      errorCode: "adapter-input-missing",
+    }).catch(() => undefined);
+  }
+  sendResponse({ success: true });
+}
+
+async function handleSyncCustomSites(sendResponse: SendResponse): Promise<void> {
+  const registered = await syncCustomSites();
+  sendResponse({ success: true, registered });
+}
+
+async function handleGetCompanySecretsStatus(sendResponse: SendResponse): Promise<void> {
+  const stored = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.STATUS);
+  sendResponse({
+    type: "COMPANY_SECRETS_STATUS",
+    payload: parseCompanySecretsPackStatus(stored[COMPANY_SECRET_STORAGE_KEYS.STATUS]),
+  } satisfies CompanySecretsStatusResponse);
+}
+
+async function handleRollbackCompanyRules(sendResponse: SendResponse): Promise<void> {
+  const settings = await loadSettings();
+  if (!settings.enabled || settings.killSwitch === true || !settings.companySecrets?.enabled) {
+    sendResponse({
+      type: "ROLLBACK_COMPANY_RULES_RESULT",
+      payload: {
+        success: false,
+        applied: 0,
+        error: "Company rules are disabled or locked by the kill switch.",
+      },
+    } satisfies RollbackCompanyRulesResponse);
+    return;
+  }
+  try {
+    const result = await rollbackCompanyRules();
+    await appendConfiguredAuditEvent({
+      type: "policy.changed",
+      severity: "warning",
+      source: "background",
+      reasonCode: "company-rules-rollback",
+    }).catch(() => undefined);
+    sendResponse({
+      type: "ROLLBACK_COMPANY_RULES_RESULT",
+      payload: { success: true, applied: result.applied, skipped: result.skipped },
+    } satisfies RollbackCompanyRulesResponse);
+  } catch (error) {
+    sendResponse({
+      type: "ROLLBACK_COMPANY_RULES_RESULT",
+      payload: {
+        success: false,
+        applied: 0,
+        error: error instanceof Error ? error.message : String(error),
+      },
+    } satisfies RollbackCompanyRulesResponse);
+  }
+}
+
+async function handleApplyDevCompanyRules(
+  message: RoutedMessage<"APPLY_DEV_COMPANY_RULES">,
+  sendResponse: SendResponse,
+): Promise<void> {
+  const settings = await loadSettings();
+  if (!settings.enabled || settings.killSwitch === true || !settings.companySecrets?.enabled) {
+    sendResponse({
+      type: "APPLY_DEV_COMPANY_RULES_RESULT",
+      payload: {
+        success: false,
+        error: "Company rules are disabled or locked by the kill switch.",
+      },
+    } satisfies ApplyDevCompanyRulesResponse);
+    return;
+  }
+  try {
+    const normalized = normalizeCompanyRuleBundle(message.payload.bundle);
+    await chrome.storage.local.set({
+      [COMPANY_SECRET_STORAGE_KEYS.DEV_RULES]: normalized,
+    });
+    await ensureOffscreen();
+    const result = await applyCompanyRules(normalized.rules);
+    await appendConfiguredAuditEvent({
+      type: "policy.changed",
+      severity: "warning",
+      source: "background",
+      reasonCode: "company-rules-dev-applied",
+    }).catch(() => undefined);
+    sendResponse({
+      type: "APPLY_DEV_COMPANY_RULES_RESULT",
+      payload: { success: true, applied: result.applied, skipped: result.skipped },
+    } satisfies ApplyDevCompanyRulesResponse);
+  } catch (error) {
+    sendResponse({
+      type: "APPLY_DEV_COMPANY_RULES_RESULT",
+      payload: {
+        success: false,
+        error: error instanceof CompanyRuleBundleError
+          ? error.errors.join(" ")
+          : error instanceof Error ? error.message : String(error),
+      },
+    } satisfies ApplyDevCompanyRulesResponse);
+  }
+}
+
+async function handleClearDevCompanyRules(sendResponse: SendResponse): Promise<void> {
+  try {
+    const stored = await chrome.storage.local.get([
+      COMPANY_SECRET_STORAGE_KEYS.DEV_RULES,
+      COMPANY_SECRET_STORAGE_KEYS.CACHE,
+    ]);
+    const devRules = stored[COMPANY_SECRET_STORAGE_KEYS.DEV_RULES]?.rules;
+    const cachedRules = stored[COMPANY_SECRET_STORAGE_KEYS.CACHE]?.rules;
+    await chrome.storage.local.remove(COMPANY_SECRET_STORAGE_KEYS.DEV_RULES);
+    // The last applied bundle is also the rollback target. Drop it only
+    // when it is the dev bundle, so a company LKG survives a clear.
+    if (sameRuleIds(devRules, cachedRules)) {
+      await chrome.storage.local.remove(COMPANY_SECRET_STORAGE_KEYS.CACHE);
+    }
+    await ensureOffscreen();
+    await applyCompanyRules([]);
+    await runCompanySecretsSync();
+    await appendConfiguredAuditEvent({
+      type: "policy.changed",
+      severity: "warning",
+      source: "background",
+      reasonCode: "company-rules-dev-cleared",
+    }).catch(() => undefined);
+    sendResponse({
+      type: "CLEAR_DEV_COMPANY_RULES_RESULT",
+      payload: { success: true },
+    } satisfies ClearDevCompanyRulesResponse);
+  } catch (error) {
+    sendResponse({
+      type: "CLEAR_DEV_COMPANY_RULES_RESULT",
+      payload: {
+        success: false,
+        error: error instanceof Error ? error.message : String(error),
+      },
+    } satisfies ClearDevCompanyRulesResponse);
+  }
+}
+
+async function handleGetNerStatus(
+  message: RoutedMessage<"GET_NER_STATUS">,
+  sendResponse: SendResponse,
+): Promise<void> {
+  const settings = await loadSettings();
+  const config = detectionOptionsFromSettings(settings, message.payload?.config);
+  if (config.ner_provider === "off") {
+    sendResponse({
+      type: "NER_STATUS",
+      payload: fallbackNerStatus("off", "Local AI detection is turned off."),
+    } satisfies NerStatusResponse);
+    return;
+  }
+
+  const request: GetNerStatusRequest = {
+    type: "GET_NER_STATUS",
+    payload: { config },
+  };
+  try {
+    const response: NerStatusResponse = await withOffscreenOperation(() => chrome.runtime.sendMessage(request));
+    sendResponse(response);
+  } catch (err) {
+    sendResponse({
+      type: "NER_STATUS",
+      payload: fallbackNerStatus(
+        config.ner_provider ?? settings.nerProvider,
+        err instanceof Error ? err.message : String(err),
+      ),
+    } satisfies NerStatusResponse);
+  }
+}
+
+async function handleLogFeedback(
+  message: RoutedMessage<"LOG_FEEDBACK">,
+  sendResponse: SendResponse,
+): Promise<void> {
+  await logFeedback(message.payload);
+  sendResponse({ ok: true });
+}
+
+async function handlePiiResult(sendResponse: SendResponse): Promise<void> {
+  // This comes from the offscreen document — forward to the requesting tab
+  // The content script will receive this via its own message listener
+  sendResponse({ ok: true });
+}
+
+async function handleOpenOptionsPage(
+  message: RoutedMessage<"OPEN_OPTIONS_PAGE">,
+  sendResponse: SendResponse,
+): Promise<void> {
+  await chrome.tabs.create({ url: message.payload.url });
+  sendResponse({ ok: true });
+}
+
+async function handleGetSystemCompatibilityStatus(sendResponse: SendResponse): Promise<void> {
+  const response = await ensureSystemCheckResult();
+  sendResponse(response);
+}
+
+async function handleWarmUpLocalAi(
+  message: RoutedMessage<"WARM_UP_LOCAL_AI">,
+  sendResponse: SendResponse,
+): Promise<void> {
+  const settings = await loadSettings();
+  const config = detectionOptionsFromSettings(settings, message.payload?.config);
+  if (config.ner_provider === "off") {
+    sendResponse({
+      type: "NER_STATUS",
+      payload: fallbackNerStatus("off", "Local AI detection is turned off."),
+    } satisfies NerStatusResponse);
+    return;
+  }
+
+  try {
+    const status: NerStatusResponse = await withOffscreenOperation(async () => {
+      await chrome.runtime.sendMessage({
+        type: "DETECT_PII",
+        payload: {
+          requestId: `local-ai-warmup-${Date.now()}`,
+          text: "Alice from Acme visited Berlin.",
+          config,
+        },
+      } satisfies DetectPiiRequest);
+      return chrome.runtime.sendMessage({ type: "GET_NER_STATUS", payload: { config } });
+    });
+    await persistWarmupOutcome(status.payload);
+    sendResponse(status);
+  } catch (err) {
+    const fallback = fallbackNerStatus(
+      config.ner_provider ?? settings.nerProvider,
+      err instanceof Error ? err.message : String(err),
+    );
+    await persistWarmupOutcome(fallback);
+    sendResponse({ type: "NER_STATUS", payload: fallback } satisfies NerStatusResponse);
+  }
+}
+
+async function handleSupportedPageActivity(
+  message: RoutedMessage<"SUPPORTED_PAGE_ACTIVITY">,
+  sender: chrome.runtime.MessageSender,
+  sendResponse: SendResponse,
+): Promise<void> {
+  await recordSupportedPageActivity(sender, message.payload.visible);
+  sendResponse({ ok: true });
+}
+
+async function handleReRunSystemCheck(sendResponse: SendResponse): Promise<void> {
+  const signals = await collectPassiveSignals();
+  const previous = await loadSystemCheckResult();
+  const rebuilt = buildSystemCheckResult(signals, Date.now(), previous);
+  await saveSystemCheckResult(rebuilt);
+
+  const settings = await loadSettings();
+  const pendingCriticalRecommendation =
+    rebuilt.recommendation === "auto-disable-local-ai"
+    && settings.nerProvider === "transformers"
+    && !rebuilt.lowMemoryOverride;
+
+  sendResponse({
+    type: "SYSTEM_COMPATIBILITY_STATUS",
+    payload: rebuilt,
+    pendingCriticalRecommendation,
+  });
+}
+
+async function handleApplyCriticalRecommendation(
+  message: RoutedMessage<"APPLY_CRITICAL_RECOMMENDATION">,
+  sendResponse: SendResponse,
+): Promise<void> {
+  const current = await loadSystemCheckResult();
+  if (!current) {
+    sendResponse({ error: "No stored system check result" });
+    return;
+  }
+  if (message.payload.accepted) {
+    const settings = await loadSettings();
+    if (settings.nerProvider === "transformers") {
+      await saveSettings({ nerProvider: "off" });
+    }
+    await closeOffscreenBestEffort();
+    const updated = await recordLowMemoryAutoDisable(current);
+    sendResponse({ type: "SYSTEM_COMPATIBILITY_STATUS", payload: updated } satisfies SystemCompatibilityStatusResponse);
+  } else {
+    const updated = await recordRecommendationDeclined();
+    sendResponse({
+      type: "SYSTEM_COMPATIBILITY_STATUS",
+      payload: updated ?? current,
+    } satisfies SystemCompatibilityStatusResponse);
+  }
+}
+
+async function handleDismissCriticalLocalAiModal(sendResponse: SendResponse): Promise<void> {
+  const updated = await markCriticalModalDismissed();
+  sendResponse({ ok: true, payload: updated });
+}
+
+async function handleSetLocalAiDetection(
+  message: RoutedMessage<"SET_LOCAL_AI_DETECTION">,
+  sendResponse: SendResponse,
+): Promise<void> {
+  const response = await ensureSystemCheckResult();
+  if (message.payload.enabled) {
+    await saveSettings({ nerProvider: "transformers" });
+    const updated = response.payload.tier === "critical"
+      ? await recordLowMemoryOverride()
+      : await recordLocalAiEnabled();
+    sendResponse({ type: "SYSTEM_COMPATIBILITY_STATUS", payload: updated ?? response.payload } satisfies SystemCompatibilityStatusResponse);
+  } else {
+    await saveSettings({ nerProvider: "off" });
+    await closeOffscreenBestEffort();
+    const current = await loadSystemCheckResult();
+    const updated = current ? await recordUserLocalAiOff(current) : response.payload;
+    sendResponse({ type: "SYSTEM_COMPATIBILITY_STATUS", payload: updated } satisfies SystemCompatibilityStatusResponse);
+  }
+}
+
+async function handleAuditAppend(
+  message: RoutedMessage<"AUDIT_APPEND">,
+  sender: chrome.runtime.MessageSender,
+  sendResponse: SendResponse,
+): Promise<void> {
+  try {
+    const event = await appendConfiguredAuditEvent({
+      ...message.payload,
+      source: auditSourceFromSender(sender),
+    });
+    sendResponse({
+      type: "AUDIT_APPEND_RESULT",
+      payload: event ? { accepted: true, sequence: event.sequence } : { accepted: true },
+    });
+  } catch {
+    // Rejecting an invalid or out-of-sequence append must not break the
+    // caller. The result is explicit so a test can assert it.
+    sendResponse({
+      type: "AUDIT_APPEND_RESULT",
+      payload: { accepted: false },
+    });
+  }
+}
+
+async function handleAuditQuery(
+  message: RoutedMessage<"AUDIT_QUERY">,
+  sendResponse: SendResponse,
+): Promise<void> {
+  const requested = message.payload?.limit ?? 200;
+  const limit = Number.isFinite(requested)
+    ? Math.min(1_000, Math.max(1, Math.floor(requested)))
+    : 200;
+  const events = await loadAuditEvents();
+  sendResponse({
+    type: "AUDIT_QUERY_RESULT",
+    payload: { events: events.slice(-limit) },
+  });
+}
+
+async function handleAuditVerify(sendResponse: SendResponse): Promise<void> {
+  sendResponse({
+    type: "AUDIT_VERIFY_RESULT",
+    payload: await verifyAuditChain(),
+  });
+}
+
+async function handleAuditExport(sendResponse: SendResponse): Promise<void> {
+  sendResponse({
+    type: "AUDIT_EXPORT_RESULT",
+    payload: await buildAuditExport(),
+  });
+}
+
+async function handleVaultActivity(sendResponse: SendResponse): Promise<void> {
+  await touchVaultAutoLock();
+  sendResponse({ ok: true });
 }
