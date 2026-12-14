@@ -45,7 +45,7 @@ function emptyLedger(): RuleLifecycleLedger {
   return emptyRuleLedger();
 }
 
-async function fourEyes(store: LedgerStore): Promise<RuleLifecycleLedger> {
+async function _fourEyes(store: LedgerStore): Promise<RuleLifecycleLedger> {
   let ledger = emptyLedger();
   for (const [actor, action] of [
     ['bob', 'draft'],

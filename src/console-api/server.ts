@@ -28,14 +28,13 @@ import {
   sendJson,
 } from './http';
 import type { OidcClient } from './oidc';
-import { createLedgerStore, type LedgerStore } from './persist';
+import { createLedgerStore } from './persist';
 import { createConsoleRouter } from './routes';
 import type { SignerClient } from './signer';
 import {
   readSessionCookie,
   sessionCookie,
   type SessionStore,
-  type StoredSession,
 } from './session';
 
 export interface ConsoleApiOptions {

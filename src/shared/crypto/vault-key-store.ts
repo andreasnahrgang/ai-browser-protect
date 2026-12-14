@@ -12,7 +12,7 @@
  * isolated world; page scripts cannot reach `chrome.storage`.
  */
 
-import { base64ToBytes, bytesToBase64, importVaultDataKey, type VaultBytes } from './vault-crypto';
+import { base64ToBytes, bytesToBase64, type VaultBytes } from './vault-crypto';
 
 export const VAULT_SESSION_KEY = 'pg_vault_dek';
 const ACCESS_LEVEL = 'TRUSTED_AND_UNTRUSTED_CONTEXTS' as const;
