@@ -1,4 +1,5 @@
-import { editableHostOf, isPlausibleComposerTarget } from './paste-target';
+import { composedTarget, editableHostOf, isPlausibleComposerTarget } from './paste-target';
+import { readComposerText } from './send-gate';
 
 /**
  * The composer's last observed state. In-memory only, never persisted.
@@ -26,23 +27,10 @@ export interface ComposerObserverOptions {
 // key values are never read (ADR 0020).
 const OBSERVED_EVENTS = ['input', 'beforeinput', 'compositionstart', 'compositionend'] as const;
 
-function targetOf(event: Event): EventTarget | null {
-  const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
-  return path[0] ?? event.target;
-}
-
 function defaultComposerResolver(event: Event): HTMLElement | null {
-  const target = targetOf(event);
+  const target = composedTarget(event);
   if (!isPlausibleComposerTarget(target)) return null;
   return editableHostOf(target);
-}
-
-function readComposerText(composer: HTMLElement): string {
-  if (composer.tagName === 'TEXTAREA' || composer.tagName === 'INPUT') {
-    return (composer as HTMLTextAreaElement).value;
-  }
-  // jsdom has no innerText; textContent is the fallback.
-  return composer.innerText ?? composer.textContent ?? '';
 }
 
 /**

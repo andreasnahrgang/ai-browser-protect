@@ -5,7 +5,7 @@
  * shadow root, which reads as "the message box is missing" when it is merely
  * encapsulated. `composedPath()[0]` is the node the user actually typed into.
  */
-export function composedTarget(event: ClipboardEvent): EventTarget | null {
+export function composedTarget(event: Event): EventTarget | null {
   const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
   return path[0] ?? event.target;
 }

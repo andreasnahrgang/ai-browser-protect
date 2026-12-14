@@ -1,5 +1,6 @@
 import type { ComposerSnapshot } from './composer-observer';
 import type { PiiSpan, TypingReviewMode } from '../shared/message-types';
+import { composedTarget, isPlausibleComposerTarget } from './paste-target';
 
 /**
  * Pre-send gate (ADR 0020).
@@ -70,21 +71,8 @@ interface PendingSend {
   action: SendAction;
 }
 
-function eventTarget(event: Event): EventTarget | null {
-  const path = typeof event.composedPath === 'function' ? event.composedPath() : [];
-  return path[0] ?? event.target;
-}
-
 function targetInside(target: EventTarget | null, composer: HTMLElement): boolean {
   return target === composer || (target instanceof Node && composer.contains(target));
-}
-
-function isEditableTarget(target: EventTarget | null): boolean {
-  const element = target as HTMLElement | null;
-  if (!element || typeof element.closest !== 'function') return false;
-  if (element.tagName === 'TEXTAREA') return true;
-  if (element.isContentEditable) return true;
-  return element.closest('[contenteditable=""],[contenteditable="true"],[contenteditable="plaintext-only"]') !== null;
 }
 
 /** Read the composer's current text; the observer uses the same extraction. */
@@ -399,19 +387,19 @@ export class SendGate {
 
     const composer = this.deps.getComposer();
     if (!composer) {
-      if (this.mode === 'block' && isEditableTarget(eventTarget(event))) {
+      if (this.mode === 'block' && isPlausibleComposerTarget(composedTarget(event))) {
         this.hintUnprotected();
       }
       return;
     }
-    if (!targetInside(eventTarget(event), composer)) return;
+    if (!targetInside(composedTarget(event), composer)) return;
     this.onSendAttempt(event, 'enter', composer);
   };
 
   private handleClick = (event: MouseEvent): void => {
     if (!this.running || event.button !== 0) return;
     const composer = this.deps.getComposer();
-    if (!composer || !isSendButton(eventTarget(event), composer)) return;
+    if (!composer || !isSendButton(composedTarget(event), composer)) return;
     this.onSendAttempt(event, 'click', composer);
   };
 
