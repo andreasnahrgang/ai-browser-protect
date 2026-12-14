@@ -77,6 +77,7 @@ Alle folgenden Punkte sind geplant. Kommunizieren Sie sie ausschließlich als �
 | macOS-/Linux-Installation | Aktivierung an konkreter Kundennachfrage gekoppelt |
 | White-Label und Mandantenfähigkeit; Verteilung über Partnerportale | Grundlagen werden gelegt; Aktivierung bei verbindlicher Partnernachfrage |
 | AI-Gateway-Plugin (V4) | Zentrale PII-Prüfung vor einem selbst betriebenen LLM-Gateway; der Dienst bleibt im Tenant-Netz (tenant-local/self-hosted). Als Spike umgesetzt, keine Release-Zusage; G0/G1 per Eigentümerdeklaration erfüllt (ADR 0019), Nachweise vertraulich beim Eigentümer. Die Entwickler-Werkzeuge MCP-Server (V2) und VS-Code-Extension (V3) sind als Pilotformen umgesetzt — siehe Abschnitt 3 |
+| AI Site Shield (Enterprise-only) | Navigationsebene-Blockliste für KI-Chat- und KI-Wrapper-Seiten über `declarativeNetRequest`: blockieren oder warnen per Interstitial; ergänzt die Paste-Prüfung, kein DLP. P0-Machbarkeit, kein Code; der Policy-Namespace `aiSiteShield` ist geplant, nicht verfügbar. Microsoft 365 Copilot ist standardmäßig erlaubt (Policy-Schalter). Geplante Lizenz-Exporte: Subscription-Feed und Kundenliste. Offen: DNR-Budget, Entra-only-Intune-Pilot, Chrome-Web-Store-Ausnahmefrage |
 
 Zudem in Vorbereitung (beim Hersteller): externer Penetrationstest, Security-Whitepaper und die Vorbereitung von ISO-27001-/ISO-42001-Zertifizierungen der Herstellerorganisation. Bis Zertifikate vorliegen, ist das Produkt nicht als zertifiziert darzustellen.
 

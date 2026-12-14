@@ -159,4 +159,10 @@ der öffentlichen Beta.
 3. Eine direkte Linie in die Entwicklung: Ihre Antworten zu Frage 8 und 9 entscheiden mit,
    was zuerst ausgebaut wird.
 
+## Geplante Enterprise-Erweiterung: AI Site Shield
+
+AI Site Shield ist ein geplantes, Enterprise-only-Modul und **nicht Teil dieses Testpakets**; es ist heute nicht verfügbar. Geplant ist eine signierte, laufend aktualisierte Blockliste von KI-Chat- und KI-Wrapper-Seiten, die auf Navigationsebene über `declarativeNetRequest` blockiert oder warnt (Interstitial); sie ergänzt die Paste-Prüfung und ist kein DLP. Geplant sind außerdem zwei Lizenz-Exporte aus der Blocklisten-Registry (Subscription-Feed und Kundenliste) sowie der Managed-Policy-Namespace `aiSiteShield`. Nichts davon ist heute verfügbar.
+
+Hintergrund: `../adr/0025-ai-site-shield.md`, `../strategy/ai-site-shield-p0-machbarkeit.md`.
+
 Rückfragen und Rücksendung an: [Kontakt einsetzen]. Vielen Dank!

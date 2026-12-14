@@ -84,6 +84,7 @@ dahin nur mit „geplant/unveröffentlicht".
 | 24 | CSP-Invariant-Test | **OK (unreleased)** | `build-manifest.test.js` pinnt CSP in beiden Builds | „Manifest-CSP per Test gepinnt: nur lokale Skripte (`'self'` + WASM), identisch in Public- und Enterprise-Build" | „garantiert sicher gegen jede Injection" | CISO |
 | 25 | DPO-Paket spiegelt SIEM stage 2a; PRIVACY.md-Aussage | **OK (unreleased; Entscheidung läuft)** | `dpo-review-package.md`, `PRIVACY.md` | „SIEM-Weiterleitung ist opt-in und metadaten-only; der Public-Store-Build liefert keine Weiterleitung — in PRIVACY.md dokumentiert" | „DPO-geprüft / freigegeben" (Entscheidung offen, #23) | DPO, CISO |
 | 26 | Betriebsrat-Briefing | **OK (unreleased)** | `docs/security/betriebsrat-briefing.md` | „Betriebsrat-Briefing dokumentiert die monitoring-relevanten Punkte vor dem Enterprise-Rollout" | „betriebsratskonform abgenommen" (es ist eine Vorlage, keine Abnahme) | DPO, Admin |
+| 27 | AI Site Shield (KI-Site-Blockliste, Enterprise-only) | **GEPLANT** | ADR 0025, P0-Machbarkeit; kein Code | „geplant: Navigationsebene-Blockliste für KI-Chat-/KI-Wrapper-Seiten über `declarativeNetRequest`, blockieren oder warnen per Interstitial; ergänzt die Paste-Prüfung, kein DLP" | „blockiert KI-Seiten" (heute), „AI Site Shield ist verfügbar" | CISO, Admin |
 
 ## 4. Wortliste — verboten ohne verlinkten Beleg / empfohlene Ersatzform
 

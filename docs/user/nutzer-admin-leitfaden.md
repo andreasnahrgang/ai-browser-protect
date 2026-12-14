@@ -115,6 +115,15 @@ LiteLLM ist erprobt, aber ohne pauschalen Kompatibilitäts-Claim. Plan:
 - **Company Secrets:** signierte Firmenregeln, zentrale Verteilung, Rotation,
   Vier-Augen-Freigabe, Rollback, Kill-Switch. Leitfaden:
   `docs/security/company-secrets.md`.
+- **AI Site Shield (geplant, Enterprise-only):** Ein künftiges Modul soll eine
+  signierte, laufend aktualisierte Blockliste von KI-Chat- und KI-Wrapper-Seiten auf
+  Navigationsebene über `declarativeNetRequest` durchsetzen (blockieren oder warnen
+  per Interstitial); es ergänzt die Paste-Prüfung und ist kein DLP. Dafür ist der
+  Managed-Policy-Namespace `aiSiteShield` geplant; er ist heute nicht verfügbar, und
+  es gibt noch keinen Code (P0-Machbarkeit). Offen sind unter anderem das
+  DNR-Regelbudget, ein Entra-only-Intune-Pilot und die Chrome-Web-Store-Ausnahmefrage.
+  Hintergrund: `../adr/0025-ai-site-shield.md`,
+  `../strategy/ai-site-shield-p0-machbarkeit.md`.
 
 ## Bei einem Fund
 

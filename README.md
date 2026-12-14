@@ -177,6 +177,13 @@ and guard chain. Roadmaps, gates, and maintenance routines are documented in Ger
   detection service is a spike; the Bifrost Go plugin is implemented as a thin shim, with
   response restore and MCP hook still open. There is no release commitment; gateway claims are
   separate from the extension's device-local claims (tenant-local, not device-local).
+- **AI Site Shield (planned, enterprise-only)** — a planned module of the enterprise extension
+  that would enforce a signed, continuously updated blocklist of AI chat and AI wrapper sites at
+  navigation level through `declarativeNetRequest` (block or warn via an interstitial). It
+  complements paste review and is not a DLP. Only the P0 feasibility is done; no code exists, and
+  the planned `aiSiteShield` managed-policy namespace is not available. Architecture:
+  `docs/adr/0025-ai-site-shield.md`; feasibility:
+  `docs/strategy/ai-site-shield-p0-machbarkeit.md`.
 
 The A1 status and evidence record is [docs/status/mcp-server-a1-status.md](docs/status/mcp-server-a1-status.md).
 Every variant shares the WASM engine, the engine contract, and the guard chain, and every

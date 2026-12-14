@@ -93,6 +93,12 @@ Fehlerbehebung und Regex-Grenzen steht in
 Bitte den Feedbackbogen aus der Bedienungsanleitung nutzen und an den
 vereinbarten Kontakt senden. Nur synthetische Beispiele beilegen.
 
+## 8. Geplante Enterprise-Erweiterung: AI Site Shield
+
+AI Site Shield ist ein geplantes, Enterprise-only-Modul der Erweiterung, das eine signierte, laufend aktualisierte Blockliste von KI-Chat- und KI-Wrapper-Seiten auf Navigationsebene über `declarativeNetRequest` durchsetzen soll: blockieren oder warnen über ein Interstitial. Es ergänzt die Paste-Prüfung, ist kein DLP und **nicht Teil dieses Testpakets**; es ist heute nicht verfügbar. Geplant sind außerdem zwei Lizenz-Exporte aus der Blocklisten-Registry: der Subscription-Feed und die Kundenliste. Der geplante Managed-Policy-Namespace ist `aiSiteShield`; auch er ist nicht verfügbar.
+
+Hintergrund: `../adr/0025-ai-site-shield.md`, `../strategy/ai-site-shield-p0-machbarkeit.md`.
+
 ---
 
 ## Anhang A: E-Mail-Vorlage

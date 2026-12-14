@@ -77,6 +77,17 @@ vom Nutzer gewährt wurden.
 - **Keine Netzwerk- oder Seiteninhaltsänderungen.** Die Registrierung injiziert nur die lokalen
   Content Scripts.
 
+## Geplant: AI Site Shield (Navigationsebene)
+
+AI Site Shield ist ein geplantes Enterprise-only-Modul dieser Extension; es gibt noch keinen Code (P0-Machbarkeit). Es soll eine signierte, laufend aktualisierte Blockliste von KI-Chat- und KI-Wrapper-Seiten auf Navigationsebene über `declarativeNetRequest` durchsetzen: blockieren oder warnen über ein Interstitial. Das ergänzt die Paste-Prüfung und ist kein DLP.
+
+- **Geplant, nicht verfügbar:** Microsoft 365 Copilot soll standardmäßig erlaubt sein (`m365Copilot: allow`), mit einem Policy-Schalter; der Consumer-Eintrag `copilot.microsoft.com` soll standardmäßig `warn` sein.
+- **Geplant, nicht verfügbar:** der Managed-Policy-Namespace `aiSiteShield`.
+- Laut P0-Prüfung brauchen Block/Allow keine Host-Permission; der Interstitial-Redirect ist das Permission- und Unsafe-Rule-Risiko (praktisch `<all_urls>` plus `web_accessible_resources`).
+- Offen: DNR-Budget-Spike, Entra-only-Intune-Pilot, Chrome-Web-Store-Ausnahmefrage.
+
+Architektur: `../adr/0025-ai-site-shield.md`; Machbarkeit: `../strategy/ai-site-shield-p0-machbarkeit.md`.
+
 ## Tests
 
 - `tests/content/chatgpt-adapter.test.ts` — der ChatGPT-Adapter findet seinen
