@@ -1,0 +1,39 @@
+name: Presidio live comparison
+
+# Runs the Presidio compatibility benchmark against a live Presidio install.
+# The gateway runs without NER model assets here, so this compares the regex
+# entity set only; NER parity is measured in the nightly gateway workflow.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 5 * * 0'
+
+permissions:
+  contents: read
+
+jobs:
+  presidio:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: npm ci
+      - run: pip install presidio-analyzer spacy && python -m spacy download en_core_web_sm
+      - run: npm run build:gateway
+      - name: Start the gateway
+        run: |
+          node dist-gateway/gateway-service/src/server.js &
+          for attempt in $(seq 1 20); do
+            curl -sf http://127.0.0.1:8787/v1/health && break
+            sleep 1
+          done
+      - name: Compare with Presidio
+        run: python scripts/presidio-compat-benchmark.py

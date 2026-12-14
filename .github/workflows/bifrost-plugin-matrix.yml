@@ -1,0 +1,62 @@
+name: Bifrost plugin matrix
+
+# Scaffold for K7/A5: builds the Bifrost host and the Privacy Guardrail Go
+# plugin against each tested Bifrost ref. It has NOT run on GitHub yet; the first
+# run must validate the workspace setup and the host smoke before this counts
+# as evidence (see docs/developer/bifrost-plugin-design.md).
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 4 * * 0'
+
+permissions:
+  contents: read
+
+jobs:
+  plugin-matrix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        # Repository variable BIFROST_MATRIX holds a JSON array of Bifrost refs
+        # (N and N-1). Defaults to the pinned commit when unset.
+        bifrost_ref: ${{ fromJSON(vars.BIFROST_MATRIX || '["1b9b36db030e7370cf0964d67373746f4c9c95d2"]') }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: bifrost-plugin/go.mod
+          cache-dependency-path: bifrost-plugin/go.sum
+      - name: Check out Bifrost
+        run: |
+          git init .bifrost
+          git -C .bifrost remote add origin https://github.com/maximhq/bifrost.git
+          git -C .bifrost fetch --depth 1 origin "${{ matrix.bifrost_ref }}"
+          git -C .bifrost checkout FETCH_HEAD
+      - name: Set up the shared workspace
+        run: |
+          cd .bifrost
+          go work init $(find . -name go.mod -not -path './ui/*' -exec dirname {} \;)
+          go work use ../bifrost-plugin
+      - name: Build the plugin
+        run: GOWORK=$PWD/.bifrost/go.work CGO_ENABLED=1 go build -buildmode=plugin -o "$RUNNER_TEMP/pge-bifrost.so" ./bifrost-plugin
+      - name: Verify plugin symbols
+        run: |
+          cd bifrost-plugin
+          go run ./verify "$RUNNER_TEMP/pge-bifrost.so"
+      - name: Build the host
+        run: |
+          cd .bifrost/transports/bifrost-http
+          mkdir -p ui
+          [ -f ui/index.html ] || echo '<!doctype html><title>bifrost</title>' > ui/index.html
+          GOWORK=$PWD/../../go.work CGO_ENABLED=1 go build -o "$RUNNER_TEMP/bifrost-http" .
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: bifrost-plugin-${{ strategy.job-index }}
+          path: |
+            ${{ runner.temp }}/pge-bifrost.so
+            ${{ runner.temp }}/bifrost-http
+          retention-days: 14

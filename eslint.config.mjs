@@ -25,6 +25,15 @@ export default tseslint.config(
     },
   },
   {
+    files: ['src/**/*.ts'],
+    rules: {
+      // Console output is a lint error: request content must never reach it,
+      // and new debug output should go through the gated debug logger.
+      // Reviewed metadata-only logs carry an inline disable with a reason.
+      'no-console': ['error', { allow: ['warn', 'error'] }],
+    },
+  },
+  {
     files: ['tests/**/*.ts'],
     languageOptions: {
       globals: {

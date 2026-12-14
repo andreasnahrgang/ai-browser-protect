@@ -58,8 +58,16 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      # The pgscan-backed gate suites (Claude hook, Copilot hook, pre-commit)
+      # only run when the Rust binary exists; PGSCAN_PATH makes them fail loud
+      # instead of skipping in CI.
+      - name: Build pgscan (Rust gate CLI)
+        run: cargo build --release --bin pgscan --manifest-path crate/Cargo.toml
+
       - name: Validate (wasm build, jest with coverage, svelte-check, version,
           permissions, privacy boundary, rust tests, extension build)
+        env:
+          PGSCAN_PATH: ${{ github.workspace }}/crate/target/release/pgscan
         run: npm run validate:ci
 
       - name: Generate test report

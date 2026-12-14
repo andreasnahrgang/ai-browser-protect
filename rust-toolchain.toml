@@ -1,0 +1,9 @@
+# Rust toolchain for local builds and CI.
+#
+# The channel is intentionally "stable": the exact version is whatever CI
+# resolves, and it is recorded in the build log. Pin an exact version here only
+# together with a CI change and a green Rust test run.
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]
+targets = ["wasm32-unknown-unknown"]

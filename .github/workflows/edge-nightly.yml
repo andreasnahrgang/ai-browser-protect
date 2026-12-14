@@ -1,0 +1,46 @@
+name: Edge nightly
+
+# Automated Edge smoke for the extension harness.
+#
+# Microsoft Edge is preinstalled on windows-latest and Playwright drives it via
+# channel "msedge" (PG_BROWSER). Branded Edge may refuse --load-extension for
+# unpacked extensions on some builds - see docs/status/browser-support-matrix.md.
+# A red run here is the honest signal for that: the Edge path then needs the
+# packaged-CRX route (ExtensionInstallForcelist), not a code change.
+#
+# Nightly only, never blocking PRs: Edge is best-effort, Chrome desktop stable
+# is the supported browser.
+
+on:
+  schedule:
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  edge-harness:
+    name: Extension harness on Microsoft Edge (Windows)
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install npm dependencies
+        run: npm ci
+
+      - name: Build extension
+        run: npm run build:ext
+
+      - name: Run extension harness on Edge
+        env:
+          PG_BROWSER: msedge
+        run: npm run test:e2e:harness
