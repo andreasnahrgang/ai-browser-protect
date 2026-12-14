@@ -132,4 +132,79 @@ describe('os vault key client', () => {
       deleteOsVaultKey({ provider: 'keychain', keyId: '0123456789abcdef' }),
     ).resolves.toBe(false);
   });
+
+  test('rejects a data key of the wrong length before wrapping', async () => {
+    await expect(wrapVaultDataKeyWithOs(new Uint8Array(16) as VaultBytes)).rejects.toMatchObject({
+      code: 'wrap-failed',
+      message: 'The vault data key has the wrong length.',
+    });
+    expect(chrome.runtime.sendNativeMessage).not.toHaveBeenCalled();
+  });
+
+  test('maps an OS keystore wrap failure to wrap-failed', async () => {
+    (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({
+      success: false,
+      error: 'os keystore wrap failed',
+    });
+
+    await expect(wrapVaultDataKeyWithOs(KEY as VaultBytes)).rejects.toMatchObject({
+      code: 'wrap-failed',
+      message: 'The OS keystore could not protect the vault key.',
+    });
+  });
+
+  test('reports no provider for an unknown keystore name', async () => {
+    (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({
+      success: true,
+      provider: 'unknown',
+      osKeystoreAvailable: true,
+    });
+
+    await expect(getOsVaultKeyStatus()).resolves.toEqual({ available: false, provider: null });
+  });
+
+  test('reports native messaging as unavailable without the host API', async () => {
+    const sendNativeMessage = chrome.runtime.sendNativeMessage;
+    (chrome.runtime as { sendNativeMessage?: unknown }).sendNativeMessage = undefined;
+    try {
+      await expect(wrapVaultDataKeyWithOs(KEY as VaultBytes)).rejects.toMatchObject({
+        code: 'nmh-unavailable',
+        message: 'Native messaging is unavailable in this context.',
+      });
+    } finally {
+      chrome.runtime.sendNativeMessage = sendNativeMessage;
+    }
+  });
+
+  test('rejects an unwrap the host reports as failed', async () => {
+    (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({ success: false });
+
+    await expect(
+      unwrapVaultDataKeyWithOs({ provider: 'keychain', keyId: '0123456789abcdef' }),
+    ).rejects.toMatchObject({
+      code: 'unwrap-failed',
+      message: 'The OS keystore could not unlock the vault key.',
+    });
+  });
+
+  test('rejects an unwrap payload that is not base64', async () => {
+    (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({
+      success: true,
+      dataKey: '***',
+    });
+
+    await expect(
+      unwrapVaultDataKeyWithOs({ provider: 'keychain', keyId: '0123456789abcdef' }),
+    ).rejects.toMatchObject({
+      code: 'invalid-response',
+      message: 'The native host returned an invalid data key.',
+    });
+  });
+
+  test('reports a failed delete as false', async () => {
+    (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({ success: false });
+    await expect(
+      deleteOsVaultKey({ provider: 'keychain', keyId: '0123456789abcdef' }),
+    ).resolves.toBe(false);
+  });
 });
