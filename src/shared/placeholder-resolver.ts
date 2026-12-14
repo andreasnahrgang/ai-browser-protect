@@ -17,7 +17,9 @@
 
 import { EntityMap } from './entity-map';
 import {
+  escapeRegExp,
   findVariantMatches,
+  hasWordBoundary,
   parsePlaceholder,
 } from './placeholder-variants';
 
@@ -55,23 +57,6 @@ export interface ResolveResult {
  *  resolver picks the right matching strategy per key. */
 function isPlaceholderKey(key: string): boolean {
   return parsePlaceholder(key) !== null;
-}
-
-function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** Unicode-aware whole-word boundary check. We deliberately avoid `\b`
- *  because it is ASCII-only and mishandles diacritics and CJK scripts. The
- *  needle itself may begin/end with a non-word character (e.g. an IBAN
- *  with embedded spaces); in that case we accept any surrounding char. */
-function hasWordBoundary(haystack: string, start: number, end: number): boolean {
-  const before = start === 0 ? '' : haystack[start - 1];
-  const after = end >= haystack.length ? '' : haystack[end];
-  const isWordChar = (c: string): boolean => /\p{L}|\p{N}|_/u.test(c);
-  const startBoundary = !before || !isWordChar(before) || !isWordChar(haystack[start]);
-  const endBoundary = !after || !isWordChar(after) || !isWordChar(haystack[end - 1]);
-  return startBoundary && endBoundary;
 }
 
 /** Per-call narrowing of how individual keys may be matched. */

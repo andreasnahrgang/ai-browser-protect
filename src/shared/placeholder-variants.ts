@@ -36,7 +36,7 @@ export function parsePlaceholder(canonical: string): ParsedPlaceholder | null {
   return { type: m[1], index: parseInt(m[2], 10) };
 }
 
-function escapeRegExp(str: string): string {
+export function escapeRegExp(str: string): string {
   return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }
 
@@ -46,6 +46,15 @@ const WORD_CHAR_RE = /[\p{L}\p{N}_]/u;
 
 function isWordChar(ch: string | undefined): boolean {
   return ch !== undefined && WORD_CHAR_RE.test(ch);
+}
+
+/** True when the match [start, end) sits on word boundaries on both sides. */
+export function hasWordBoundary(haystack: string, start: number, end: number): boolean {
+  const before = start === 0 ? '' : haystack[start - 1];
+  const after = end >= haystack.length ? '' : haystack[end];
+  const startBoundary = !before || !isWordChar(before) || !isWordChar(haystack[start]);
+  const endBoundary = !after || !isWordChar(after) || !isWordChar(haystack[end - 1]);
+  return startBoundary && endBoundary;
 }
 
 /**

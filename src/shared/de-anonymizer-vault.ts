@@ -1,30 +1,7 @@
 import { PLACEHOLDER_REGEX } from './constants';
 import type { IdentityVaultData } from './identity-vault';
-import { findVariantMatches } from './placeholder-variants';
+import { escapeRegExp, findVariantMatches, hasWordBoundary } from './placeholder-variants';
 import { applyVariantMatches } from './de-anonymizer-variants';
-
-/** Escape regex special characters in user-supplied strings before
- *  weaving them into a regex literal. Without this, a synthetic value
- *  containing punctuation would compile into an invalid pattern. */
-function escapeRegExp(str: string): string {
-  return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** Determine whether a substring matched in a free-form text is bounded
- *  by non-word characters on both sides. We avoid `\b` for unicode
- *  reasons (umlauts etc. confuse JavaScript's word boundary). */
-function isWholeWordMatch(haystack: string, start: number, end: number): boolean {
-  const before = start === 0 ? '' : haystack[start - 1];
-  const after = end >= haystack.length ? '' : haystack[end];
-  const isWordChar = (c: string): boolean => /\p{L}|\p{N}|_/u.test(c);
-  // The "synthetic" can itself begin/end with a non-word character (e.g. an
-  // IBAN with embedded spaces). In that case we accept boundary
-  // conditions on the surrounding text only when the abutting char on the
-  // synthetic side is also non-word — i.e. the visible boundary is real.
-  const startBoundary = !before || !isWordChar(before) || !isWordChar(haystack[start]);
-  const endBoundary = !after || !isWordChar(after) || !isWordChar(haystack[end - 1]);
-  return startBoundary && endBoundary;
-}
 
 /**
  * Vault-aware de-anonymisation. Reverses both placeholders ([PERSON_1])
@@ -80,7 +57,7 @@ export function deAnonymizeWithVault(
     while ((m = re.exec(working)) !== null) {
       const start = m.index;
       const end = start + needle.length;
-      if (!isWholeWordMatch(working, start, end)) {
+      if (!hasWordBoundary(working, start, end)) {
         // Skip — it's a substring of a longer word.
         continue;
       }
