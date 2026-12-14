@@ -6,7 +6,6 @@ import type {
   LocalAiUnloadTimeoutMs,
   ReplacementModeSetting,
   Settings,
-  SettingsUpdatedMessage,
   SystemCompatibilityStatus,
 } from '../shared/message-types';
 import { GROUP_NAMES } from '../shared/category-groups';
@@ -17,6 +16,7 @@ import {
   updateRecord,
 } from '../shared/identity-vault';
 import { saveSettings } from '../shared/storage';
+import { broadcastSettings } from '../shared/settings-broadcast';
 import {
   ADAPTER_HEALTH_STORAGE_KEY,
   type AdapterHealthReport,
@@ -129,15 +129,6 @@ export type OptionsModel = {
 };
 
 export type { DebugSystemCheckScenario } from './debug-fixtures';
-
-async function broadcastSettings(settings: Settings): Promise<void> {
-  if (typeof chrome === 'undefined' || !chrome.tabs?.query) return;
-  const message: SettingsUpdatedMessage = { type: 'SETTINGS_UPDATED', payload: settings };
-  const tabs = await chrome.tabs.query({});
-  await Promise.all(
-    tabs.map((tab) => (tab.id ? chrome.tabs.sendMessage(tab.id, message).catch(() => undefined) : undefined)),
-  );
-}
 
 export function createOptionsModel(): OptionsModel {
   const settings = writable<Settings | null>(null);

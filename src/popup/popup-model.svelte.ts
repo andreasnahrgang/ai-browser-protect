@@ -4,13 +4,13 @@ import type {
   Message,
   NerStatusChangedBroadcast,
   Settings,
-  SettingsUpdatedMessage,
   SystemCompatibilityStatus,
 } from '../shared/message-types';
 import { loadIdentityVaultState } from '../shared/identity-vault';
 import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
 import { SYSTEM_CHECK_STORAGE_KEY } from '../shared/system-check-storage';
 import { getFeedbackLog, loadSettingsWithManaged, saveSettings } from '../shared/storage';
+import { broadcastSettings } from '../shared/settings-broadcast';
 import { EMPTY_MANAGED_POLICY_STATE, type ManagedPolicyState } from '../shared/managed-policy';
 import { createNavigationModel, type NavigationModel } from './models/navigation-model';
 export { tabs } from './models/navigation-model';
@@ -48,12 +48,6 @@ export type AppModels = {
   test: TestModel;
   settings: SettingsModel;
 };
-
-async function broadcastSettings(settings: Settings): Promise<void> {
-  const message: SettingsUpdatedMessage = { type: 'SETTINGS_UPDATED', payload: settings };
-  const tabs = await chrome.tabs.query({});
-  await Promise.all(tabs.map((tab) => tab.id ? chrome.tabs.sendMessage(tab.id, message).catch(() => undefined) : undefined));
-}
 
 export function createAppModels(): AppModels {
   let currentSettings: Settings | null = null;
