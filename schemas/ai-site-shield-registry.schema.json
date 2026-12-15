@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://privacy-guardrail.local/schemas/ai-site-shield-registry.schema.json",
+  "title": "AI Site Shield registry and manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "integer", "minimum": 1 },
+    "generatedFor": { "const": "ai-site-shield" },
+    "entries": {
+      "type": "array",
+      "items": { "$ref": "#/$defs/registryEntry" },
+      "maxItems": 100000
+    }
+  },
+  "required": ["version", "entries"],
+  "$defs": {
+    "domain": {
+      "type": "string",
+      "minLength": 4,
+      "maxLength": 253,
+      "pattern": "^(?=.{1,253}$)(?!-)[a-z0-9-]{1,63}(?<!-)(\\.(?!-)[a-z0-9-]{1,63}(?<!-))+$"
+    },
+    "capability": {
+      "enum": ["chat", "upload", "generate", "wrapper", "directory-readonly", "aggregator"]
+    },
+    "registryEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "domain": { "$ref": "#/$defs/domain" },
+        "category": { "enum": ["directory", "wrapper", "aggregator", "assistant", "builder"] },
+        "capabilities": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/capability" }
+        },
+        "riskTier": { "enum": [0, 1, 2] },
+        "status": { "enum": ["candidate", "active", "probation", "retired"] },
+        "source": { "enum": ["crawl", "submission", "vendor", "customer-override", "document"] },
+        "firstSeen": { "type": "string", "format": "date-time" },
+        "lastVerified": { "type": "string", "format": "date-time" }
+      },
+      "required": ["domain", "category", "capabilities", "riskTier", "status", "source"]
+    },
+    "manifestEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "domain": { "$ref": "#/$defs/domain" },
+        "riskTier": { "enum": [0, 1, 2] },
+        "capabilities": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": { "$ref": "#/$defs/capability" }
+        }
+      },
+      "required": ["domain", "riskTier", "capabilities"]
+    },
+    "manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "version": { "type": "integer", "minimum": 1 },
+        "generatedAt": { "type": "string", "format": "date-time" },
+        "validUntil": { "type": "string", "format": "date-time" },
+        "entries": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/manifestEntry" }
+        }
+      },
+      "required": ["version", "generatedAt", "validUntil", "entries"]
+    }
+  }
+}
