@@ -1,3 +1,4 @@
+<!-- doc-face: internal -->
 # Betriebshandbuch: AI Endpoint Shield
 
 Status: Entwurf · Datum: 15.12.2026 · ergänzt das Konzept `ai-endpoint-shield-concept.md`

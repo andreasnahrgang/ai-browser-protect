@@ -1,3 +1,4 @@
+<!-- doc-face: internal -->
 # Konzept: KI-Verzeichnis- und Wrapper-Blockliste (AI Endpoint Shield)
 
 Status: **Entwurf v2 zur Freigabe** · Autor: Principal Review · Datum: 15.12.2026
