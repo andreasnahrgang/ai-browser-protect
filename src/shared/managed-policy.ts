@@ -17,6 +17,7 @@ import {
   type CompanySecretsConfig,
 } from './company-secrets';
 import { GROUP_NAMES } from './category-groups';
+import { DEFAULT_AI_SITE_SHIELD_POLICY, normalizeAiSiteShieldPolicy } from './ai-site-shield/policy';
 import { MAX_COMPANY_RULE_PATTERN_LENGTH, MAX_COMPANY_RULES, checkCompanyRulePattern } from './regex-safety';
 import { isValidCustomEntityType } from './custom-entity-types';
 import { isEnforcementMode, isValidSiteKey } from './enforcement';
@@ -337,6 +338,7 @@ const FIELD_VALIDATORS: Record<keyof Settings, Validator> = {
   autoWarmLocalAiOnActiveSupportedPage: isBoolean,
   companySecrets: isPlainObject,
   siem: isPlainObject,
+  aiSiteShield: isPlainObject,
 };
 
 const SETTINGS_KEYS = Object.keys(FIELD_VALIDATORS) as (keyof Settings)[];
@@ -368,6 +370,16 @@ export function validateManagedPolicy(raw: unknown): { policy: Partial<Settings>
         continue;
       }
       policy.companySecrets = config;
+      continue;
+    }
+
+    if (typedKey === 'aiSiteShield') {
+      const { config, errors: nestedErrors } = normalizeAiSiteShieldPolicy(value);
+      if (nestedErrors.length > 0) {
+        errors.push(...nestedErrors);
+        continue;
+      }
+      policy.aiSiteShield = config;
       continue;
     }
 
@@ -441,6 +453,13 @@ export function applyManagedPolicy(local: Settings, state: ManagedPolicyState): 
   // already has.
   if (state.policy.companySecrets) {
     merged.companySecrets = { ...local.companySecrets, ...state.policy.companySecrets };
+  }
+  if (state.policy.aiSiteShield) {
+    merged.aiSiteShield = {
+      ...DEFAULT_AI_SITE_SHIELD_POLICY,
+      ...local.aiSiteShield,
+      ...state.policy.aiSiteShield,
+    };
   }
   // SIEM forwarding has no local settings surface; the managed block is the
   // only source and replaces outright.

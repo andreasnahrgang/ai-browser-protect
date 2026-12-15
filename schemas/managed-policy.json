@@ -385,6 +385,41 @@
       },
       "required": ["enabled", "syncIntervalMinutes", "fallbackToCache", "maxCacheAgeHours"]
     },
+    "aiSiteShield": {
+      "type": "object",
+      "title": "AI Site Shield",
+      "description": "Block or warn on AI directories and wrappers. Managed policy namespace; opt-in, default off.",
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "title": "AI Site Shield"
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["block", "warn", "mixed"],
+          "title": "Enforcement Mode",
+          "description": "mixed blocks tier 0/1 and warns tier 2."
+        },
+        "allowlist": {
+          "type": "array",
+          "items": { "type": "string" },
+          "title": "Allowed Domains",
+          "description": "Customer exceptions. Never exempts tier 0."
+        },
+        "customBlocklist": {
+          "type": "array",
+          "items": { "type": "string" },
+          "title": "Additional Blocked Domains"
+        },
+        "syncIntervalMinutes": {
+          "type": "integer",
+          "minimum": 60,
+          "maximum": 1440,
+          "title": "Sync Interval (minutes)",
+          "description": "Default 720: twice daily."
+        }
+      }
+    },
     "siem": {
       "type": "object",
       "title": "SIEM Forwarding",

@@ -1,4 +1,5 @@
 import type { CompanySecretsConfig, CompanySecretsPackStatus } from './company-secrets';
+import type { AiSiteShieldPolicy } from './ai-site-shield/policy';
 import type {
   AuditEvent,
   AuditEventInput,
@@ -511,6 +512,8 @@ export interface Settings {
   companySecrets: CompanySecretsConfig;
   /** Optional SIEM forwarding of metadata-only audit events. Managed policy only. */
   siem?: SiemConfig;
+  /** AI directory and wrapper blocking. Managed policy namespace; default off. */
+  aiSiteShield?: AiSiteShieldPolicy;
 }
 
 /**
