@@ -1,0 +1,44 @@
+<!-- doc-face: evidence -->
+
+# Vorstandsskill – Zeiger auf Skill-Repo und Entwicklungsplan
+
+Dieses Dokument verweist auf den quelloffenen Skill „Vorstandsskill", der aus
+dem Vorgehen dieses Repos entstanden ist. Der Skill schreibt Management-Dokumente
+(Executive Summaries, Vorstands- und CTO-Berichte, Varianten-Überblicke,
+Partner-Leitfäden) in einfacher Sprache, belegt jede Aussage mit einer Quelle aus
+dem Repository und hält die Produktnamen unverändert.
+
+## Quellen
+
+| Gegenstand | Ort |
+|---|---|
+| Skill-Repository (öffentlich) | https://github.com/andreasnahrgang/vorstandsskill |
+| Skill-Definition | `skills/vorstandsskill/SKILL.md` im Skill-Repository |
+| Entwicklungsplan (dieses Repo) | `docs/plans/vorstandsskill-entwicklungsplan.md` |
+| Beispiel-Output (fiktives Produkt) | `skills/vorstandsskill/assets/beispiel-executive-summary.md` im Skill-Repository |
+| Testfälle | `skills/vorstandsskill/evals/evals.json` im Skill-Repository |
+
+## Installation (Nutzer- und Team-Setup)
+
+```bash
+npx -y skills@latest add andreasnahrgang/vorstandsskill -g --skill 'vorstandsskill' -a codex claude-code github-copilot opencode -y
+```
+
+Manuelle Variante: Verzeichnis nach `~/.agents/skills/vorstandsskill` legen und
+von dort nach `~/.claude/skills/` sowie `~/.config/opencode/skills/` verlinken.
+
+## Abgrenzung
+
+Der Skill ist domänenneutral: er enthält keine Produktnamen, keine Zahlen und
+keine Aussagen über dieses Produkt. Das Beispiel-Asset nutzt ein erfundenes
+Produkt, damit der Skill ohne Abhängigkeit von diesem Repository weiterverwendet
+werden kann. Der Lizenz- und Namenshinweis des Skill-Repositories gilt für das
+Skill-Repository, nicht für dieses Produkt.
+
+## Stand
+
+17. Dezember 2026. Skill-Version 1.0 (Markdown-Ausgabe). Zwei Eval-Läufe mit
+vier Testfällen, jeweils mit und ohne Skill, liegen unter
+`~/Github/vorstandsskill-workspace/iteration-1/` und `iteration-2/` (lokal, nicht
+Teil dieses Repos). Iteration 2 prüft die Längen-Regel für Dokumente mit
+Seitenangabe.
