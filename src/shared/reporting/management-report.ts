@@ -2,6 +2,7 @@
 
 import { findManagementMetric, type ProductVariant } from './metric-catalog';
 import { composeEpsilon, laplaceSample, roundToBucket, type RandomSource } from './privacy';
+import { applyComplementarySuppression, carryForwardSuppression } from './suppression';
 
 export interface RawMetricCell {
   readonly metricId: string;
@@ -29,6 +30,8 @@ export interface ManagementReport {
 export interface ReportOptions {
   readonly random?: RandomSource;
   readonly minCellSize?: number;
+  /** Keys suppressed in an earlier report; kept hidden for consistency. */
+  readonly previousSuppressed?: readonly string[];
 }
 
 const DEFAULT_RANDOM: RandomSource = () => Math.random();
@@ -43,7 +46,6 @@ export function buildManagementReport(
   const minCellSize = Math.max(requestedMin, HARD_MIN);
   const usedEpsilons = new Map<string, number>();
   const reported: ReportCell[] = [];
-  let suppressedCells = 0;
 
   for (const cell of cells) {
     const metric = findManagementMetric(cell.metricId);
@@ -60,7 +62,6 @@ export function buildManagementReport(
     const scale = metric.bucketSize / metric.epsilon;
     const noisy = Math.max(0, roundToBucket(raw + laplaceSample(scale, random), metric.bucketSize));
     const suppressed = basis < cellMin;
-    if (suppressed) suppressedCells += 1;
     reported.push({
       metricId: metric.id,
       variant: cell.variant,
@@ -70,11 +71,16 @@ export function buildManagementReport(
     usedEpsilons.set(metric.id, metric.epsilon);
   }
 
+  let finalCells = applyComplementarySuppression(reported);
+  if (options.previousSuppressed) {
+    finalCells = carryForwardSuppression(finalCells, options.previousSuppressed);
+  }
+
   return {
     generatedFor: 'management',
-    cells: reported,
+    cells: finalCells,
     epsilonSpent: composeEpsilon([...usedEpsilons.values()]),
-    suppressedCells,
+    suppressedCells: finalCells.filter((cell) => cell.value === null).length,
     minCellSize,
   };
 }

@@ -6,20 +6,34 @@ import {
 const fixed = (value: number) => () => value;
 
 describe('management report', () => {
-  test('suppresses small cells and keeps large ones', () => {
+  test('suppresses small cells and complements the group', () => {
     const report = buildManagementReport(
       [
         { metricId: 'installations_active', variant: 'browser', value: 10 },
         { metricId: 'installations_active', variant: 'mcp', value: 100 },
+        { metricId: 'protected_values', variant: 'browser', value: 100 },
       ],
       { random: fixed(0.5) },
     );
 
-    expect(report.cells).toEqual([
-      { metricId: 'installations_active', variant: 'browser', value: null, noisy: true },
-      { metricId: 'installations_active', variant: 'mcp', value: 100, noisy: true },
-    ]);
-    expect(report.suppressedCells).toBe(1);
+    expect(report.cells[0]).toEqual({
+      metricId: 'installations_active',
+      variant: 'browser',
+      value: null,
+      noisy: true,
+    });
+    expect(report.cells[1]?.value).toBeNull();
+    expect(report.cells[2]?.value).toBe(100);
+    expect(report.suppressedCells).toBe(2);
+  });
+
+  test('carries earlier suppressions forward', () => {
+    const report = buildManagementReport(
+      [{ metricId: 'installations_active', variant: 'browser', value: 100 }],
+      { random: fixed(0.5), previousSuppressed: ['installations_active:browser'] },
+    );
+
+    expect(report.cells[0]?.value).toBeNull();
   });
 
   test('never lowers the k threshold below the hard minimum', () => {

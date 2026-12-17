@@ -1,0 +1,46 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://privacy-guardrail.local/schemas/management-report.schema.json",
+  "title": "ManagementReport",
+  "description": "Aggregated, bucketed and noise-protected management report. Contains no content and no device identifiers.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["generatedFor", "cells", "epsilonSpent", "suppressedCells", "minCellSize"],
+  "properties": {
+    "generatedFor": { "const": "management" },
+    "cells": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["metricId", "variant", "value", "noisy"],
+        "properties": {
+          "metricId": {
+            "enum": [
+              "installations_active",
+              "activation_rate",
+              "protected_values",
+              "company_rule_effectiveness",
+              "false_positive_rate",
+              "policy_enforcement",
+              "ai_blocker_effect",
+              "latency_reliability",
+              "retention",
+              "audit_integrity"
+            ]
+          },
+          "variant": { "enum": ["browser", "mcp", "vscode", "gateway", "ai-blocker"] },
+          "value": {
+            "description": "null when suppressed; otherwise bucketed and noisy.",
+            "type": ["number", "null"],
+            "minimum": 0
+          },
+          "noisy": { "const": true }
+        }
+      }
+    },
+    "epsilonSpent": { "type": "number", "minimum": 0 },
+    "suppressedCells": { "type": "integer", "minimum": 0 },
+    "minCellSize": { "type": "integer", "minimum": 5 }
+  }
+}
