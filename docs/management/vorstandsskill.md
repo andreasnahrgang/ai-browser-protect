@@ -20,12 +20,18 @@ dem Repository und hält die Produktnamen unverändert.
 
 ## Installation (Nutzer- und Team-Setup)
 
+Das Skill-Repo ist privat. Zugang wird je Partner auf Anfrage freigegeben; die
+Übergabe an Geschäftspartner regelt der Plan
+`docs/plans/vorstandsskill-partnerfreigabe.md`.
+
 ```bash
 npx -y skills@latest add andreasnahrgang/vorstandsskill -g --skill 'vorstandsskill' -a codex claude-code github-copilot opencode -y
 ```
 
 Manuelle Variante: Verzeichnis nach `~/.agents/skills/vorstandsskill` legen und
 von dort nach `~/.claude/skills/` sowie `~/.config/opencode/skills/` verlinken.
+Für Partner ohne Repo-Zugang: Paket mit Prüfsumme, Installationsanleitung in
+`docs/management/vorstandsskill-partner-installationsanleitung.md`.
 
 ## Abgrenzung
 
