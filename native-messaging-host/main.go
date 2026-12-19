@@ -223,6 +223,21 @@ func statusResponse(path string, snapshot fleet.Snapshot) Response {
 	}
 }
 
+// anchorResponse is the shared ANCHOR_AUDIT_CHECKPOINT/GET_AUDIT_ANCHOR
+// success envelope around a stored anchor.
+func anchorResponse(anchor auditAnchor) Response {
+	encoded, err := json.Marshal(anchor)
+	if err != nil {
+		return failure("audit anchor could not be encoded")
+	}
+	return Response{
+		ProtocolVersion: protocolVersion,
+		Success:         true,
+		HostVersion:     hostVersion,
+		AuditAnchor:     encoded,
+	}
+}
+
 // handleRequest validates the envelope and dispatches one request. A panic is
 // converted into an error response so the host keeps serving the channel.
 func handleRequest(request Request, logger *slog.Logger) (response Response) {
@@ -441,16 +456,7 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 			logger.Warn("audit_anchor_write_failed", "error", err)
 			return failure("audit anchor could not be written")
 		}
-		encoded, err := json.Marshal(anchor)
-		if err != nil {
-			return failure("audit anchor could not be encoded")
-		}
-		return Response{
-			ProtocolVersion: protocolVersion,
-			Success:         true,
-			HostVersion:     hostVersion,
-			AuditAnchor:     encoded,
-		}
+		return anchorResponse(anchor)
 
 	case "GET_AUDIT_ANCHOR":
 		path, err := resolveAuditAnchorPath()
@@ -470,16 +476,7 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 			logger.Warn("audit_anchor_read_failed", "error", err)
 			return failure("stored audit anchor is invalid")
 		}
-		encoded, err := json.Marshal(anchor)
-		if err != nil {
-			return failure("audit anchor could not be encoded")
-		}
-		return Response{
-			ProtocolVersion: protocolVersion,
-			Success:         true,
-			HostVersion:     hostVersion,
-			AuditAnchor:     encoded,
-		}
+		return anchorResponse(anchor)
 
 	case "GET_SIEM_STATUS":
 		// Strictly read-only (ADR 0021 §8): no send, no write, no secrets.
