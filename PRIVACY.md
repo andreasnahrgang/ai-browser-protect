@@ -145,6 +145,8 @@ future SIEM forwarding do not create a data flow to DFKI. They are either local 
 local metadata, local IPC, or a customer-controlled export that an administrator enables
 deliberately.
 
+**Limited Use.** The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.
+
 ## 6. Clipboard Access
 
 Because the extension works on text you copy and paste, this section describes precisely when

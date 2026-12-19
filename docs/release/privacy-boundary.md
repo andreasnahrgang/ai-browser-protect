@@ -34,3 +34,21 @@ The native messaging host is outside this extension-source check. It has two opt
 The extension stores settings, placeholder maps, identity vault records, allow/block lists, system compatibility state, and feedback records in Chrome extension local storage or in local runtime memory. The public beta does not include telemetry, analytics, automatic remote feedback collection, automatic crash-report upload, or remote inference.
 
 User content and local feedback logs are not used for training by this project unless a user separately creates and contributes a sanitized sample outside the extension.
+
+## Store Disclosure Mapping
+
+The Chrome Web Store "Privacy practices" answers and the Edge Add-ons privacy page must stay consistent with `PRIVACY.md` and with the code. When any of the three changes, update all three. Current mapping:
+
+| Store disclosure | Code reality | Where `PRIVACY.md` states it |
+| --- | --- | --- |
+| Personally identifiable information | Detected locally; never transmitted | §5, §9 |
+| Health information | Processed locally only if pasted | §10 |
+| Financial and payment information | Card numbers and IBANs detected locally; never transmitted | §5, §9 |
+| Authentication information | Flagged locally only | §5 |
+| Personal communications | Pasted prompt text processed locally; sent only when the user sends it in the chat UI | §5, §7 |
+| Location | Detected locally as text; never transmitted | §5 |
+| Web history | Not accessed; `tabs` reads the active tab URL only for the toolbar icon state | §5 |
+| User activity | Not collected | §5 |
+| Website content | Read on the four supported sites for local review only | §6, §7 |
+
+The Limited Use statement required by the Chrome Web Store is repeated verbatim in `PRIVACY.md` (§5) and on the project website (`website/public/index.html`); `npm run check:docs` fails if either copy is missing.
