@@ -200,8 +200,6 @@ async function handleMessage(
       return handleGetNerStatus(message, sendResponse);
     case "LOG_FEEDBACK":
       return handleLogFeedback(message, sendResponse);
-    case "PII_RESULT":
-      return handlePiiResult(sendResponse);
     case "OPEN_OPTIONS_PAGE":
       return handleOpenOptionsPage(message, sendResponse);
     case "GET_SYSTEM_COMPATIBILITY_STATUS":
@@ -548,12 +546,6 @@ async function handleLogFeedback(
   sendResponse: SendResponse,
 ): Promise<void> {
   await logFeedback(message.payload);
-  sendResponse({ ok: true });
-}
-
-async function handlePiiResult(sendResponse: SendResponse): Promise<void> {
-  // This comes from the offscreen document — forward to the requesting tab
-  // The content script will receive this via its own message listener
   sendResponse({ ok: true });
 }
 

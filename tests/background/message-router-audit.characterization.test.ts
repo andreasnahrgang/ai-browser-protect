@@ -189,8 +189,9 @@ describe('background message router audit arms', () => {
     }
   });
 
-  // BUG(pinned): PII_RESULT fehlt in ALLOWED_CONTEXTS; der Listener lehnt sie als unknown-type ab und handlePiiResult ist toter Code (dokumentiert, nicht gefixt).
-  test('rejects PII_RESULT as unknown-type so handlePiiResult is never reached', async () => {
+  // INTENT (confirmed 2026-12-19): PII_RESULT is deliberately absent from ALLOWED_CONTEXTS;
+  // the never-reachable router arm was removed. This pin keeps the rejection as a regression guard.
+  test('rejects PII_RESULT as unknown-type before routing', async () => {
     const h = await setupHarness();
 
     const response = await h.send({
