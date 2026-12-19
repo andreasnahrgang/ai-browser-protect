@@ -150,4 +150,18 @@ describe('check-store-status', () => {
       )
     ).toEqual(['edge-add-ons: dashboard must be an https URL']);
   });
+
+  test('rejects a non-https listing', () => {
+    expect(
+      errorsOf(
+        snapshot({
+          'edge-add-ons': {
+            status: 'unknown',
+            dashboard: 'https://partner.microsoft.com/dashboard/microsoftedge/overview',
+            listing: 'chromewebstore.google.com/detail/abc',
+          },
+        })
+      )
+    ).toEqual(['edge-add-ons: listing must be an https URL']);
+  });
 });

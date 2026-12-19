@@ -35,6 +35,7 @@
     "test:rust": "cd crate && cargo test",
     "check:svelte": "svelte-check --tsconfig ./tsconfig.svelte.json",
     "check:permissions": "node scripts/check-extension-permissions.js",
+    "check:store-urls": "node scripts/check-store-urls.js",
     "check:extension-id": "node scripts/extension-id.js",
     "audit:verify": "node scripts/audit-verify.js",
     "sbom": "node scripts/generate-sbom.js",

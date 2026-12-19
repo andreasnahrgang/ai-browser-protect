@@ -59,6 +59,9 @@ function validateStoreStatus(data, { now } = {}) {
     if (typeof entry.dashboard !== 'string' || !entry.dashboard.startsWith('https://')) {
       errors.push(`${prefix}dashboard must be an https URL`);
     }
+    if (entry.listing !== undefined && (typeof entry.listing !== 'string' || !entry.listing.startsWith('https://'))) {
+      errors.push(`${prefix}listing must be an https URL`);
+    }
     if (entry.status === 'unknown') {
       continue;
     }
