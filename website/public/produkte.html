@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Produkte – Privacy Guardrail | DFKI</title>
+  <meta name="description" content="Die Privacy-Guardrail-Produktfamilie: Browser-Erweiterung, MCP-Server, VS Code Extension, AI-Gateway-Plugin, KI Blocker und Management-Reporting.">
+  <link rel="icon" type="image/png" href="assets/icon128.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/logo-privacy-guardrail-black.png" alt="Privacy Guardrail">Privacy Guardrail</a>
+    <nav class="main">
+      <a href="produkte.html" aria-current="page">Produkte</a>
+      <a href="datenschutz.html">Datenschutz</a>
+      <a href="support.html">Support</a>
+      <a href="impressum.html">Impressum</a>
+    </nav>
+    <span class="lang"><a href="produkte.html" aria-current="true">DE</a> · <a href="en/index.html">EN</a></span>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <h1>Produkte</h1>
+    <p class="lead">Eine Detection-Engine, mehrere Kanäle. Reifegrad wird hier ehrlich benannt – nicht jede Zeile ist schon verfügbar.</p>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <div class="cards">
+        <div class="card"><h3>Browser-Erweiterung</h3><p><strong>Leitprodukt, Public Beta.</strong> Erkennt persönliche Daten in Eingaben an vier Chat-Anwendungen (ChatGPT, Claude, Gemini), zeigt einen Paste-Review vor dem Absenden und unterstützt bei der sicheren Weiterleitung. Läuft in Chrome und Edge ab Version 111. Der Enterprise-Build für Unternehmen (Managed Policy, Native Messaging, SIEM-Export) wird separat verteilt – off-store per MSI/Intune.</p><span class="badge">Public Beta</span></div>
+        <div class="card"><h3>MCP-Server</h3><p><strong>Kanal A, aktiv.</strong> Stellt die Detection als Werkzeuge für Agenten und Modelle über das Model Context Protocol bereit – dieselbe Prüflogik wie im Browser, nutzbar in beliebigen MCP-Clients.</p><span class="badge">Aktiv</span></div>
+        <div class="card"><h3>VS Code Extension</h3><p><strong>Kanal B, Beta.</strong> Prüft Code und Prompts direkt im Editor, bevor sie in einen KI-Assistenten oder in eine Datei gelangen. Seit Dezember 2026 als Beta verfügbar; der Editor-End-to-End-Test ist noch offen.</p><span class="badge">Beta</span></div>
+        <div class="card"><h3>AI-Gateway-Plugin</h3><p>Bindet den Detection-Core an AI-Gateways und Plattformen an. <strong>In Entwicklung, nicht veröffentlicht</strong> – es gibt noch kein Release.</p><span class="badge dev">In Entwicklung</span></div>
+        <div class="card"><h3>KI Blocker / AI Site Shield</h3><p>Fundament für das Blockieren unerwünschter KI-Sites und für Shield-Funktionen. <strong>P0/P1-Fundament</strong> – kein Pilot, kein GA.</p><span class="badge base">Fundament</span></div>
+        <div class="card"><h3>Anonymisiertes Management-Reporting</h3><p>Für Unternehmen: anonymisierte Aggregation von Nutzungsdaten, damit Verantwortliche Reportings erhalten, ohne Inhalte einzusehen. Die Aggregations-Engine ist fertig und getestet; echte Telemetrie, Aggregations-Server und UI sind noch offen.</p><span class="badge dev">In Arbeit</span></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="wrap prose">
+      <h2>Gemeinsame Grundlage</h2>
+      <p>Alle Produkte teilen denselben WASM-Detection-Core. Die Erkennung läuft lokal auf dem Gerät – es gibt keinen zentralen Dienst, der Inhalte zu sehen bekommt. Für Unternehmen kommt optional eine Managed-Policy-Verwaltung (Intune/GPO) und ein Audit-Log mit SIEM-Export hinzu, das ausschließlich von Administratoren aktiviert werden kann.</p>
+      <p class="lead-note">Details und den aktuellen Reifegrad je Kanal findest du im Repository: <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension">github.com/dfki-dsa/pii-guardrail-browser-extension</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div>
+      <div class="marks">
+        <img src="assets/logo-privacy-guardrail-black.png" alt="Privacy Guardrail">
+        <img src="assets/dfki_Logo_digital_black.png" alt="DFKI">
+        <img src="assets/dsa-logo.png" alt="DFKI DSA">
+      </div>
+      <p class="small">© 2026 DFKI DSA. Privacy Guardrail ist ein Public-Beta-Forschungsprototyp – kein Compliance-Produkt, keine Zertifizierung.</p>
+    </div>
+    <nav>
+      <a href="datenschutz.html">Datenschutz</a>
+      <a href="impressum.html">Impressum</a>
+      <a href="support.html">Support</a>
+      <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension">GitHub</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

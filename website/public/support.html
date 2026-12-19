@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Support – Privacy Guardrail | DFKI</title>
+  <meta name="description" content="Hilfe zu Privacy Guardrail: Fehlerberichte, Sicherheitsmeldungen und Kontakt für das DFKI-Projekt.">
+  <link rel="icon" type="image/png" href="assets/icon128.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/logo-privacy-guardrail-black.png" alt="Privacy Guardrail">Privacy Guardrail</a>
+    <nav class="main">
+      <a href="produkte.html">Produkte</a>
+      <a href="datenschutz.html">Datenschutz</a>
+      <a href="support.html" aria-current="page">Support</a>
+      <a href="impressum.html">Impressum</a>
+    </nav>
+    <span class="lang"><a href="support.html" aria-current="true">DE</a> · <a href="en/index.html">EN</a></span>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <h1>Support</h1>
+    <p class="lead">Fragen, Fehlerberichte und Sicherheitsmeldungen laufen über das Repository des Projekts.</p>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <div class="cards">
+        <div class="card"><h3>Fehler &amp; Fragen</h3><p>Öffne ein Issue im GitHub-Repository – bitte ohne echte persönliche Daten oder interne Pfade im Beispieltext.</p><a class="btn ghost" href="https://github.com/dfki-dsa/pii-guardrail-browser-extension/issues">Issues öffnen</a></div>
+        <div class="card"><h3>Sicherheitslücken</h3><p>Bitte nicht öffentlich als Issue melden. Der Ablauf steht in SECURITY.md; vertrauliche Kontaktadresse ist pii@dfki.de.</p><a class="btn ghost" href="https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/SECURITY.md">SECURITY.md</a></div>
+        <div class="card"><h3>Direkter Kontakt</h3><p>Für sensible Anliegen und Presseanfragen: <a href="mailto:pii@dfki.de">pii@dfki.de</a>. Datenschutzanliegen: <a href="mailto:datenschutz@dfki.de">datenschutz@dfki.de</a>.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="wrap prose">
+      <h2>Häufige Fragen</h2>
+      <h3>Werden meine Daten irgendwohin gesendet?</h3>
+      <p>Nein. Die Erkennung läuft lokal auf dem Gerät; es gibt keinen Server der Erweiterung, der Inhalte empfängt. Details unter <a href="datenschutz.html">Datenschutz</a>.</p>
+      <h3>Auf welchen Seiten funktioniert die Erweiterung?</h3>
+      <p>Auf den vier unterstützten Chat-Anwendungen ChatGPT, Claude und Gemini – bewusst keine generische Unterstützung beliebiger Websites. Die genaueren Angaben stehen im Repository.</p>
+      <h3>Welche Browser werden unterstützt?</h3>
+      <p>Chrome und Edge ab Version 111. Der Enterprise-Build für Organisationen wird separat verteilt (off-store, z. B. per MSI/Intune).</p>
+      <h3>Was passiert, wenn die lokale KI nicht verfügbar ist?</h3>
+      <p>Die Erweiterung zeigt einen System-Check und fällt auf musterbasierte Erkennung (pattern-only) zurück, damit der Schutz nicht vollständig ausfällt.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div>
+      <div class="marks">
+        <img src="assets/logo-privacy-guardrail-black.png" alt="Privacy Guardrail">
+        <img src="assets/dfki_Logo_digital_black.png" alt="DFKI">
+        <img src="assets/dsa-logo.png" alt="DFKI DSA">
+      </div>
+      <p class="small">© 2026 DFKI DSA. Privacy Guardrail ist ein Public-Beta-Forschungsprototyp – kein Compliance-Produkt, keine Zertifizierung.</p>
+    </div>
+    <nav>
+      <a href="datenschutz.html">Datenschutz</a>
+      <a href="impressum.html">Impressum</a>
+      <a href="support.html">Support</a>
+      <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension">GitHub</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

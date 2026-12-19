@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Datenschutz – Privacy Guardrail | DFKI</title>
+  <meta name="description" content="Wie Privacy Guardrail Daten verarbeitet: lokal auf dem Gerät, ohne Server der Erweiterung. Diese Website setzt keine Cookies.">
+  <link rel="icon" type="image/png" href="assets/icon128.png">
+  <link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/logo-privacy-guardrail-black.png" alt="Privacy Guardrail">Privacy Guardrail</a>
+    <nav class="main">
+      <a href="produkte.html">Produkte</a>
+      <a href="datenschutz.html" aria-current="page">Datenschutz</a>
+      <a href="support.html">Support</a>
+      <a href="impressum.html">Impressum</a>
+    </nav>
+    <span class="lang"><a href="datenschutz.html" aria-current="true">DE</a> · <a href="en/privacy.html">EN</a></span>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <h1>Datenschutz</h1>
+    <p class="lead">Kurzfassung: Die Erkennung läuft auf deinem Gerät. Diese Website setzt keine Cookies und lädt keine externen Ressourcen.</p>
+  </div>
+
+  <section>
+    <div class="wrap prose">
+      <h2>Die Browser-Erweiterung</h2>
+      <p>Privacy Guardrail erkennt persönliche Daten auf dem eigenen Computer. Die Erkennung nutzt einen lokalen WASM-Detection-Core; Texte werden nicht an einen Server der Erweiterung geschickt. Der Prüfbericht bleibt lokal und enthält nur Metadaten.</p>
+      <p>Die Erweiterung greift nur auf die vier unterstützten Chat-Anwendungen zu (ChatGPT, Claude, Gemini) sowie auf Speicher, Offscreen-Inferenz, Tabs und Alarme – nicht auf beliebige Websites. Die vollständige Begründung jeder Berechtigung steht in <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/docs/release/chrome-permissions.md">chrome-permissions.md</a>.</p>
+
+      <h2>Enterprise-Funktionen</h2>
+      <p>Der Enterprise-Build kann von Administratoren über Managed Policy gesteuert werden. Das Audit-Log bleibt lokal; eine Weiterleitung an ein SIEM findet nur statt, wenn ein Administrator sie ausdrücklich aktiviert. Beim erstmaligen Aktivieren beginnt die Weiterleitung am aktuellen Stand des Audit-Logs – früher protokollierte Ereignisse werden nicht rückwirkend übertragen.</p>
+
+      <h2>Diese Website</h2>
+      <p>Diese Website ist statisch: keine Cookies, kein Tracking, keine Analyse-Skripte, keine externen Fonts oder Widgets. Es werden nur die technisch notwendigen Server-Logdaten beim Hoster verarbeitet.</p>
+
+      <h2>Chrome Web Store Limited Use</h2>
+      <p>The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
+
+      <h2>Verantwortlichkeit</h2>
+      <p>Verantwortlich ist das Deutsche Forschungszentrum für Künstliche Intelligenz GmbH (DFKI), Trippstadter Str. 122, 67663 Kaiserslautern. Fragen zum Datenschutz: <a href="mailto:datenschutz@dfki.de">datenschutz@dfki.de</a> (Datenschutzbeauftragter) oder <a href="mailto:pii@dfki.de">pii@dfki.de</a> (Projekt).</p>
+      <p>Die vollständige Datenschutzerklärung des Produkts steht in <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/PRIVACY.md">PRIVACY.md</a>, Sicherheitsinformationen in <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/SECURITY.md">SECURITY.md</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div>
+      <div class="marks">
+        <img src="assets/logo-privacy-guardrail-black.png" alt="Privacy Guardrail">
+        <img src="assets/dfki_Logo_digital_black.png" alt="DFKI">
+        <img src="assets/dsa-logo.png" alt="DFKI DSA">
+      </div>
+      <p class="small">© 2026 DFKI DSA. Privacy Guardrail ist ein Public-Beta-Forschungsprototyp – kein Compliance-Produkt, keine Zertifizierung.</p>
+    </div>
+    <nav>
+      <a href="datenschutz.html">Datenschutz</a>
+      <a href="impressum.html">Impressum</a>
+      <a href="support.html">Support</a>
+      <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension">GitHub</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

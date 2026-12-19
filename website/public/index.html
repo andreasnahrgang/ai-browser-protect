@@ -1,35 +1,91 @@
 <!doctype html>
 <html lang="de">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Privacy Guardrail Enterprise</title>
-<style>
-  body { font: 16px/1.6 -apple-system, "Segoe UI", Roboto, sans-serif; max-width: 760px; margin: 48px auto; padding: 0 24px; color: #1c2430; }
-  h1 { font-size: 28px; } h2 { margin-top: 32px; font-size: 20px; }
-  a { color: #2457a6; }
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy Guardrail – Schutz vor Datenabfluss an KI-Werkzeuge | DFKI</title>
+  <meta name="description" content="Privacy Guardrail erkennt persönliche Daten lokal auf dem Gerät, bevor sie in KI-Chats, Code oder Dokumente gelangen. Open Source, Made by DFKI.">
+  <link rel="icon" type="image/png" href="assets/icon128.png">
+  <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
-<h1>Privacy Guardrail Enterprise</h1>
-<p>Schutz vor Datenabfluss an KI-Werkzeuge – lokal auf dem Gerät, mit Company Secrets für das geistige Eigentum einer Firma.</p>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="assets/logo-privacy-guardrail-black.png" alt="Privacy Guardrail">Privacy Guardrail</a>
+    <nav class="main">
+      <a href="produkte.html">Produkte</a>
+      <a href="datenschutz.html">Datenschutz</a>
+      <a href="support.html">Support</a>
+      <a href="impressum.html">Impressum</a>
+    </nav>
+    <span class="lang"><a href="index.html" aria-current="true">DE</a> · <a href="en/index.html">EN</a></span>
+  </div>
+</header>
 
-<h2 id="produkte">Produkte</h2>
-<p>Browser-Erweiterung, MCP Server, VS Code Extension, AI Gateway Plugin und KI Blocker.</p>
+<main>
+  <div class="wrap hero">
+    <h1>Schutz vor Datenabfluss an KI-Werkzeuge – lokal auf dem Gerät.</h1>
+    <p class="lead">Privacy Guardrail erkennt persönliche Daten, bevor sie in Chat, Code oder Dokumente gelangen. Die Prüfung läuft auf deinem Computer – nicht in der Cloud.</p>
+    <div class="buttons">
+      <a class="btn primary" href="https://github.com/dfki-dsa/pii-guardrail-browser-extension">Quellcode auf GitHub</a>
+      <a class="btn ghost" href="produkte.html">Produkte ansehen</a>
+    </div>
+  </div>
 
-<h2 id="datenschutz">Datenschutz</h2>
-<p>Die Erweiterung erkennt persönliche Daten auf dem eigenen Computer. Texte werden nicht an einen Server der Erweiterung geschickt; der Prüfbericht bleibt lokal und enthält nur Metadaten.</p>
-<p>The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
+  <section class="alt">
+    <div class="wrap">
+      <h2>Warum Privacy Guardrail</h2>
+      <p class="sub">Drei Prinzipien, die das Produkt tragen.</p>
+      <div class="trust">
+        <div><strong>Lokal statt Cloud</strong><span>Erkennung auf dem eigenen Gerät mit einem WASM-Detection-Core. Kein Server der Erweiterung sieht die Inhalte.</span></div>
+        <div><strong>Assistiv, nicht autoritär</strong><span>Das Werkzeug unterstützt bei der Prüfung – es ist kein Compliance- oder DLP-Produkt und keine Zertifizierung.</span></div>
+        <div><strong>Open Source by DFKI</strong><span>Entwickelt im DFKI-Forschungsbereich Data Science and its Applications, öffentlich einsehbar auf GitHub.</span></div>
+      </div>
+    </div>
+  </section>
 
-<h2 id="berechtigungen">Berechtigungen</h2>
-<p>Die Erweiterung fordert nur die Berechtigungen an, die für ihren Einsatzzweck nötig sind. Details folgen aus dem Manifest im Repository.</p>
+  <section>
+    <div class="wrap">
+      <h2>Produktfamilie</h2>
+      <p class="sub">Ein gemeinsamer Detection-Core, mehrere Kanäle – vom Browser bis zum SIEM-Export in Unternehmen.</p>
+      <div class="cards">
+        <div class="card"><h3>Browser-Erweiterung</h3><p>Das Leitprodukt: Paste-Review, Warnungen und sichere Weiterleitung in vier unterstützten Chat-Anwendungen. Chrome und Edge ab Version 111.</p><span class="badge">Public Beta</span></div>
+        <div class="card"><h3>MCP-Server</h3><p>Privacy Guardrail für Agenten und Modelle über das Model Context Protocol (Kanal A).</p><span class="badge">Aktiv</span></div>
+        <div class="card"><h3>VS Code Extension</h3><p>Schutz im Editor direkt beim Schreiben von Code und Prompts (Kanal B).</p><span class="badge">Beta</span></div>
+        <div class="card"><h3>AI-Gateway-Plugin</h3><p>Detection-Core für Gateways und Plattformen – in Entwicklung, nicht veröffentlicht.</p><span class="badge dev">In Entwicklung</span></div>
+        <div class="card"><h3>KI Blocker / AI Site Shield</h3><p>Fundament für Site-Blocking und Shield-Funktionen (P0/P1) – noch kein Pilot, kein GA.</p><span class="badge base">Fundament</span></div>
+        <div class="card"><h3>Management-Reporting</h3><p>Anonymisiertes Reporting für Organisationen: Aggregations-Engine fertig, Telemetrie und UI in Arbeit.</p><span class="badge dev">In Arbeit</span></div>
+      </div>
+    </div>
+  </section>
 
-<h2 id="support">Support</h2>
-<p>Fehlerberichte und Fragen laufen über das Repository des Projekts.</p>
+  <section class="alt">
+    <div class="wrap prose">
+      <h2>Datenschutz in einem Absatz</h2>
+      <p>Die Erweiterung erkennt persönliche Daten auf dem eigenen Computer. Texte werden nicht an einen Server der Erweiterung geschickt; der Prüfbericht bleibt lokal und enthält nur Metadaten. Diese Website setzt keine Cookies und lädt keine externen Ressourcen.</p>
+      <p>The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
+      <p><a href="datenschutz.html">Mehr zum Datenschutz</a> · <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/PRIVACY.md">Vollständige Datenschutzerklärung (PRIVACY.md)</a></p>
+    </div>
+  </section>
+</main>
 
-<h2 id="claims">Aussagen</h2>
-<p>Alle veröffentlichten Aussagen werden aus einem versionierten Fakten-Register abgeleitet; es gibt keine unbelegten Zertifizierungs- oder Marktbehauptungen.</p>
-
-<p><small>Inhalts-Skelett; die vollständigen Seiten entstehen aus dem Fakten-Register.</small></p>
+<footer class="site">
+  <div class="wrap">
+    <div>
+      <div class="marks">
+        <img src="assets/logo-privacy-guardrail-black.png" alt="Privacy Guardrail">
+        <img src="assets/dfki_Logo_digital_black.png" alt="DFKI">
+        <img src="assets/dsa-logo.png" alt="DFKI DSA">
+      </div>
+      <p class="small">© 2026 DFKI DSA. Privacy Guardrail ist ein Public-Beta-Forschungsprototyp – kein Compliance-Produkt, keine Zertifizierung.</p>
+    </div>
+    <nav>
+      <a href="datenschutz.html">Datenschutz</a>
+      <a href="impressum.html">Impressum</a>
+      <a href="support.html">Support</a>
+      <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension">GitHub</a>
+    </nav>
+  </div>
+</footer>
 </body>
 </html>
