@@ -69,7 +69,7 @@ Vollständige manuelle Prüfung ist nicht haltbar. Deshalb:
 | Kanal | Rolle | Zustand |
 |---|---|---|
 | Company-Rule-Packs via Native Messaging Host | Transport des signierten Manifests | vorhanden für Company Rules; Pack-Envelope ist strikt `company-secrets` – AI-Shield-Payload braucht eigenes Paket oder Host-Erweiterung |
-| Managed Policy (`schemas/managed-policy.json`) | Namespace `aiSiteShield`, Kill-Switch, Tier-Overrides | Namespace noch nicht vorhanden; Normalizer `policy.ts` fertig |
+| Managed Policy (`schemas/managed-policy.json`) | Namespace `aiSiteShield`, Kill-Switch, Tier-Overrides | Namespace vorhanden seit `e51eca7` (Schema + Validierung + Merge Defaults←lokal←managed, 3 Integrationstests); Normalizer `policy.ts` fertig |
 | DNR-Regelsatz (Extension) | block/warn inkl. Interstitial | **nicht vorhanden** – Compiler `dnr.ts` neu; `declarativeNetRequest`-Permission und Interstitial fehlen in beiden Manifesten |
 | Gateway-Service (V4) | Netzwerk-Durchsetzung außerhalb des Browsers | vorhanden |
 | Lokale Allow/Blocklist | Nutzer-Override, nur Tier 1/2 | vorhanden |

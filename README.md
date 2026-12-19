@@ -172,8 +172,8 @@ The managed policy schema is the source of truth for available keys. Frequently 
 ## Product family and ongoing development
 
 Privacy Guardrail is a product family with one shared detection core. The browser extension is
-the current lead product; additional variants build on the same WASM engine, engine contract,
-and guard chain. Roadmaps, gates, and maintenance routines are documented in German:
+the current lead product; additional products and variants build on the same WASM engine, engine
+contract, and guard chain. Roadmaps, gates, and maintenance routines are documented in German:
 
 - **MCP server (Channel A)** — a local stdio MCP server for CLI agents; A1 is running.
   Roadmap and maintenance: [docs/status/mcp-server-weiterentwicklung-maintenance.md](docs/status/mcp-server-weiterentwicklung-maintenance.md)
@@ -185,6 +185,21 @@ and guard chain. Roadmaps, gates, and maintenance routines are documented in Ger
   detection service is a spike; the Bifrost Go plugin is implemented as a thin shim, with
   response restore and MCP hook still open. There is no release commitment; gateway claims are
   separate from the extension's device-local claims (tenant-local, not device-local).
+- **KI Blocker / AI Site Shield (newest product, in development, not released)** — blocks or
+  warns AI directories and wrappers from a signed registry so company secrets and PII do not
+  flow to them. Status: P0/P1 foundation, no pilot, no GA. Registry manifest validation,
+  capability fingerprints and risk tiers, policy normalization (`aiSiteShield`), DNR rule
+  generation as pure logic, canary/rollout logic, a seed catalog, the JSON schema and the
+  managed-policy namespace are in the tree (commit e51eca7). The DNR permission and extension
+  wiring, interstitial page, sync scheduler, registry service and package transport are not
+  implemented yet.
+- **Anonymized management reporting („Anonymisiertes Management-Reporting", cross-cutting)** —
+  aggregate-only management metrics for the product family: noisy (Laplace), bucketed,
+  k-suppressed, with no content and no device IDs. The engine is implemented in
+  `src/shared/reporting/` (10 metrics across browser, MCP, VS Code, gateway, and AI blocker)
+  and is tested; real telemetry capture in the products, the aggregation server, and the
+  console admin UI are still open. The metric catalog and the interface mockup live
+  under `docs/management/` as internal documents.
 
 The A1 status and evidence record is [docs/status/mcp-server-a1-status.md](docs/status/mcp-server-a1-status.md).
 Every variant shares the WASM engine, the engine contract, and the guard chain, and every

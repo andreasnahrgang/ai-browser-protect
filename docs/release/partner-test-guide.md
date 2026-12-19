@@ -126,6 +126,23 @@ die Befehlspalette installieren und beobachten, wie die Übergabe eines syntheti
 Fundes der Stufe „hoch" an ein Werkzeug abgelehnt wird — die Begründung enthält nur
 Metadaten, keine Inhalte.
 
+## Ausblick: KI Blocker (neuestes Produkt)
+
+Der **KI Blocker** (intern: AI Site Shield) ist das neueste Produkt der
+Privacy-Guardrail-Familie. Er soll KI-Verzeichnisse und KI-Wrapper blockieren
+oder warnen – Verzeichnisse und Aggregatoren eher warnen, Wrapper mit Upload-
+oder Generierungsfunktion blockieren – damit Firmengeheimnisse und
+personenbezogene Daten nicht an diese Oberflächen abfließen.
+
+Stand: **P0/P1-Fundament, noch kein Pilot, kein GA.** Die Grundlagen (Registry-Validierung,
+Einstufung von Fähigkeiten und Risikostufen, Policy-Auswertung, Erzeugung von
+Blockierregeln als reine Logik, Canary-/Rollout-Logik, Seed-Katalog, Schema)
+sind umgesetzt. Die Durchsetzung im Browser, eine Hinweisseite, der regelmäßige
+Abgleich mit dem Verzeichnis und der Registry-Dienst fehlen noch. Deshalb ist
+der KI Blocker in diesem Testpaket noch nicht testbar; bitte testen Sie
+weiterhin die oben beschriebenen Formen. Wir melden uns, sobald eine
+Pilotversion bereitsteht.
+
 ## Schritt 3 — Feedbackbogen (15 Minuten)
 
 Bitte pro Tester ausfüllen und zurücksenden:

@@ -4,7 +4,7 @@
 
 | Feld | Wert |
 |---|---|
-| Stand | 4. Dezember 2026 |
+| Stand | 17. Dezember 2026 (Abschnitt 9 ergänzt; Abschnitte 0–8: 4. Dezember 2026) |
 | Grundlage | `docs/management/cto-technical-roadmap.md`, ADR 0003/0007, `docs/status/claim-matrix.md`, Code-Stand `0.6.0` |
 | Zweck | Step-by-step-Pläne für die drei im CTO-Dokument bewusst benannten Grenzen, jeweils mit Risiken und Chrome-Web-Store-Folgen |
 | Charakter | Planung, keine Freigabe. Jeder Schritt endet mit einem prüfbaren Exit-Kriterium. |
@@ -209,6 +209,9 @@ aber RBAC/Vier-Augen nur eingeschränkt.
 mit getrennten Write-Scopes parallel laufen. Die Konsole sollte erst starten, wenn 3.1 (Core-Extraktion)
 geklärt ist, sonst entstehen zwei Wahrheiten.
 
+KI Blocker (AI Site Shield) ist ein vierter, eigener Produktstrang außerhalb dieser drei Pläne;
+Stand und Schritte stehen in §8.
+
 ---
 
 ## 5. Querschnittsrisiken
@@ -254,3 +257,68 @@ geklärt ist, sonst entstehen zwei Wahrheiten.
 - Die genaue Kunden-PKI (CA-Kette, Rotation, Proxy) ist erst im Pilot bekannt.
 - Ob die Konsole kundengehostet oder lokal ausgeliefert wird, ist eine Produktentscheidung; dieser
   Plan empfiehlt, entscheidet aber nicht.
+
+---
+
+## 8. KI Blocker (intern: AI Site Shield) – P0/P1-Fundament (Stand 16.12.2026)
+
+Eigenständiges Produkt, kein Teil der drei Stränge oben und keine ADR-0017-Variante. Produktname: KI Blocker; Codebasis/Namespace: AI Site Shield / `aiSiteShield`.
+
+### 8.1 Zielbild
+
+Kontinuierlich gepflegte, signierte Blockliste von KI-Sammelverzeichnissen und KI-Wrappern. Durchsetzung in der Extension (DNR: block/warn inkl. Interstitial) und optional über das Gateway. Gesperrt wird nach Fähigkeit (`chat`, `upload`, `generate`, `wrapper`, `aggregator`, `directory-readonly`), Risikostufen 0–2. Defaults: Wrapper mit Upload/Generate blockieren, Verzeichnisse/Aggregatoren warnen. Kunden-Overrides über Managed Policy (`aiSiteShield`); Tier 0 nie abschaltbar. Das Konzept nennt 25 Verzeichnis-Domains und mehr als 10.000 gelistete KI-Seiten/Wrapper – eine Scope-Annahme aus dem zugrunde liegenden DOCX, keine geprüfte Erhebung.
+
+### 8.2 Status
+
+**P0/P1-Fundament → Pilot → kein GA.**
+
+Umgesetzt: Registry-Manifest-Validierung, Capability-Fingerprint/Risk-Tiers, Policy-Normalisierung, DNR-Regel-Generierung (reine Logik), Canary-/Rollout-Logik, Seed-Katalog (`packs/ai-site-shield/seed.json`, 35 Einträge: 20 aktive Verzeichnisse/Aggregatoren, 15 Kandidaten), JSON-Schema (`schemas/ai-site-shield-registry.schema.json`), Managed-Policy-Namespace `aiSiteShield`. Tests: `tests/shared/ai-site-shield/`.
+
+Nicht umgesetzt: DNR-Permission und Verdrahtung in der Extension, Interstitial-Seite, Sync-Scheduler, Crawler-/Registry-Dienst, Paket-Transport. Der NMH-Pack-Envelope ist strikt `company-secrets`; der Manifest-Transport braucht ein eigenes Paket oder eine Host-Erweiterung.
+
+### 8.3 Schritte bis Pilot
+
+| # | Schritt | Exit-Kriterium |
+|---|---|---|
+| 8.1 | Extension-Verdrahtung in vier kleinen PRs | block/warn unterscheidbar, Tests grün, beide Manifeste geprüft |
+| 8.2 | Registry-Dienst mit Postgres | Crawl/Import, Dedupe auf eTLD+1, versionierte Registry |
+| 8.3 | Signierter Manifest-Transport | Manifest signiert und im Client verifiziert; Idempotenz |
+| 8.4 | Canary 1 % → 10 % → 100 % | P3-Abnahme: 14 Tage zweimal täglicher Sync ohne Rollback |
+| 8.5 | Rollback-Drill | RTO < 30 min dokumentiert |
+| 8.6 | Vier-Augen-Prinzip | Reviewer ≠ Signer für Tier 0/1 und jede Manifest-Signierung |
+
+Metriken/Schwellen (Rollback): Sync-Frische ≥ 99 % (< 95 %), Fehlerrate < 0,5 % (> 2 %), FP-Meldungen < 10/Woche (> 50), Rollbacks ≤ 1/Monat (> 3), Override-Quote < 5 % (> 20 %). Aufbewahrung: Manifeste 180 Tage, Evidenz 90 Tage, signierte Release-Artefakte dauerhaft.
+
+---
+
+## 9. Anonymisiertes Management-Reporting (Stand 17.12.2026)
+
+Eigenständiger Strang neben den drei Grenzen oben und dem KI Blocker: Management-Kennzahlen der Produktfamilie ausschließlich als Aggregate – verrauscht (Laplace), gebucketet, mit k-Suppression, ohne Inhalte, ohne Geräte-IDs.
+
+### 9.1 Umfang
+
+- **Metriken** (`src/shared/reporting/metric-catalog.ts`): 10 Metriken – `installations_active`, `activation_rate`, `protected_values`, `company_rule_effectiveness`, `false_positive_rate`, `policy_enforcement`, `ai_blocker_effect`, `latency_reliability`, `retention`, `audit_integrity` – über die Varianten browser, mcp, vscode, gateway und ai-blocker.
+- **Schutz** (`privacy.ts`): Laplace-Rauschen, Bucketing, k-Suppression, ε-Komposition.
+- **Perioden** (`suppression.ts`): komplementäre Suppression und Carry-Forward über Berichtsperioden.
+- **Aggregation** (`secure-aggregation.ts`): additive Secret Shares; keine Geräte-IDs.
+- **Ausgabe** (`management-report.ts`): `buildManagementReport`, `renderManagementReport`; Schema `schemas/management-report.schema.json`.
+
+### 9.2 Parameter
+
+| Parameter | Wert |
+|---|---|
+| k-Schwelle | Default 20, harte Untergrenze 5 |
+| ε | 0,1 je Metrik; das Budget wird je Metrik einmal pro Report berechnet |
+| Retention | 13 Monate für Aggregate; keine Rohbeiträge |
+
+### 9.3 Interface-Regeln
+
+Mockup: `docs/management/management-reporting-dashboard.html`. Feste Karten je Metrik; Filter nur oberhalb der k-Schwelle; unterdrückte Zellen als „<k“; kein Drill-down unter k; kein Export kleiner Zellen; sichtbares ε-Budget und Stand-Datum.
+
+### 9.4 Tests und Dokumente
+
+23 Tests in 4 Suiten (privacy 6, management-report 8, suppression 4, secure-aggregation 5); Gesamtsuite 2283 Tests grün; `tsc` clean. Metrik-Spezifikation: `docs/management/management-reporting-katalog.md`; Partner-Testanleitung: `docs/release/management-reporting-partner-test-guide.md`.
+
+### 9.5 Ehrlicher Status
+
+Die Reporting-Engine ist fertig und testbar. Noch offen: echte Telemetrie-Erfassung in den Produkten, Aggregations-Server, Verwaltungs-UI in der Konsole (bisher Mockup), DPIA/Betriebsvereinbarung. Kein GA-Termin.

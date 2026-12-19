@@ -3,7 +3,7 @@
 # CTO-Bericht: Privacy Guardrail – Produktentwicklung, Befunde und Weiterentwicklung
 
 > **Autor:** Principal Review, Privacy Guardrail
-> **Stand:** Dezember 2026 · Repo-Linie 0.6.0 (Extension), 0.1.0 (MCP-Server, VS-Plugin), 0.1.0-spike (Gateway)
+> **Stand:** 17. Dezember 2026 · Repo-Linie 0.6.0 (Extension), 0.1.0 (MCP-Server, VS-Plugin), 0.1.0-spike (Gateway)
 > **Umfang:** Vollständige Prüfung von 925 Dateien / ~105k Textzeilen: Quellcode, Tests, Dokumentation, Manifeste, CI.
 > **Ergebnis:** 24 × P1 · ~119 × P2 · ~181 × P3 Befunde (Katalog in [Anhang A](#anhang-a--befundkatalog)).
 
@@ -15,6 +15,8 @@
    - [3.5 Microsoft- und Unternehmenssystem-Integration](#35-microsoft--und-unternehmenssystem-integration)
    - [3.6 Dokumentenscan (S1) – geplant](#36-dokumentenscan-s1--geplant)
    - [3.7 Eintippen und Befehlszeile (S2)](#37-eintippen-und-befehlszeile-s2)
+   - [3.8 KI Blocker (AI Site Shield) – neues Produkt](#38-ki-blocker-ai-site-shield--neues-produkt)
+   - [3.9 Anonymisiertes Management-Reporting](#39-anonymisiertes-management-reporting-stand-17122026)
 4. [Company Secrets und USP](#4-usp-bei-company-secrets--detailliert)
 5. [Produktdefizite und Wettbewerb](#5-produktdefizite-und-schwächen-gegenüber-dem-wettbewerb)
 6. [Behebungsplan](#6-plan-zur-behebung-der-heutigen-schwächen)
@@ -26,6 +28,7 @@
    - [7.5 Plattformen, Oberfläche und Tests](#75-plattformen-oberfläche-und-tests)
    - [7.6 Markteintritt, ISO und Partnerkanal](#76-markteintritt-iso-und-partnerkanal)
    - [7.7 Release-Pläne der Varianten V2–V4](#77-release-pläne-der-varianten-v2v4)
+   - [7.8 KI Blocker im Verhältnis zur Roadmap](#78-ki-blocker-im-verhältnis-zur-roadmap)
 8. [Empfehlungen](#8-empfehlung-an-die-geschäftsführung)
 - [Anhang A – Befundkatalog](#anhang-a--befundkatalog)
 - [Anhang B – Verifikation](#anhang-b--verifikation)
@@ -43,7 +46,7 @@ Privacy Guardrail hat sich von einer einzelnen Chrome-Extension zur PII-Prüfung
 
 **Zentrale Entscheidung.** Company Secrets ist der Differenzierer. Wer sie ausbaut, gewinnt Enterprise-Kunden; wer sie als Nebenfunktion behandelt, bleibt eine nette Extension.
 
-**Prüfstand.** Alle Befunde wurden gegen die Datei verifiziert: jede getrackte Textdatei des Repos vollständig gelesen, generierte Dateien (Lockfile, SBOM) strukturell validiert, Binärdateien inventarisiert und herkunftsgeprüft. Build, Rust-Tests und 1702 Jest-Tests sind grün; Details in [Anhang B](#anhang-b--verifikation).
+**Prüfstand.** Alle Befunde wurden gegen die Datei verifiziert: jede getrackte Textdatei des Repos vollständig gelesen, generierte Dateien (Lockfile, SBOM) strukturell validiert, Binärdateien inventarisiert und herkunftsgeprüft. Der aktuelle Jest-Stand ist 2283 Tests grün (17.12.2026); Build und Rust-Tests wurden bei Erstellung des Berichts geprüft. Details in [Anhang B](#anhang-b--verifikation).
 
 **Roadmap-Schwerpunkt.** Die nächste Phase ist Betrieb und Integration, nicht Kernfunktionen: Microsoft-/Unternehmensintegration (heute Intune, MSI/GPO, Managed Storage, Edge; geparkt sind Purview-Policy-Mapper, Entra-/Okta-Identitätsadapter und Sentinel-/Splunk-/QRadar-Konnektoren), Dokumentenscan (Stufe A Excel 0.7.0 → Word 0.8.0 → PDF-Vorprüfung 0.9.0) und Eintippen/Drag&Drop mit Pre-Send-Gate (10–14 PW); danach SIEM-mTLS und die grafische Verwaltungskonsole. Details in [3.5](#35-microsoft--und-unternehmenssystem-integration)–[3.7](#37-eintippen-und-befehlszeile-s2) und [Kapitel 7](#7-weiterentwicklung-des-produkts-chancen-gefahren-herausforderungen).
 
@@ -149,6 +152,50 @@ Der Dokumentenscan ist die nächste große Funktionsstufe: strukturierte Inhalte
 - **`admin-cli` (TS):** `validate`, `diff`, `simulate`, `sign` für Regelwerke und Policies (mit Vier-Augen-Lebenszyklus).
 - **MCP-Server (stdio):** `scan_text`, `scan_files`, `redact`, `policy_check` für Agenten.
 - **Bekannte Grenze:** Terminals/CLI-Agenten können IDE-Hooks umgehen – deshalb ist der Hook ein Assistenzwerkzeug, kein Gate; ein Remote-MCP mit OAuth 2.1 ist für die Enterprise-Stufe geplant.
+
+## 3.8 KI Blocker (AI Site Shield) – neues Produkt
+
+**Status: P0/P1-Fundament → Pilot → kein GA.** Neues Produkt, nicht Teil der ADR-0017-Varianten. Die Codebasis heißt intern AI Site Shield (Namespace `aiSiteShield`); der Produktname ist KI Blocker.
+
+**Zweck.** Kontinuierlich gepflegte, signierte Blockliste von KI-Sammelverzeichnissen und KI-Wrappern, die per Extension (DNR) und optional über das Gateway blockieren oder warnen. Durchsetzung nach Fähigkeit (`chat`, `upload`, `generate`, `wrapper`, `aggregator`, `directory-readonly`), Risikostufen 0–2, Defaults: Wrapper mit Upload/Generate = block, Verzeichnisse/Aggregatoren = warn. Kunden-Overrides über Managed Policy (`aiSiteShield`), Tier 0 nie abschaltbar.
+
+**Grundlagen.** `docs/strategy/ai-endpoint-shield-concept.md` (Entwurf v2, 15.12.2026), `docs/strategy/ai-endpoint-shield-operations.md` (Betriebshandbuch, Entwurf), ADR 0025 (im Konzept referenziert; Datei in diesem Checkout nicht vorhanden). Startliste: 25 Verzeichnis-Domains. Seed: 35 Einträge (20 aktive Verzeichnisse/Aggregatoren, 15 Kandidaten). Die Zahl „>10.000 KI-Seiten und Wrapper“ stammt aus dem zugrunde liegenden DOCX und ist eine Scope-Annahme, keine verifizierte Erhebung.
+
+**Umgesetzt (P0/P1-Fundament).**
+
+- Registry-Manifest-Validierung (`src/shared/ai-site-shield/registry.ts`), JSON-Schema (`schemas/ai-site-shield-registry.schema.json`).
+- Capability-Fingerprint und Risk-Tiers (`fingerprint.ts`).
+- Policy-Normalisierung (`policy.ts`); Managed-Policy-Namespace `aiSiteShield` in Schema und Validierung (`schemas/managed-policy.json`, `src/shared/managed-policy.ts`).
+- DNR-Regel-Generierung als reine Logik (`dnr.ts`) – **ohne** Permission und Verdrahtung in den Manifesten.
+- Canary-/Rollout-Logik (`rollout.ts`), Seed-Katalog (`packs/ai-site-shield/seed.json`).
+- Tests: `tests/shared/ai-site-shield/` (dnr, fingerprint, policy, registry, rollout, seed-catalog, managed-policy-integration).
+
+**Noch nicht umgesetzt.** DNR-Permission und Verdrahtung in der Extension (beide Manifeste), Interstitial-Seite, Sync-Scheduler, Crawler-/Registry-Dienst, Paket-Transport. Der bestehende NMH-Pack-Envelope ist strikt `company-secrets`; der KI-Blocker-Manifesttransport braucht ein eigenes Paket oder eine Host-Erweiterung. Ein Gateway-Feed ist optional und nicht gebaut.
+
+**Nächste Schritte.** Extension-Verdrahtung in vier kleinen PRs; Registry-Dienst mit Postgres; signierter Manifest-Transport; Canary 1 % → 10 % → 100 %; Rollback auf N-1 mit RTO < 30 min (Drill pro Quartal); Vier-Augen-Prinzip für Tier 0/1 und jede Manifest-Signierung (Reviewer ≠ Signer). Metriken/Schwellen: Sync-Frische ≥ 99 %, Fehlerrate < 0,5 %, False-Positive-Meldungen < 10/Woche, Rollbacks ≤ 1/Monat, Override-Quote < 5 %; Aufbewahrung Manifeste 180 Tage, Evidenz 90 Tage.
+
+## 3.9 Anonymisiertes Management-Reporting (Stand 17.12.2026)
+
+**Zweck.** „Anonymisiertes Management-Reporting“ liefert Management-Kennzahlen der Produktfamilie ausschließlich als Aggregate: verrauscht (Laplace), gebucketet, mit k-Suppression – ohne Inhalte, ohne Geräte-IDs. Die Verwaltungs-UI in der Konsole ist bisher ein Mockup.
+
+**Umgesetzt** (`src/shared/reporting/`):
+
+- `metric-catalog.ts` – 10 Metriken über die Varianten browser, mcp, vscode, gateway und ai-blocker: `installations_active`, `activation_rate`, `protected_values`, `company_rule_effectiveness`, `false_positive_rate`, `policy_enforcement`, `ai_blocker_effect`, `latency_reliability`, `retention`, `audit_integrity`.
+- `privacy.ts` – Laplace-Rauschen, Bucketing, k-Suppression, ε-Komposition.
+- `suppression.ts` – komplementäre Suppression und Carry-Forward über Berichtsperioden.
+- `secure-aggregation.ts` – additive Secret Shares, keine Geräte-IDs.
+- `management-report.ts` – `buildManagementReport`, `renderManagementReport`.
+- Schema: `schemas/management-report.schema.json`.
+
+**Parameter.** k-Schwelle Default 20, harte Untergrenze 5. ε: 0,1 je Metrik; das Budget wird je Metrik einmal pro Report berechnet. Retention: 13 Monate für Aggregate, keine Rohbeiträge.
+
+**Interface-Regeln** (Mockup [management-reporting-dashboard.html](management-reporting-dashboard.html)): feste Karten je Metrik; Filter nur oberhalb der k-Schwelle; unterdrückte Zellen als „<k“; kein Drill-down unter k; kein Export kleiner Zellen; sichtbares ε-Budget und Stand-Datum.
+
+**Dokumente.** Metrik-Spezifikation: [management-reporting-katalog.md](management-reporting-katalog.md); Partner-Testanleitung: [management-reporting-partner-test-guide.md](../release/management-reporting-partner-test-guide.md).
+
+**Tests.** 23 Tests in 4 Suiten (privacy 6, management-report 8, suppression 4, secure-aggregation 5); Gesamtsuite 2283 Tests grün; `tsc` clean.
+
+**Ehrlicher Status.** Die Reporting-Engine ist fertig und testbar. Noch offen: echte Telemetrie-Erfassung in den Produkten, Aggregations-Server, Verwaltungs-UI in der Konsole (bisher Mockup), DPIA/Betriebsvereinbarung. Kein GA-Termin.
 
 ## 4. USP bei Company Secrets – detailliert
 
@@ -286,6 +333,10 @@ Keine der drei Varianten ist heute ein Releaseprodukt ([release-plans-mcp-vscode
 
 Meilensteine sind Planungsannahmen, keine Zusagen: 30 Tage V2-Release/V3-Beta · 60 Tage V3-Stable/V4-RC · 90 Tage V4-Pilot. Offene Owner-Entscheidungen: npm-/Marketplace-Accounts, NER im ersten MCP-Release, V4-Design-Partner, Preis-/Lizenzmodell und Zertifizierungsstrategie.
 
+## 7.8 KI Blocker im Verhältnis zur Roadmap
+
+KI Blocker läuft als eigener Produktstrang außerhalb der drei offenen Stränge (Typing, SIEM-mTLS, Konsole) und außerhalb der ADR-0017-Varianten. Er belastet dieselben Engpässe (Single-Maintainer, CI-Minuten) und wird deshalb in kleinen Schritten umgesetzt: erst die reine Logik (erledigt), dann Extension-Verdrahtung, dann Registry-Dienst und Transport, dann Canary/Pilot. Kein GA, keine Release-Zusage. Details in [3.8](#38-ki-blocker-ai-site-shield--neues-produkt).
+
 ## 8. Empfehlung an die Geschäftsführung
 
 1. **Company Secrets als Produktlinie führen**, nicht als Extension-Feature: eigene Roadmap, Qualitätsziele, Sicherheitsprüfung.
@@ -415,11 +466,11 @@ Zählung: **24 P1** (23 aus dem Haupt-Review + 1 aus dem Doku-Nachlauf), **~119 
 
 # Anhang B – Verifikation
 
-Endstand der Prüfungen in diesem Arbeitsstand:
+Endstand der Prüfungen: die Jest-Zeile wurde am 17.12.2026 auf den aktuellen Stand gebracht; die übrigen Zeilen stammen vom Erstellungszeitpunkt des Berichts.
 
 | Prüfung | Ergebnis |
 |---|---|
-| Voller Jest-Lauf (`npx jest --config jest.config.js`) | **191/191 Suiten, 1702/1702 Tests grün** |
+| Voller Jest-Lauf (`npx jest --config jest.config.js`) | **226/226 Suiten, 2283/2283 Tests grün** (aktualisiert am 17.12.2026) |
 | TypeScript (`npx tsc -p tsconfig.json --noEmit`) | sauber, 0 Fehler |
 | Rust (`~/.cargo/bin/cargo test`) | vollständig grün; `cargo test --lib context` 12/12 |
 | Build (`npm run build:ext`) | webpack 5.106.1, 3 Performance-Warnungen, keine Fehler |

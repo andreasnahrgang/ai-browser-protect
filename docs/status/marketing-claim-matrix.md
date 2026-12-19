@@ -110,7 +110,7 @@ der Stil, in dem diese Matrix selbst geschrieben ist.
 
 | Kanal | Sprache | Führe mit | Besonderheiten |
 |---|---|---|---|
-| Chrome Web Store Listing | EN | USP-Satz, Beta-Label | Alarms-Begründung ist eingereicht; ZIP-Upload folgt in der Anwender-Lane; Store-Text hält dieselbe Wortliste ein |
+| Chrome Web Store Listing | EN | USP-Satz, Beta-Label | Status nur aus dem Chrome-Web-Store-Dashboard (einzige Wahrheitsquelle, Stand-Datum angeben); keine Einreichungsaussage ohne Beleg; Store-Text hält dieselbe Wortliste ein |
 | GitHub README (b2b + später kuratierter Public-Push) | EN | Claims nur aus der Claim-Matrix-Zuordnung | `check-docs.js` läuft über den README-Text; jede neue Fähigkeit bekommt vorher eine Claim-Matrix-Zeile |
 | B2B-Direktansprache / Pilot-Angebot (DACH) | DE | Zielgruppen-Zeile aus Abschnitt 1 + Pitch | Pilot-Stuktur: 4–6 Wochen, Erfolgskriterien aus der Smoke-Checkliste (4 Sites), zwei Intune-Gleise vorbereitet |
 | Interne Roadmap-Decks (Sponsoren) | DE | Stufenplan aus `ai-dokumenten-scan-entwicklungsplan.md` | Roadmap-Items immer als „geplant" mit Stufe und Aufwand; kein Datum ohne Release-Disziplin |

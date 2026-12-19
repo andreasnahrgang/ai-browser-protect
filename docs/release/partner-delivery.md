@@ -98,6 +98,31 @@ Fehlerbehebung und Regex-Grenzen steht in
 Bitte den Feedbackbogen aus der Bedienungsanleitung nutzen und an den
 vereinbarten Kontakt senden. Nur synthetische Beispiele beilegen.
 
+## 8. Produktfamilie und KI Blocker
+
+Privacy Guardrail Enterprise ist eine Produktfamilie: Browser-Erweiterung
+(Leitvariante, Public Beta), Company Secrets (signierte Regel-Packs, Managed
+Policy, Native Messaging Host), MCP-Server (Pilot), VS-Code-Extension
+(Pre-Release 0.1.0) und AI-Gateway-Plugin (Spike, keine Release-Zusage).
+
+Das neueste Produkt ist der **KI Blocker** (intern: AI Site Shield). Er soll
+KI-Verzeichnisse und KI-Wrapper anhand eines signierten Registry-Manifests
+blockieren oder warnen, damit Firmengeheimnisse und PII nicht an diese
+Oberflächen abfließen. Stand: **P0/P1-Fundament, noch kein Pilot, kein GA.** Die
+Durchsetzung im Browser ist noch nicht verdrahtet; der KI Blocker ist deshalb
+nicht Teil dieses Testpakets.
+
+Das **Anonymisierte Management-Reporting** ist eine Querschnittsfunktion der
+Familie und ebenfalls nicht Teil des Extension-Testpakets: Aggregate aus
+Management-Kennzahlen, verrauscht (Laplace), gebucketet, k-supprimiert, ohne
+Inhalte und ohne Geräte-IDs. Die Engine in `src/shared/reporting/` ist fertig und
+testbar (23 Tests in 4 Suiten); offen sind die echte Telemetrie-Erfassung in den
+Produkten, der Aggregations-Server, die Verwaltungs-UI in der Konsole (bisher
+Mockup) und DPIA/Betriebsvereinbarung. Separat prüfbar mit
+`docs/release/management-reporting-partner-test-guide.md`; Katalog:
+`docs/management/management-reporting-katalog.md`; Mockup:
+`docs/management/management-reporting-dashboard.html`.
+
 ---
 
 ## Anhang A: E-Mail-Vorlage

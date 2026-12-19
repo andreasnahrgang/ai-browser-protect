@@ -1,6 +1,45 @@
 <!-- doc-face: internal -->
 # Executive Summary für den CEO
 
+## Produktsuite im Überblick (Stand 17.12.2026)
+
+Privacy Guardrail Enterprise ist eine Produktfamilie mit gemeinsamem Erkennungskern, nicht ein einzelnes Browser-Tool. Fünf Produktlinien sind heute relevant; KI Blocker ist ein eigenes Produkt außerhalb der ADR-0017-Varianten:
+
+### 1. Privacy Guardrail Browser-Extension (Leitvariante V1)
+
+Die Erweiterung prüft eingefügten Text lokal im Browser, bevor er bei ChatGPT, Claude oder Gemini landet, zeigt die Funde im Review-Overlay und ersetzt sie durch typisierte Platzhalter. Dazu kommen der verschlüsselte Identity Vault (AES-256-GCM, optional OS-Schlüsselbund), ein manipulationsgeschütztes, metadata-only Prüfprotokoll (Hash-Kette, HMAC, optional SIEM-Weiterleitung), signierte Firmenregeln (Company Secrets) und zentrale Unternehmensvorgaben über Managed Policy mit Kill-Switch und drei Betriebsarten. **Status:** Public Beta, assistiv, geräte-lokal, nur Einfügen (kein Tippen, kein Datei-Drag&Drop); Chrome/Edge; Enterprise-Installation nur Windows (Stufe 1). Keine Zertifizierung.
+
+### 2. Company Secrets
+
+Der Enterprise-Kern: Unternehmen definieren eigene Erkennungsmuster, signieren sie kryptografisch (Ed25519, Schema v2) und verteilen sie zentral über den Native Messaging Host, Intune/MSI oder ein Offline-Bündel. Der Lebenszyklus umfasst Vier-Augen-Freigabe, Schlüsselrotation, Rollback und Kill-Switch; Änderungen werden metadata-only auditiert. Die Verwaltung läuft heute über Admin-CLI und Optionskarten; eine grafische Admin-Konsole ist als separates Produkt geplant, aber noch nicht gebaut. **Ehrliche Grenze:** Die Funktion ist vorhanden, aber nicht Zeile für Zeile geprüft; Vier-Augen ist auf Lebenszyklus-Ebene belegt, ohne Quorum/Multisig.
+
+### 3. MCP Server (V2)
+
+Ein lokaler Server für KI-Agenten und Entwicklungswerkzeuge. Er stellt vier Werkzeuge bereit (Text scannen, Dateien scannen, redigieren, Policy prüfen), liefert ausschließlich Metadaten zurück und läuft ohne Netzzugriff. Er ist **Assistenz, kein Gate**: Ein Modell kann die Werkzeuge ignorieren. Verteilung als Paket über Partner, kein öffentlicher Paket-Store. **Status:** Stufe A1 läuft, kein Release.
+
+### 4. VS Code Extension (V3) und AI Gateway Plugin (V4)
+
+- **VS Code Extension:** prüft Dateien beim Öffnen und Speichern, zeigt Funde mit Ein-Klick-Korrektur, registriert den MCP-Server für Copilot und bringt optionale Hooks und CI-Vorlagen mit. **Status:** Version 0.1.0, Stufen B0–B2 umgesetzt und getestet (39/39), Paket gebaut, aber nicht veröffentlicht; Feldvalidierung im echten Editor und Marketplace-Konto stehen aus.
+- **AI Gateway Plugin:** eine zusätzliche Variante für Unternehmen, die LLM-Traffic über ein selbst betriebenes Gateway routen. Der Detektionsdienst läuft im Tenant-Netz, nutzt dieselbe Engine, liefert nur Metadaten und erreicht p95 ≈ 148 ms; die NER-Qualität ist noch begrenzt (OpenPII F1 49,9 %, mit Labelraum-Einschränkung). **Status:** Spike, keine Release-Zusage; G0/G1 gelten per Eigentümerdeklaration als erfüllt (ADR 0019), G3 (Recht) bleibt Release-Kriterium.
+
+### 5. KI Blocker (intern: AI Site Shield) – das neueste Produkt
+
+**Die Idee:** Eine kontinuierlich gepflegte, signierte Sperrliste für KI-Sammelverzeichnisse und KI-Wrapper. Statt jede KI-Seite einzeln zu bewerten, sperrt oder warnt das Produkt nach Fähigkeit – etwa wenn eine Seite Upload, Generieren oder Chat anbietet. So sollen Firmengeheimnisse und personenbezogene Daten nicht unbemerkt an solche Oberflächen abfließen. Reine Verzeichnis-Listen ohne Eingabefläche bleiben nutzbar. Kunden können über die Managed Policy Ausnahmen setzen; Administratoren sehen nur Metadaten.
+
+**Warum es zählt:** Die Liste wächst ständig, vollständige Handprüfung skaliert nicht. Der KI Blocker macht daraus einen beherrschbaren Betriebsprozess: Crawl, Review, Signatur, Canary, Flotte, Rollback – mit Vier-Augen-Prinzip bei kritischen Einträgen.
+
+**Status – ehrlich:** P0/P1-Fundament → Pilot → **kein GA**. Das Fundament ist gebaut und getestet: Registrierungs- und Manifest-Validierung, Fähigkeits-Fingerprint und Risikostufen, Policy-Normalisierung, Regel-Generierung (reine Logik), Canary-/Rollout-Logik, Seed-Katalog, JSON-Schema und der Managed-Policy-Namespace `aiSiteShield`. Noch nicht gebaut: die Durchsetzung im Browser (Regel-Permission, Interstitial-Seite), der Sync-Zeitplan, der Crawler-/Registry-Dienst und der signierte Manifest-Transport. Die ADR-Datei 0025 ist im Konzept referenziert, in diesem Checkout aber nicht vorhanden.
+
+**Nächste Schritte:** Durchsetzung in der Extension in vier kleinen Schritten; Registry-Dienst mit Postgres; signierter Manifest-Transport; Canary 1 % → 10 % → 100 %; Rollback mit 30-Minuten-Ziel; Vier-Augen-Freigabe. Governance: Manifeste 180 Tage, Evidenz 90 Tage, Widerspruchsverfahren mit 3 Werktagen SLA.
+
+### 6. Anonymisiertes Management-Reporting (neu, Stand 17.12.2026)
+
+**Die Idee:** Die Geschäftsführung sieht, ob die Schutzfunktionen wirken – als zusammengefasste Kennzahlen, nicht als Einzelfälle. Die Zahlen werden technisch verrauscht (Laplace), in Stufen gebündelt (Bucketing) und kleine Gruppen unterdrückt: Die k-Schwelle liegt standardmäßig bei 20, die harte Untergrenze bei 5; Zellen mit zu wenigen Fällen erscheinen nur als „<k“. Inhalte und Geräte-IDs sind ausgeschlossen; das Datenschutz-Budget ist auf 0,1 (ε) je Metrik begrenzt und im Dashboard sichtbar. Aggregate bleiben 13 Monate, Rohbeiträge gar nicht.
+
+**Status – ehrlich:** Die Auswertungs-Engine ist gebaut und mit 23 Tests in 4 Suiten abgesichert (Gesamtsuite 2283 Tests grün, Typprüfung sauber). Ein Dashboard-Mockup (`docs/management/management-reporting-dashboard.html`) zeigt feste Karten je Metrik, Filter erst oberhalb der k-Schwelle, „<k“ für unterdrückte Zellen, keinen Drill-down und keinen Export kleiner Zellen. Noch offen: die echte Datenerhebung in den Produkten, der Aggregations-Server, die Verwaltungsoberfläche in der Konsole und die datenschutzrechtliche Freigabe (DPIA, Betriebsvereinbarung). Ein Markttermin besteht nicht.
+
+**Warum es zählt:** Regulierte Kunden wollen die Wirkung ihres Schutzes belegen können, ohne Einblicke in einzelne Beschäftigte zu geben – genau diese Balance ist ein Verkaufsargument gegenüber Datenschutzbeauftragten und Betriebsräten.
+
 ## Company Secrets – Kernfunktion
 
 Company Secrets ist das Herzstück der Enterprise-Auslieferung, nicht ein Zusatzfeature. Firmenregeln werden als signierte Bundles (Ed25519, Schema v2) zentral bereitgestellt und über Intune, MSI oder ein Offline-Bundle verteilt. Der Lebenszyklus ist kontrolliert: Vier-Augen-Freigabe, Schlüsselrotation, Rollback und Kill-Switch; Änderungen werden metadata-only auditiert (Hash-Kette, HMAC, optionaler SIEM-Versand), und das Paste-Gate bleibt fail-closed.
@@ -16,7 +55,7 @@ Dokumentationslücke: Die Funktion war in den Management-Summaries unterrepräse
 | Variante | Status heute | Ausgeliefert? |
 |---|---|---|
 | V1 Browser-Extension | Public Beta, assistiv | ja (Chrome/Edge) |
-| V2 MCP-Server | Entwickler-/Assistenzwerkzeug, Claude-Hook in Arbeit | nein, kein Release |
+| V2 MCP-Server | Entwickler-/Assistenzwerkzeug, Claude-Hook implementiert und getestet | nein, kein Release |
 | V3 VS Code Extension | Gerüst B0–B2 | nein |
 | V4 AI Gateway Plugin | Spike/PoC, Umsetzung per Eigentümer-Go (2026-12-11) freigegeben | nein |
 

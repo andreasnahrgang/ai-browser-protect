@@ -20,6 +20,14 @@ a client to call them.
   person or organization names are not detected unless a company rule matches
   them.
 
+## Product family
+
+Privacy Guardrail is a product family with one shared detection core. This page
+covers only the MCP server. The newest product is the **KI Blocker** (internal
+name: AI Site Shield): it blocks or warns AI directories and wrappers from a
+signed registry. Status: P0/P1 foundation, pilot, no GA. It is not part of this
+package and cannot be tested here yet.
+
 ## Requirements
 
 - Node.js 20 or newer.

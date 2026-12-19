@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 470" role="img" aria-labelledby="familyTitle" font-family="-apple-system, 'Segoe UI', Roboto, sans-serif">
+  <title id="familyTitle">Privacy Guardrail Enterprise und seine Produktvarianten</title>
+
+  <line x1="450" y1="225" x2="205" y2="112" stroke="#9db4d8" stroke-width="2"/>
+  <line x1="450" y1="225" x2="450" y2="104" stroke="#9db4d8" stroke-width="2"/>
+  <line x1="450" y1="225" x2="700" y2="112" stroke="#9db4d8" stroke-width="2"/>
+  <line x1="450" y1="225" x2="230" y2="352" stroke="#9db4d8" stroke-width="2"/>
+  <line x1="450" y1="225" x2="675" y2="352" stroke="#9db4d8" stroke-width="2"/>
+
+  <g>
+    <rect x="310" y="180" width="280" height="90" rx="14" fill="#2457a6"/>
+    <text x="450" y="210" text-anchor="middle" font-size="15" font-weight="700" fill="#ffffff">Privacy Guardrail Enterprise</text>
+    <text x="450" y="232" text-anchor="middle" font-size="12" fill="#dce7f7">Ein Herzstück: Company Secrets</text>
+    <text x="450" y="252" text-anchor="middle" font-size="12" fill="#dce7f7">Alles läuft lokal auf dem Rechner.</text>
+  </g>
+
+  <g>
+    <rect x="80" y="70" width="250" height="82" rx="12" fill="#eef3fb" stroke="#2457a6" stroke-width="1.5"/>
+    <text x="205" y="98" text-anchor="middle" font-size="13" font-weight="700" fill="#2457a6">Browser-Erweiterung</text>
+    <text x="205" y="120" text-anchor="middle" font-size="12" fill="#1c2430">Schützt Texte in KI-Chats</text>
+    <text x="205" y="138" text-anchor="middle" font-size="11" fill="#5b6675">Chrome und Edge</text>
+  </g>
+
+  <g>
+    <rect x="325" y="22" width="250" height="82" rx="12" fill="#eef3fb" stroke="#2457a6" stroke-width="1.5"/>
+    <text x="450" y="50" text-anchor="middle" font-size="13" font-weight="700" fill="#2457a6">MCP Server</text>
+    <text x="450" y="72" text-anchor="middle" font-size="12" fill="#1c2430">Schützt Programme, die KI nutzen</text>
+    <text x="450" y="90" text-anchor="middle" font-size="11" fill="#5b6675">zum Beispiel Coding-Agenten</text>
+  </g>
+
+  <g>
+    <rect x="570" y="70" width="250" height="82" rx="12" fill="#eef3fb" stroke="#2457a6" stroke-width="1.5"/>
+    <text x="695" y="98" text-anchor="middle" font-size="13" font-weight="700" fill="#2457a6">VS Code Extension</text>
+    <text x="695" y="120" text-anchor="middle" font-size="12" fill="#1c2430">Schützt Code beim Schreiben</text>
+    <text x="695" y="138" text-anchor="middle" font-size="11" fill="#5b6675">prüft, markiert, korrigiert</text>
+  </g>
+
+  <g>
+    <rect x="105" y="320" width="250" height="82" rx="12" fill="#eef3fb" stroke="#2457a6" stroke-width="1.5"/>
+    <text x="230" y="348" text-anchor="middle" font-size="13" font-weight="700" fill="#2457a6">AI Gateway Plugin</text>
+    <text x="230" y="370" text-anchor="middle" font-size="12" fill="#1c2430">Eine Zentrale für alle KI-Anfragen</text>
+    <text x="230" y="388" text-anchor="middle" font-size="11" fill="#5b6675">prüft jeden Text an einer Stelle</text>
+  </g>
+
+  <g>
+    <rect x="550" y="320" width="250" height="82" rx="12" fill="#eef3fb" stroke="#2457a6" stroke-width="1.5"/>
+    <text x="675" y="348" text-anchor="middle" font-size="13" font-weight="700" fill="#2457a6">KI Blocker</text>
+    <text x="675" y="370" text-anchor="middle" font-size="12" fill="#1c2430">Blockiert oder warnt vor KI-Seiten</text>
+    <text x="675" y="388" text-anchor="middle" font-size="11" fill="#5b6675">mit gepflegter Seiten-Liste</text>
+  </g>
+
+  <text x="450" y="450" text-anchor="middle" font-size="12" fill="#5b6675">Fünf Wege, ein Schutz: persönliche Daten und Firmengeheimnisse bleiben auf deinem Rechner.</text>
+</svg>

@@ -2,7 +2,7 @@
 
 # Betriebs-Runbook (K8)
 
-Stand: 2026-12-13. Ergänzt die Ring-/Rollback-Runbooks in
+Stand: 2026-12-17. Ergänzt die Ring-/Rollback-Runbooks in
 `docs/release/rollout-rings-and-rollback-runbooks.md` um den laufenden Betrieb.
 Status je Punkt: **automatisiert** (Repo-Kommando), **prozedural** (dokumentiert,
 menschliche Ausführung) oder **Eigentümeraufgabe** (Schlüssel, CI, Cluster, Vertrieb).
@@ -15,6 +15,7 @@ menschliche Ausführung) oder **Eigentümeraufgabe** (Schlüssel, CI, Cluster, V
 | Mehrfachläufe alter Versionen | Artefakte fehlen | Aufbewahrung N/N−1 |
 | Signieren V2/V3/V4 | nur V1-ZIP signiert | Release-Identität |
 | Upgrade N±1, V3/V4 | V2 N→N automatisiert | zwei Artefakte, CI, Cluster |
+| Management-Reporting | Engine umgesetzt und getestet | Telemetrie, Aggregations-Server, Konsole-UI, DPIA/Betriebsvereinbarung |
 
 ## 1. Schlüsselzeremonie (produktiv)
 
@@ -106,3 +107,22 @@ Prozeduren, keine Tests. Sie werden erst zu Evidenz, wenn ein durchgeführter La
 mit Datum, Version, Kommando und Ergebnis dokumentiert ist. Bis dahin gilt die
 Regel: keine Aussage über einen Ring oder eine Version ohne Eintrag in der
 Kompatibilitätsmatrix.
+
+## 9. Anonymisiertes Management-Reporting
+
+Stand 17.12.2026: Die Reporting-Engine ist fertig und testbar.
+
+- Engine: `src/shared/reporting/` – `metric-catalog.ts` (10 Metriken über `browser`, `mcp`,
+  `vscode`, `gateway`, `ai-blocker`), `privacy.ts` (Laplace, Bucketing, k-Suppression,
+  ε-Komposition), `suppression.ts` (komplementäre Suppression, Carry-Forward),
+  `secure-aggregation.ts` (additive Secret Shares), `management-report.ts`
+  (`buildManagementReport`, `renderManagementReport`); Schema
+  `schemas/management-report.schema.json`.
+- Betriebsgrenzen: k Default 20, harte Untergrenze 5; ε 0,1 je Metrik, Budget je Metrik
+  einmal pro Report; Retention 13 Monate, keine Rohbeiträge.
+- Evidenz: 23 Tests in 4 Suiten; Gesamtsuite 2283 Tests grün; `tsc` clean.
+- Offen: echte Telemetrie-Erfassung in den Produkten, Aggregations-Server, Verwaltungs-UI
+  in der Konsole (bisher Mockup `docs/management/management-reporting-dashboard.html`),
+  DPIA/Betriebsvereinbarung.
+- Katalog: `docs/management/management-reporting-katalog.md`; Partner-Test:
+  `docs/release/management-reporting-partner-test-guide.md`.

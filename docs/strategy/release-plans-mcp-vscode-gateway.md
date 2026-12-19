@@ -1,8 +1,8 @@
 <!-- doc-face: internal -->
 
-# Release-Pläne: MCP-Server (V2), VS Code Extension (V3), AI Gateway Plugin (V4)
+# Release-Pläne: MCP-Server (V2), VS Code Extension (V3), AI Gateway Plugin (V4) und KI Blocker
 
-Stand: 2026-12-13. Gültig für die Produktfamilie Privacy Guardrail (ADR 0017). Dieses Dokument beschreibt, was heute tatsächlich existiert und welche Schritte bis zu einem Releaseprodukt fehlen. Es beschönigt nichts: Keine der drei Varianten ist heute ein Releaseprodukt.
+Stand: 2026-12-17. Gültig für die Produktfamilie Privacy Guardrail (ADR 0017). Dieses Dokument beschreibt, was heute tatsächlich existiert und welche Schritte bis zu einem Releaseprodukt fehlen. Es beschönigt nichts: Keine der drei Varianten ist heute ein Releaseprodukt. Das neueste Produkt der Familie, der KI Blocker (AI Site Shield), ist ebenfalls kein Releaseprodukt und wird unten separat geführt.
 
 ## Ausgangslage
 
@@ -82,6 +82,66 @@ Gemeinsam: Der WASM-Kern ist derselbe. Eine Variante definiert nicht die Archite
 **Exit-Kriterien:** Pilot mit echtem Gateway, PII maskiert oder blockiert, Fail-closed belegt, p95 ≤ 300 ms, keine PII in Logs, rechtliche Freigabe.
 
 **Aufwand:** 3–6 Monate plus Partner.
+
+## KI Blocker (AI Site Shield) – neues Produkt
+
+**Heute:** P0/P1-Fundament, noch kein Pilot, kein GA. Nutzerbenennung: KI Blocker; intern:
+AI Site Shield; Managed-Policy-Namespace: `aiSiteShield`. Das Produkt sperrt oder
+warnt KI-Verzeichnisse und KI-Wrapper anhand eines signierten Registry-Manifests.
+Es nutzt die Auslieferungswege der bestehenden Varianten (Managed Policy, Native
+Messaging Host, DNR-Regeln der Extension; optional Gateway) und ist keine neue
+Engine.
+
+**Vorhanden (Commit e51eca7):**
+
+- Registry-Manifest-Validierung und JSON-Schema
+  (`schemas/ai-site-shield-registry.schema.json`),
+- Capability-Fingerprint und Risk-Tiers,
+- Policy-Normalisierung (`src/shared/ai-site-shield/policy.ts`) inkl.
+  Managed-Policy-Namespace `aiSiteShield` (Default aus),
+- DNR-Regel-Generierung als reine Logik (`dnr.ts`), Canary-/Rollout-Logik
+  (`rollout.ts`),
+- Seed-Katalog `packs/ai-site-shield/seed.json`.
+
+**Nicht vorhanden:**
+
+- DNR-Permission und Verdrahtung in der Extension,
+- Interstitial-Seite,
+- Sync-Scheduler,
+- Crawler-/Registry-Dienst,
+- Paket-Transport (der Company-Secrets-Envelope ist strikt `company-secrets`;
+  AI-Shield-Payload braucht ein eigenes Paket oder eine Host-Erweiterung).
+
+**Nächste Schritte:**
+
+1. Extension-Verdrahtung in vier kleinen PRs.
+2. Registry-Dienst mit Postgres.
+3. Signierter Manifest-Transport.
+4. Canary 1 → 10 → 100 und Rollback mit RTO 30 min.
+5. Vier-Augen-Prinzip für Tier 0/1 und jede Manifest-Signierung.
+
+**Exit-Kriterien:** Browser-Durchsetzung block/warn inkl. Interstitial belegt,
+zweimal täglicher Sync 14 Tage ohne Rollback, Metriken alarmiert,
+Rollback-Drill mit RTO unter 30 min, Admin-Guide für Overrides, Interstitial und
+Widerspruch veröffentlicht. Es gibt keine Release-Zusage.
+
+## Anonymisiertes Management-Reporting (Querschnitt)
+
+**Heute:** Engine umgesetzt und testbar. `src/shared/reporting/` enthält `metric-catalog.ts`
+(10 Metriken über `browser`, `mcp`, `vscode`, `gateway` und `ai-blocker`), `privacy.ts`
+(Laplace, Bucketing, k-Suppression, ε-Komposition), `suppression.ts` (komplementäre
+Suppression, Carry-Forward über Perioden), `secure-aggregation.ts` (additive Secret Shares)
+und `management-report.ts` (`buildManagementReport`, `renderManagementReport`); Schema
+`schemas/management-report.schema.json`. k: Default 20, harte Untergrenze 5. ε: 0,1 je
+Metrik, Budget je Metrik einmal pro Report. Retention 13 Monate, keine Rohbeiträge.
+23 Tests in 4 Suiten; Gesamtsuite 2283 Tests grün; `tsc` clean.
+
+**Offen:** echte Telemetrie-Erfassung in den Produkten, Aggregations-Server,
+Verwaltungs-UI in der Konsole (bisher Mockup), DPIA/Betriebsvereinbarung.
+
+**Doku:** Katalog `docs/management/management-reporting-katalog.md`; Partner-Test
+`docs/release/management-reporting-partner-test-guide.md`; Mockup
+`docs/management/management-reporting-dashboard.html`.
 
 ## Vorgeschlagene Meilensteine
 

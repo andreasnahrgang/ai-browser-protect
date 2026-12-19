@@ -2,7 +2,7 @@
 
 # Produktvarianten von Privacy Guardrail Enterprise
 
-Stand: 2026-12-13. Internes Arbeitsdokument. Kanonische Übersicht der PGE-Produktfamilie.
+Stand: 2026-12-17. Internes Arbeitsdokument. Kanonische Übersicht der PGE-Produktfamilie.
 Ergänzt `docs/strategy/ai-gateway-plugin-evaluierung.md`,
 `docs/strategy/gateway-plugin-umsetzungsplan.md`,
 `docs/strategy/gateway-zielgruppen-und-anbieter.md` und
@@ -34,10 +34,30 @@ eigenem Claim-Satz. Sie ist kein Fork der Engine und keine neue Engine.
 | **V3** | VS-Code-Extension | VS Code | B0–B2 umgesetzt (2026-12-10) | assistiv | gemeinsame Engine (zu verifizieren) | Entwickler, Copilot-Nutzer |
 | **V4** | AI-Gateway-Plugin | Detektionsservice + Gateway-Adapter (LiteLLM/Bifrost/…) | Spike umgesetzt (Detektionsdienst, Vault/Restore, Bifrost-Go-Shim); keine Release-Zusage | tenant-local, self-hosted, kein device-local | Detektionsservice; NER nur wenn dort aktiviert | Gateway-/Platform-Operatoren |
 
+**KI Blocker (AI Site Shield) – neuestes Produkt.** Der KI Blocker ist die
+Nutzerbenennung des neuesten Produkts der Familie; intern heißt er AI Site Shield,
+der Managed-Policy-Namespace ist `aiSiteShield`. Er sperrt oder warnt KI-Verzeichnisse
+und KI-Wrapper anhand eines signierten Registry-Manifests, damit Firmengeheimnisse und
+PII nicht an diese Oberflächen abfließen. Er nutzt die Auslieferungswege der bestehenden
+Varianten (Managed Policy, Native Messaging Host, DNR-Regeln der Extension; optional
+Gateway) und ist keine neue Engine. Stand: **P0/P1-Fundament, noch kein Pilot, kein GA.**
+Vorhanden sind Registry-Manifest-Validierung, Capability-Fingerprint/Risk-Tiers,
+Policy-Normalisierung, DNR-Regel-Generierung als reine Logik, Canary-/Rollout-Logik,
+der Seed-Katalog `packs/ai-site-shield/seed.json`, das JSON-Schema und der
+Policy-Namespace `aiSiteShield` (Commit e51eca7). Noch nicht vorhanden sind die
+DNR-Permission und ihre Verdrahtung in der Extension, die Interstitial-Seite, der
+Sync-Scheduler, der Crawler-/Registry-Dienst und der Paket-Transport.
+
 Querschnitt, keine eigenständigen Varianten:
 
 - **Native Messaging Host (NMH):** Komponente von V1 (Policy, signierte Regeln, Keystore, SIEM).
 - **Claude-Code-Hook:** Begleiter von V2, kein eigener Produktkopf.
+- **Anonymisiertes Management-Reporting:** Querschnittsfunktion über alle Varianten. Aggregate aus
+  Management-Kennzahlen, verrauscht (Laplace), gebucketet, k-supprimiert, ohne Inhalte und ohne
+  Geräte-IDs. Engine in `src/shared/reporting/` umgesetzt und testbar (23 Tests in 4 Suiten);
+  offen sind echte Telemetrie-Erfassung in den Produkten, Aggregations-Server, Verwaltungs-UI in
+  der Konsole (bisher Mockup) und DPIA/Betriebsvereinbarung. Katalog:
+  `docs/management/management-reporting-katalog.md`.
 - **Benchmark-Harness:** Entwicklerwerkzeug, kein Produkt.
 
 ## 3. Regeln je Variante
@@ -82,3 +102,5 @@ Querschnitt, keine eigenständigen Varianten:
 - Reihenfolge von GA/Public Beta je Variante.
 - Ob V3 NER nutzt (Detektionskanäle-Doku).
 - Ob das Gateway als eigene Marke oder als Deployment-Modus von PGE vertrieben wird.
+- Variantennummer, Zielgruppen-Dokument und Claim-Matrix-Abschnitt für den KI Blocker
+  (ADR 0017 verlangt sie für neue Varianten); das Konzept verweist auf ADR 0025.

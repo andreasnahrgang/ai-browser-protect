@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Privacy Guardrail Enterprise – Management Report (Mockup)</title>
+<style>
+  :root { color-scheme: light; --bg:#f6f7f9; --card:#fff; --ink:#1c2430; --muted:#5b6675; --line:#dfe3e8; --accent:#2457a6; --warn:#8a5a00; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:14px/1.5 -apple-system, "Segoe UI", Roboto, sans-serif; background:var(--bg); color:var(--ink); }
+  header { padding:24px 32px 16px; border-bottom:1px solid var(--line); background:var(--card); }
+  h1 { margin:0 0 4px; font-size:20px; }
+  .meta { color:var(--muted); display:flex; gap:16px; flex-wrap:wrap; font-size:13px; }
+  .badge { border:1px solid var(--line); border-radius:999px; padding:1px 10px; background:var(--bg); }
+  main { padding:24px 32px 48px; max-width:1100px; }
+  .notice { border-left:3px solid var(--accent); padding:8px 12px; background:#eef3fb; margin:0 0 20px; }
+  .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(240px, 1fr)); gap:16px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:16px; }
+  .card h2 { font-size:14px; margin:0 0 8px; }
+  .value { font-size:26px; font-variant-numeric:tabular-nums; }
+  .suppressed { color:var(--muted); font-size:18px; }
+  .unit { color:var(--muted); font-size:12px; }
+  .hint { color:var(--muted); font-size:12px; margin-top:6px; }
+  footer { color:var(--muted); font-size:12px; padding:0 32px 32px; max-width:1100px; }
+  .tier { color:var(--warn); }
+</style>
+</head>
+<body>
+<header>
+  <h1>Privacy Guardrail Enterprise – Management Report</h1>
+  <div class="meta">
+    <span>Stand: Mockup mit Beispieldaten</span>
+    <span class="badge">Privacy-Budget: ε 1.00 von 1.00</span>
+    <span class="badge">k = 20</span>
+    <span class="badge">Filter: alle Varianten</span>
+    <span class="badge">13 Monate Retention</span>
+  </div>
+</header>
+<main>
+  <p class="notice">Alle Werte sind aggregiert, gebucketet und mit Laplace-Rauschen versehen. Zellen unter der k-Schwelle erscheinen als „&lt;k“. Kein Drill-down, kein Export kleiner Zellen, keine Inhalte.</p>
+  <div class="grid">
+    <div class="card"><h2>Aktive Installationen (WAU/MAU)</h2><div class="value">710</div><div class="unit">Stickiness 0.40</div><div class="hint">Alle Varianten, 7-Tage-Fenster</div></div>
+    <div class="card"><h2>Aktivierungsrate</h2><div class="value">0.35</div><div class="unit">7-Tage-Aktivierung</div><div class="hint">Erste Schutzaktion</div></div>
+    <div class="card"><h2>Geschützte Werte</h2><div class="value">12 400</div><div class="unit">Funde gesamt</div><div class="hint">Nur Kategorien-Zähler, keine Inhalte</div></div>
+    <div class="card"><h2>Company-Secrets-Wirkung</h2><div class="value">380</div><div class="unit">Treffer aus Regel-Packs</div><div class="hint">Packs ohne Fehler: 9</div></div>
+    <div class="card"><h2>False-Positive-Rate</h2><div class="value">0.15</div><div class="unit">Hoher Schweregrad</div><div class="hint">Verworfene oder korrigierte Vorschläge</div></div>
+    <div class="card"><h2>Policy-Durchsetzung</h2><div class="value">0.60</div><div class="unit">Mit aktiver Managed Policy</div><div class="hint">Kill-Switch-Nutzung: 5</div></div>
+    <div class="card"><h2>KI-Blocker-Wirkung</h2><div class="value">245</div><div class="unit">Blockierte/warnende Aufrufe</div><div class="hint">Tier 0/1/2 – nur öffentliche Manifest-Domains</div></div>
+    <div class="card"><h2>Latenz und Zuverlässigkeit</h2><div class="value">150–200</div><div class="unit">ms p95 (Bucket)</div><div class="hint">Crash-frei 0.99 · Sync-Erfolg 0.97</div></div>
+    <div class="card"><h2>Retention</h2><div class="value">0.45</div><div class="unit">30-Tage-Kohorte</div><div class="hint">Nur Kohorten-Summen</div></div>
+    <div class="card"><h2>Audit-Integrität</h2><div class="value">0</div><div class="unit">Verifikationsfehler</div><div class="hint">Ziel: 0 · Checkpoint-Alter 2 h</div></div>
+    <div class="card"><h2>KI-Blocker Rollout</h2><div class="value suppressed">&lt;k</div><div class="unit">Canary-Installationen</div><div class="hint">Unterhalb der k-Schwelle unterdrückt</div></div>
+    <div class="card"><h2>Gateway-Nutzung</h2><div class="value suppressed">&lt;k</div><div class="unit">Aktive Installationen</div><div class="hint">Unterhalb der k-Schwelle unterdrückt</div></div>
+  </div>
+</main>
+<footer>
+  Datenquellen: lokale Zähler (keine Geräte-IDs, keine Inhalte, keine Hashes). Transport nur per Secure Aggregation; serverseitig nur Summen. Suppression ist über Dimensionen und Zeiträume konsistent, um Differenzierungsangriffe zu verhindern.
+</footer>
+</body>
+</html>

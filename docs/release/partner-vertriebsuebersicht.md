@@ -15,7 +15,7 @@ Stand: Dezember 2026 · Produktversion 0.6.0 (Public Beta) · Für IT-Systemhäu
 
 ## 1. Das Produkt in einem Absatz
 
-Privacy Guardrail Enterprise ist eine Produktfamilie mit gemeinsamem Erkennungskern; die Leitvariante V1 ist die Browser-Erweiterung. Sie prüft Text, den Mitarbeitende in einen KI-Chat einfügen wollen, lokal im Browser auf personenbezogene Daten (z. B. E-Mail-Adressen, IBANs, Namen, Adressen) und auf firmenspezifische Kennungen (Kunden-, Personal-, Projektnummern). Gefundene Werte erscheinen in einem Review-Overlay; auf Bestätigung werden sie durch typisierte Platzhalter (`[PERSON_1]`) oder realistische synthetische Werte ersetzt. Platzhalter in der Antwort des KI-Dienstes können im Browser rückübersetzt werden, sodass die echten Werte nie beim KI-Anbieter landen müssen. Alles läuft lokal: Inhalte verlassen das Gerät nicht, es gibt kein Hersteller-Backend, und das lokale Prüfprotokoll speichert nur Metadaten. Die Enterprise-Fassung ergänzt verwaltete Richtlinien (Managed Policy), signierte Firmen-Regelwerke und ein lokales Audit-Protokoll mit Hash-Kette. Weitere Varianten sind der MCP-Server mit Claude-Hook (V2), die VS-Code-Extension (V3) und das AI-Gateway-Plugin (V4, Spike, keine Release-Zusage); für V4 gilt tenant-local/self-hosted.
+Privacy Guardrail Enterprise ist eine Produktfamilie mit gemeinsamem Erkennungskern; die Leitvariante V1 ist die Browser-Erweiterung. Sie prüft Text, den Mitarbeitende in einen KI-Chat einfügen wollen, lokal im Browser auf personenbezogene Daten (z. B. E-Mail-Adressen, IBANs, Namen, Adressen) und auf firmenspezifische Kennungen (Kunden-, Personal-, Projektnummern). Gefundene Werte erscheinen in einem Review-Overlay; auf Bestätigung werden sie durch typisierte Platzhalter (`[PERSON_1]`) oder realistische synthetische Werte ersetzt. Platzhalter in der Antwort des KI-Dienstes können im Browser rückübersetzt werden, sodass die echten Werte nie beim KI-Anbieter landen müssen. Alles läuft lokal: Inhalte verlassen das Gerät nicht, es gibt kein Hersteller-Backend, und das lokale Prüfprotokoll speichert nur Metadaten. Die Enterprise-Fassung ergänzt verwaltete Richtlinien (Managed Policy), signierte Firmen-Regelwerke und ein lokales Audit-Protokoll mit Hash-Kette. Weitere Varianten sind der MCP-Server mit Claude-Hook (V2), die VS-Code-Extension (V3) und das AI-Gateway-Plugin (V4, Spike, keine Release-Zusage); für V4 gilt tenant-local/self-hosted. Das neueste Produkt der Familie ist der **KI Blocker** (intern: AI Site Shield): Er soll KI-Verzeichnisse und KI-Wrapper blockieren oder warnen, damit Firmengeheimnisse und PII nicht an diese Oberflächen abfließen. Stand: P0/P1-Fundament, noch kein Pilot, kein GA – noch nicht für Kunden verfügbar.
 
 Ehrliche Einordnung: Es ist ein Hilfsmittel (assistive tool) in der Public Beta, kein zertifiziertes Compliancesystem. Die Erkennung kann Fehler machen — deshalb bleibt Mitarbeitenden mit dem Review-Overlay immer die Letztentscheidung.
 
@@ -30,13 +30,13 @@ Ehrliche Einordnung: Es ist ein Hilfsmittel (assistive tool) in der Public Beta,
 
 Grenzen, die Sie kennen sollten, bevor Sie verkaufen (Stand heute): kein Schutz für getippten Text und kein Drag-and-drop (bewusst offengelegt, folgt als geplante Erweiterung); der SIEM-Export der Enterprise-Fassung nutzt heute kein mTLS; die Verwaltung erfolgt heute über CLI und Richtlinien-Dateien, nicht über eine grafische Konsole; die Oberfläche ist heute englischsprachig.
 
-## 3. Weitere Einsatzformen (Pilotphase, Stand Dezember 2026)
+## 3. Weitere Einsatzformen und Produkte (Pilotphase/Entwicklung, Stand Dezember 2026)
 
-Neben der Browser-Erweiterung gibt es zwei weitere Einsatzformen — beide laufen auf
-derselben lokalen Erkennungs-Engine wie die Erweiterung: Inhalte verlassen das Gerät
-nicht, es gibt kein Hersteller-Backend, und alle Ausgaben enthalten nur Metadaten (Art,
-Anzahl, Position), nie die gefundenen Werte selbst. Beide Formen werden über das
-Pilot-Bündel ausgeliefert.
+Neben der Browser-Erweiterung gibt es weitere Einsatzformen. MCP-Server und
+VS-Code-Extension laufen auf derselben lokalen Erkennungs-Engine wie die Erweiterung:
+Inhalte verlassen das Gerät nicht, es gibt kein Hersteller-Backend, und alle Ausgaben
+enthalten nur Metadaten (Art, Anzahl, Position), nie die gefundenen Werte selbst. Diese
+beiden Formen werden über das Pilot-Bündel ausgeliefert.
 
 **MCP-Server für CLI-Coding-Agenten.** Ein lokaler Server (Standard-Ein-/Ausgabe), den
 Coding-Agenten wie Claude Code, Codex oder Cursor per Konfiguration einbinden. Er meldet
@@ -66,6 +66,18 @@ Bifrost-Go-Plugin als dünner Adapter. G0 und G1 gelten per Eigentümerdeklarati
 erfüllt (ADR 0019), die Nachweise sind vertraulich beim Eigentümer. Kommunizieren Sie es
 weiterhin ausschließlich als „geplant“.
 
+**KI Blocker (neuestes Produkt, in Entwicklung).** Der KI Blocker (intern: AI Site Shield)
+soll den Zugriff auf KI-Verzeichnisse und KI-Wrapper steuern: Verzeichnisse und Aggregatoren
+eher warnen, Wrapper mit Upload- oder Generierungsfunktion blockieren. Grundlage ist ein
+signiertes Registry-Manifest mit Fähigkeiten und Risikostufen; Kunden sollen über die
+Managed Policy (Namespace `aiSiteShield`) Ausnahmen und Modi steuern können. Heute ist das
+P0/P1-Fundament umgesetzt (Registry-Validierung, Fähigkeits-/Risikoeinstufung,
+Policy-Normalisierung, DNR-Regel-Generierung als reine Logik, Canary-/Rollout-Logik,
+Seed-Katalog, JSON-Schema). Nicht umgesetzt sind die Durchsetzung im Browser
+(DNR-Permission und Verdrahtung), eine Hinweisseite, der regelmäßige Abgleich mit dem
+Verzeichnis, der Registry-Dienst und der signierte Transport der Manifeste. Status:
+**P0/P1-Fundament, noch kein Pilot, kein GA.** Bitte noch nicht als verfügbare Funktion anbieten.
+
 ## 4. Kommende Produktfunktionalitäten — geplant, ohne verbindliche Termine
 
 Alle folgenden Punkte sind geplant. Kommunizieren Sie sie ausschließlich als „geplant“; keine Termin- oder Umfangszusagen gegenüber Endkunden.
@@ -82,6 +94,7 @@ Alle folgenden Punkte sind geplant. Kommunizieren Sie sie ausschließlich als �
 | macOS-/Linux-Installation | Aktivierung an konkreter Kundennachfrage gekoppelt |
 | White-Label und Mandantenfähigkeit; Verteilung über Partnerportale | Grundlagen werden gelegt; Aktivierung bei verbindlicher Partnernachfrage |
 | AI-Gateway-Plugin (V4) | Zentrale PII-Prüfung vor einem selbst betriebenen LLM-Gateway; der Dienst bleibt im Tenant-Netz (tenant-local/self-hosted). Als Spike umgesetzt, keine Release-Zusage; G0/G1 per Eigentümerdeklaration erfüllt (ADR 0019), Nachweise vertraulich beim Eigentümer. Die Entwickler-Werkzeuge MCP-Server (V2) und VS-Code-Extension (V3) sind als Pilotformen umgesetzt — siehe Abschnitt 3 |
+| KI Blocker (AI Site Shield) | Neuestes Produkt: KI-Verzeichnisse und KI-Wrapper anhand eines signierten Registry-Manifests blockieren oder warnen, steuerbar über Managed Policy (`aiSiteShield`). Status P0/P1-Fundament, noch kein Pilot, kein GA; Browser-Durchsetzung, Hinweisseite, Sync, Registry-Dienst und Paket-Transport noch nicht umgesetzt |
 
 Zudem in Vorbereitung (beim Hersteller): externer Penetrationstest, Security-Whitepaper und die Vorbereitung von ISO-27001-/ISO-42001-Zertifizierungen der Herstellerorganisation. Bis Zertifikate vorliegen, ist das Produkt nicht als zertifiziert darzustellen.
 
@@ -109,6 +122,7 @@ Zudem in Vorbereitung (beim Hersteller): externer Penetrationstest, Security-Whi
 - Keine LLM-basierten Erkennungsfeatures.
 - Keine Zertifikatszusagen; die Zertifizierungsvorbereitung der Herstellerorganisation läuft, Zertifikate liegen noch nicht vor.
 - Keine Gateway-Kompatibilität ohne versionierte Test-Matrix: LiteLLM nur für 1.112.4/1.113.0/1.113.2; Presidio nur für die dokumentierte Oberfläche.
+- Keine Verfügbarkeits-, Termin- oder Wirkungszusagen zum KI Blocker vor GA.
 - Kein macOS/Linux und keine deutschsprachige Oberfläche vor offizieller Ankündigung.
 
 **Pilot-Empfehlung**

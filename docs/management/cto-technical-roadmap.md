@@ -4,7 +4,7 @@
 
 | Feld | Wert |
 |---|---|
-| Stand | 13. Dezember 2026 |
+| Stand | 17. Dezember 2026 (Management-Reporting ergänzt; übrige Angaben 13.12.2026) |
 | Produktversion | 0.6.0 (Public Beta); Hauptstand `ca890cb` — Verteilungswelle abgeschlossen, seither Prozess- und Kommunikationsmerges (#259–#264) |
 | Zielgruppe | CTO; technisch, planungsorientiert |
 | Grundlage | Projekt-Board (187 Arbeitspakete, 78 erledigt, 12 bereit), Claim-Matrix und Marketing-Claim-Matrix, CI-Budget-Dokument, ADRs 0001–0019 (0018 Accepted, 0019 G0/G1-Eigentümerdeklaration), Gateway-Evidenz-Ledger |
@@ -87,6 +87,33 @@ Intern: LGPL-Review der zehn SBOM-Komponenten aus der Bildverarbeitungsbibliothe
 fünf Komponenten ohne geklärte Lizenzangabe (im Annex des Schwesterdokuments); gehört ins
 Rechtspaket derselben Welle.
 
+### 2.5 KI Blocker (AI Site Shield) – neues Produkt
+
+| Schritt | Status | Abhängigkeit / Risiko für die Planung |
+|---|---|---|
+| P0/P1-Fundament: Registry-Manifest-Validierung, Capability-Fingerprint/Risk-Tiers, Policy-Normalisierung, DNR-Regel-Generierung (reine Logik), Canary-/Rollout-Logik, Seed-Katalog, JSON-Schema, Managed-Policy-Namespace `aiSiteShield` | umgesetzt (16.12.2026) | Tests unter `tests/shared/ai-site-shield/`; keine DNR-Permission, keine Verdrahtung |
+| DNR-Permission + Verdrahtung in der Extension, Interstitial-Seite | geplant, vier kleine PRs | beide Manifeste betroffen; Store- und Enterprise-Build getrennt prüfen |
+| Sync-Scheduler, Crawler-/Registry-Dienst (Postgres), signierter Manifest-Transport | geplant | NMH-Pack-Envelope ist strikt `company-secrets`; eigenes Paket oder Host-Erweiterung nötig |
+| Canary 1/10/100, Rollback-RTO 30 min, Vier-Augen-Prinzip | geplant | Manifeste 180 Tage, Evidenz 90 Tage; Tier 0 nie abschaltbar |
+
+Status: **P0/P1-Fundament → Pilot → kein GA.** Konzept und Betrieb: `docs/strategy/ai-endpoint-shield-concept.md`, `ai-endpoint-shield-operations.md`. Das P0-Design ist als ADR 0025 referenziert; die ADR-Datei ist in diesem Checkout nicht vorhanden. Die Zahl „>10.000 KI-Seiten und Wrapper“ ist eine Scope-Annahme aus dem zugrunde liegenden DOCX, keine geprüfte Erhebung.
+
+### 2.6 Anonymisiertes Management-Reporting (Stand 17.12.2026)
+
+Familienweite Management-Kennzahlen als Aggregate: verrauscht (Laplace), gebucketet, k-supprimiert, ohne Inhalte, ohne Geräte-IDs. Bibliothek in `src/shared/reporting/`:
+
+- `metric-catalog.ts` – 10 Metriken (`installations_active`, `activation_rate`, `protected_values`, `company_rule_effectiveness`, `false_positive_rate`, `policy_enforcement`, `ai_blocker_effect`, `latency_reliability`, `retention`, `audit_integrity`) über die Varianten browser, mcp, vscode, gateway, ai-blocker.
+- `privacy.ts` – Laplace-Rauschen, Bucketing, k-Suppression, ε-Komposition.
+- `suppression.ts` – komplementäre Suppression und Carry-Forward über Berichtsperioden.
+- `secure-aggregation.ts` – additive Secret Shares, keine Geräte-IDs.
+- `management-report.ts` – `buildManagementReport`, `renderManagementReport`; Schema `schemas/management-report.schema.json`.
+
+Parameter: k-Schwelle Default 20, harte Untergrenze 5; ε 0,1 je Metrik (Budget je Metrik einmal pro Report); Retention 13 Monate für Aggregate, keine Rohbeiträge. Tests: 23 in 4 Suiten (privacy 6, management-report 8, suppression 4, secure-aggregation 5); Gesamtsuite 2283 Tests grün; `tsc` clean.
+
+UI-Regeln (bisher Mockup `docs/management/management-reporting-dashboard.html`): feste Karten je Metrik, Filter nur oberhalb der k-Schwelle, unterdrückte Zellen als „<k“, kein Drill-down unter k, kein Export kleiner Zellen, sichtbares ε-Budget und Stand-Datum. Spezifikation: `docs/management/management-reporting-katalog.md`; Partner-Testanleitung: `docs/release/management-reporting-partner-test-guide.md`.
+
+**Ehrlicher Status:** Reporting-Engine fertig und testbar. Offen: echte Telemetrie-Erfassung in den Produkten, Aggregations-Server, Verwaltungs-UI in der Konsole (bisher Mockup), DPIA/Betriebsvereinbarung. Kein GA-Termin.
+
 ## 3. Qualitäts- und Budgetgrößen, die der CTO im Blick behält
 
 - **CI-Minuten:** rund 60 % des 2.000-Minuten-Zyklus verbraucht, getrieben von der
@@ -161,6 +188,7 @@ Verkaufsargument; es ist bereits heute belegbar (Privacy-Boundary-Prüfung im Bu
 - **`pgscan` (Rust-CLI):** scannt stdin/Dateien mit `--min-confidence`, Ausgabe metadata-only JSON, Exit-Konvention 0 = clean / 2 = Funde / 1 = Fehler; cargo test ohne Fehlschläge (97 lib + 3 bin + 4 Integrationstests). Gate-Binary für Hook-, Pre-Commit- und CI-Gates.
 - **Kanal B — VS-Code-Extension v0.1.0 (B0–B2 umgesetzt):** On-open/On-save-Scan mit der WASM-Engine in-process; Diagnostics + Quick-Fix mit typisierten Platzhaltern; „Scan workspace"-Kommando + Status-Item; registriert denselben stdio-MCP-Server für Copilot (VS Code ≥ 1.102). Copilot-PreToolUse-Hook-Gate (`vs-plugin/src/hook/pg-hook.mjs`): `permissionDecision` allow/deny, deny bei High-Severity per Default, Grund metadata-only, immer Exit 0, internes 4-s-Deny vor dem Plattform-Timeout (`timeoutSec: 10`), Consent-Installer-Kommando, JSONL-Audit metadata-only (`.pg-guardrail/audit.jsonl`). Pre-Commit-Consent-Installer (lefthook/husky, QuickPick) + Templates (`pre-commit.mjs` mit Exit 1 bei High-Severity, `github-workflow.yml`, `gitlab-ci.yml`, fail-on-severity). Paste-Redaktion per `DocumentPasteEditProvider` („Einfügen mit Privacy Guardrail") — angeboten, nie erzwungen; die API ersetzt eingefügten Inhalt und hat keinen Deny-Pfad. 39/39 Tests (10 Suiten); VSIX gebaut (`privacy-guardrail-vs-0.1.0.vsix`, ~5 MB, inkl. Hook + Templates + LICENSE) — Publikation wartet auf Eigentümer-Schritte (Publisher-Konto, Naming). Editor-E2E offen: echter Copilot-Agent-Deny, echte lefthook/husky-Installation, Paste-Widget-Verhalten, CI als Required-Check.
 - **V4 — AI-Gateway-Plugin (Spike, keine Release-Zusage):** Node-HTTP-Detektionsdienst in `gateway-service/` (`/v1/analyze`, `/v1/anonymize`, `/v1/health`, `/v1/ready`, `/metrics`; Presidio-kompatible Fassade `/analyze`/`/anonymize` nur für die dokumentierte Oberfläche). Nutzt dieselbe WASM-Engine wie V1/V2, antwortet metadata-only und loggt keinen Text; echte NER über Transformers.js/BardsAI auf Node/CPU (kein „wasm“-Device, fest „cpu“), Warmup vor dem Listen fail-closed. Bench: p95 ≈ 148 ms, 1 KiB max 156 ms (300-ms-Gate erfüllt; 250 ms p95 Alarm). OpenPII-NER: P 40,3 %, R 65,6 %, F1 49,9 %, Typgenauigkeit 76,1 %, 6/34 Negativbeispiele; PERSON/PHONE/ORGANIZATION sind im Korpus nicht gelabelt (Typraum-Mismatch), echte Schwächen sind DATE-Recall und LOCATION-Präzision. Presidio-Kompatibilität nur für die dokumentierte Matrix; Live-Abgleich auf drei Texten zeigte identische Offsets und Antwortform (Presidio liefert zusätzlich überlappende Funde), Benchmark auf dem 6-Text-Korpus: exakt 9 / unsere 10 / Presidio 15 → Präzision 90 %, Recall 60 %; LiteLLM-Adapter-Spike gegen Mock-Upstream für 1.112.4/1.113.0/1.113.2, keine Aussage darüber hinaus, kein Lasttest. Nightly-CI konfiguriert, noch nicht auf GitHub gelaufen. Evidenz: `docs/status/gateway-evidence-ledger.md`; G0 und G1 per Eigentümerdeklaration erfüllt (ADR 0019).
+- **KI Blocker (AI Site Shield, Stand 16.12.2026):** neues Produkt außerhalb der ADR-0017-Variantenliste; P0/P1-Fundament umgesetzt, Pilot noch nicht erreicht, kein GA. Details in §2.5.
 - **Entscheidungen (ADR 0015/0016/0017):** eine WASM-Engine, ein Engine-Vertrag für alle Kanäle — Editor in-process (Spike: 5 KB ≈ 2,8 ms vs. 8 ms per Spawn; ~47 KB ≈ 150–170 ms; das 150-ms-Save-Budget ist realistisch bis ca. 40 KB bei wenigen Funden, als Budget dokumentiert), Gates via `pgscan`. Kill-Kalender beider Streams per ADR 0016 aufgehoben (bestehende Kundencommitments); die Beweis-Logik der Gates (Befehl + Exit + Artefakt) bleibt unverändert.
 
 ## Nicht geprüft / offene Punkte

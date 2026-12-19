@@ -7,6 +7,11 @@ Stand: 2026-12-13 · Version 0.1.0 · Pre-Release
 Diese Anleitung beschreibt, wie Sie die VS-Code-Erweiterung lokal installieren und
 testen. Es ist eine Vorabversion (Developer Preview), keine Marketplace-Version.
 
+**Einordnung in die Produktfamilie:** Das neueste Produkt ist der **KI Blocker**
+(intern: AI Site Shield). Er soll KI-Verzeichnisse und KI-Wrapper blockieren oder
+warnen, steht aber erst am P0/P1-Fundament (Pilot, kein GA) und ist nicht Teil
+dieses VSIX. Diese Anleitung betrifft ausschließlich die VS-Code-Extension.
+
 ## 1. Voraussetzungen
 
 - VS Code **1.102.0 oder neuer** (`code --version`).

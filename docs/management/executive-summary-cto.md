@@ -1,6 +1,61 @@
 <!-- doc-face: internal -->
 # Executive Summary für den CTO
 
+## Produktsuite im Überblick (Stand 17.12.2026)
+
+Privacy Guardrail Enterprise ist eine Produktfamilie mit gemeinsamem Erkennungskern (ADR 0017). Fünf Produktlinien sind heute relevant; KI Blocker ist noch nicht Teil der ADR-0017-Varianten.
+
+### 1. Privacy Guardrail Browser-Extension (V1, Leitvariante)
+
+- **Funktion:** lokale PII-Erkennung vor dem Einfügen in KI-Chats (Rust/WASM-Engine mit RE2-Mustern, Company Rules, lokales NER), Review-Overlay, typisierte Platzhalter, Wiederherstellung von Modellantworten.
+- **Vault:** Identity Vault mit konsistenten Ersetzungen, AES-256-GCM, PBKDF2 (600.000 Iterationen), Idle-Autolock, optional OS-Schlüsselbund über den Native Messaging Host.
+- **Audit:** metadata-only, Hash-Kette + HMAC-Checkpoint, Offline-Verifizierer, JSON-Export; SIEM-Weiterleitung opt-in im Enterprise-Build (Bearer-Webhook über den NMH).
+- **Company Secrets:** signierte Firmenregeln (Ed25519, Schema v2) laufen in derselben WASM-Engine; Fail-closed-Paste-Gate; Details im Abschnitt unten.
+- **Managed Policy:** zentrale Vorgaben über `chrome.storage.managed`, Kill-Switch, Enforcement-Modi assistiv/warn/block, Site-Allowlists.
+- **Status:** Public Beta, assistiv, device-local, Paste-only; Chrome/Edge. Nicht abgedeckt: Eintippen, Datei-Drag&Drop. Enterprise-Installation nur Windows (Stufe 1).
+
+### 2. Company Secrets
+
+- **Signierte Regel-Packs:** Ed25519, Schema v2, Key-Rotation, Revocation (`revoked.json`), Trust-Root auf dem Endpoint.
+- **Verteilung:** Native Messaging Host (Go), Intune/MSI oder Offline-Bundle; Rollback und Kill-Switch.
+- **Native-Messaging-Host:** Signaturprüfung vor dem Laden, OS-Keystore, Fleet-Status, SIEM-Spool.
+- **Admin-Konsole:** heute Admin-CLI (`validate`, `diff`, `simulate`, `sign`) plus Vier-Augen-Lifecycle und Optionskarten; die grafische Konsole ist ein separates, geplantes Produkt (S4) und noch nicht gebaut (offen: RBAC-Rollen, Publish-UI, Fleet- und Audit-Ansicht).
+- **Beleglage:** Funktionalität vorhanden; die interne Semantik ist nicht Zeile für Zeile geprüft. Eingeschränkt belegt: Vier-Augen ohne Quorum/Multisig, Rollback nicht produktiv verdrahtet, Offline-Bundle in diesem Prüfbatch nicht verifiziert.
+
+### 3. MCP Server (V2)
+
+- Lokaler stdio-Server, **assistiv, kein Gate**; vier Tools: `scan_text`, `scan_files` (max. 50 Pfade), `redact`, `policy_check`.
+- Metadata-only-Findings (Typ, Byte-Offsets, Score, Quelle); NER standardmäßig aus, per `PG_MCP_NER=transformers` und lokalen Modelldateien aktivierbar.
+- Verteilung als Tarball über Partner (keine npm-Registry); optionaler Claude-Code-Hook (`PreToolUse`) inklusive `pgscan` und zustimmungsbasiertem Installer.
+- **Status:** A1 läuft; kein Release.
+
+### 4. VS Code Extension (V3) und AI Gateway Plugin (V4)
+
+- **VS Code Extension v0.1.0 (B0–B2):** On-open/On-save-Scan, Diagnostics, Quick-Fix, Workspace-Scan, Status-Item; registriert denselben stdio-MCP-Server für Copilot (VS Code ≥ 1.102); Copilot-PreToolUse-Hook (allow/deny), Pre-Commit-Installer und CI-Templates; Paste-Redaktion wird angeboten, nie erzwungen. 39/39 Tests, VSIX gebaut (~5 MB), nicht veröffentlicht und nicht auf einer sauberen VS-Code-Instanz installiert; Marketplace-Publisher-Konto offen; NER fehlt; Plattformmatrix offen.
+- **AI Gateway Plugin (V4):** tenant-local/self-hosted Detektionsdienst in `gateway-service/` (Node-HTTP) mit derselben WASM-Engine; `/v1/analyze`, `/v1/anonymize`, `/v1/restore`, `/v1/restore/stream`, `/v1/restore/sse`, `/v1/mcp/scan`, `/v1/health`, `/v1/ready`, `/metrics` sowie Presidio-Fassade `/analyze`, `/anonymize` für die dokumentierte Oberfläche. Echte NER (Transformers.js/BardsAI, Node/CPU), metadata-only, keine Textlogs. In-Memory-Mapping-Vault (AES-256-GCM, per-Tenant-HKDF, TTL; kein KMS). LiteLLM-Spike gegen Mock-Upstream (1.112.4/1.113.0/1.113.2), Bifrost-Go-Shim (PreLLMHook, fail-closed). p95 ≈ 148 ms; OpenPII F1 49,9 % mit Labelraum-Einschränkung. **Spike, keine Release-Zusage; G0/G1 per Eigentümerdeklaration erfüllt (ADR 0019), G3 (Recht) offen.**
+
+### 5. KI Blocker (intern: AI Site Shield, Namespace `aiSiteShield`)
+
+**Was es ist:** Ein neues Produkt für eine kontinuierlich gepflegte, signierte Blockliste von KI-Sammelverzeichnissen und KI-Wrappern, damit Firmengeheimnisse und PII nicht an diese Oberflächen abfließen. Gesperrt wird nach Fähigkeit (`chat`, `upload`, `generate`, `wrapper`, `aggregator`, `directory-readonly`), nicht nach dem Etikett „KI-Tool“: Risikostufen 0–2; Defaults: Wrapper mit Upload/Generate blockieren, Verzeichnisse/Aggregatoren warnen. Durchsetzung per Extension (DNR) und optional über das Gateway.
+
+**Grundlagen:** Konzept und Betriebshandbuch liegen vor (`docs/strategy/ai-endpoint-shield-concept.md`, `ai-endpoint-shield-operations.md`). Das P0-Design ist als ADR 0025 referenziert; die ADR-Datei ist in diesem Checkout nicht vorhanden. Startliste: 25 Verzeichnis-Domains. Der Seed-Katalog enthält 35 Einträge (20 aktive Verzeichnisse/Aggregatoren, 15 Kandidaten aus Assistant/Builder/Wrapper). Die Sammelverzeichnisse bündeln laut Konzept mehr als 10.000 KI-Seiten und Wrapper – eine Scope-Annahme, keine geprüfte Zahl.
+
+**Status: P0/P1-Fundament → Pilot → kein GA.** Heute umgesetzt: Registry-Manifest-Validierung, Capability-Fingerprint/Risk-Tiers, Policy-Normalisierung, DNR-Regel-Generierung (reine Logik), Canary-/Rollout-Logik, Seed-Katalog, JSON-Schema (`schemas/ai-site-shield-registry.schema.json`) und der Managed-Policy-Namespace `aiSiteShield` (Schema + Validierung). Tests: `tests/shared/ai-site-shield/`.
+
+**Noch nicht umgesetzt:** DNR-Permission und Verdrahtung in der Extension, Interstitial-Seite, Sync-Scheduler, Crawler-/Registry-Dienst, Paket-Transport. Der bestehende NMH-Pack-Envelope ist strikt `company-secrets`; der Manifest-Transport braucht ein eigenes Paket oder eine Host-Erweiterung.
+
+**Nächste Schritte:** Extension-Verdrahtung in vier kleinen PRs; Registry-Dienst mit Postgres; signierter Manifest-Transport; Canary 1 % → 10 % → 100 %; Rollback-RTO 30 min (Drill pro Quartal); Vier-Augen-Prinzip für Tier 0/1 und jede Manifest-Signierung (Reviewer ≠ Signer). Governance: Manifeste 180 Tage, Evidenz 90 Tage, Kunden-Overrides über Managed Policy mit Ablaufzeit, Widerspruchs-SLA 3 Werktage.
+
+### 6. Anonymisiertes Management-Reporting (neu, Stand 17.12.2026)
+
+Familienweite Management-Kennzahlen, ausschließlich als Aggregate: verrauscht (Laplace), gebucketet, mit k-Suppression, ohne Inhalte, ohne Geräte-IDs. Bibliothek in `src/shared/reporting/`: `metric-catalog.ts` (10 Metriken – `installations_active`, `activation_rate`, `protected_values`, `company_rule_effectiveness`, `false_positive_rate`, `policy_enforcement`, `ai_blocker_effect`, `latency_reliability`, `retention`, `audit_integrity` – über die Varianten browser, mcp, vscode, gateway, ai-blocker), `privacy.ts` (Laplace-Rauschen, Bucketing, k-Suppression, ε-Komposition), `suppression.ts` (komplementäre Suppression, Carry-Forward über Berichtsperioden), `secure-aggregation.ts` (additive Secret Shares, keine Geräte-IDs), `management-report.ts` (`buildManagementReport`, `renderManagementReport`); Schema `schemas/management-report.schema.json`.
+
+- **Parameter:** k-Schwelle Default 20, harte Untergrenze 5; ε 0,1 je Metrik (Budget je Metrik einmal pro Report); Retention 13 Monate für Aggregate, keine Rohbeiträge.
+- **Interface:** Mockup `docs/management/management-reporting-dashboard.html`; feste Karten je Metrik, Filter nur oberhalb der k-Schwelle, unterdrückte Zellen als „<k“, kein Drill-down unter k, kein Export kleiner Zellen, sichtbares ε-Budget und Stand-Datum.
+- **Tests:** 23 Tests in 4 Suiten (privacy 6, management-report 8, suppression 4, secure-aggregation 5); Gesamtsuite 2283 Tests grün; `tsc` clean.
+- **Dokumente:** Metrik-Spezifikation `docs/management/management-reporting-katalog.md`; Partner-Testanleitung `docs/release/management-reporting-partner-test-guide.md`.
+- **Ehrlicher Status:** Engine fertig und testbar; offen sind echte Telemetrie-Erfassung in den Produkten, Aggregations-Server, Verwaltungs-UI in der Konsole (bisher Mockup) und DPIA/Betriebsvereinbarung. Kein GA-Termin.
+
 ## Company Secrets – technischer Kern
 
 - Engine: Company Rules laufen in der Rust/WASM-Engine (crate/src/regex_recognizers.rs, COMPANY_RULES-Mutex), verbunden über src/offscreen/wasm-bridge.ts und offscreen.ts.

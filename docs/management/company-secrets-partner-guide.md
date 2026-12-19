@@ -31,6 +31,24 @@ Grenzen, die in jedem Angebot, Workshop und Abschlussbericht genannt werden:
   Datenschutz-, Betriebsrats- und Arbeitsrechtsfragen klärt der Kunde mit
   seinen Beratern.
 
+## Produktfamilie: Company Secrets und KI Blocker
+
+Company Secrets ist eine querschnittliche Enterprise-Funktion der
+Privacy-Guardrail-Produktfamilie und wird über die Browser-Erweiterung, den
+Native Messaging Host und die Managed Policy ausgerollt. Das neueste Produkt
+der Familie ist der **KI Blocker** (intern: AI Site Shield): Er soll
+KI-Verzeichnisse und KI-Wrapper blockieren oder warnen. Stand:
+**P0/P1-Fundament, noch kein Pilot, kein GA.**
+
+Für Partner wichtig: Der KI Blocker ist heute noch nicht über das
+Company-Secrets-Pack ausrollbar. Der Pack-Envelope ist strikt auf
+`company-secrets` ausgelegt; ein KI-Shield-Payload braucht ein eigenes Paket
+oder eine Erweiterung des Hosts – beides ist noch nicht umgesetzt. Versprechen
+Sie Kunden daher keine KI-Blocker-Regeln über bestehende Company-Secrets-Packs.
+Die Administration von Company Secrets läuft heute über CLI und
+Richtlinien-Dateien; eine grafische Verwaltungskonsole ist als separates Produkt
+vorgeschlagen (ADR 0022, Status „Vorgeschlagen"), aber nicht verfügbar.
+
 ## Rollen
 
 | Rolle | Wer | Aufgabe |

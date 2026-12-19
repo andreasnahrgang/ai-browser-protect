@@ -5,6 +5,16 @@
 Stand: 2026-12-10. Ziel: zwei schriftliche Pilot-Commitments, das ist Gate G0.
 Das ist Vertriebs- und Pilotvorbereitung, keine Produkt-Release-Zusage.
 
+**Einordnung in die Produktfamilie:** Das Gateway ist Variante V4 der
+Privacy-Guardrail-Produktfamilie (ADR 0017), nicht das Produkt selbst. Zur
+Familie gehören außerdem die Browser-Erweiterung (V1, Leitvariante), Company
+Secrets als querschnittliche Enterprise-Funktion, der MCP-Server (V2) und die
+VS-Code-Extension (V3). Das neueste Produkt ist der **KI Blocker** (intern: AI
+Site Shield): Er soll KI-Verzeichnisse und KI-Wrapper blockieren oder warnen.
+Stand: **P0/P1-Fundament, noch kein Pilot, kein GA**; die Durchsetzung im Browser, die
+Hinweisseite, der Sync und der Registry-Dienst fehlen noch. Er ist nicht
+Gegenstand des Gateway-Piloten.
+
 ## 1. Zielprofil
 
 Muss:
@@ -165,3 +175,4 @@ Stages: `Lead` → `Call` → `Pilot-Brief` → `Commitment` (G0 erfüllt).
 - keine Client-De-Anonymisierung (Vault erst bei G1)
 - keine Gateway-Kompatibilität ohne versionierte Test-Matrix
 - keine Produktdaten in der ersten Pilotwoche
+- keine Verfügbarkeits-, Termin- oder Wirkungszusagen zum KI Blocker vor GA
