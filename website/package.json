@@ -1,0 +1,13 @@
+{
+  "name": "privacy-guardrail-website",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Static reference site for Privacy Guardrail Enterprise and the store listings.",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs"
+  }
+}

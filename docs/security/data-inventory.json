@@ -1,0 +1,274 @@
+{
+  "version": 1,
+  "entries": [
+    {
+      "id": "pasted-content",
+      "category": "Website content and pasted text",
+      "origin": "User input and page content in the browser",
+      "processing": "In memory on the device: detection, replacement, restore",
+      "storage": {
+        "location": "Memory only",
+        "ttl": "Until the tab or session ends",
+        "encryption": "Not persisted"
+      },
+      "transmission": "none",
+      "purpose": "Detect PII and company secrets before text reaches an AI service",
+      "permissions": ["offscreen", "tabs"],
+      "storeDeclarations": {
+        "chrome": {
+          "websiteContent": true,
+          "personalCommunications": true,
+          "personallyIdentifiableInformation": true,
+          "userActivity": true
+        },
+        "edge": {
+          "dataHandled": true,
+          "sharedWithThirdParties": false,
+          "soldToThirdParties": false,
+          "transferredOffDevice": false,
+          "userInitiatedExport": false
+        }
+      },
+      "privacyPolicyAnchor": "privacy#pasted-content",
+      "evidence": {
+        "code": ["src/content/paste-interceptor.ts", "src/background/message-router.ts"],
+        "test": ["tests/background/message-validation-characterization.test.ts"]
+      },
+      "owner": "security",
+      "status": "verified",
+      "lastReviewed": "2026-12-19"
+    },
+    {
+      "id": "placeholder-mapping",
+      "category": "Reversible placeholder mapping",
+      "origin": "Generated locally from detected values",
+      "processing": "Encrypted in the local vault; restored only in the browser",
+      "storage": {
+        "location": "chrome.storage.local vault",
+        "ttl": "Vault retention policy",
+        "encryption": "AES-GCM via vault-crypto"
+      },
+      "transmission": "none",
+      "purpose": "Restore the original values in AI responses",
+      "permissions": ["storage"],
+      "storeDeclarations": {
+        "chrome": {
+          "personallyIdentifiableInformation": true,
+          "websiteContent": true
+        },
+        "edge": {
+          "dataHandled": true,
+          "sharedWithThirdParties": false,
+          "soldToThirdParties": false,
+          "transferredOffDevice": false,
+          "userInitiatedExport": false
+        }
+      },
+      "privacyPolicyAnchor": "privacy#vault",
+      "evidence": {
+        "code": ["src/shared/crypto/vault-crypto.ts", "src/shared/crypto/vault-key-store.ts"],
+        "test": ["tests/shared/vault-crypto-reject.test.ts", "tests/shared/vault-key-store.test.ts"]
+      },
+      "owner": "security",
+      "status": "verified",
+      "lastReviewed": "2026-12-19"
+    },
+    {
+      "id": "vault-data-key",
+      "category": "Vault key material",
+      "origin": "Generated on the device",
+      "processing": "Held in session storage; optionally wrapped by the OS keystore",
+      "storage": {
+        "location": "chrome.storage.session and OS keystore",
+        "ttl": "Browser session",
+        "encryption": "OS key wrap via the native host"
+      },
+      "transmission": "local-native-host",
+      "purpose": "Unlock the vault without storing a passphrase in plaintext",
+      "permissions": ["storage"],
+      "storeDeclarations": {
+        "chrome": {
+          "authenticationInformation": true
+        },
+        "edge": {
+          "dataHandled": true,
+          "sharedWithThirdParties": false,
+          "soldToThirdParties": false,
+          "transferredOffDevice": false,
+          "userInitiatedExport": false
+        }
+      },
+      "privacyPolicyAnchor": "privacy#vault-key",
+      "evidence": {
+        "code": ["src/shared/crypto/vault-key-store.ts", "src/shared/crypto/os-vault-key.ts"],
+        "test": ["tests/shared/vault-key-store.test.ts", "tests/shared/os-vault-key.test.ts"]
+      },
+      "owner": "security",
+      "status": "verified",
+      "lastReviewed": "2026-12-19"
+    },
+    {
+      "id": "company-secrets-rules",
+      "category": "Company secret rules and packs",
+      "origin": "Enterprise managed policy or signed company packs",
+      "processing": "Validated atomically, applied locally",
+      "storage": {
+        "location": "chrome.storage.local and managed storage",
+        "ttl": "Until the policy or pack changes",
+        "encryption": "Platform storage"
+      },
+      "transmission": "local-native-host",
+      "purpose": "Detect company-specific secrets with enterprise-owned rules",
+      "permissions": ["storage"],
+      "storeDeclarations": {
+        "chrome": {
+          "websiteContent": true
+        },
+        "edge": {
+          "dataHandled": true,
+          "sharedWithThirdParties": false,
+          "soldToThirdParties": false,
+          "transferredOffDevice": false,
+          "userInitiatedExport": false
+        }
+      },
+      "privacyPolicyAnchor": "privacy#company-secrets",
+      "evidence": {
+        "code": ["src/shared/company-rule-bundle.ts", "src/shared/managed-policy.ts"],
+        "test": ["tests/shared/company-rule-bundle-reject.test.ts"]
+      },
+      "owner": "product",
+      "status": "verified",
+      "lastReviewed": "2026-12-19"
+    },
+    {
+      "id": "audit-log",
+      "category": "Audit metadata",
+      "origin": "Local product actions",
+      "processing": "Hash-chained metadata log, locally verifiable",
+      "storage": {
+        "location": "chrome.storage.local",
+        "ttl": "Audit retention policy",
+        "encryption": "Integrity chain, not content encryption"
+      },
+      "transmission": "customer-initiated",
+      "purpose": "Prove that protection ran without storing content",
+      "permissions": ["storage"],
+      "storeDeclarations": {
+        "chrome": {
+          "userActivity": true
+        },
+        "edge": {
+          "dataHandled": true,
+          "sharedWithThirdParties": false,
+          "soldToThirdParties": false,
+          "transferredOffDevice": false,
+          "userInitiatedExport": true
+        }
+      },
+      "privacyPolicyAnchor": "privacy#audit",
+      "evidence": {
+        "code": ["src/shared/audit/audit-log.ts", "src/shared/audit/audit-anchor.ts"],
+        "test": ["tests/shared/audit-verify.test.ts"]
+      },
+      "owner": "security",
+      "status": "verified",
+      "lastReviewed": "2026-12-19"
+    },
+    {
+      "id": "settings-and-policy",
+      "category": "Settings and managed policy",
+      "origin": "User settings and enterprise policy",
+      "processing": "Normalized and merged locally",
+      "storage": {
+        "location": "chrome.storage.local and managed storage",
+        "ttl": "Until changed",
+        "encryption": "Platform storage"
+      },
+      "transmission": "none",
+      "purpose": "Configure protection, enforcement and locks",
+      "permissions": ["storage", "alarms"],
+      "storeDeclarations": {
+        "chrome": {},
+        "edge": {
+          "dataHandled": true,
+          "sharedWithThirdParties": false,
+          "soldToThirdParties": false,
+          "transferredOffDevice": false,
+          "userInitiatedExport": false
+        }
+      },
+      "privacyPolicyAnchor": "privacy#settings",
+      "evidence": {
+        "code": ["src/shared/managed-policy.ts", "schemas/managed-policy.json"]
+      },
+      "owner": "product",
+      "status": "verified",
+      "lastReviewed": "2026-12-19"
+    },
+    {
+      "id": "ai-site-registry",
+      "category": "AI site registry entries",
+      "origin": "Seed catalog and signed registry manifest",
+      "processing": "Validated locally, converted to DNR rules",
+      "storage": {
+        "location": "Bundled seed and local cache",
+        "ttl": "Manifest validity window",
+        "encryption": "Signature, not encryption"
+      },
+      "transmission": "none",
+      "purpose": "Block or warn AI directories and wrappers",
+      "permissions": [],
+      "storeDeclarations": {
+        "chrome": {},
+        "edge": {
+          "dataHandled": true,
+          "sharedWithThirdParties": false,
+          "soldToThirdParties": false,
+          "transferredOffDevice": false,
+          "userInitiatedExport": false
+        }
+      },
+      "privacyPolicyAnchor": "privacy#ki-blocker",
+      "evidence": {
+        "code": ["src/shared/ai-site-shield/registry.ts", "packs/ai-site-shield/seed.json"],
+        "test": ["tests/shared/ai-site-shield/managed-policy-integration.test.ts"]
+      },
+      "owner": "product",
+      "status": "verified",
+      "lastReviewed": "2026-12-19"
+    },
+    {
+      "id": "management-report-counters",
+      "category": "Aggregate management counters",
+      "origin": "Local event counters",
+      "processing": "Bucketed, Laplace-noised, k-suppressed on the device",
+      "storage": {
+        "location": "Local aggregate only",
+        "ttl": "13 months for aggregates",
+        "encryption": "No identifiers to protect"
+      },
+      "transmission": "aggregate-only",
+      "purpose": "Management reporting without content or device identity",
+      "permissions": [],
+      "storeDeclarations": {
+        "chrome": {},
+        "edge": {
+          "dataHandled": false,
+          "sharedWithThirdParties": false,
+          "soldToThirdParties": false,
+          "transferredOffDevice": false,
+          "userInitiatedExport": false
+        }
+      },
+      "privacyPolicyAnchor": "privacy#management-reporting",
+      "evidence": {
+        "code": ["src/shared/reporting/metric-catalog.ts", "src/shared/reporting/management-report.ts"],
+        "test": ["tests/shared/reporting/management-report.test.ts", "tests/shared/reporting/secure-aggregation.test.ts"]
+      },
+      "owner": "product",
+      "status": "verified",
+      "lastReviewed": "2026-12-19"
+    }
+  ]
+}
