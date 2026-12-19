@@ -40,7 +40,7 @@
     "audit:verify": "node scripts/audit-verify.js",
     "sbom": "node scripts/generate-sbom.js",
     "check:privacy-boundary": "node scripts/check-privacy-boundary.js",
-    "check:docs": "node scripts/check-docs.js && node scripts/check-doc-metrics.mjs && node scripts/check-doc-ids.mjs && node scripts/check-compatibility.mjs && node scripts/check-key-separation.mjs && node scripts/check-supply-chain.mjs && node scripts/check-browser-apis.mjs && node scripts/checks/check-structured-tables.js && node scripts/check-store-status.js && node scripts/check-release-docs.js",
+    "check:docs": "node scripts/check-docs.js && node scripts/check-doc-metrics.mjs && node scripts/check-doc-ids.mjs && node scripts/check-compatibility.mjs && node scripts/check-key-separation.mjs && node scripts/check-supply-chain.mjs && node scripts/check-browser-apis.mjs && node scripts/checks/check-structured-tables.js && node scripts/check-store-status.js && node scripts/check-release-docs.js && node scripts/check-site-claims.js",
     "check:supply-chain": "node scripts/check-supply-chain.mjs",
     "check:keys": "node scripts/check-key-separation.mjs",
     "docs:metrics": "node scripts/docs-metrics.mjs",
