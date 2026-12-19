@@ -559,6 +559,59 @@ export async function appendAuditEvent(
   });
 }
 
+/** Chain defect that failed verification; `firstBadSequence` names the offending event when known. */
+interface ChainDefect {
+  firstBadSequence?: number;
+  reason: AuditVerificationResult['reason'];
+}
+
+/** Verify one event against its predecessor and the chain's hash links. */
+async function verifyAuditEvent(
+  event: AuditEvent,
+  previous: AuditEvent | undefined,
+  firstSequence: number,
+  firstPrevHash: string,
+): Promise<ChainDefect | null> {
+  if (!isAuditEventShape(event)) {
+    const invalid = event as Partial<AuditEvent>;
+    return {
+      firstBadSequence: typeof invalid.sequence === 'number' ? invalid.sequence : undefined,
+      reason: 'shape',
+    };
+  }
+  const expectedSequence = previous === undefined ? firstSequence : previous.sequence + 1;
+  if (event.sequence !== expectedSequence) {
+    return { firstBadSequence: event.sequence, reason: 'sequence' };
+  }
+  const expectedPrev = previous === undefined ? firstPrevHash : previous.hash;
+  if (event.prevHash !== expectedPrev) {
+    return { firstBadSequence: event.sequence, reason: 'prev-hash' };
+  }
+  const { hash, ...withoutHash } = event;
+  if ((await sha256Hex(canonicalAuditEvent(withoutHash))) !== hash) {
+    return { firstBadSequence: event.sequence, reason: 'hash' };
+  }
+  return null;
+}
+
+/** Confirm the event list matches the checkpoint's count, first link, and head. */
+function verifyCheckpointConsistency(
+  events: AuditEvent[],
+  checkpoint: AuditCheckpoint,
+): ChainDefect | null {
+  const first = events[0];
+  const last = events[events.length - 1];
+  if (events.length !== checkpoint.count) return { reason: 'checkpoint-count' };
+  if (
+    first.sequence !== checkpoint.firstSequence
+    || first.prevHash !== checkpoint.firstPrevHash
+  ) {
+    return { reason: 'checkpoint-first' };
+  }
+  if (last.hash !== checkpoint.headHash) return { reason: 'checkpoint-head' };
+  return null;
+}
+
 export async function verifyAuditStore(
   store: AuditLogContainer & { checkpoint: AuditCheckpoint | null },
   rawKey: Uint8Array<ArrayBuffer> | null,
@@ -589,62 +642,20 @@ export async function verifyAuditStore(
   }
 
   for (let i = 0; i < store.events.length; i += 1) {
-    const event = store.events[i];
-    if (!isAuditEventShape(event)) {
-      const invalid = event as Partial<AuditEvent>;
-      return {
-        ok: false,
-        count: store.events.length,
-        checkpointOk,
-        firstBadSequence: typeof invalid.sequence === 'number' ? invalid.sequence : undefined,
-        reason: 'shape',
-      };
-    }
-    const expectedSequence = i === 0 ? store.checkpoint.firstSequence : store.events[i - 1].sequence + 1;
-    if (event.sequence !== expectedSequence) {
-      return {
-        ok: false,
-        count: store.events.length,
-        checkpointOk,
-        firstBadSequence: event.sequence,
-        reason: 'sequence',
-      };
-    }
-    const expectedPrev = i === 0 ? store.checkpoint.firstPrevHash : store.events[i - 1].hash;
-    if (event.prevHash !== expectedPrev) {
-      return {
-        ok: false,
-        count: store.events.length,
-        checkpointOk,
-        firstBadSequence: event.sequence,
-        reason: 'prev-hash',
-      };
-    }
-    const { hash, ...withoutHash } = event;
-    if ((await sha256Hex(canonicalAuditEvent(withoutHash))) !== hash) {
-      return {
-        ok: false,
-        count: store.events.length,
-        checkpointOk,
-        firstBadSequence: event.sequence,
-        reason: 'hash',
-      };
+    const mismatch = await verifyAuditEvent(
+      store.events[i],
+      i === 0 ? undefined : store.events[i - 1],
+      store.checkpoint.firstSequence,
+      store.checkpoint.firstPrevHash,
+    );
+    if (mismatch) {
+      return { ok: false, count: store.events.length, checkpointOk, ...mismatch };
     }
   }
 
-  const first = store.events[0];
-  const last = store.events[store.events.length - 1];
-  if (store.events.length !== store.checkpoint.count) {
-    return { ok: false, count: store.events.length, checkpointOk, reason: 'checkpoint-count' };
-  }
-  if (
-    first.sequence !== store.checkpoint.firstSequence
-    || first.prevHash !== store.checkpoint.firstPrevHash
-  ) {
-    return { ok: false, count: store.events.length, checkpointOk, reason: 'checkpoint-first' };
-  }
-  if (last.hash !== store.checkpoint.headHash) {
-    return { ok: false, count: store.events.length, checkpointOk, reason: 'checkpoint-head' };
+  const mismatch = verifyCheckpointConsistency(store.events, store.checkpoint);
+  if (mismatch) {
+    return { ok: false, count: store.events.length, checkpointOk, ...mismatch };
   }
 
   return { ok: true, count: store.events.length, checkpointOk };
