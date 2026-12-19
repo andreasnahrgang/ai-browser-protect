@@ -139,18 +139,23 @@ async function recordAuditBestEffort(input: AuditEventInput): Promise<void> {
   }
 }
 
-/** True when two rule lists contain the same rule IDs. */
-function sameRuleIds(left: unknown, right: unknown): boolean {
-  const ids = (rules: unknown): string => {
-    if (!Array.isArray(rules)) return "";
+/** True when two rule lists contain the same rules with the same content. */
+function sameRules(left: unknown, right: unknown): boolean {
+  const canonical = (rules: unknown): string => {
+    if (!Array.isArray(rules)) return "[]";
     return rules
-      .map((rule) => (
-        rule && typeof rule === "object" && "id" in rule ? String((rule as { id: unknown }).id) : ""
-      ))
+      .map((entry) => {
+        if (entry === null || typeof entry !== "object") return JSON.stringify(entry ?? null);
+        // Top-level keys sorted: key order in stored rules is not semantic.
+        const sorted = Object.fromEntries(
+          Object.entries(entry as Record<string, unknown>).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)),
+        );
+        return JSON.stringify(sorted);
+      })
       .sort()
-      .join("|");
+      .join("\n");
   };
-  return ids(left) === ids(right);
+  return canonical(left) === canonical(right);
 }
 
 async function recordDetectionAudit(
@@ -472,7 +477,7 @@ async function handleClearDevCompanyRules(sendResponse: SendResponse): Promise<v
     await chrome.storage.local.remove(COMPANY_SECRET_STORAGE_KEYS.DEV_RULES);
     // The last applied bundle is also the rollback target. Drop it only
     // when it is the dev bundle, so a company LKG survives a clear.
-    if (sameRuleIds(devRules, cachedRules)) {
+    if (sameRules(devRules, cachedRules)) {
       await chrome.storage.local.remove(COMPANY_SECRET_STORAGE_KEYS.CACHE);
     }
     await ensureOffscreen();

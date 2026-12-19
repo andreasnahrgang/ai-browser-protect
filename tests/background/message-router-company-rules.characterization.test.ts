@@ -256,21 +256,32 @@ describe('CLEAR_DEV_COMPANY_RULES', () => {
     expect(firstCallOrder(h.runCompanySecretsSync)).toBeLessThan(firstCallOrder(h.appendAudit));
   });
 
-  // BUG(pinned): sameRuleIds compares only IDs, so a company LKG with the same IDs but different patterns is deleted.
-  test('removes the cache when dev and cached rules share ids regardless of content', async () => {
+  // Regression (fixed 2026-12-19): the clear path used to compare only rule IDs,
+  // so a company LKG with the same IDs but different patterns was deleted.
+  test.each([
+    ['identical rules are fully equal', 'DEV-[A-Z]{3}', 'DEV-[A-Z]{3}', [[DEV_RULES_KEY], [CACHE_KEY]]],
+    ['same ids but different patterns are not equal', 'DEV-[A-Z]{3}', 'CORP-[A-Z]{3}', [[DEV_RULES_KEY]]],
+  ])('clears the cache only when dev and cached rules are fully equal (%s)', async (
+    _label, devPattern, cachedPattern, expectedRemovals,
+  ) => {
     const sharedId = 'same-rule-id';
+    const cache = { schemaVersion: 2, rules: [rule({ id: sharedId, pattern: cachedPattern })] };
     const h = await setupHarness({
       store: {
-        [DEV_RULES_KEY]: { schemaVersion: 2, rules: [rule({ id: sharedId, pattern: 'DEV-[A-Z]{3}' })] },
-        [CACHE_KEY]: { schemaVersion: 2, rules: [rule({ id: sharedId, pattern: 'CORP-[A-Z]{3}' })] },
+        [DEV_RULES_KEY]: { schemaVersion: 2, rules: [rule({ id: sharedId, pattern: devPattern })] },
+        [CACHE_KEY]: cache,
       },
     });
 
     const response = await h.send({ type: 'CLEAR_DEV_COMPANY_RULES' });
 
     expect(response).toEqual({ type: 'CLEAR_DEV_COMPANY_RULES_RESULT', payload: { success: true } });
-    expect(h.removeMock.mock.calls).toEqual([[DEV_RULES_KEY], [CACHE_KEY]]);
-    expect(h.store[CACHE_KEY]).toBeUndefined();
+    expect(h.removeMock.mock.calls).toEqual(expectedRemovals);
+    if (expectedRemovals.length === 2) {
+      expect(h.store[CACHE_KEY]).toBeUndefined();
+    } else {
+      expect(h.store[CACHE_KEY]).toBe(cache);
+    }
   });
 
   // BUG(pinned): CLEAR_DEV_COMPANY_RULES has no enabled/killSwitch/companySecrets guard, unlike APPLY and ROLLBACK.
