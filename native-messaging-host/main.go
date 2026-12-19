@@ -248,6 +248,23 @@ func requireValidKeyID(rawKeyID string) (rejection Response, valid bool) {
 	return Response{}, true
 }
 
+// resolveSiemPreamble is the shared opening of the three SIEM arms: parse
+// the request's wire config, then resolve it against the host-local
+// custody configuration. Order is fixed (ADR 0021 §2, T50): an invalid
+// wire payload fails with siemWireInvalid before any host config is read.
+func resolveSiemPreamble(logger *slog.Logger, rawSiem json.RawMessage) (cfg siem.Config, rejection Response, valid bool) {
+	wire, err := parseSiemWire(rawSiem)
+	if err != nil {
+		return cfg, failure(siemWireInvalid), false
+	}
+	cfg, err = resolveSiemConfig(wire)
+	if err != nil {
+		logger.Warn("siem_host_config_invalid", "error", err)
+		return cfg, failure("siem host config is invalid"), false
+	}
+	return cfg, Response{}, true
+}
+
 // handleRequest validates the envelope and dispatches one request. A panic is
 // converted into an error response so the host keeps serving the channel.
 func handleRequest(request Request, logger *slog.Logger) (response Response) {
@@ -490,14 +507,9 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 
 	case "GET_SIEM_STATUS":
 		// Strictly read-only (ADR 0021 §8): no send, no write, no secrets.
-		wire, err := parseSiemWire(request.Siem)
-		if err != nil {
-			return failure(siemWireInvalid)
-		}
-		cfg, err := resolveSiemConfig(wire)
-		if err != nil {
-			logger.Warn("siem_host_config_invalid", "error", err)
-			return failure("siem host config is invalid")
+		cfg, rejection, valid := resolveSiemPreamble(logger, request.Siem)
+		if !valid {
+			return rejection
 		}
 		spoolPath, err := resolveSiemSpoolPath()
 		if err != nil {
@@ -523,14 +535,9 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 	case "VALIDATE_SIEM_CONFIG":
 		// Checks the host-local config and TLS material, returns error classes
 		// only. Success means the check ran, not that the config is usable.
-		wire, err := parseSiemWire(request.Siem)
-		if err != nil {
-			return failure(siemWireInvalid)
-		}
-		cfg, err := resolveSiemConfig(wire)
-		if err != nil {
-			logger.Warn("siem_host_config_invalid", "error", err)
-			return failure("siem host config is invalid")
+		cfg, rejection, valid := resolveSiemPreamble(logger, request.Siem)
+		if !valid {
+			return rejection
 		}
 		encoded, err := json.Marshal(siem.ValidateConfig(cfg))
 		if err != nil {
@@ -547,14 +554,9 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 		if len(request.Events) == 0 {
 			return failure("audit batch empty")
 		}
-		wire, err := parseSiemWire(request.Siem)
-		if err != nil {
-			return failure(siemWireInvalid)
-		}
-		cfg, err := resolveSiemConfig(wire)
-		if err != nil {
-			logger.Warn("siem_host_config_invalid", "error", err)
-			return failure("siem host config is invalid")
+		cfg, rejection, valid := resolveSiemPreamble(logger, request.Siem)
+		if !valid {
+			return rejection
 		}
 		if !cfg.Enabled {
 			return failure("siem forwarding disabled or misconfigured")
@@ -574,6 +576,7 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 		// silent unauthenticated send or a bearer downgrade (ADR 0021 §3).
 		sender := siemSend
 		if sender == nil {
+			var err error
 			sender, err = siem.NewSender(cfg)
 			if err != nil {
 				logger.Warn("siem_auth_unavailable", "kind", siem.ErrorKindOf(err), "error", err)
