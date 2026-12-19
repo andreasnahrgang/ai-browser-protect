@@ -530,6 +530,101 @@ func handleValidateSiemConfig(rawSiem json.RawMessage, logger *slog.Logger) Resp
 	}
 }
 
+// prepareSiemForwarding resolves the wire config, host config, and sender for
+// AUDIT_BATCH. Guards fire in wire→host→auth order; a missing endpoint or
+// token is a clear error, never a send to a default target.
+func prepareSiemForwarding(rawSiem json.RawMessage, logger *slog.Logger) (cfg siem.Config, sender siem.Sender, rejection Response, valid bool) {
+	cfg, rejection, valid = resolveSiemPreamble(logger, rawSiem)
+	if !valid {
+		return cfg, nil, rejection, false
+	}
+	if !cfg.Enabled {
+		return cfg, nil, failure("siem forwarding disabled or misconfigured"), false
+	}
+
+	// Endpoint and token exist only host-locally (ADR 0021 §2, T50); a
+	// missing one is a clear error, never a send to a default target.
+	if cfg.Endpoint == "" {
+		return cfg, nil, failure("siem endpoint is not configured host-locally (siem-host.json)"), false
+	}
+	if cfg.AuthMode != siem.AuthModeMTLS && cfg.AuthToken == "" {
+		return cfg, nil, failure("siem authToken is not configured host-locally (siem-host.json)"), false
+	}
+
+	// Authentication is decided before anything is spooled: a missing
+	// bearer token or unusable certificate is a clear error, never a
+	// silent unauthenticated send or a bearer downgrade (ADR 0021 §3).
+	sender = siemSend
+	if sender == nil {
+		var err error
+		sender, err = siem.NewSender(cfg)
+		if err != nil {
+			logger.Warn("siem_auth_unavailable", "kind", siem.ErrorKindOf(err), "error", err)
+			return cfg, nil, failure("siem authentication is not available"), false
+		}
+	}
+	return cfg, sender, Response{}, true
+}
+
+// appendAndForward durably spools the batch and forwards best-effort within a
+// 10s budget. A forwarding failure is not a request failure: the events are
+// durably spooled and retried after the persisted backoff.
+func appendAndForward(cfg siem.Config, sender siem.Sender, events []string, logger *slog.Logger) (rejection Response, ok bool) {
+	spoolPath, err := resolveSiemSpoolPath()
+	if err != nil {
+		logger.Warn("siem_spool_path_failed", "error", err)
+		return failure("siem spool unavailable"), false
+	}
+	spool, err := siem.OpenSpool(spoolPath, cfg.MaxSpoolEntries)
+	if err != nil {
+		logger.Warn("siem_spool_open_failed", "error", err)
+		return failure("siem spool unavailable"), false
+	}
+	if err := spool.AppendBatch(eventsToBytes(events)); err != nil {
+		// Loud over silent: the whole batch is rejected, so the extension
+		// does not advance its cursor over partially spooled events.
+		logger.Warn("siem_event_rejected", "error", err)
+		return failure("an audit event was rejected"), false
+	}
+	if corrupt := spool.Corrupt(); corrupt > 0 {
+		logger.Warn("siem_spool_corrupt_lines_isolated", "lines", corrupt)
+	}
+
+	forwarder, err := siem.NewForwarder(cfg, spool, sender, nil)
+	if err != nil {
+		return failure("siem forwarder unavailable"), false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	if _, err := forwarder.TryForward(ctx); err != nil {
+		logger.Warn("siem_forward_deferred", "kind", siem.ErrorKindOf(err), "error", err)
+	}
+	return Response{}, true
+}
+
+// handleAuditBatch guards the batch, spools it durably, and forwards
+// best-effort. Success means accepted-and-spooled; a forwarding failure only
+// logs and retries later.
+func handleAuditBatch(events []string, lastSequence int64, rawSiem json.RawMessage, logger *slog.Logger) Response {
+	if len(events) == 0 {
+		return failure("audit batch empty")
+	}
+	cfg, sender, rejection, valid := prepareSiemForwarding(rawSiem, logger)
+	if !valid {
+		return rejection
+	}
+	if rejection, ok := appendAndForward(cfg, sender, events, logger); !ok {
+		return rejection
+	}
+	return Response{
+		ProtocolVersion: protocolVersion,
+		Success:         true,
+		HostVersion:     hostVersion,
+		Accepted:        len(events),
+		LastSequence:    lastSequence,
+	}
+}
+
 // handleRequest validates the envelope and dispatches one request. A panic is
 // converted into an error response so the host keeps serving the channel.
 func handleRequest(request Request, logger *slog.Logger) (response Response) {
@@ -603,77 +698,7 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 		return handleValidateSiemConfig(request.Siem, logger)
 
 	case "AUDIT_BATCH":
-		if len(request.Events) == 0 {
-			return failure("audit batch empty")
-		}
-		cfg, rejection, valid := resolveSiemPreamble(logger, request.Siem)
-		if !valid {
-			return rejection
-		}
-		if !cfg.Enabled {
-			return failure("siem forwarding disabled or misconfigured")
-		}
-
-		// Endpoint and token exist only host-locally (ADR 0021 §2, T50); a
-		// missing one is a clear error, never a send to a default target.
-		if cfg.Endpoint == "" {
-			return failure("siem endpoint is not configured host-locally (siem-host.json)")
-		}
-		if cfg.AuthMode != siem.AuthModeMTLS && cfg.AuthToken == "" {
-			return failure("siem authToken is not configured host-locally (siem-host.json)")
-		}
-
-		// Authentication is decided before anything is spooled: a missing
-		// bearer token or unusable certificate is a clear error, never a
-		// silent unauthenticated send or a bearer downgrade (ADR 0021 §3).
-		sender := siemSend
-		if sender == nil {
-			var err error
-			sender, err = siem.NewSender(cfg)
-			if err != nil {
-				logger.Warn("siem_auth_unavailable", "kind", siem.ErrorKindOf(err), "error", err)
-				return failure("siem authentication is not available")
-			}
-		}
-
-		spoolPath, err := resolveSiemSpoolPath()
-		if err != nil {
-			logger.Warn("siem_spool_path_failed", "error", err)
-			return failure("siem spool unavailable")
-		}
-		spool, err := siem.OpenSpool(spoolPath, cfg.MaxSpoolEntries)
-		if err != nil {
-			logger.Warn("siem_spool_open_failed", "error", err)
-			return failure("siem spool unavailable")
-		}
-		if err := spool.AppendBatch(eventsToBytes(request.Events)); err != nil {
-			// Loud over silent: the whole batch is rejected, so the extension
-			// does not advance its cursor over partially spooled events.
-			logger.Warn("siem_event_rejected", "error", err)
-			return failure("an audit event was rejected")
-		}
-		if corrupt := spool.Corrupt(); corrupt > 0 {
-			logger.Warn("siem_spool_corrupt_lines_isolated", "lines", corrupt)
-		}
-
-		forwarder, err := siem.NewForwarder(cfg, spool, sender, nil)
-		if err != nil {
-			return failure("siem forwarder unavailable")
-		}
-		// A forwarding failure is not a request failure: the events are
-		// durably spooled and retried after the persisted backoff.
-		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-		defer cancel()
-		if _, err := forwarder.TryForward(ctx); err != nil {
-			logger.Warn("siem_forward_deferred", "kind", siem.ErrorKindOf(err), "error", err)
-		}
-		return Response{
-			ProtocolVersion: protocolVersion,
-			Success:         true,
-			HostVersion:     hostVersion,
-			Accepted:        len(request.Events),
-			LastSequence:    request.LastSequence,
-		}
+		return handleAuditBatch(request.Events, request.LastSequence, request.Siem, logger)
 
 	default:
 		return failure("unknown request type")
