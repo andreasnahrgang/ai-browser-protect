@@ -423,6 +423,66 @@ func handleGetAuditAnchor(logger *slog.Logger) Response {
 	return anchorResponse(anchor)
 }
 
+func handleWrapVaultKey(keyID string, rawDataKey string, logger *slog.Logger) Response {
+	if rejection, valid := requireValidKeyID(keyID); !valid {
+		return rejection
+	}
+	dataKey, err := decodeDataKey(rawDataKey)
+	if err != nil {
+		return failure(err.Error())
+	}
+	wrapped, err := activeKeyWrapper.Wrap(keyID, dataKey)
+	if err != nil {
+		logger.Warn("os_wrap_failed", "error", err)
+		return failure("os keystore wrap failed")
+	}
+	return Response{
+		ProtocolVersion: protocolVersion,
+		Success:         true,
+		Provider:        activeKeyWrapper.Provider(),
+		KeyID:           keyID,
+		WrappedKey:      base64.StdEncoding.EncodeToString(wrapped),
+	}
+}
+
+func handleUnwrapVaultKey(keyID string, rawWrappedKey string, logger *slog.Logger) Response {
+	if rejection, valid := requireValidKeyID(keyID); !valid {
+		return rejection
+	}
+	wrapped, err := decodeWrappedKey(rawWrappedKey)
+	if err != nil {
+		return failure(err.Error())
+	}
+	dataKey, err := activeKeyWrapper.Unwrap(keyID, wrapped)
+	if err != nil {
+		logger.Warn("os_unwrap_failed", "error", err)
+		return failure("os keystore unwrap failed")
+	}
+	return Response{
+		ProtocolVersion: protocolVersion,
+		Success:         true,
+		Provider:        activeKeyWrapper.Provider(),
+		KeyID:           keyID,
+		DataKey:         encodeDataKey(dataKey),
+	}
+}
+
+func handleDeleteVaultKey(keyID string, logger *slog.Logger) Response {
+	if rejection, valid := requireValidKeyID(keyID); !valid {
+		return rejection
+	}
+	if err := activeKeyWrapper.Delete(keyID); err != nil {
+		logger.Warn("os_delete_failed", "error", err)
+		return failure("os keystore delete failed")
+	}
+	return Response{
+		ProtocolVersion: protocolVersion,
+		Success:         true,
+		Provider:        activeKeyWrapper.Provider(),
+		KeyID:           keyID,
+	}
+}
+
 // handleRequest validates the envelope and dispatches one request. A panic is
 // converted into an error response so the host keeps serving the channel.
 func handleRequest(request Request, logger *slog.Logger) (response Response) {
@@ -475,61 +535,13 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 		}
 
 	case "WRAP_VAULT_KEY":
-		if rejection, valid := requireValidKeyID(request.KeyID); !valid {
-			return rejection
-		}
-		dataKey, err := decodeDataKey(request.DataKey)
-		if err != nil {
-			return failure(err.Error())
-		}
-		wrapped, err := activeKeyWrapper.Wrap(request.KeyID, dataKey)
-		if err != nil {
-			logger.Warn("os_wrap_failed", "error", err)
-			return failure("os keystore wrap failed")
-		}
-		return Response{
-			ProtocolVersion: protocolVersion,
-			Success:         true,
-			Provider:        activeKeyWrapper.Provider(),
-			KeyID:           request.KeyID,
-			WrappedKey:      base64.StdEncoding.EncodeToString(wrapped),
-		}
+		return handleWrapVaultKey(request.KeyID, request.DataKey, logger)
 
 	case "UNWRAP_VAULT_KEY":
-		if rejection, valid := requireValidKeyID(request.KeyID); !valid {
-			return rejection
-		}
-		wrapped, err := decodeWrappedKey(request.WrappedKey)
-		if err != nil {
-			return failure(err.Error())
-		}
-		dataKey, err := activeKeyWrapper.Unwrap(request.KeyID, wrapped)
-		if err != nil {
-			logger.Warn("os_unwrap_failed", "error", err)
-			return failure("os keystore unwrap failed")
-		}
-		return Response{
-			ProtocolVersion: protocolVersion,
-			Success:         true,
-			Provider:        activeKeyWrapper.Provider(),
-			KeyID:           request.KeyID,
-			DataKey:         encodeDataKey(dataKey),
-		}
+		return handleUnwrapVaultKey(request.KeyID, request.WrappedKey, logger)
 
 	case "DELETE_VAULT_KEY":
-		if rejection, valid := requireValidKeyID(request.KeyID); !valid {
-			return rejection
-		}
-		if err := activeKeyWrapper.Delete(request.KeyID); err != nil {
-			logger.Warn("os_delete_failed", "error", err)
-			return failure("os keystore delete failed")
-		}
-		return Response{
-			ProtocolVersion: protocolVersion,
-			Success:         true,
-			Provider:        activeKeyWrapper.Provider(),
-			KeyID:           request.KeyID,
-		}
+		return handleDeleteVaultKey(request.KeyID, logger)
 
 	case "ANCHOR_AUDIT_CHECKPOINT":
 		return handleAnchorAuditCheckpoint(request.AuditAnchor, logger)
