@@ -137,7 +137,8 @@ MDM tool may read the local file; nothing is transmitted to DFKI or any other se
 audit log leaves your browser automatically in that build. The enterprise line adds an opt-in,
 metadata-only SIEM forwarding: a customer-controlled, bearer-authenticated webhook, enabled by
 managed policy, default off, sent by the native messaging host on the same device, never to DFKI.
-mTLS and CEF/OCSF formats are not implemented yet. See ADR 0007 and `docs/security/audit-log.md`.
+On first enable, forwarding starts at the current audit head, so events logged earlier are not
+forwarded. mTLS and CEF/OCSF formats are not implemented yet. See ADR 0007 and `docs/security/audit-log.md`.
 
 **What this means for the privacy policy.** Enterprise policy, the NMH, the audit log, and any
 future SIEM forwarding do not create a data flow to DFKI. They are either local configuration,
