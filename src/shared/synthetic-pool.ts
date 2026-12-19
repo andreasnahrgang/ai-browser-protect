@@ -214,11 +214,18 @@ function appendCycleSuffix(base: string, cycle: number): string {
   return `${base} ${cycle}`;
 }
 
-function buildEmail(personName: string, index: number): string {
-  const localBase = personName
+function emailLocalPart(personName: string): string {
+  return personName
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '.')
     .replace(/^\.+|\.+$/g, '');
+}
+
+function buildEmail(personName: string, index: number): string {
+  // A seed that sanitizes to nothing behaves like no seed: fall back to the
+  // pool person so the address is never just '@domain'.
+  const localBase =
+    emailLocalPart(personName) || emailLocalPart(pickFromPool(PERSON_POOL, index));
   const domain = EMAIL_DOMAIN_POOL[index % EMAIL_DOMAIN_POOL.length];
   return `${localBase}@${domain}`;
 }

@@ -62,9 +62,10 @@ describe('synthetic-pool characterization', () => {
         .toBe('j.d.o.neil@example.com');
     });
 
-    test('separator-only personSeed yields an empty local part', () => {
-      // BUG(pinned): EMAIL with a seed containing only separators produces the invalid address '@example.com' (documented, not fixed).
-      expect(generateSyntheticValue('EMAIL', 0, { personSeed: '---' })).toBe('@example.com');
+    test('separator-only personSeed falls back to the pool person', () => {
+      // Regression (fixed 2026-12-19): separator-only seeds used to yield the invalid address '@example.com'.
+      expect(generateSyntheticValue('EMAIL', 0, { personSeed: '---' })).toBe('jordan.park@example.com');
+      expect(generateSyntheticValue('EMAIL', 1, { personSeed: ' . ' })).toBe('casey.morrow@example.org');
     });
   });
 
