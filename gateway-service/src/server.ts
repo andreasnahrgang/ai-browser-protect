@@ -167,6 +167,158 @@ async function restoreStream(
   });
 }
 
+async function handleMcpScan(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  maxBodyBytes: number,
+  nerProvider: NerProvider | null
+): Promise<void> {
+  const body = parseObject(await readBody(req, maxBodyBytes));
+  if (body.phase !== 'request' && body.phase !== 'response') {
+    return json(res, 400, { error: 'bad request' });
+  }
+  const result = await scanMcpHookInput(
+    {
+      phase: body.phase,
+      tool: typeof body.tool === 'string' ? body.tool : undefined,
+      payload: body.payload,
+    },
+    { detect: detectorFor(nerProvider) }
+  );
+  return json(res, 200, result);
+}
+
+async function handleV1Analyze(
+  res: http.ServerResponse,
+  body: Record<string, unknown>,
+  nerProvider: NerProvider | null
+): Promise<void> {
+  const text = requireText(body);
+  const allow = Array.isArray(body.entities) ? body.entities.filter((e): e is string => typeof e === 'string') : null;
+  const findings = (await analyzeText(text, REGEX_ONLY, nerProvider)).filter(
+    (f) => !allow || allow.includes(f.entity_type)
+  );
+  return json(res, 200, { findings, count: findings.length });
+}
+
+async function handleV1Anonymize(
+  res: http.ServerResponse,
+  body: Record<string, unknown>,
+  nerProvider: NerProvider | null,
+  vault: MappingVault | null,
+  tenantId: string
+): Promise<void> {
+  const text = requireText(body);
+  const mapping: Record<string, string> = {};
+  const result = await redactText(
+    text,
+    REGEX_ONLY,
+    detectorFor(nerProvider),
+    (placeholder, value) => {
+      mapping[placeholder] = value;
+    }
+  );
+  const mappingId =
+    vault && Object.keys(mapping).length > 0 ? vault.store(tenantId, mapping) : undefined;
+  return json(res, 200, {
+    text: result.text,
+    replaced: result.replaced,
+    by_type: result.by_type,
+    ...(mappingId ? { mapping_id: mappingId } : {}),
+  });
+}
+
+async function handleV1Restore(
+  res: http.ServerResponse,
+  body: Record<string, unknown>,
+  vault: MappingVault | null,
+  tenantId: string
+): Promise<void> {
+  if (!vault) return json(res, 503, { error: 'vault is not configured' });
+  const text = requireText(body);
+  const mappingId = typeof body.mapping_id === 'string' ? body.mapping_id : '';
+  if (!mappingId) return json(res, 400, { error: 'mapping_id is required' });
+  const mapping = vault.resolve(mappingId, tenantId);
+  if (!mapping) return json(res, 404, { error: 'mapping not found or expired' });
+  let restored = text;
+  for (const [placeholder, value] of Object.entries(mapping)) {
+    restored = restored.split(placeholder).join(value);
+  }
+  return json(res, 200, { text: restored, restored: Object.keys(mapping).length });
+}
+
+async function handlePresidioAnalyze(
+  res: http.ServerResponse,
+  body: Record<string, unknown>,
+  nerProvider: NerProvider | null
+): Promise<void> {
+  const text = requireText(body);
+  const allow = Array.isArray(body.entities)
+    ? new Set(body.entities.filter((e): e is string => typeof e === 'string'))
+    : null;
+  const threshold = typeof body.score_threshold === 'number' ? body.score_threshold : 0;
+  const allowList = Array.isArray(body.allow_list)
+    ? new Set(body.allow_list.filter((e): e is string => typeof e === 'string'))
+    : null;
+  const findings = (await analyzeText(text, REGEX_ONLY, nerProvider))
+    .map((f) => ({ ...f, entity_type: toPresidioEntity(f.entity_type) }))
+    .filter((f) => (!allow || allow.has(f.entity_type)) && f.score >= threshold)
+    .filter((f) => !allowList?.has(text.slice(f.start, f.end)))
+    .map((f) => ({
+      entity_type: f.entity_type,
+      start: f.start_char,
+      end: f.end_char,
+      score: f.score,
+    }));
+  return json(res, 200, findings);
+}
+
+async function handlePresidioAnonymize(
+  res: http.ServerResponse,
+  body: Record<string, unknown>
+): Promise<void> {
+  const text = requireText(body);
+  const results = Array.isArray(body.analyzer_results)
+    ? (body.analyzer_results as PresidioAnalyzerResult[])
+    : [];
+  const anonymizers: PresidioAnonymizers =
+    typeof body.anonymizers === 'object' && body.anonymizers !== null
+      ? (body.anonymizers as PresidioAnonymizers)
+      : {};
+  // Presidio offsets are code points; the string operations need UTF-16.
+  // Out-of-range or reversed results are ignored instead of clamped.
+  const codePointLength = Array.from(text).length;
+  const utf16Results = results
+    .filter(
+      (r) =>
+        Number.isFinite(r.start) &&
+        Number.isFinite(r.end) &&
+        r.start >= 0 &&
+        r.end > r.start &&
+        r.end <= codePointLength
+    )
+    .map((r) => ({
+      ...r,
+      start: codePointIndexToUtf16(text, r.start),
+      end: codePointIndexToUtf16(text, r.end),
+    }));
+  const anonymized = anonymizePresidio(
+    text,
+    utf16Results,
+    operatorFor(anonymizers),
+    anonymizers.DEFAULT?.masking_char ?? '*',
+    maskCharFor(anonymizers)
+  );
+  return json(res, 200, {
+    text: anonymized.text,
+    items: anonymized.items.map((item) => ({
+      ...item,
+      start: utf16IndexToCodePoint(text, item.start),
+      end: utf16IndexToCodePoint(text, item.end),
+    })),
+  });
+}
+
 async function routeRequest(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -227,129 +379,28 @@ async function routeRequest(
   }
 
   if (route === 'POST /v1/mcp/scan') {
-    const body = parseObject(await readBody(req, maxBodyBytes));
-    if (body.phase !== 'request' && body.phase !== 'response') {
-      return json(res, 400, { error: 'bad request' });
-    }
-    const result = await scanMcpHookInput(
-      {
-        phase: body.phase,
-        tool: typeof body.tool === 'string' ? body.tool : undefined,
-        payload: body.payload,
-      },
-      { detect: detectorFor(nerProvider) }
-    );
-    return json(res, 200, result);
+    return handleMcpScan(req, res, maxBodyBytes, nerProvider);
   }
 
   const body = parseObject(await readBody(req, maxBodyBytes));
 
   if (route === 'POST /v1/analyze') {
-    const text = requireText(body);
-    const allow = Array.isArray(body.entities) ? body.entities.filter((e): e is string => typeof e === 'string') : null;
-    const findings = (await analyzeText(text, REGEX_ONLY, nerProvider)).filter(
-      (f) => !allow || allow.includes(f.entity_type)
-    );
-    return json(res, 200, { findings, count: findings.length });
+    return handleV1Analyze(res, body, nerProvider);
   }
 
   if (route === 'POST /v1/anonymize') {
-    const text = requireText(body);
-    const mapping: Record<string, string> = {};
-    const result = await redactText(
-      text,
-      REGEX_ONLY,
-      detectorFor(nerProvider),
-      (placeholder, value) => {
-        mapping[placeholder] = value;
-      }
-    );
-    const mappingId =
-      vault && Object.keys(mapping).length > 0 ? vault.store(tenantId, mapping) : undefined;
-    return json(res, 200, {
-      text: result.text,
-      replaced: result.replaced,
-      by_type: result.by_type,
-      ...(mappingId ? { mapping_id: mappingId } : {}),
-    });
+    return handleV1Anonymize(res, body, nerProvider, vault, tenantId);
   }
   if (route === 'POST /v1/restore') {
-    if (!vault) return json(res, 503, { error: 'vault is not configured' });
-    const text = requireText(body);
-    const mappingId = typeof body.mapping_id === 'string' ? body.mapping_id : '';
-    if (!mappingId) return json(res, 400, { error: 'mapping_id is required' });
-    const mapping = vault.resolve(mappingId, tenantId);
-    if (!mapping) return json(res, 404, { error: 'mapping not found or expired' });
-    let restored = text;
-    for (const [placeholder, value] of Object.entries(mapping)) {
-      restored = restored.split(placeholder).join(value);
-    }
-    return json(res, 200, { text: restored, restored: Object.keys(mapping).length });
+    return handleV1Restore(res, body, vault, tenantId);
   }
 
   if (route === 'POST /analyze') {
-    const text = requireText(body);
-    const allow = Array.isArray(body.entities)
-      ? new Set(body.entities.filter((e): e is string => typeof e === 'string'))
-      : null;
-    const threshold = typeof body.score_threshold === 'number' ? body.score_threshold : 0;
-    const allowList = Array.isArray(body.allow_list)
-      ? new Set(body.allow_list.filter((e): e is string => typeof e === 'string'))
-      : null;
-    const findings = (await analyzeText(text, REGEX_ONLY, nerProvider))
-      .map((f) => ({ ...f, entity_type: toPresidioEntity(f.entity_type) }))
-      .filter((f) => (!allow || allow.has(f.entity_type)) && f.score >= threshold)
-      .filter((f) => !allowList?.has(text.slice(f.start, f.end)))
-      .map((f) => ({
-        entity_type: f.entity_type,
-        start: f.start_char,
-        end: f.end_char,
-        score: f.score,
-      }));
-    return json(res, 200, findings);
+    return handlePresidioAnalyze(res, body, nerProvider);
   }
 
   if (route === 'POST /anonymize') {
-    const text = requireText(body);
-    const results = Array.isArray(body.analyzer_results)
-      ? (body.analyzer_results as PresidioAnalyzerResult[])
-      : [];
-    const anonymizers: PresidioAnonymizers =
-      typeof body.anonymizers === 'object' && body.anonymizers !== null
-        ? (body.anonymizers as PresidioAnonymizers)
-        : {};
-    // Presidio offsets are code points; the string operations need UTF-16.
-    // Out-of-range or reversed results are ignored instead of clamped.
-    const codePointLength = Array.from(text).length;
-    const utf16Results = results
-      .filter(
-        (r) =>
-          Number.isFinite(r.start) &&
-          Number.isFinite(r.end) &&
-          r.start >= 0 &&
-          r.end > r.start &&
-          r.end <= codePointLength
-      )
-      .map((r) => ({
-        ...r,
-        start: codePointIndexToUtf16(text, r.start),
-        end: codePointIndexToUtf16(text, r.end),
-      }));
-    const anonymized = anonymizePresidio(
-      text,
-      utf16Results,
-      operatorFor(anonymizers),
-      anonymizers.DEFAULT?.masking_char ?? '*',
-      maskCharFor(anonymizers)
-    );
-    return json(res, 200, {
-      text: anonymized.text,
-      items: anonymized.items.map((item) => ({
-        ...item,
-        start: utf16IndexToCodePoint(text, item.start),
-        end: utf16IndexToCodePoint(text, item.end),
-      })),
-    });
+    return handlePresidioAnonymize(res, body);
   }
 
   return json(res, 404, { error: 'not found' });
