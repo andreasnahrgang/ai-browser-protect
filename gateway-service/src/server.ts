@@ -128,6 +128,45 @@ function requireText(body: Record<string, unknown>): string {
   return body.text;
 }
 
+// Both streaming restore routes share this pump: resolve the mapping, then
+// push raw request chunks through the route's restorer. Streaming bodies
+// bypass maxBodyBytes by design (pinned by characterization).
+type StreamingRestorer = { push(chunk: string): string; flush(): string };
+type MappingRecord = NonNullable<ReturnType<MappingVault['resolve']>>;
+
+async function restoreStream(
+  req: http.IncomingMessage,
+  res: http.ServerResponse,
+  vault: MappingVault | null,
+  tenantId: string,
+  createRestorer: (mapping: MappingRecord) => StreamingRestorer,
+  contentType: string,
+): Promise<void> {
+  if (!vault) return json(res, 503, { error: 'vault is not configured' });
+  const mappingId =
+    new URL(req.url ?? '/', 'http://localhost').searchParams.get('mapping_id') ?? '';
+  if (!mappingId) return json(res, 400, { error: 'mapping_id is required' });
+  const mapping = vault.resolve(mappingId, tenantId);
+  if (!mapping) return json(res, 404, { error: 'mapping not found or expired' });
+  const restorer = createRestorer(mapping);
+  const decoder = new StringDecoder('utf8');
+  res.writeHead(200, { 'content-type': contentType });
+  await new Promise<void>((resolve) => {
+    req.on('data', (chunk: Buffer) => {
+      const restoredChunk = restorer.push(decoder.write(chunk));
+      if (restoredChunk) res.write(restoredChunk);
+    });
+    req.on('end', () => {
+      res.end(restorer.push(decoder.end()) + restorer.flush());
+      resolve();
+    });
+    req.on('error', () => {
+      res.destroy();
+      resolve();
+    });
+  });
+}
+
 async function routeRequest(
   req: http.IncomingMessage,
   res: http.ServerResponse,
@@ -164,59 +203,27 @@ async function routeRequest(
     return json(res, 401, { error: 'unauthorized' });
   }
 
-  // Must run before the shared JSON body parse: this route consumes raw text.
+  // Both streaming restore routes run before the shared JSON body parse:
+  // they consume raw text, so maxBodyBytes never applies (pinned by tests).
   if (route === 'POST /v1/restore/stream') {
-    if (!vault) return json(res, 503, { error: 'vault is not configured' });
-    const mappingId =
-      new URL(req.url ?? '/', 'http://localhost').searchParams.get('mapping_id') ?? '';
-    if (!mappingId) return json(res, 400, { error: 'mapping_id is required' });
-    const mapping = vault.resolve(mappingId, tenantId);
-    if (!mapping) return json(res, 404, { error: 'mapping not found or expired' });
-    const restorer = new PlaceholderStreamRestorer(new Map(Object.entries(mapping)));
-    const decoder = new StringDecoder('utf8');
-    res.writeHead(200, { 'content-type': 'text/plain; charset=utf-8' });
-    await new Promise<void>((resolve) => {
-      req.on('data', (chunk: Buffer) => {
-        const restoredChunk = restorer.push(decoder.write(chunk));
-        if (restoredChunk) res.write(restoredChunk);
-      });
-      req.on('end', () => {
-        res.end(restorer.push(decoder.end()) + restorer.flush());
-        resolve();
-      });
-      req.on('error', () => {
-        res.destroy();
-        resolve();
-      });
-    });
-    return;
+    return restoreStream(
+      req,
+      res,
+      vault,
+      tenantId,
+      (mapping) => new PlaceholderStreamRestorer(new Map(Object.entries(mapping))),
+      'text/plain; charset=utf-8',
+    );
   }
-
   if (route === 'POST /v1/restore/sse') {
-    if (!vault) return json(res, 503, { error: 'vault is not configured' });
-    const mappingId =
-      new URL(req.url ?? '/', 'http://localhost').searchParams.get('mapping_id') ?? '';
-    if (!mappingId) return json(res, 400, { error: 'mapping_id is required' });
-    const mapping = vault.resolve(mappingId, tenantId);
-    if (!mapping) return json(res, 404, { error: 'mapping not found or expired' });
-    const restorer = new SseRestoringTransformer(new Map(Object.entries(mapping)));
-    const decoder = new StringDecoder('utf8');
-    res.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8' });
-    await new Promise<void>((resolve) => {
-      req.on('data', (chunk: Buffer) => {
-        const restoredChunk = restorer.push(decoder.write(chunk));
-        if (restoredChunk) res.write(restoredChunk);
-      });
-      req.on('end', () => {
-        res.end(restorer.push(decoder.end()) + restorer.flush());
-        resolve();
-      });
-      req.on('error', () => {
-        res.destroy();
-        resolve();
-      });
-    });
-    return;
+    return restoreStream(
+      req,
+      res,
+      vault,
+      tenantId,
+      (mapping) => new SseRestoringTransformer(new Map(Object.entries(mapping))),
+      'text/event-stream; charset=utf-8',
+    );
   }
 
   if (route === 'POST /v1/mcp/scan') {
