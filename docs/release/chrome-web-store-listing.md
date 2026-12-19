@@ -212,7 +212,7 @@ Brand asset sources live under `docs/assets/`. The Developer Dashboard does not 
 
 | Store slot | Asset(s) | Notes |
 |---|---|---|
-| 128×128 store icon | `dist/icons/icon-128.png` (shield only) | wordmark would be unreadable at this size; do not use the combined logo here. |
+| 128×128 store icon | `dist/assets/icons/icon128.png` (shield only) | wordmark would be unreadable at this size; do not use the combined logo here. |
 | Small promo tile (440×280) | `docs/assets/logo-privacy-guardrail-by-dfki-black.png` on a light background | the "by DFKI" variant exists precisely for this slot — there is no room to place two separate marks. |
 | Large promo tile (920×680) and marquee (1400×560) | `docs/assets/logo-privacy-guardrail-black.png` aligned left; `docs/assets/dfki_Logo_digital_black.png` aligned right | match the README hero treatment: separate marks, no connecting glyph or shared frame. |
 | Screenshots (1280×800) | DSA badge (`docs/assets/dsa-logo.png`) + DFKI mark in a small footer strip, **only on the "credits/about" screenshot** | do not stamp affiliation logos on every screenshot — reviewers and users read it as noise. |
