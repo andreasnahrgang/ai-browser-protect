@@ -238,6 +238,16 @@ func anchorResponse(anchor auditAnchor) Response {
 	}
 }
 
+// requireValidKeyID is the shared guard of the three vault-key arms: an
+// invalid wire key ID fails the request with the raw validation error,
+// before any key material is touched.
+func requireValidKeyID(rawKeyID string) (rejection Response, valid bool) {
+	if err := validateKeyID(rawKeyID); err != nil {
+		return failure(err.Error()), false
+	}
+	return Response{}, true
+}
+
 // handleRequest validates the envelope and dispatches one request. A panic is
 // converted into an error response so the host keeps serving the channel.
 func handleRequest(request Request, logger *slog.Logger) (response Response) {
@@ -382,8 +392,8 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 		}
 
 	case "WRAP_VAULT_KEY":
-		if err := validateKeyID(request.KeyID); err != nil {
-			return failure(err.Error())
+		if rejection, valid := requireValidKeyID(request.KeyID); !valid {
+			return rejection
 		}
 		dataKey, err := decodeDataKey(request.DataKey)
 		if err != nil {
@@ -403,8 +413,8 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 		}
 
 	case "UNWRAP_VAULT_KEY":
-		if err := validateKeyID(request.KeyID); err != nil {
-			return failure(err.Error())
+		if rejection, valid := requireValidKeyID(request.KeyID); !valid {
+			return rejection
 		}
 		wrapped, err := decodeWrappedKey(request.WrappedKey)
 		if err != nil {
@@ -424,8 +434,8 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 		}
 
 	case "DELETE_VAULT_KEY":
-		if err := validateKeyID(request.KeyID); err != nil {
-			return failure(err.Error())
+		if rejection, valid := requireValidKeyID(request.KeyID); !valid {
+			return rejection
 		}
 		if err := activeKeyWrapper.Delete(request.KeyID); err != nil {
 			logger.Warn("os_delete_failed", "error", err)
