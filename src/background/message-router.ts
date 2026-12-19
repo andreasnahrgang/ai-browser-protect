@@ -9,6 +9,7 @@ import type {
   Message,
   NerStatusResponse,
   PiiResultResponse,
+  Settings,
   SystemCompatibilityStatusResponse,
 } from "../shared/message-types";
 import { loadSettings, saveSettings, logFeedback } from "../shared/storage";
@@ -57,6 +58,11 @@ import {
 /** Render a thrown value as a response-safe message string. */
 function toErrorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
+}
+
+/** Company rules cannot run: extension or company secrets disabled, or the kill switch is active. */
+function companyRulesLocked(settings: Settings): boolean {
+  return !settings.enabled || settings.killSwitch === true || !settings.companySecrets?.enabled;
 }
 
 async function persistResolvedNerModel(config: DetectPiiRequest["payload"]["config"]): Promise<void> {
@@ -348,7 +354,7 @@ async function handleGetCompanySecretsStatus(sendResponse: SendResponse): Promis
 
 async function handleRollbackCompanyRules(sendResponse: SendResponse): Promise<void> {
   const settings = await loadSettings();
-  if (!settings.enabled || settings.killSwitch === true || !settings.companySecrets?.enabled) {
+  if (companyRulesLocked(settings)) {
     sendResponse({
       type: "ROLLBACK_COMPANY_RULES_RESULT",
       payload: {
@@ -388,7 +394,7 @@ async function handleApplyDevCompanyRules(
   sendResponse: SendResponse,
 ): Promise<void> {
   const settings = await loadSettings();
-  if (!settings.enabled || settings.killSwitch === true || !settings.companySecrets?.enabled) {
+  if (companyRulesLocked(settings)) {
     sendResponse({
       type: "APPLY_DEV_COMPANY_RULES_RESULT",
       payload: {
@@ -466,6 +472,23 @@ async function handleClearDevCompanyRules(sendResponse: SendResponse): Promise<v
   }
 }
 
+/** NER is globally off: answer with the fixed off-status envelope. */
+function respondNerOff(sendResponse: SendResponse): void {
+  sendResponse({
+    type: "NER_STATUS",
+    payload: fallbackNerStatus("off", "Local AI detection is turned off."),
+  } satisfies NerStatusResponse);
+}
+
+/** NER status envelope for a failed offscreen operation. */
+function nerFallbackStatus(
+  config: ReturnType<typeof detectionOptionsFromSettings>,
+  settings: Settings,
+  error: unknown,
+): ReturnType<typeof fallbackNerStatus> {
+  return fallbackNerStatus(config.ner_provider ?? settings.nerProvider, toErrorMessage(error));
+}
+
 async function handleGetNerStatus(
   message: RoutedMessage<"GET_NER_STATUS">,
   sendResponse: SendResponse,
@@ -473,10 +496,7 @@ async function handleGetNerStatus(
   const settings = await loadSettings();
   const config = detectionOptionsFromSettings(settings, message.payload?.config);
   if (config.ner_provider === "off") {
-    sendResponse({
-      type: "NER_STATUS",
-      payload: fallbackNerStatus("off", "Local AI detection is turned off."),
-    } satisfies NerStatusResponse);
+    respondNerOff(sendResponse);
     return;
   }
 
@@ -490,10 +510,7 @@ async function handleGetNerStatus(
   } catch (err) {
     sendResponse({
       type: "NER_STATUS",
-      payload: fallbackNerStatus(
-        config.ner_provider ?? settings.nerProvider,
-        toErrorMessage(err),
-      ),
+      payload: nerFallbackStatus(config, settings, err),
     } satisfies NerStatusResponse);
   }
 }
@@ -532,10 +549,7 @@ async function handleWarmUpLocalAi(
   const settings = await loadSettings();
   const config = detectionOptionsFromSettings(settings, message.payload?.config);
   if (config.ner_provider === "off") {
-    sendResponse({
-      type: "NER_STATUS",
-      payload: fallbackNerStatus("off", "Local AI detection is turned off."),
-    } satisfies NerStatusResponse);
+    respondNerOff(sendResponse);
     return;
   }
 
@@ -554,10 +568,7 @@ async function handleWarmUpLocalAi(
     await persistWarmupOutcome(status.payload);
     sendResponse(status);
   } catch (err) {
-    const fallback = fallbackNerStatus(
-      config.ner_provider ?? settings.nerProvider,
-      toErrorMessage(err),
-    );
+    const fallback = nerFallbackStatus(config, settings, err);
     await persistWarmupOutcome(fallback);
     sendResponse({ type: "NER_STATUS", payload: fallback } satisfies NerStatusResponse);
   }
