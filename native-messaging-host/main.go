@@ -265,8 +265,6 @@ func resolveSiemPreamble(logger *slog.Logger, rawSiem json.RawMessage) (cfg siem
 	return cfg, Response{}, true
 }
 
-// handleRequest validates the envelope and dispatches one request. A panic is
-// converted into an error response so the host keeps serving the channel.
 func handleGetRules(logger *slog.Logger) Response {
 	// A signed tenant pack takes precedence over the legacy rules file.
 	// If a pack is active but does not verify, the host says so instead of
@@ -347,6 +345,86 @@ func handleFetchRules(url, signatureURL string, logger *slog.Logger) Response {
 	return rulesResponse(loaded)
 }
 
+func handleReportStatus(status json.RawMessage, logger *slog.Logger) Response {
+	if len(status) == 0 {
+		return failure("status is required")
+	}
+	snapshot, err := fleet.Parse(status)
+	if err != nil {
+		logger.Warn("fleet_status_rejected", "error", err)
+		return failure(err.Error())
+	}
+	snapshot.HostVersion = &hostVersion
+	path, err := resolveFleetStatusPath()
+	if err != nil {
+		logger.Warn("fleet_status_path_failed", "error", err)
+		return failure("fleet status path is unavailable")
+	}
+	snapshot, err = fleet.Write(snapshot, path)
+	if err != nil {
+		logger.Warn("fleet_status_write_failed", "error", err)
+		return failure("fleet status could not be written")
+	}
+	return statusResponse(path, snapshot)
+}
+
+func handleGetStatus(logger *slog.Logger) Response {
+	path, err := resolveFleetStatusPath()
+	if err != nil {
+		logger.Warn("fleet_status_path_failed", "error", err)
+		return failure("fleet status path is unavailable")
+	}
+	snapshot, err := fleet.Read(path)
+	if err != nil {
+		return failure("no fleet status has been reported")
+	}
+	return statusResponse(path, snapshot)
+}
+
+func handleAnchorAuditCheckpoint(rawAnchor json.RawMessage, logger *slog.Logger) Response {
+	if len(rawAnchor) == 0 {
+		return failure("audit anchor is required")
+	}
+	anchor, err := parseAuditAnchor(rawAnchor)
+	if err != nil {
+		logger.Warn("audit_anchor_rejected", "error", err)
+		return failure(err.Error())
+	}
+	path, err := resolveAuditAnchorPath()
+	if err != nil {
+		logger.Warn("audit_anchor_path_failed", "error", err)
+		return failure("audit anchor path is unavailable")
+	}
+	if err := writeAuditAnchor(path, anchor); err != nil {
+		logger.Warn("audit_anchor_write_failed", "error", err)
+		return failure("audit anchor could not be written")
+	}
+	return anchorResponse(anchor)
+}
+
+func handleGetAuditAnchor(logger *slog.Logger) Response {
+	path, err := resolveAuditAnchorPath()
+	if err != nil {
+		logger.Warn("audit_anchor_path_failed", "error", err)
+		return failure("audit anchor path is unavailable")
+	}
+	anchor, err := readAuditAnchor(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return Response{
+				ProtocolVersion: protocolVersion,
+				Success:         true,
+				HostVersion:     hostVersion,
+			}
+		}
+		logger.Warn("audit_anchor_read_failed", "error", err)
+		return failure("stored audit anchor is invalid")
+	}
+	return anchorResponse(anchor)
+}
+
+// handleRequest validates the envelope and dispatches one request. A panic is
+// converted into an error response so the host keeps serving the channel.
 func handleRequest(request Request, logger *slog.Logger) (response Response) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
@@ -370,38 +448,10 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 		return handleHealth()
 
 	case "REPORT_STATUS":
-		if len(request.Status) == 0 {
-			return failure("status is required")
-		}
-		snapshot, err := fleet.Parse(request.Status)
-		if err != nil {
-			logger.Warn("fleet_status_rejected", "error", err)
-			return failure(err.Error())
-		}
-		snapshot.HostVersion = &hostVersion
-		path, err := resolveFleetStatusPath()
-		if err != nil {
-			logger.Warn("fleet_status_path_failed", "error", err)
-			return failure("fleet status path is unavailable")
-		}
-		snapshot, err = fleet.Write(snapshot, path)
-		if err != nil {
-			logger.Warn("fleet_status_write_failed", "error", err)
-			return failure("fleet status could not be written")
-		}
-		return statusResponse(path, snapshot)
+		return handleReportStatus(request.Status, logger)
 
 	case "GET_STATUS":
-		path, err := resolveFleetStatusPath()
-		if err != nil {
-			logger.Warn("fleet_status_path_failed", "error", err)
-			return failure("fleet status path is unavailable")
-		}
-		snapshot, err := fleet.Read(path)
-		if err != nil {
-			return failure("no fleet status has been reported")
-		}
-		return statusResponse(path, snapshot)
+		return handleGetStatus(logger)
 
 	case "GET_POLICY":
 		return handleGetPolicy(request.LastRollbackCounter, logger)
@@ -482,44 +532,10 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 		}
 
 	case "ANCHOR_AUDIT_CHECKPOINT":
-		if len(request.AuditAnchor) == 0 {
-			return failure("audit anchor is required")
-		}
-		anchor, err := parseAuditAnchor(request.AuditAnchor)
-		if err != nil {
-			logger.Warn("audit_anchor_rejected", "error", err)
-			return failure(err.Error())
-		}
-		path, err := resolveAuditAnchorPath()
-		if err != nil {
-			logger.Warn("audit_anchor_path_failed", "error", err)
-			return failure("audit anchor path is unavailable")
-		}
-		if err := writeAuditAnchor(path, anchor); err != nil {
-			logger.Warn("audit_anchor_write_failed", "error", err)
-			return failure("audit anchor could not be written")
-		}
-		return anchorResponse(anchor)
+		return handleAnchorAuditCheckpoint(request.AuditAnchor, logger)
 
 	case "GET_AUDIT_ANCHOR":
-		path, err := resolveAuditAnchorPath()
-		if err != nil {
-			logger.Warn("audit_anchor_path_failed", "error", err)
-			return failure("audit anchor path is unavailable")
-		}
-		anchor, err := readAuditAnchor(path)
-		if err != nil {
-			if errors.Is(err, os.ErrNotExist) {
-				return Response{
-					ProtocolVersion: protocolVersion,
-					Success:         true,
-					HostVersion:     hostVersion,
-				}
-			}
-			logger.Warn("audit_anchor_read_failed", "error", err)
-			return failure("stored audit anchor is invalid")
-		}
-		return anchorResponse(anchor)
+		return handleGetAuditAnchor(logger)
 
 	case "GET_SIEM_STATUS":
 		// Strictly read-only (ADR 0021 §8): no send, no write, no secrets.
