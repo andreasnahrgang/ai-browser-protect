@@ -54,6 +54,11 @@ import {
   saveSystemCheckResult,
 } from "../shared/system-check-storage";
 
+/** Render a thrown value as a response-safe message string. */
+function toErrorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
+}
+
 async function persistResolvedNerModel(config: DetectPiiRequest["payload"]["config"]): Promise<void> {
   if (config?.ner_provider !== "transformers" || !config.ner_model) return;
 
@@ -96,9 +101,7 @@ export function registerBackgroundMessageRouter(): void {
     handleMessage(message, sender, safeSendResponse).catch((err) => {
       console.error('[PG:background] Message handling failed:', err);
       if (!responded) {
-        safeSendResponse({
-          error: err instanceof Error ? err.message : String(err),
-        });
+        safeSendResponse({ error: toErrorMessage(err) });
       }
     });
     return true; // keep channel open for async response
@@ -118,6 +121,15 @@ async function recordAudit(input: AuditEventInput): Promise<void> {
     // Never log the event payload or error message: both could contain data
     // outside the audit schema's guarantees.
     console.warn("[PG:audit] append failed:", error instanceof Error ? error.name : "unknown");
+  }
+}
+
+/** Fire-and-forget audit append; callers control await/timing, failures are swallowed. */
+async function recordAuditBestEffort(input: AuditEventInput): Promise<void> {
+  try {
+    await appendConfiguredAuditEvent(input);
+  } catch {
+    // Swallow: a failed audit append must never break the user flow.
   }
 }
 
@@ -281,7 +293,7 @@ async function handleDetectPii(
     sendResponse({
       type: "PII_RESULT",
       payload: { requestId: message.payload.requestId, spans: [], timings: { totalMs: 0 } },
-      error: err instanceof Error ? err.message : String(err),
+      error: toErrorMessage(err),
     });
   }
 }
@@ -311,12 +323,12 @@ async function handleAdapterHealth(
   );
   await chrome.storage.local.set({ [ADAPTER_HEALTH_STORAGE_KEY]: trimmed });
   if (!message.payload.inputFound && previous?.inputFound !== false) {
-    void appendConfiguredAuditEvent({
+    void recordAuditBestEffort({
       type: "error",
       severity: "warning",
       source: "content",
       errorCode: "adapter-input-missing",
-    }).catch(() => undefined);
+    });
   }
   sendResponse({ success: true });
 }
@@ -349,12 +361,12 @@ async function handleRollbackCompanyRules(sendResponse: SendResponse): Promise<v
   }
   try {
     const result = await rollbackCompanyRules();
-    await appendConfiguredAuditEvent({
+    await recordAuditBestEffort({
       type: "policy.changed",
       severity: "warning",
       source: "background",
       reasonCode: "company-rules-rollback",
-    }).catch(() => undefined);
+    });
     sendResponse({
       type: "ROLLBACK_COMPANY_RULES_RESULT",
       payload: { success: true, applied: result.applied, skipped: result.skipped },
@@ -365,7 +377,7 @@ async function handleRollbackCompanyRules(sendResponse: SendResponse): Promise<v
       payload: {
         success: false,
         applied: 0,
-        error: error instanceof Error ? error.message : String(error),
+        error: toErrorMessage(error),
       },
     } satisfies RollbackCompanyRulesResponse);
   }
@@ -393,12 +405,12 @@ async function handleApplyDevCompanyRules(
     });
     await ensureOffscreen();
     const result = await applyCompanyRules(normalized.rules);
-    await appendConfiguredAuditEvent({
+    await recordAuditBestEffort({
       type: "policy.changed",
       severity: "warning",
       source: "background",
       reasonCode: "company-rules-dev-applied",
-    }).catch(() => undefined);
+    });
     sendResponse({
       type: "APPLY_DEV_COMPANY_RULES_RESULT",
       payload: { success: true, applied: result.applied, skipped: result.skipped },
@@ -410,7 +422,7 @@ async function handleApplyDevCompanyRules(
         success: false,
         error: error instanceof CompanyRuleBundleError
           ? error.errors.join(" ")
-          : error instanceof Error ? error.message : String(error),
+          : toErrorMessage(error),
       },
     } satisfies ApplyDevCompanyRulesResponse);
   }
@@ -433,12 +445,12 @@ async function handleClearDevCompanyRules(sendResponse: SendResponse): Promise<v
     await ensureOffscreen();
     await applyCompanyRules([]);
     await runCompanySecretsSync();
-    await appendConfiguredAuditEvent({
+    await recordAuditBestEffort({
       type: "policy.changed",
       severity: "warning",
       source: "background",
       reasonCode: "company-rules-dev-cleared",
-    }).catch(() => undefined);
+    });
     sendResponse({
       type: "CLEAR_DEV_COMPANY_RULES_RESULT",
       payload: { success: true },
@@ -448,7 +460,7 @@ async function handleClearDevCompanyRules(sendResponse: SendResponse): Promise<v
       type: "CLEAR_DEV_COMPANY_RULES_RESULT",
       payload: {
         success: false,
-        error: error instanceof Error ? error.message : String(error),
+        error: toErrorMessage(error),
       },
     } satisfies ClearDevCompanyRulesResponse);
   }
@@ -480,7 +492,7 @@ async function handleGetNerStatus(
       type: "NER_STATUS",
       payload: fallbackNerStatus(
         config.ner_provider ?? settings.nerProvider,
-        err instanceof Error ? err.message : String(err),
+        toErrorMessage(err),
       ),
     } satisfies NerStatusResponse);
   }
@@ -544,7 +556,7 @@ async function handleWarmUpLocalAi(
   } catch (err) {
     const fallback = fallbackNerStatus(
       config.ner_provider ?? settings.nerProvider,
-      err instanceof Error ? err.message : String(err),
+      toErrorMessage(err),
     );
     await persistWarmupOutcome(fallback);
     sendResponse({ type: "NER_STATUS", payload: fallback } satisfies NerStatusResponse);
