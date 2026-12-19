@@ -432,11 +432,12 @@ async function handleApplyDevCompanyRules(
   }
   try {
     const normalized = normalizeCompanyRuleBundle(message.payload.bundle);
+    await ensureOffscreen();
+    const result = await applyCompanyRules(normalized.rules);
+    // Persist only after a successful apply: a failed apply must not leave a never-live bundle stored.
     await chrome.storage.local.set({
       [COMPANY_SECRET_STORAGE_KEYS.DEV_RULES]: normalized,
     });
-    await ensureOffscreen();
-    const result = await applyCompanyRules(normalized.rules);
     await recordAuditBestEffort({
       type: "policy.changed",
       severity: "warning",

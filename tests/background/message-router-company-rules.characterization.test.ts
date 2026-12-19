@@ -181,9 +181,9 @@ describe('APPLY_DEV_COMPANY_RULES', () => {
     expect(h.appendAudit).toHaveBeenCalledWith({
       type: 'policy.changed', severity: 'warning', source: 'background', reasonCode: 'company-rules-dev-applied',
     });
-    expect(firstCallOrder(h.setMock)).toBeLessThan(firstCallOrder(h.ensureOffscreen));
     expect(firstCallOrder(h.ensureOffscreen)).toBeLessThan(firstCallOrder(h.applyCompanyRules));
-    expect(firstCallOrder(h.applyCompanyRules)).toBeLessThan(firstCallOrder(h.appendAudit));
+    expect(firstCallOrder(h.applyCompanyRules)).toBeLessThan(firstCallOrder(h.setMock));
+    expect(firstCallOrder(h.setMock)).toBeLessThan(firstCallOrder(h.appendAudit));
   });
 
   test('maps a CompanyRuleBundleError to its joined validation errors', async () => {
@@ -198,16 +198,17 @@ describe('APPLY_DEV_COMPANY_RULES', () => {
     expect(h.applyCompanyRules).not.toHaveBeenCalled();
   });
 
-  // BUG(pinned): DEV_RULES is persisted before applyCompanyRules succeeds; a failed apply leaves the dev bundle stored.
+  // Regression (fixed 2026-12-19): DEV_RULES is persisted only after applyCompanyRules succeeds.
   test.each([
     ['Error', new Error('apply failed'), 'apply failed'],
     ['non-Error', 'apply string', 'apply string'],
-  ])('maps an apply failure (%s) and keeps the dev bundle stored', async (_label, rejection, expected) => {
+  ])('maps an apply failure (%s) without persisting the dev bundle', async (_label, rejection, expected) => {
     const h = await setupHarness();
     h.applyCompanyRules.mockRejectedValueOnce(rejection);
     const response = await h.send(applyMessage());
     expect(response).toEqual({ type: 'APPLY_DEV_COMPANY_RULES_RESULT', payload: { success: false, error: expected } });
-    expect(h.store[DEV_RULES_KEY]).toEqual({ schemaVersion: 2, rules: [rule()] });
+    expect(h.setMock).not.toHaveBeenCalled();
+    expect(h.store[DEV_RULES_KEY]).toBeUndefined();
     expect(h.ensureOffscreen).toHaveBeenCalledTimes(1);
     expect(h.appendAudit).not.toHaveBeenCalled();
   });
