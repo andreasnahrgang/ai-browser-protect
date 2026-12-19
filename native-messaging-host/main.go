@@ -483,6 +483,53 @@ func handleDeleteVaultKey(keyID string, logger *slog.Logger) Response {
 	}
 }
 
+func handleGetSiemStatus(rawSiem json.RawMessage, logger *slog.Logger) Response {
+	// Strictly read-only (ADR 0021 §8): no send, no write, no secrets.
+	cfg, rejection, valid := resolveSiemPreamble(logger, rawSiem)
+	if !valid {
+		return rejection
+	}
+	spoolPath, err := resolveSiemSpoolPath()
+	if err != nil {
+		logger.Warn("siem_status_spool_path_failed", "error", err)
+		return failure("siem spool unavailable")
+	}
+	spool, err := siem.OpenSpoolReadOnly(spoolPath, cfg.MaxSpoolEntries)
+	if err != nil {
+		logger.Warn("siem_status_spool_unavailable", "error", err)
+		return failure("siem spool unavailable")
+	}
+	encoded, err := json.Marshal(siem.StatusOf(cfg, spool, time.Now()))
+	if err != nil {
+		return failure("siem status could not be encoded")
+	}
+	return Response{
+		ProtocolVersion: protocolVersion,
+		Success:         true,
+		HostVersion:     hostVersion,
+		SiemStatus:      encoded,
+	}
+}
+
+func handleValidateSiemConfig(rawSiem json.RawMessage, logger *slog.Logger) Response {
+	// Checks the host-local config and TLS material, returns error classes
+	// only. Success means the check ran, not that the config is usable.
+	cfg, rejection, valid := resolveSiemPreamble(logger, rawSiem)
+	if !valid {
+		return rejection
+	}
+	encoded, err := json.Marshal(siem.ValidateConfig(cfg))
+	if err != nil {
+		return failure("siem validation could not be encoded")
+	}
+	return Response{
+		ProtocolVersion: protocolVersion,
+		Success:         true,
+		HostVersion:     hostVersion,
+		SiemValidation:  encoded,
+	}
+}
+
 // handleRequest validates the envelope and dispatches one request. A panic is
 // converted into an error response so the host keeps serving the channel.
 func handleRequest(request Request, logger *slog.Logger) (response Response) {
@@ -550,49 +597,10 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 		return handleGetAuditAnchor(logger)
 
 	case "GET_SIEM_STATUS":
-		// Strictly read-only (ADR 0021 §8): no send, no write, no secrets.
-		cfg, rejection, valid := resolveSiemPreamble(logger, request.Siem)
-		if !valid {
-			return rejection
-		}
-		spoolPath, err := resolveSiemSpoolPath()
-		if err != nil {
-			logger.Warn("siem_status_spool_path_failed", "error", err)
-			return failure("siem spool unavailable")
-		}
-		spool, err := siem.OpenSpoolReadOnly(spoolPath, cfg.MaxSpoolEntries)
-		if err != nil {
-			logger.Warn("siem_status_spool_unavailable", "error", err)
-			return failure("siem spool unavailable")
-		}
-		encoded, err := json.Marshal(siem.StatusOf(cfg, spool, time.Now()))
-		if err != nil {
-			return failure("siem status could not be encoded")
-		}
-		return Response{
-			ProtocolVersion: protocolVersion,
-			Success:         true,
-			HostVersion:     hostVersion,
-			SiemStatus:      encoded,
-		}
+		return handleGetSiemStatus(request.Siem, logger)
 
 	case "VALIDATE_SIEM_CONFIG":
-		// Checks the host-local config and TLS material, returns error classes
-		// only. Success means the check ran, not that the config is usable.
-		cfg, rejection, valid := resolveSiemPreamble(logger, request.Siem)
-		if !valid {
-			return rejection
-		}
-		encoded, err := json.Marshal(siem.ValidateConfig(cfg))
-		if err != nil {
-			return failure("siem validation could not be encoded")
-		}
-		return Response{
-			ProtocolVersion: protocolVersion,
-			Success:         true,
-			HostVersion:     hostVersion,
-			SiemValidation:  encoded,
-		}
+		return handleValidateSiemConfig(request.Siem, logger)
 
 	case "AUDIT_BATCH":
 		if len(request.Events) == 0 {
