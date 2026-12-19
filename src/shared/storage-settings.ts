@@ -160,6 +160,9 @@ function normalizeSettings(raw: unknown): Settings {
   if (typeof settings.debug !== 'boolean') {
     settings.debug = DEFAULT_SETTINGS.debug;
   }
+  // Finite check only, deliberately no range: the authoritative consumer clamps
+  // the applied boost at 1.0 (crate/src/context.rs::apply_context_boost), so any
+  // finite value is safe — negatives act as a legitimate confidence penalty.
   if (
     typeof settings.contextBoost !== 'number'
     || !Number.isFinite(settings.contextBoost)
