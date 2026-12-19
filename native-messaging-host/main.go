@@ -207,6 +207,22 @@ func rulesResponse(loaded LoadedRules) Response {
 	}
 }
 
+// statusResponse is the shared REPORT_STATUS/GET_STATUS envelope: both arms
+// marshal the stored snapshot and answer with the same fields.
+func statusResponse(path string, snapshot fleet.Snapshot) Response {
+	encoded, err := json.Marshal(snapshot)
+	if err != nil {
+		return failure("fleet status could not be encoded")
+	}
+	return Response{
+		ProtocolVersion: protocolVersion,
+		Success:         true,
+		HostVersion:     hostVersion,
+		StatusPath:      path,
+		Status:          encoded,
+	}
+}
+
 // handleRequest validates the envelope and dispatches one request. A panic is
 // converted into an error response so the host keeps serving the channel.
 func handleRequest(request Request, logger *slog.Logger) (response Response) {
@@ -285,17 +301,7 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 			logger.Warn("fleet_status_write_failed", "error", err)
 			return failure("fleet status could not be written")
 		}
-		encoded, err := json.Marshal(snapshot)
-		if err != nil {
-			return failure("fleet status could not be encoded")
-		}
-		return Response{
-			ProtocolVersion: protocolVersion,
-			Success:         true,
-			HostVersion:     hostVersion,
-			StatusPath:      path,
-			Status:          encoded,
-		}
+		return statusResponse(path, snapshot)
 
 	case "GET_STATUS":
 		path, err := resolveFleetStatusPath()
@@ -307,17 +313,7 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 		if err != nil {
 			return failure("no fleet status has been reported")
 		}
-		encoded, err := json.Marshal(snapshot)
-		if err != nil {
-			return failure("fleet status could not be encoded")
-		}
-		return Response{
-			ProtocolVersion: protocolVersion,
-			Success:         true,
-			HostVersion:     hostVersion,
-			StatusPath:      path,
-			Status:          encoded,
-		}
+		return statusResponse(path, snapshot)
 
 	case "GET_POLICY":
 		path := resolvePolicyPath()
