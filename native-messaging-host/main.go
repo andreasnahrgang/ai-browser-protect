@@ -187,6 +187,26 @@ func eventsToBytes(events []string) [][]byte {
 	return out
 }
 
+// rulesResponse is the shared GET_RULES/FETCH_RULES success envelope: both
+// arms answer with the same fields for the same loaded rules shape.
+func rulesResponse(loaded LoadedRules) Response {
+	return Response{
+		ProtocolVersion:   protocolVersion,
+		Success:           true,
+		HostVersion:       hostVersion,
+		Rules:             loaded.Rules,
+		RulesHash:         loaded.RulesHash,
+		Signature:         loaded.Signature,
+		RulesKeyID:        loaded.SignatureKeyID,
+		SignatureValid:    loaded.SignatureValid,
+		SignatureRequired: loaded.SignatureRequired,
+		RulesLoaded:       true,
+		RulesCount:        len(loaded.Rules),
+		RulesSkipped:      loaded.Skipped,
+		SchemaVersion:     loaded.SchemaVersion,
+	}
+}
+
 // handleRequest validates the envelope and dispatches one request. A panic is
 // converted into an error response so the host keeps serving the channel.
 func handleRequest(request Request, logger *slog.Logger) (response Response) {
@@ -224,21 +244,7 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 			logger.Warn("rules_rejected", "error", err)
 			return failure(err.Error())
 		}
-		return Response{
-			ProtocolVersion:   protocolVersion,
-			Success:           true,
-			Rules:             loadedRules.Rules,
-			RulesHash:         loadedRules.RulesHash,
-			Signature:         loadedRules.Signature,
-			RulesKeyID:        loadedRules.SignatureKeyID,
-			SignatureValid:    loadedRules.SignatureValid,
-			SignatureRequired: loadedRules.SignatureRequired,
-			RulesLoaded:       true,
-			RulesCount:        len(loadedRules.Rules),
-			RulesSkipped:      loadedRules.Skipped,
-			SchemaVersion:     loadedRules.SchemaVersion,
-			HostVersion:       hostVersion,
-		}
+		return rulesResponse(loadedRules)
 
 	case "HEALTH":
 		loaded, err := loadRules(resolveRulesPath())
@@ -347,21 +353,7 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 			logger.Warn("remote_rules_rejected", "error", err)
 			return failure("remote rules could not be loaded")
 		}
-		return Response{
-			ProtocolVersion:   protocolVersion,
-			Success:           true,
-			HostVersion:       hostVersion,
-			Rules:             loaded.Rules,
-			RulesHash:         loaded.RulesHash,
-			Signature:         loaded.Signature,
-			RulesKeyID:        loaded.SignatureKeyID,
-			SignatureValid:    loaded.SignatureValid,
-			SignatureRequired: loaded.SignatureRequired,
-			RulesLoaded:       true,
-			RulesCount:        len(loaded.Rules),
-			RulesSkipped:      loaded.Skipped,
-			SchemaVersion:     loaded.SchemaVersion,
-		}
+		return rulesResponse(loaded)
 
 	case "PING":
 		return Response{
