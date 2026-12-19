@@ -49,7 +49,7 @@ function collectManifests(dir: string): string[] {
     if (['node_modules', 'dist', 'coverage', 'release', '.git', '.bifrost'].includes(entry.name)) continue;
     const full = path.join(dir, entry.name);
     if (entry.isDirectory()) results.push(...collectManifests(full));
-    else if (entry.name === 'manifest.json') results.push(full);
+    else if (entry.name === 'manifest.json' || entry.name === 'manifest.enterprise.json') results.push(full);
   }
   return results;
 }

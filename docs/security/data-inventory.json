@@ -13,7 +13,7 @@
       },
       "transmission": "none",
       "purpose": "Detect PII and company secrets before text reaches an AI service",
-      "permissions": ["offscreen", "tabs"],
+      "permissions": ["offscreen", "scripting", "tabs"],
       "storeDeclarations": {
         "chrome": {
           "websiteContent": true,
@@ -145,15 +145,15 @@
       "id": "audit-log",
       "category": "Audit metadata",
       "origin": "Local product actions",
-      "processing": "Hash-chained metadata log, locally verifiable",
+      "processing": "Hash-chained metadata log, locally verifiable; audit metadata is forwarded from the local host to SIEM only when managed policy enables it (automatic background batches, no manual export)",
       "storage": {
         "location": "chrome.storage.local",
         "ttl": "Audit retention policy",
         "encryption": "Integrity chain, not content encryption"
       },
-      "transmission": "customer-initiated",
+      "transmission": "local-native-host",
       "purpose": "Prove that protection ran without storing content",
-      "permissions": ["storage"],
+      "permissions": ["nativeMessaging", "storage"],
       "storeDeclarations": {
         "chrome": {
           "userActivity": true
