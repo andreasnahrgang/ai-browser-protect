@@ -17,7 +17,7 @@ import {
 import { loadSettingsWithManaged } from '../shared/storage';
 import { COMPANY_SECRETS_SYNC_LOG_KEY } from './company-secrets-sync';
 
-const NATIVE_MESSAGING_HOST = 'com.privacyguardrail.secrets';
+import { sendNativeMessage } from '../shared/native-messaging';
 const KEY_ID_PATTERN = /^[0-9a-f]{32}$/;
 const VERSION_PATTERN = /^[0-9A-Za-z][0-9A-Za-z._+-]{0,63}$/;
 
@@ -66,11 +66,9 @@ function safeKeyId(value: unknown): string | null {
 
 async function readHealth(): Promise<NativeHealthResponse | null> {
   try {
-    const response = (await chrome.runtime.sendNativeMessage(NATIVE_MESSAGING_HOST, {
-      type: 'HEALTH',
-    })) as NativeHealthResponse | undefined;
-    if (!response || response.success !== true) return null;
-    return response;
+    const result = await sendNativeMessage({ type: 'HEALTH' });
+    if (result.kind !== 'ok' || result.response.success !== true) return null;
+    return result.response as NativeHealthResponse;
   } catch {
     return null;
   }
@@ -143,14 +141,11 @@ export async function publishFleetStatus(): Promise<FleetStatusSnapshot | null> 
   try {
     const snapshot = await collectFleetStatus();
     await chrome.storage.local.set({ [FLEET_STATUS_KEY]: snapshot });
-    try {
-      await chrome.runtime.sendNativeMessage(NATIVE_MESSAGING_HOST, {
-        type: 'REPORT_STATUS',
-        status: snapshot,
-      });
-    } catch {
-      // The host is optional. Keep the local snapshot for diagnostics.
-    }
+    // The host is optional. Keep the local snapshot for diagnostics.
+    await sendNativeMessage({
+      type: 'REPORT_STATUS',
+      status: snapshot,
+    });
     return snapshot;
   } catch (error) {
     console.warn('[PG:fleet] Failed to publish fleet status:', error);

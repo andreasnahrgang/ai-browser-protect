@@ -14,7 +14,7 @@ import { appendConfiguredAuditEvent } from '../shared/audit/background';
 import { CompanyRuleBundleError, validateCompanyRuleBundle } from '../shared/company-rule-bundle';
 import { COMPANY_RULE_SCHEMA_VERSION, normalizeCompanyRuleBundle } from '../shared/company-rule-schema';
 
-const NATIVE_MESSAGING_HOST = 'com.privacyguardrail.secrets';
+import { sendNativeMessage } from '../shared/native-messaging';
 
 /** Chrome alarm name for the periodic rule sync. */
 export const COMPANY_SECRETS_SYNC_ALARM = 'company-secrets-sync';
@@ -544,12 +544,16 @@ export class CompanySecretsSync {
 
     if (this.config.rulesUrl && this.config.rulesSignatureUrl) {
       try {
-        const response = await chrome.runtime.sendNativeMessage(NATIVE_MESSAGING_HOST, {
+        const result = await sendNativeMessage({
           type: 'FETCH_RULES',
           url: this.config.rulesUrl,
           signatureUrl: this.config.rulesSignatureUrl,
         });
-        if (response?.success && Array.isArray(response.rules)) {
+        if (result.kind !== 'ok') {
+          throw new Error(result.kind === 'error' ? result.error : 'native messaging is unavailable');
+        }
+        const response = result.response;
+        if (response.success && Array.isArray(response.rules)) {
           return {
             source: 'https',
             rules: normalizeCompanyRuleBundle({
@@ -568,10 +572,12 @@ export class CompanySecretsSync {
     }
 
     try {
-      const response = await chrome.runtime.sendNativeMessage(NATIVE_MESSAGING_HOST, {
-        type: 'GET_RULES',
-      });
-      if (response?.success && Array.isArray(response.rules)) {
+      const result = await sendNativeMessage({ type: 'GET_RULES' });
+      if (result.kind !== 'ok') {
+        throw new Error(result.kind === 'error' ? result.error : 'native messaging is unavailable');
+      }
+      const response = result.response;
+      if (response.success && Array.isArray(response.rules)) {
         return {
           source: 'intune',
           rules: normalizeCompanyRuleBundle({

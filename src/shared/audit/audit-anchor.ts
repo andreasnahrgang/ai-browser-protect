@@ -8,8 +8,8 @@
  */
 
 import type { AuditCheckpoint } from './types';
+import { sendNativeMessage } from '../native-messaging';
 
-const NATIVE_HOST = 'com.privacyguardrail.secrets';
 const PROTOCOL_VERSION = 3;
 
 /** The checkpoint head as the host stores it. */
@@ -35,18 +35,11 @@ interface NativeResponse {
 }
 
 async function sendNative(request: Record<string, unknown>): Promise<NativeResponse | null> {
-  if (typeof chrome === 'undefined' || typeof chrome.runtime?.sendNativeMessage !== 'function') {
-    return null;
-  }
-  try {
-    const response = (await chrome.runtime.sendNativeMessage(NATIVE_HOST, {
-      protocolVersion: PROTOCOL_VERSION,
-      ...request,
-    })) as NativeResponse | undefined;
-    return response ?? {};
-  } catch {
-    return null;
-  }
+  const result = await sendNativeMessage({
+    protocolVersion: PROTOCOL_VERSION,
+    ...request,
+  });
+  return result.kind === 'ok' ? (result.response as NativeResponse) : null;
 }
 
 function parseAnchor(value: unknown): AuditAnchor | null {

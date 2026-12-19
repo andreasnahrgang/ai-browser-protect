@@ -13,7 +13,7 @@ import {
   type StoredSignedPolicy,
 } from '../shared/signed-policy';
 
-const NATIVE_MESSAGING_HOST = 'com.privacyguardrail.secrets';
+import { sendNativeMessage } from '../shared/native-messaging';
 const KEY_ID_PATTERN = /^[0-9a-f]{32}$/;
 
 export const SIGNED_POLICY_SYNC_ALARM = 'signed-policy-sync';
@@ -61,18 +61,17 @@ export async function syncSignedPolicy(): Promise<SignedPolicySyncResult> {
   const stored = await readStored();
   const lastCounter = stored?.rollbackCounter ?? null;
 
-  let response: NativePolicyResponse | undefined;
-  try {
-    response = (await chrome.runtime.sendNativeMessage(NATIVE_MESSAGING_HOST, {
-      type: 'GET_POLICY',
-      lastRollbackCounter: lastCounter ?? 0,
-    })) as NativePolicyResponse | undefined;
-  } catch (error) {
+  const result = await sendNativeMessage({
+    type: 'GET_POLICY',
+    lastRollbackCounter: lastCounter ?? 0,
+  });
+  if (result.kind !== 'ok') {
     return {
       status: 'unavailable',
-      error: error instanceof Error ? error.message : String(error),
+      error: result.kind === 'error' ? result.error : 'native messaging is unavailable',
     };
   }
+  const response = result.response as NativePolicyResponse;
 
   if (!response || response.success !== true) {
     const message = response?.error ?? 'native host rejected the policy request';

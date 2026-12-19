@@ -12,7 +12,7 @@ import {
  * extension itself never opens a network connection for audit data.
  */
 const MAX_BATCH_EVENTS = 500;
-const NATIVE_MESSAGING_HOST = 'com.privacyguardrail.secrets';
+import { sendNativeMessage } from '../shared/native-messaging';
 
 export interface SiemExportResult {
   sent: boolean;
@@ -48,7 +48,7 @@ export async function exportAuditBatchToSiemHost(settings: Settings): Promise<Si
     const batch = events.slice(0, MAX_BATCH_EVENTS);
     const lastSequence = batch[batch.length - 1].sequence;
 
-    const response = await chrome.runtime.sendNativeMessage(NATIVE_MESSAGING_HOST, {
+    const result = await sendNativeMessage({
       type: 'AUDIT_BATCH',
       events: batch.map((event) => JSON.stringify(event)),
       lastSequence,
@@ -56,7 +56,16 @@ export async function exportAuditBatchToSiemHost(settings: Settings): Promise<Si
       // wire. Endpoint and authToken are host-local and never sent.
       siem: { enabled: siem.enabled, authMode: siem.authMode },
     });
-    if (response?.success && typeof response.lastSequence === 'number' && response.lastSequence > cursor) {
+    if (result.kind !== 'ok') {
+      // Same shape as the old thrown-call catch: no cursor advance.
+      return {
+        sent: false,
+        lastSequence: null,
+        error: result.kind === 'error' ? result.error : 'native messaging is unavailable',
+      };
+    }
+    const response = result.response;
+    if (response.success && typeof response.lastSequence === 'number' && response.lastSequence > cursor) {
       await chrome.storage.local.set({ [SIEM_CURSOR_STORAGE_KEY]: response.lastSequence });
       return { sent: true, lastSequence: response.lastSequence };
     }

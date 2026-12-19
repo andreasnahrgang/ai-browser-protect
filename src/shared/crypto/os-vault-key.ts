@@ -13,8 +13,8 @@ import {
   type OsWrapInfo,
   type VaultBytes,
 } from './vault-crypto';
+import { sendNativeMessage } from '../native-messaging';
 
-const NATIVE_HOST = 'com.privacyguardrail.secrets';
 const PROTOCOL_VERSION = 3;
 const DATA_KEY_BYTES = 32;
 
@@ -51,21 +51,20 @@ function providerFrom(value: string | undefined): OsKeyProvider | null {
 }
 
 async function sendNative(request: Record<string, unknown>): Promise<NativeResponse> {
-  if (typeof chrome === 'undefined' || !chrome.runtime?.sendNativeMessage) {
+  const result = await sendNativeMessage({
+    protocolVersion: PROTOCOL_VERSION,
+    ...request,
+  });
+  if (result.kind === 'unavailable') {
     throw new OsKeyError('Native messaging is unavailable in this context.', 'nmh-unavailable');
   }
-  try {
-    const response = (await chrome.runtime.sendNativeMessage(NATIVE_HOST, {
-      protocolVersion: PROTOCOL_VERSION,
-      ...request,
-    })) as NativeResponse | undefined;
-    return response ?? {};
-  } catch {
+  if (result.kind === 'error') {
     throw new OsKeyError(
       'The native messaging host is not installed or could not be reached.',
       'nmh-unavailable',
     );
   }
+  return result.response as NativeResponse;
 }
 
 export interface OsVaultKeyStatus {
