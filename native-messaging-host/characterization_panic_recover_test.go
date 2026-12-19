@@ -26,6 +26,9 @@ func (panickingKeyWrapper) Delete(keyID string) error {
 // inside a handler arm becomes the generic failure response, is logged with
 // the panic value and stack, and handleRequest returns normally — the native
 // messaging channel keeps serving instead of crashing the host.
+// INTENT (accepted 2026-12-19): handleRequest does not nil-guard its logger;
+// production always passes the non-nil logger built in main, so a nil logger
+// is a host wiring error rather than a recoverable request failure.
 func TestPanicRecoveryKeepsServing(t *testing.T) {
 	logs := &bytes.Buffer{}
 	logger := slog.New(slog.NewTextHandler(logs, nil))

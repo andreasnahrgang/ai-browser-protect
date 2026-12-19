@@ -171,8 +171,9 @@ func resolveSiemSpoolPath() (string, error) {
 }
 
 // resolveSiemHostConfigPath points at the host-local SIEM config (endpoint,
-// auth token, cert/key/CA). It is never read from user environment variables
-// (ADR 0021 E2).
+// auth token, cert/key/CA). The directory is located via the machine-level
+// ProgramData variable (standard on Windows); no user-writable location is
+// consulted (ADR 0021 E2).
 func resolveSiemHostConfigPath() string {
 	if siemHostConfigPathOverride != "" {
 		return siemHostConfigPathOverride
@@ -630,6 +631,11 @@ func appendAndForward(cfg siem.Config, sender siem.Sender, events []string, logg
 // handleAuditBatch guards the batch, spools it durably, and forwards
 // best-effort. Success means accepted-and-spooled; a forwarding failure only
 // logs and retries later.
+// handleAuditBatch accepts a batch at-least-once (INTENT, confirmed
+// 2026-12-19): a replayed batch is appended to the spool again and
+// LastSequence is echoed back unchecked; the SIEM side de-duplicates.
+// Monotonic gating would need its own protocol cycle (see the pinned
+// duplicate-replay characterization test).
 func handleAuditBatch(events []string, lastSequence int64, rawSiem json.RawMessage, logger *slog.Logger) Response {
 	if len(events) == 0 {
 		return failure("audit batch empty")
