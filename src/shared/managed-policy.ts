@@ -343,6 +343,15 @@ const FIELD_VALIDATORS: Record<keyof Settings, Validator> = {
 
 const SETTINGS_KEYS = Object.keys(FIELD_VALIDATORS) as (keyof Settings)[];
 
+/** Keys whose values are objects with a dedicated per-key normalizer. */
+const NESTED_NORMALIZERS = {
+  companySecrets: normalizeCompanySecrets,
+  aiSiteShield: normalizeAiSiteShieldPolicy,
+  siem: normalizeSiem,
+};
+
+type NestedPolicyKey = keyof typeof NESTED_NORMALIZERS;
+
 /** Validate a raw managed-policy object field by field. */
 export function validateManagedPolicy(raw: unknown): { policy: Partial<Settings>; errors: string[] } {
   const policy: Partial<Settings> = {};
@@ -363,33 +372,14 @@ export function validateManagedPolicy(raw: unknown): { policy: Partial<Settings>
       continue;
     }
 
-    if (typedKey === 'companySecrets') {
-      const { config, errors: nestedErrors } = normalizeCompanySecrets(value);
+    if (typedKey in NESTED_NORMALIZERS) {
+      const normalize = NESTED_NORMALIZERS[typedKey as NestedPolicyKey];
+      const { config, errors: nestedErrors } = normalize(value);
       if (nestedErrors.length > 0) {
         errors.push(...nestedErrors);
         continue;
       }
-      policy.companySecrets = config;
-      continue;
-    }
-
-    if (typedKey === 'aiSiteShield') {
-      const { config, errors: nestedErrors } = normalizeAiSiteShieldPolicy(value);
-      if (nestedErrors.length > 0) {
-        errors.push(...nestedErrors);
-        continue;
-      }
-      policy.aiSiteShield = config;
-      continue;
-    }
-
-    if (typedKey === 'siem') {
-      const { config, errors: nestedErrors } = normalizeSiem(value);
-      if (nestedErrors.length > 0) {
-        errors.push(...nestedErrors);
-        continue;
-      }
-      policy.siem = config;
+      (policy as Record<string, unknown>)[typedKey] = config;
       continue;
     }
 
