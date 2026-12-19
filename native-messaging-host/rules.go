@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"sort"
@@ -200,4 +201,15 @@ func loadRules(path string) (LoadedRules, error) {
 	}
 
 	return loaded, nil
+}
+
+// rulesFailure maps loadRules failures to a wire-safe message: file I/O
+// errors would leak the absolute rules path to the caller, so they collapse
+// into one stable class; validation diagnoses stay raw and actionable.
+func rulesFailure(err error) string {
+	var pathErr *fs.PathError
+	if errors.As(err, &pathErr) {
+		return "rules file could not be read"
+	}
+	return err.Error()
 }

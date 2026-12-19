@@ -25,16 +25,17 @@ func characterizationWithoutConfigDir(t *testing.T) {
 	t.Setenv("XDG_CONFIG_HOME", "")
 }
 
-func TestCharacterizationGetRulesPassesRawLoadRulesError(t *testing.T) {
+func TestGetRulesMapsLoadErrorsWithoutPathLeaks(t *testing.T) {
 	cases := map[string]struct {
-		content   string
-		write     bool
-		leaksPath bool
+		content string
+		write   bool
+		want    string
 	}{
-		"missing rules file": {leaksPath: true},
+		"missing rules file": {want: "rules file could not be read"},
 		"unsupported schema version": {
 			content: `{"schemaVersion": 3, "rules": []}`,
 			write:   true,
+			// No want: validation diagnoses stay raw and actionable.
 		},
 	}
 	for name, tc := range cases {
@@ -57,17 +58,21 @@ func TestCharacterizationGetRulesPassesRawLoadRulesError(t *testing.T) {
 
 			response := handleRequest(Request{Type: "GET_RULES"}, testLogger())
 
-			// BUG(pinned): GET_RULES passes the raw loadRules error through
-			// (main.go:225), leaking the absolute rules path and OS detail
-			// instead of a stable client-facing message. (documented, not fixed)
+			// Regression (fixed 2026-12-19): I/O failures map to a stable
+			// message without the absolute path; validation diagnoses stay
+			// raw and actionable.
 			if response.Success || response.ProtocolVersion != protocolVersion {
 				t.Fatalf("response = %+v, want a protocol-versioned failure", response)
 			}
-			if response.Error != loadErr.Error() {
-				t.Fatalf("error = %q, want the raw loadRules error %q", response.Error, loadErr.Error())
+			want := tc.want
+			if want == "" {
+				want = loadErr.Error()
 			}
-			if tc.leaksPath && !strings.Contains(response.Error, path) {
-				t.Fatalf("error = %q, want the path %q leaked", response.Error, path)
+			if response.Error != want {
+				t.Fatalf("error = %q, want %q", response.Error, want)
+			}
+			if strings.Contains(response.Error, path) {
+				t.Fatalf("error = %q, must not leak the rules path %q", response.Error, path)
 			}
 			if response.RulesLoaded || response.RulesCount != 0 || len(response.Rules) != 0 {
 				t.Fatalf("failed response carries rules: %+v", response)

@@ -283,7 +283,7 @@ func handleGetRules(logger *slog.Logger) Response {
 	loadedRules, err := loadRules(path)
 	if err != nil {
 		logger.Warn("rules_rejected", "error", err)
-		return failure(err.Error())
+		return failure(rulesFailure(err))
 	}
 	return rulesResponse(loadedRules)
 }
@@ -321,7 +321,7 @@ func handleHealth(logger *slog.Logger) Response {
 		RulesKeyID:        legacy.SignatureKeyID,
 	}
 	if err != nil {
-		response.Error = err.Error()
+		response.Error = rulesFailure(err)
 	}
 	return response
 }
