@@ -102,7 +102,9 @@ describe('categoryCounts', () => {
     expect(second).toEqual({});
   });
 
-  // BUG(pinned): plain object count map silently drops a '__proto__' entity type (dokumentiert, nicht gefixt)
+  // INTENT (accepted 2026-12-19): '__proto__' is unreachable as an entity_type. Builtin labels are the
+  // fixed RESERVED set (custom-entity-types.ts); custom labels must pass isValidCustomEntityType
+  // (/^[A-Z][A-Z0-9_]{1,31}$/ and not RESERVED). The plain-object count map stays as is; pinned here.
   test('drops a __proto__ entity type instead of counting it', () => {
     expect(
       categoryCounts([{ entity_type: '__proto__' }, { entity_type: '__proto__' }]),
