@@ -203,9 +203,9 @@ describe('SET_LOCAL_AI_DETECTION', () => {
       .toBeLessThan(h.setMock.mock.invocationCallOrder[1]);
   });
 
-  // BUG(pinned): Ohne gespeichertes System-Check-Result wird response.payload unveraendert zurueckgegeben,
-  // obwohl settings.nerProvider bereits auf 'off' steht; localAiState kann dadurch weiterhin 'enabled' melden.
-  test('disabling without a stored system check result passes the ensured payload through unchanged', async () => {
+  // Regression (fixed 2026-12-19): Ohne gespeichertes Result wird das frisch erzeugte Result
+  // durch dieselbe Off-Markierung gefuehrt und persistiert; der Status meldet nicht mehr 'enabled'.
+  test('disabling without a stored system check result records the user off choice', async () => {
     const ensuredPayload = okResult({ localAiState: 'enabled' });
     const h = await setupHarness({
       settings: { nerProvider: 'transformers' },
@@ -214,11 +214,14 @@ describe('SET_LOCAL_AI_DETECTION', () => {
 
     const response = await h.send({ type: 'SET_LOCAL_AI_DETECTION', payload: { enabled: false } });
 
-    expect(response).toEqual({ type: 'SYSTEM_COMPATIBILITY_STATUS', payload: ensuredPayload });
-    expect(response.payload).toBe(ensuredPayload);
+    const expected = { ...ensuredPayload, localAiState: 'off-user-choice' };
+    expect(response).toEqual({ type: 'SYSTEM_COMPATIBILITY_STATUS', payload: expected });
     expect(h.store[SETTINGS_KEY]).toEqual(expect.objectContaining({ nerProvider: 'off' }));
-    expect(h.store[SYSTEM_CHECK_STORAGE_KEY]).toBeUndefined();
-    expect(h.setMock.mock.calls.map(([value]) => Object.keys(value))).toEqual([[SETTINGS_KEY]]);
+    expect(h.store[SYSTEM_CHECK_STORAGE_KEY]).toEqual(expected);
+    expect(h.setMock.mock.calls.map(([value]) => Object.keys(value))).toEqual([
+      [SETTINGS_KEY],
+      [SYSTEM_CHECK_STORAGE_KEY],
+    ]);
     expect(h.setMock).toHaveBeenCalledWith({
       [SETTINGS_KEY]: expect.objectContaining({ nerProvider: 'off' }),
     });

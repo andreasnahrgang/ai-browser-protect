@@ -53,6 +53,7 @@ import {
   recordRecommendationDeclined,
   recordUserLocalAiOff,
   saveSystemCheckResult,
+  type SystemCheckResult,
 } from "../shared/system-check-storage";
 
 /** Render a thrown value as a response-safe message string. */
@@ -677,7 +678,12 @@ async function handleSetLocalAiDetection(
     await saveSettings({ nerProvider: "off" });
     await closeOffscreenBestEffort();
     const current = await loadSystemCheckResult();
-    const updated = current ? await recordUserLocalAiOff(current) : response.payload;
+    // Route the ensured result through the same off-marking so the response
+    // never reports a stale localAiState from before the off switch. The cast
+    // is sound: ensureSystemCheckResult always yields a full SystemCheckResult
+    // at runtime (stored or freshly built); the message type only declares the
+    // UI-facing subset.
+    const updated = await recordUserLocalAiOff(current ?? (response.payload as SystemCheckResult));
     sendResponse({ type: "SYSTEM_COMPATIBILITY_STATUS", payload: updated } satisfies SystemCompatibilityStatusResponse);
   }
 }
