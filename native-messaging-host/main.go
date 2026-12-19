@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"os"
 	"path/filepath"
@@ -418,6 +419,12 @@ func handleGetAuditAnchor(logger *slog.Logger) Response {
 			}
 		}
 		logger.Warn("audit_anchor_read_failed", "error", err)
+		// os.ReadFile reports environment failures as *fs.PathError; only
+		// decode failures diagnose the stored anchor itself as tampered.
+		var pathErr *fs.PathError
+		if errors.As(err, &pathErr) {
+			return failure("stored audit anchor could not be read")
+		}
 		return failure("stored audit anchor is invalid")
 	}
 	return anchorResponse(anchor)

@@ -256,22 +256,33 @@ func TestCharacterizationGetAuditAnchorErrorArms(t *testing.T) {
 		}
 	})
 
-	t.Run("stored anchor read fails as invalid", func(t *testing.T) {
-		cases := map[string]func(t *testing.T) string{
-			"corrupt json": func(t *testing.T) string {
-				path := filepath.Join(t.TempDir(), "audit-anchor.json")
-				if err := os.WriteFile(path, []byte("{not json"), 0o600); err != nil {
-					t.Fatalf("write anchor: %v", err)
-				}
-				return path
+	t.Run("read failures classify decode and io errors", func(t *testing.T) {
+		cases := map[string]struct {
+			prepare func(t *testing.T) string
+			want    string
+		}{
+			"corrupt json": {
+				prepare: func(t *testing.T) string {
+					path := filepath.Join(t.TempDir(), "audit-anchor.json")
+					if err := os.WriteFile(path, []byte("{not json"), 0o600); err != nil {
+						t.Fatalf("write anchor: %v", err)
+					}
+					return path
+				},
+				want: "stored audit anchor is invalid",
 			},
-			"path is a directory": func(t *testing.T) string {
-				return t.TempDir()
+			"path is a directory": {
+				prepare: func(t *testing.T) string {
+					return t.TempDir()
+				},
+				// Regression (fixed 2026-12-19): an I/O failure used to be
+				// diagnosed as tampering ("stored audit anchor is invalid").
+				want: "stored audit anchor could not be read",
 			},
 		}
-		for name, prepare := range cases {
+		for name, tc := range cases {
 			t.Run(name, func(t *testing.T) {
-				path := prepare(t)
+				path := tc.prepare(t)
 				previous := auditAnchorPathOverride
 				auditAnchorPathOverride = path
 				t.Cleanup(func() { auditAnchorPathOverride = previous })
@@ -283,11 +294,8 @@ func TestCharacterizationGetAuditAnchorErrorArms(t *testing.T) {
 
 				response := handleRequest(Request{Type: "GET_AUDIT_ANCHOR"}, testLogger())
 
-				// BUG(pinned): a genuine I/O failure (path is a directory) is
-				// reported as "stored audit anchor is invalid" (main.go:483),
-				// diagnosing an I/O error as tampering. (documented, not fixed)
-				if response.Success || response.Error != "stored audit anchor is invalid" {
-					t.Fatalf("response = %+v, want the invalid-anchor failure", response)
+				if response.Success || response.Error != tc.want {
+					t.Fatalf("response = %+v, want the %q failure", response, tc.want)
 				}
 				if len(response.AuditAnchor) != 0 {
 					t.Fatalf("failed response carries an anchor: %+v", response)
