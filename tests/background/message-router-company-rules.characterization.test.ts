@@ -250,8 +250,8 @@ describe('CLEAR_DEV_COMPANY_RULES', () => {
     expect(h.appendAudit).toHaveBeenCalledWith({
       type: 'policy.changed', severity: 'warning', source: 'background', reasonCode: 'company-rules-dev-cleared',
     });
-    expect(firstCallOrder(h.removeMock)).toBeLessThan(firstCallOrder(h.ensureOffscreen));
     expect(firstCallOrder(h.ensureOffscreen)).toBeLessThan(firstCallOrder(h.applyCompanyRules));
+    expect(firstCallOrder(h.applyCompanyRules)).toBeLessThan(firstCallOrder(h.removeMock));
     expect(firstCallOrder(h.applyCompanyRules)).toBeLessThan(firstCallOrder(h.runCompanySecretsSync));
     expect(firstCallOrder(h.runCompanySecretsSync)).toBeLessThan(firstCallOrder(h.appendAudit));
   });
@@ -302,13 +302,15 @@ describe('CLEAR_DEV_COMPANY_RULES', () => {
     expect(h.appendAudit).toHaveBeenCalledTimes(1);
   });
 
-  // BUG(pinned): DEV_RULES/CACHE are removed before applyCompanyRules succeeds; a failed clear loses the stored bundle.
-  test('maps an apply failure after removing the stored dev bundle', async () => {
+  // Regression (fixed 2026-12-19): a failed clear must not lose the stored dev bundle.
+  test('maps an apply failure without removing the stored dev bundle', async () => {
     const h = await setupHarness({ store: { [DEV_RULES_KEY]: { schemaVersion: 2, rules: [rule()] } } });
     h.applyCompanyRules.mockRejectedValueOnce(new Error('apply failed'));
     const response = await h.send({ type: 'CLEAR_DEV_COMPANY_RULES' });
     expect(response).toEqual({ type: 'CLEAR_DEV_COMPANY_RULES_RESULT', payload: { success: false, error: 'apply failed' } });
-    expect(h.store[DEV_RULES_KEY]).toBeUndefined();
+    expect(h.removeMock).not.toHaveBeenCalled();
+    expect(h.store[DEV_RULES_KEY]).toEqual({ schemaVersion: 2, rules: [rule()] });
+    expect(h.ensureOffscreen).toHaveBeenCalledTimes(1);
     expect(h.runCompanySecretsSync).not.toHaveBeenCalled();
     expect(h.appendAudit).not.toHaveBeenCalled();
   });

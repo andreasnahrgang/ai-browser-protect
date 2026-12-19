@@ -475,14 +475,16 @@ async function handleClearDevCompanyRules(sendResponse: SendResponse): Promise<v
     ]);
     const devRules = stored[COMPANY_SECRET_STORAGE_KEYS.DEV_RULES]?.rules;
     const cachedRules = stored[COMPANY_SECRET_STORAGE_KEYS.CACHE]?.rules;
+    await ensureOffscreen();
+    await applyCompanyRules([]);
+    // Clear storage only after the live rules are cleared: a failed apply
+    // must not lose the stored dev bundle.
     await chrome.storage.local.remove(COMPANY_SECRET_STORAGE_KEYS.DEV_RULES);
     // The last applied bundle is also the rollback target. Drop it only
     // when it is the dev bundle, so a company LKG survives a clear.
     if (sameRules(devRules, cachedRules)) {
       await chrome.storage.local.remove(COMPANY_SECRET_STORAGE_KEYS.CACHE);
     }
-    await ensureOffscreen();
-    await applyCompanyRules([]);
     await runCompanySecretsSync();
     await recordAuditBestEffort({
       type: "policy.changed",
