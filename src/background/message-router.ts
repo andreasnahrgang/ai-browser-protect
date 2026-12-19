@@ -639,11 +639,14 @@ async function handleApplyCriticalRecommendation(
   }
   if (message.payload.accepted) {
     const settings = await loadSettings();
-    if (settings.nerProvider === "transformers") {
+    const wasRunningLocalAi = settings.nerProvider === "transformers";
+    if (wasRunningLocalAi) {
       await saveSettings({ nerProvider: "off" });
     }
     await closeOffscreenBestEffort();
-    const updated = await recordLowMemoryAutoDisable(current);
+    // Record the auto-disable only when local AI actually ran: a stale
+    // recommendation over another provider must not rewrite the stored state.
+    const updated = wasRunningLocalAi ? await recordLowMemoryAutoDisable(current) : current;
     sendResponse({ type: "SYSTEM_COMPATIBILITY_STATUS", payload: updated } satisfies SystemCompatibilityStatusResponse);
   } else {
     const updated = await recordRecommendationDeclined();

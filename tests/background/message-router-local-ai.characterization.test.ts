@@ -265,9 +265,9 @@ describe('APPLY_CRITICAL_RECOMMENDATION', () => {
       .toBeLessThan(h.closeOffscreenBestEffort.mock.invocationCallOrder[0]);
   });
 
-  // BUG(pinned): accepted=true schreibt localAiState='off-low-memory-auto', auch wenn settings.nerProvider
-  // nicht 'transformers' ist; ein 'fixture'-Provider bleibt aktiv, waehrend der Status Auto-Disable meldet.
-  test('accepting with a non-transformers provider records auto-disable without touching settings', async () => {
+  // Regression (fixed 2026-12-19): Auto-Disable wird nur verzeichnet, wenn wirklich ein
+  // transformers-Provider lief; sonst bleibt der gespeicherte Status unveraendert.
+  test('accepting with a non-transformers provider leaves the stored result unchanged', async () => {
     const current = criticalResult({ localAiState: 'enabled' });
     const h = await setupHarness({
       settings: { nerProvider: 'fixture' },
@@ -279,19 +279,10 @@ describe('APPLY_CRITICAL_RECOMMENDATION', () => {
       payload: { accepted: true },
     });
 
-    const expected = {
-      ...current,
-      localAiState: 'off-low-memory-auto',
-      criticalModal: 'pending',
-      lowMemoryOverride: false,
-      recommendationDeclinedAt: undefined,
-    };
-    expect(response).toEqual({ type: 'SYSTEM_COMPATIBILITY_STATUS', payload: expected });
+    expect(response).toEqual({ type: 'SYSTEM_COMPATIBILITY_STATUS', payload: { ...current } });
     expect(h.store[SETTINGS_KEY]).toEqual(expect.objectContaining({ nerProvider: 'fixture' }));
-    expect(h.store[SYSTEM_CHECK_STORAGE_KEY]).toEqual(expected);
-    expect(h.setMock.mock.calls.map(([value]) => Object.keys(value))).toEqual([
-      [SYSTEM_CHECK_STORAGE_KEY],
-    ]);
+    expect(h.store[SYSTEM_CHECK_STORAGE_KEY]).toBe(current);
+    expect(h.setMock).not.toHaveBeenCalled();
     expect(h.closeOffscreenBestEffort).toHaveBeenCalledTimes(1);
   });
 
