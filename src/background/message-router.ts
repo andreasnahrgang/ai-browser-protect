@@ -233,6 +233,79 @@ async function handleMessage(
   }
 }
 
+/** Reject oversized input before any offscreen work, with the failure audited. */
+async function rejectTooLongText(
+  message: RoutedMessage<"DETECT_PII">,
+  auditDetection: boolean,
+  sendResponse: SendResponse,
+): Promise<void> {
+  if (auditDetection) {
+    await recordAudit({
+      type: "detection.failed",
+      severity: "warning",
+      source: "background",
+      spanCount: 0,
+      durationMs: 0,
+      errorCode: "text-too-long",
+    });
+  }
+  sendResponse({
+    type: "PII_RESULT",
+    payload: {
+      requestId: message.payload.requestId,
+      spans: [],
+      timings: { totalMs: 0 },
+    },
+    error: "text-too-long",
+  } satisfies PiiResultResponse);
+}
+
+/** Forward the detection request to offscreen, audit success, relay the response. */
+async function forwardDetection(
+  request: DetectPiiRequest,
+  config: ReturnType<typeof detectionOptionsFromSettings>,
+  auditDetection: boolean,
+  sendResponse: SendResponse,
+): Promise<void> {
+  const response = await withOffscreenOperation(async () => {
+    const forwardedResponse = await chrome.runtime.sendMessage(request);
+    if ((forwardedResponse as PiiResultResponse | undefined)?.type === "PII_RESULT") {
+      await persistResolvedNerModel(config);
+    }
+    return forwardedResponse;
+  });
+  const result = response as PiiResultResponse | DetectionCanceledResponse | undefined;
+  if (
+    auditDetection
+    && result?.type === "PII_RESULT"
+    && !("error" in result && result.error)
+  ) {
+    await recordDetectionAudit("completed", result.payload.spans, result.payload.timings?.totalMs ?? 0);
+  }
+  sendResponse(response);
+}
+
+/** Map a forwarding failure back to a cancellation or an error envelope. */
+async function respondDetectionFailure(
+  message: RoutedMessage<"DETECT_PII">,
+  auditDetection: boolean,
+  err: unknown,
+  sendResponse: SendResponse,
+): Promise<void> {
+  if (consumeCanceledDetection(message.payload.requestId)) {
+    sendResponse(canceledResponse(message.payload.requestId));
+    return;
+  }
+  if (auditDetection) {
+    await recordDetectionAudit("failed", [], 0);
+  }
+  sendResponse({
+    type: "PII_RESULT",
+    payload: { requestId: message.payload.requestId, spans: [], timings: { totalMs: 0 } },
+    error: toErrorMessage(err),
+  } satisfies PiiResultResponse);
+}
+
 async function handleDetectPii(
   message: RoutedMessage<"DETECT_PII">,
   sendResponse: SendResponse,
@@ -241,25 +314,7 @@ async function handleDetectPii(
   // flood the hash chain (ADR 0020). Paste and pre-send keep their audit.
   const auditDetection = message.payload.testConsole !== true && message.payload.origin !== "typing";
   if (message.payload.text.length > MAX_DETECTION_TEXT_LENGTH) {
-    if (auditDetection) {
-      await recordAudit({
-        type: "detection.failed",
-        severity: "warning",
-        source: "background",
-        spanCount: 0,
-        durationMs: 0,
-        errorCode: "text-too-long",
-      });
-    }
-    sendResponse({
-      type: "PII_RESULT",
-      payload: {
-        requestId: message.payload.requestId,
-        spans: [],
-        timings: { totalMs: 0 },
-      },
-      error: "text-too-long",
-    } satisfies PiiResultResponse);
+    await rejectTooLongText(message, auditDetection, sendResponse);
     return;
   }
   const settings = await loadSettings();
@@ -268,39 +323,12 @@ async function handleDetectPii(
     ...message,
     payload: { ...message.payload, config },
   };
-  // Forward to offscreen document and relay response back. If explicit
-  // cancellation force-closes the offscreen document, translate the broken
-  // message channel back into a normal cancellation response.
+  // If explicit cancellation force-closes the offscreen document, the broken
+  // message channel is translated back into a normal cancellation response.
   try {
-    const response = await withOffscreenOperation(async () => {
-      const forwardedResponse = await chrome.runtime.sendMessage(request);
-      if ((forwardedResponse as PiiResultResponse | undefined)?.type === "PII_RESULT") {
-        await persistResolvedNerModel(config);
-      }
-      return forwardedResponse;
-    });
-    const result = response as PiiResultResponse | DetectionCanceledResponse | undefined;
-    if (
-      auditDetection
-      && result?.type === "PII_RESULT"
-      && !("error" in result && result.error)
-    ) {
-      await recordDetectionAudit("completed", result.payload.spans, result.payload.timings?.totalMs ?? 0);
-    }
-    sendResponse(response);
+    await forwardDetection(request, config, auditDetection, sendResponse);
   } catch (err) {
-    if (consumeCanceledDetection(message.payload.requestId)) {
-      sendResponse(canceledResponse(message.payload.requestId));
-      return;
-    }
-    if (auditDetection) {
-      await recordDetectionAudit("failed", [], 0);
-    }
-    sendResponse({
-      type: "PII_RESULT",
-      payload: { requestId: message.payload.requestId, spans: [], timings: { totalMs: 0 } },
-      error: toErrorMessage(err),
-    });
+    await respondDetectionFailure(message, auditDetection, err, sendResponse);
   }
 }
 
