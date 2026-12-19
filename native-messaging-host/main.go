@@ -267,6 +267,86 @@ func resolveSiemPreamble(logger *slog.Logger, rawSiem json.RawMessage) (cfg siem
 
 // handleRequest validates the envelope and dispatches one request. A panic is
 // converted into an error response so the host keeps serving the channel.
+func handleGetRules(logger *slog.Logger) Response {
+	// A signed tenant pack takes precedence over the legacy rules file.
+	// If a pack is active but does not verify, the host says so instead of
+	// quietly serving something the tenant did not sign.
+	loaded, packPath, err := loadActivePack()
+	if err != nil {
+		logger.Warn("pack_rejected", "path", packPath, "error", err)
+		return failure(packFailure(err))
+	}
+	if packPath != "" {
+		return packResponse(loaded)
+	}
+
+	path := resolveRulesPath()
+	loadedRules, err := loadRules(path)
+	if err != nil {
+		logger.Warn("rules_rejected", "error", err)
+		return failure(err.Error())
+	}
+	return rulesResponse(loadedRules)
+}
+
+func handleHealth() Response {
+	loaded, err := loadRules(resolveRulesPath())
+	response := Response{
+		ProtocolVersion:   protocolVersion,
+		Success:           err == nil,
+		HostVersion:       hostVersion,
+		RulesLoaded:       err == nil,
+		RulesCount:        len(loaded.Rules),
+		RulesSkipped:      loaded.Skipped,
+		SchemaVersion:     loaded.SchemaVersion,
+		SignatureRequired: loaded.SignatureRequired,
+		SignatureValid:    loaded.SignatureValid,
+		RulesKeyID:        loaded.SignatureKeyID,
+	}
+	if err != nil {
+		response.Error = err.Error()
+	}
+	return response
+}
+
+func handleGetPolicy(lastRollbackCounter *int64, logger *slog.Logger) Response {
+	path := resolvePolicyPath()
+	loaded, err := loadPolicyBundle(path)
+	if err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			return failure("no policy bundle available")
+		}
+		logger.Warn("policy_rejected", "error", err)
+		return failure(err.Error())
+	}
+	if err := policy.ValidateRollback(loaded.Bundle, lastRollbackCounter); err != nil {
+		logger.Warn("policy_rollback_rejected", "error", err)
+		return failure(err.Error())
+	}
+	return Response{
+		ProtocolVersion:         protocolVersion,
+		Success:                 true,
+		HostVersion:             hostVersion,
+		Policy:                  loaded.Bundle.Policy,
+		PolicyVersion:           loaded.Bundle.PolicyVersion,
+		PolicyIssuedAt:          loaded.Bundle.IssuedAt,
+		PolicyExpiresAt:         loaded.Bundle.ExpiresAt,
+		PolicyRollbackCounter:   loaded.Bundle.RollbackCounter,
+		PolicyKeyID:             loaded.SignatureKeyID,
+		PolicySignatureValid:    loaded.SignatureValid,
+		PolicySignatureRequired: loaded.SignatureRequired,
+	}
+}
+
+func handleFetchRules(url, signatureURL string, logger *slog.Logger) Response {
+	loaded, err := fetchRemoteRules(url, signatureURL)
+	if err != nil {
+		logger.Warn("remote_rules_rejected", "error", err)
+		return failure("remote rules could not be loaded")
+	}
+	return rulesResponse(loaded)
+}
+
 func handleRequest(request Request, logger *slog.Logger) (response Response) {
 	defer func() {
 		if recovered := recover(); recovered != nil {
@@ -284,44 +364,10 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 
 	switch request.Type {
 	case "GET_RULES":
-		// A signed tenant pack takes precedence over the legacy rules file.
-		// If a pack is active but does not verify, the host says so instead of
-		// quietly serving something the tenant did not sign.
-		loaded, packPath, err := loadActivePack()
-		if err != nil {
-			logger.Warn("pack_rejected", "path", packPath, "error", err)
-			return failure(packFailure(err))
-		}
-		if packPath != "" {
-			return packResponse(loaded)
-		}
-
-		path := resolveRulesPath()
-		loadedRules, err := loadRules(path)
-		if err != nil {
-			logger.Warn("rules_rejected", "error", err)
-			return failure(err.Error())
-		}
-		return rulesResponse(loadedRules)
+		return handleGetRules(logger)
 
 	case "HEALTH":
-		loaded, err := loadRules(resolveRulesPath())
-		response = Response{
-			ProtocolVersion:   protocolVersion,
-			Success:           err == nil,
-			HostVersion:       hostVersion,
-			RulesLoaded:       err == nil,
-			RulesCount:        len(loaded.Rules),
-			RulesSkipped:      loaded.Skipped,
-			SchemaVersion:     loaded.SchemaVersion,
-			SignatureRequired: loaded.SignatureRequired,
-			SignatureValid:    loaded.SignatureValid,
-			RulesKeyID:        loaded.SignatureKeyID,
-		}
-		if err != nil {
-			response.Error = err.Error()
-		}
-		return response
+		return handleHealth()
 
 	case "REPORT_STATUS":
 		if len(request.Status) == 0 {
@@ -358,40 +404,10 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 		return statusResponse(path, snapshot)
 
 	case "GET_POLICY":
-		path := resolvePolicyPath()
-		loaded, err := loadPolicyBundle(path)
-		if err != nil {
-			if errors.Is(err, os.ErrNotExist) {
-				return failure("no policy bundle available")
-			}
-			logger.Warn("policy_rejected", "error", err)
-			return failure(err.Error())
-		}
-		if err := policy.ValidateRollback(loaded.Bundle, request.LastRollbackCounter); err != nil {
-			logger.Warn("policy_rollback_rejected", "error", err)
-			return failure(err.Error())
-		}
-		return Response{
-			ProtocolVersion:         protocolVersion,
-			Success:                 true,
-			HostVersion:             hostVersion,
-			Policy:                  loaded.Bundle.Policy,
-			PolicyVersion:           loaded.Bundle.PolicyVersion,
-			PolicyIssuedAt:          loaded.Bundle.IssuedAt,
-			PolicyExpiresAt:         loaded.Bundle.ExpiresAt,
-			PolicyRollbackCounter:   loaded.Bundle.RollbackCounter,
-			PolicyKeyID:             loaded.SignatureKeyID,
-			PolicySignatureValid:    loaded.SignatureValid,
-			PolicySignatureRequired: loaded.SignatureRequired,
-		}
+		return handleGetPolicy(request.LastRollbackCounter, logger)
 
 	case "FETCH_RULES":
-		loaded, err := fetchRemoteRules(request.URL, request.SignatureURL)
-		if err != nil {
-			logger.Warn("remote_rules_rejected", "error", err)
-			return failure("remote rules could not be loaded")
-		}
-		return rulesResponse(loaded)
+		return handleFetchRules(request.URL, request.SignatureURL, logger)
 
 	case "PING":
 		return Response{
