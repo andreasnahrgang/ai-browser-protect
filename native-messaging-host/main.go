@@ -288,19 +288,37 @@ func handleGetRules(logger *slog.Logger) Response {
 	return rulesResponse(loadedRules)
 }
 
-func handleHealth() Response {
-	loaded, err := loadRules(resolveRulesPath())
+// handleHealth mirrors the active rule source: a verified pack counts as
+// healthy; without a pack, the legacy file decides as before.
+func handleHealth(logger *slog.Logger) Response {
+	loaded, packPath, err := loadActivePack()
+	if err != nil {
+		logger.Warn("pack_rejected", "path", packPath, "error", err)
+		// Same verdict as GET_RULES: an unverifiable pack is unhealthy, not
+		// silently legacy-healthy.
+		return Response{
+			ProtocolVersion: protocolVersion,
+			Success:         false,
+			HostVersion:     hostVersion,
+			Error:           packFailure(err),
+		}
+	}
+	if packPath != "" {
+		return healthFromPack(loaded)
+	}
+
+	legacy, err := loadRules(resolveRulesPath())
 	response := Response{
 		ProtocolVersion:   protocolVersion,
 		Success:           err == nil,
 		HostVersion:       hostVersion,
 		RulesLoaded:       err == nil,
-		RulesCount:        len(loaded.Rules),
-		RulesSkipped:      loaded.Skipped,
-		SchemaVersion:     loaded.SchemaVersion,
-		SignatureRequired: loaded.SignatureRequired,
-		SignatureValid:    loaded.SignatureValid,
-		RulesKeyID:        loaded.SignatureKeyID,
+		RulesCount:        len(legacy.Rules),
+		RulesSkipped:      legacy.Skipped,
+		SchemaVersion:     legacy.SchemaVersion,
+		SignatureRequired: legacy.SignatureRequired,
+		SignatureValid:    legacy.SignatureValid,
+		RulesKeyID:        legacy.SignatureKeyID,
 	}
 	if err != nil {
 		response.Error = err.Error()
@@ -654,7 +672,7 @@ func handleRequest(request Request, logger *slog.Logger) (response Response) {
 		return handleGetRules(logger)
 
 	case "HEALTH":
-		return handleHealth()
+		return handleHealth(logger)
 
 	case "REPORT_STATUS":
 		return handleReportStatus(request.Status, logger)

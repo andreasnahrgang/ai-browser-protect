@@ -76,7 +76,7 @@ func TestCharacterizationGetRulesPassesRawLoadRulesError(t *testing.T) {
 	}
 }
 
-func TestCharacterizationHealthIgnoresActivePack(t *testing.T) {
+func TestHealthMirrorsActivePack(t *testing.T) {
 	withPack(t, "health-pack", 2)
 	previousKey, previousRing := rulesPublicKeyBase64, rulesPublicKeysBase64
 	rulesPublicKeyBase64, rulesPublicKeysBase64 = "", ""
@@ -101,15 +101,14 @@ func TestCharacterizationHealthIgnoresActivePack(t *testing.T) {
 		}
 		health := handleRequest(Request{Type: "HEALTH"}, testLogger())
 
-		// BUG(pinned): HEALTH calls loadRules(resolveRulesPath()) directly
-		// (main.go:244) and ignores an active signed pack. It reports the host
-		// unhealthy although GET_RULES serves the verified pack.
-		// (documented, not fixed)
-		if health.Success || health.RulesLoaded || health.RulesCount != 0 {
-			t.Fatalf("HEALTH = %+v, want a failure ignoring the pack", health)
+		// Regression (fixed 2026-12-19): HEALTH consults the active pack first,
+		// so a verified pack keeps the host healthy even when the legacy file
+		// is broken. The fixture above proves loadRules still fails.
+		if !health.Success || !health.RulesLoaded || health.RulesCount != 2 {
+			t.Fatalf("HEALTH = %+v, want the active pack with 2 rules", health)
 		}
-		if health.Error != loadErr.Error() {
-			t.Fatalf("HEALTH error = %q, want %q", health.Error, loadErr.Error())
+		if health.Error != "" {
+			t.Fatalf("HEALTH error = %q, want none", health.Error)
 		}
 	})
 
@@ -122,14 +121,13 @@ func TestCharacterizationHealthIgnoresActivePack(t *testing.T) {
 		}
 		health := handleRequest(Request{Type: "HEALTH"}, testLogger())
 
-		// BUG(pinned): HEALTH reports the legacy rules count (1) instead of
-		// the active pack (2) because it never consults loadActivePack
-		// (main.go:244). GET_RULES and HEALTH disagree. (documented, not fixed)
+		// Regression (fixed 2026-12-19): HEALTH reports the active pack (2),
+		// not the legacy file (1), so GET_RULES and HEALTH agree.
 		if !health.Success || !health.RulesLoaded {
-			t.Fatalf("HEALTH = %+v, want success from the legacy file", health)
+			t.Fatalf("HEALTH = %+v, want success from the active pack", health)
 		}
-		if health.RulesCount != 1 {
-			t.Fatalf("HEALTH rulesCount = %d, want 1 from the legacy rules file", health.RulesCount)
+		if health.RulesCount != 2 {
+			t.Fatalf("HEALTH rulesCount = %d, want 2 from the active pack", health.RulesCount)
 		}
 	})
 }

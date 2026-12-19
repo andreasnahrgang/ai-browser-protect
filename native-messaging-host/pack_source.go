@@ -94,6 +94,24 @@ func packResponse(loaded packs.Loaded) Response {
 	}
 }
 
+// healthFromPack reports health from the verified pack, mirroring packResponse
+// field for field so HEALTH and GET_RULES agree on the active rule source.
+func healthFromPack(loaded packs.Loaded) Response {
+	bundle := loaded.ToBundle()
+	return Response{
+		ProtocolVersion:   protocolVersion,
+		Success:           true,
+		HostVersion:       hostVersion,
+		RulesLoaded:       true,
+		RulesCount:        len(bundle.Rules),
+		RulesSkipped:      loaded.Disabled,
+		SchemaVersion:     packs.SchemaVersion,
+		SignatureValid:    loaded.SignatureState == packs.StateVerified,
+		SignatureRequired: true,
+		RulesKeyID:        loaded.SignatureKeyID,
+	}
+}
+
 // packFailure describes why a pack was not served.
 func packFailure(err error) string {
 	if code := packs.CodeOf(err); code != "" {
