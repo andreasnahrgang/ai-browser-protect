@@ -284,7 +284,9 @@ describe('CLEAR_DEV_COMPANY_RULES', () => {
     }
   });
 
-  // BUG(pinned): CLEAR_DEV_COMPANY_RULES has no enabled/killSwitch/companySecrets guard, unlike APPLY and ROLLBACK.
+  // INTENT (confirmed 2026-12-19): CLEAR is deliberately guard-free — it is the
+  // cleanup path and must clear dev rules even when the extension or company
+  // rules are disabled.
   test('still clears and touches offscreen rules when extension and company rules are disabled', async () => {
     const h = await setupHarness({
       settings: { enabled: false, killSwitch: true, companySecrets: { enabled: false } },
