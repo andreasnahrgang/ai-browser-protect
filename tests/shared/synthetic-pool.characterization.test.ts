@@ -81,9 +81,10 @@ describe('synthetic-pool characterization', () => {
       expect(generateSyntheticValue('PHONE', 12)).toBe('+1 (555) 010-0123-3');
     });
 
-    test('negative index returns undefined from the pool lookup', () => {
-      // BUG(pinned): negative index bypasses bounds handling and returns undefined despite the string | null return type (documented, not fixed).
-      expect(generateSyntheticValue('PERSON', -1)).toBeUndefined();
+    test('negative index returns null (declared opt-out contract)', () => {
+      // Regression (fixed 2026-12-19): used to return undefined despite the string | null contract.
+      expect(generateSyntheticValue('PERSON', -1)).toBeNull();
+      expect(generateSyntheticValue('EMAIL', -1)).toBeNull();
     });
   });
 

@@ -240,6 +240,9 @@ export function generateSyntheticValue(
   index: number,
   context?: { personSeed?: string },
 ): string | null {
+  // Negative indices never occur in vault use; honor the null contract
+  // instead of leaking undefined from the pool lookup.
+  if (index < 0) return null;
   switch (entityType) {
     case 'PERSON':
       return pickFromPool(PERSON_POOL, index);
