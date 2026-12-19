@@ -146,8 +146,32 @@ function normalizeBlocklist(raw: unknown): BlocklistEntry[] {
 function normalizeSettings(raw: unknown): Settings {
   const candidate = raw && typeof raw === 'object' ? raw as Partial<Settings> : {};
   const settings = { ...DEFAULT_SETTINGS, ...candidate };
-  if (typeof settings.minConfidence !== 'number' || settings.minConfidence <= 0 || settings.minConfidence > 1) {
+  if (
+    typeof settings.minConfidence !== 'number'
+    || !Number.isFinite(settings.minConfidence)
+    || settings.minConfidence <= 0
+    || settings.minConfidence > 1
+  ) {
     settings.minConfidence = DEFAULT_SETTINGS.minConfidence;
+  }
+  if (typeof settings.enabled !== 'boolean') {
+    settings.enabled = DEFAULT_SETTINGS.enabled;
+  }
+  if (typeof settings.debug !== 'boolean') {
+    settings.debug = DEFAULT_SETTINGS.debug;
+  }
+  if (
+    typeof settings.contextBoost !== 'number'
+    || !Number.isFinite(settings.contextBoost)
+  ) {
+    settings.contextBoost = DEFAULT_SETTINGS.contextBoost;
+  }
+  if (
+    typeof settings.contextWindow !== 'number'
+    || !Number.isInteger(settings.contextWindow)
+    || settings.contextWindow < 0
+  ) {
+    settings.contextWindow = DEFAULT_SETTINGS.contextWindow;
   }
   if (typeof settings.killSwitch !== 'boolean') {
     settings.killSwitch = false;

@@ -68,7 +68,7 @@ describe('storage-settings', () => {
       expect(settings.minConfidence).toBe(value);
     });
 
-    test.each([0, -0.1, 1.01, Infinity, '0.5'])(
+    test.each([0, -0.1, 1.01, Infinity, '0.5', Number.NaN])(
       'normalizes invalid minConfidence %p to the default',
       async (value) => {
         const settings = await loadStored({ ...DEFAULT_SETTINGS, minConfidence: value });
@@ -76,19 +76,15 @@ describe('storage-settings', () => {
       },
     );
 
-    // BUG(pinned): NaN minConfidence passes validation (dokumentiert, nicht gefixt)
-    test('keeps a NaN minConfidence instead of falling back to the default', async () => {
-      const settings = await loadStored({
-        ...DEFAULT_SETTINGS,
-        minConfidence: Number.NaN,
-      });
-      expect(Number.isNaN(settings.minConfidence)).toBe(true);
-    });
   });
 
   test('keeps valid enum and boolean settings', async () => {
     const settings = await loadStored({
       ...DEFAULT_SETTINGS,
+      enabled: false,
+      debug: false,
+      contextBoost: 0.4,
+      contextWindow: 12,
       killSwitch: true,
       enforcementMode: 'block',
       sensitivityMode: 'individual',
@@ -103,6 +99,10 @@ describe('storage-settings', () => {
 
     expect(settings).toEqual(
       expect.objectContaining({
+        enabled: false,
+        debug: false,
+        contextBoost: 0.4,
+        contextWindow: 12,
         killSwitch: true,
         enforcementMode: 'block',
         sensitivityMode: 'individual',
@@ -148,8 +148,8 @@ describe('storage-settings', () => {
     );
   });
 
-  // BUG(pinned): enabled/debug/contextBoost/contextWindow pass through without type or range validation (dokumentiert, nicht gefixt)
-  test('passes through enabled, debug, contextBoost, and contextWindow unvalidated', async () => {
+  // Regression (fixed 2026-12-19): type- and range-invalid values fall back to defaults.
+  test('normalizes invalid enabled, debug, contextBoost, and contextWindow to their defaults', async () => {
     const settings = await loadStored({
       ...DEFAULT_SETTINGS,
       enabled: 'false',
@@ -158,10 +158,10 @@ describe('storage-settings', () => {
       contextWindow: -3,
     });
 
-    expect(settings.enabled).toBe('false');
-    expect(settings.debug).toBe('yes');
-    expect(settings.contextBoost).toBe('high');
-    expect(settings.contextWindow).toBe(-3);
+    expect(settings.enabled).toBe(DEFAULT_SETTINGS.enabled);
+    expect(settings.debug).toBe(DEFAULT_SETTINGS.debug);
+    expect(settings.contextBoost).toBe(DEFAULT_SETTINGS.contextBoost);
+    expect(settings.contextWindow).toBe(DEFAULT_SETTINGS.contextWindow);
   });
 
   test('normalizes siteEnforcement keys and drops invalid hosts or modes', async () => {
