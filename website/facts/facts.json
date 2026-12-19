@@ -1,0 +1,74 @@
+{
+  "facts": [
+    {
+      "id": "data-inventory",
+      "statement": "Die Dateninventur dokumentiert 8 Datenkategorien; personenbezogene Daten werden lokal auf dem Gerät verarbeitet; das Management-Reporting überträgt nur Aggregate, ohne Inhalte und ohne Geräte-IDs.",
+      "source": "docs/security/data-inventory.json",
+      "asOf": "2026-12-19",
+      "expiresAt": "2027-03-31",
+      "channels": ["website", "chrome-web-store", "edge-add-ons", "vs-code-marketplace", "partner-docs"],
+      "owner": "security",
+      "status": "verified"
+    },
+    {
+      "id": "management-reporting",
+      "statement": "Das Management-Reporting (src/shared/reporting/) nutzt k = 20 als Default mit harter Untergrenze 5, ε = 0,1 je Metrik, Laplace-Rauschen, Bucketing, komplementäre Suppression und Secure Aggregation; der Katalog umfasst 10 Metriken über die Varianten browser, mcp, vscode, gateway und ai-blocker.",
+      "source": "src/shared/reporting/",
+      "asOf": "2026-12-19",
+      "expiresAt": "2027-03-31",
+      "channels": ["website", "chrome-web-store", "edge-add-ons", "vs-code-marketplace", "partner-docs"],
+      "owner": "product",
+      "status": "verified"
+    },
+    {
+      "id": "product-variants",
+      "statement": "Die Produktfamilie umfasst die Varianten Browser-Extension (V1), MCP-Server (V2), VS-Code-Extension (V3) und AI-Gateway-Plugin (V4) sowie den KI Blocker (AI Site Shield) als neuestes Produkt.",
+      "source": "docs/strategy/produktvarianten.md",
+      "asOf": "2026-12-19",
+      "expiresAt": "2027-03-31",
+      "channels": ["website", "chrome-web-store", "edge-add-ons", "vs-code-marketplace", "partner-docs"],
+      "owner": "product",
+      "status": "verified"
+    },
+    {
+      "id": "ai-site-shield",
+      "statement": "Der KI Blocker (AI Site Shield) steht auf dem P0/P1-Fundament; es gibt noch keinen Pilot und kein GA.",
+      "source": "docs/strategy/produktvarianten.md",
+      "asOf": "2026-12-19",
+      "expiresAt": "2027-03-31",
+      "channels": ["website", "chrome-web-store", "edge-add-ons", "vs-code-marketplace", "partner-docs"],
+      "owner": "product",
+      "status": "verified"
+    },
+    {
+      "id": "license",
+      "statement": "Das Repository ist unter der Apache License 2.0 lizenziert (LICENSE ist die Quelle der Wahrheit); die kommerzielle Enterprise-Schicht kann unter separaten kommerziellen Bedingungen angeboten werden.",
+      "source": "docs/adr/0009-license-apache-2.md",
+      "asOf": "2026-12-19",
+      "expiresAt": "2027-03-31",
+      "channels": ["website", "chrome-web-store", "edge-add-ons", "vs-code-marketplace", "partner-docs"],
+      "owner": "legal",
+      "status": "verified"
+    },
+    {
+      "id": "offline-processing",
+      "statement": "Die Verarbeitung läuft lokal; Inhalte, Prompts, Antworten, Erkennungsergebnisse, Platzhalter-Zuordnungen und Vault-Daten werden nicht an DFKI oder von DFKI betriebene Server übertragen; es gibt keinen Telemetrie-Rückkanal.",
+      "source": "README.md; PRIVACY.md",
+      "asOf": "2026-12-19",
+      "expiresAt": "2027-03-31",
+      "channels": ["website", "chrome-web-store", "edge-add-ons", "vs-code-marketplace", "partner-docs"],
+      "owner": "security",
+      "status": "verified"
+    },
+    {
+      "id": "store-certification",
+      "statement": "Zertifizierung geplant, nicht erfolgt.",
+      "source": "docs/status/marketing-claim-matrix.md; docs/release/openship-deployment.md",
+      "asOf": "2026-12-19",
+      "expiresAt": "2027-03-31",
+      "channels": ["website", "chrome-web-store", "edge-add-ons", "vs-code-marketplace", "partner-docs"],
+      "owner": "product",
+      "status": "to-verify"
+    }
+  ]
+}
