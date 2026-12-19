@@ -2,6 +2,7 @@ import type { Settings } from '../shared/message-types';
 import {
   appendAuditEvent,
   loadAuditCheckpoint,
+  loadAuditEvents,
   loadAuditEventsSince,
   SIEM_CURSOR_STORAGE_KEY,
 } from '../shared/audit/audit-log';
@@ -11,8 +12,10 @@ import {
  * messaging host, which spools and forwards them (ADR 0007, stage 2). The
  * extension itself never opens a network connection for audit data.
  */
-const MAX_BATCH_EVENTS = 500;
 import { sendNativeMessage } from '../shared/native-messaging';
+
+const MAX_BATCH_EVENTS = 500;
+const SIEM_CURSOR_INITIALIZED_KEY = 'pg_audit_siem_cursor_initialized';
 
 export interface SiemExportResult {
   sent: boolean;
@@ -28,6 +31,21 @@ export async function exportAuditBatchToSiemHost(settings: Settings): Promise<Si
 
   try {
     let cursor = await readCursor();
+    if (!(await cursorInitialized())) {
+      if (cursor > 0) {
+        // Legacy profile that already exported: adopt its cursor, keep going forward.
+        await chrome.storage.local.set({ [SIEM_CURSOR_INITIALIZED_KEY]: true });
+      } else {
+        // First export after SIEM was enabled: start at the head instead of
+        // exporting the whole retained log. Backfill stays an explicit action.
+        const events = await loadAuditEvents();
+        cursor = events.length > 0 ? events[events.length - 1].sequence : 0;
+        await chrome.storage.local.set({
+          [SIEM_CURSOR_STORAGE_KEY]: cursor,
+          [SIEM_CURSOR_INITIALIZED_KEY]: true,
+        });
+      }
+    }
 
     const checkpoint = await loadAuditCheckpoint();
     if (cursor > 0 && checkpoint && cursor < checkpoint.firstSequence) {
@@ -83,4 +101,9 @@ async function readCursor(): Promise<number> {
   const stored = await chrome.storage.local.get(SIEM_CURSOR_STORAGE_KEY);
   const raw = stored[SIEM_CURSOR_STORAGE_KEY];
   return typeof raw === 'number' && Number.isFinite(raw) && raw >= 0 ? raw : 0;
+}
+
+async function cursorInitialized(): Promise<boolean> {
+  const stored = await chrome.storage.local.get(SIEM_CURSOR_INITIALIZED_KEY);
+  return stored[SIEM_CURSOR_INITIALIZED_KEY] === true;
 }
