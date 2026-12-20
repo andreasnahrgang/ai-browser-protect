@@ -234,3 +234,34 @@ describe('breaker-open gate characterization', () => {
     await expect(metrics.json()).resolves.toEqual({ error: 'degraded' });
   });
 });
+
+describe('engine crash mapping', () => {
+  let crashServer: ReturnType<typeof createGatewayServer>;
+  let crashBase: string;
+
+  beforeAll(async () => {
+    // resolveNerProvider passes a full provider object through (ner.ts), so a
+    // throwing detect() is the deterministic engine-crash seam.
+    crashServer = createGatewayServer({
+      token: TOKEN,
+      maxBodyBytes: 1024,
+      accessLog: false,
+      vault: { masterKey: new Uint8Array(32).fill(7) },
+      ner: { mode: 'fixture', detect: async () => { throw new Error('engine exploded'); } },
+      tenantId: 'test-tenant',
+    });
+    crashBase = await listen(crashServer);
+  });
+
+  afterAll(async () => {
+    await close(crashServer);
+  });
+
+  it('maps a crashing engine to 500 internal error', async () => {
+    const res = await post(crashBase, '/v1/analyze', { text: 'Alice from Berlin' });
+    // Regression (fixed 2026-12-20): engine crashes used to surface as 400 bad request.
+    expect(res.status).toBe(500);
+    expect(res.headers.get('content-type')).toBe('application/json; charset=utf-8');
+    await expect(res.json()).resolves.toEqual({ error: 'internal error' });
+  });
+});

@@ -534,9 +534,16 @@ export function createGatewayServer(options: GatewayServerOptions = {}): http.Se
       requestBudgetMs
     )
       .catch((error: unknown) => {
-        const status = error instanceof HttpError ? error.status : 400;
+        // Non-HttpError crashes are server faults, not client errors.
+        const status = error instanceof HttpError ? error.status : 500;
         const message =
-          status === 413 ? 'payload too large' : status === 504 ? 'timeout' : 'bad request';
+          status === 413
+            ? 'payload too large'
+            : status === 504
+              ? 'timeout'
+              : status >= 500
+                ? 'internal error'
+                : 'bad request';
         json(res, status, { error: message });
         if (status === 413) {
           // Stop reading an oversized body: respond, flush, then drop the socket.
