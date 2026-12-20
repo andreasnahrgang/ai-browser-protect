@@ -70,6 +70,12 @@ jobs:
           PGSCAN_PATH: ${{ github.workspace }}/crate/target/release/pgscan
         run: npm run validate:ci
 
+      # The admin CLI is otherwise only guarded by local discipline; its
+      # smoke chain (build, validate, diff, simulate, sign, lifecycle) is
+      # fast and deterministic, so it runs on every build.
+      - name: Admin CLI smoke
+        run: npm run admin:smoke
+
       - name: Generate test report
         if: always()
         run: |
