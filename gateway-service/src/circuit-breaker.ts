@@ -34,6 +34,12 @@ export class CircuitBreaker {
     return false;
   }
 
+  /** Read-only view for readiness reporting: true while within the open
+   *  cooldown. Unlike isOpen() it never transitions to half-open. */
+  isRecovering(): boolean {
+    return this.openedAt !== null && this.now() - this.openedAt < this.cooldownMs;
+  }
+
   recordSuccess(): void {
     this.failures = 0;
     this.openedAt = null;

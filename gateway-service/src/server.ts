@@ -341,7 +341,7 @@ async function routeRequest(ctx: RouteContext): Promise<void> {
     return json(res, 200, {
       ready: true,
       engine: isEngineReady() ? 'loaded' : 'lazy',
-      degraded: breaker.isOpen(),
+      degraded: breaker.isRecovering(),
       ner: Boolean(nerProvider),
     });
   }
@@ -522,7 +522,9 @@ export function createGatewayServer(options: GatewayServerOptions = {}): http.Se
       return;
     }
 
-    if (breaker.isOpen()) {
+    // Readiness answers while degraded: it must not consume the half-open
+    // trial, so /v1/ready bypasses the gate.
+    if (route !== 'GET /v1/ready' && breaker.isOpen()) {
       json(res, 503, { error: 'degraded' });
       recordMetric(route, 503, Date.now() - started);
       logAccess(requestId, route, 503, Date.now() - started);
@@ -552,7 +554,8 @@ export function createGatewayServer(options: GatewayServerOptions = {}): http.Se
       })
       .finally(() => {
         if (res.statusCode >= 500) breaker.recordFailure();
-        else breaker.recordSuccess();
+        // A readiness probe is not engine traffic: it must not close the breaker.
+        else if (route !== 'GET /v1/ready') breaker.recordSuccess();
         const durationMs = Date.now() - started;
         recordMetric(route, res.statusCode, durationMs);
         logAccess(requestId, route, res.statusCode, durationMs);

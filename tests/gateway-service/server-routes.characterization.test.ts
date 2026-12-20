@@ -7,11 +7,9 @@
  * comments, not fixed.
  *
  * Documented test gaps (not black-box reachable):
- * - /v1/ready `degraded: true` (server.ts L150): the outer breaker gate checks
- *   `breaker.isOpen()` before routing and answers 503 {"error":"degraded"}; once
- *   the cooldown elapses, `isOpen()` clears `openedAt`, so routeRequest's second
- *   `isOpen()` call returns false. Thus `degraded` is always false in any
- *   response that reaches /v1/ready.
+ * - /v1/ready `degraded: true`: reachable only while the breaker is open. The
+ *   readiness route bypasses the 503 gate and reports degradation without
+ *   mutating the breaker (isRecovering() is a read-only view).
  * - Breaker open is reachable deterministically via the 503 from
  *   POST /v1/restore/stream without a vault plus an injected
  *   `circuitBreaker.failureThreshold: 1`. The 504 request-budget timeout path
@@ -215,7 +213,7 @@ describe('breaker-open gate characterization', () => {
     await close(breakerServer);
   });
 
-  it('opens on a 503 and then fails fast with 503 degraded before routing', async () => {
+  it('opens on a 503, reports degraded on ready, and still fails traffic fast', async () => {
     const trigger = await post(breakerBase, '/v1/restore/stream', {});
     expect(trigger.status).toBe(503);
     await expect(trigger.json()).resolves.toEqual({ error: 'vault is not configured' });
@@ -223,10 +221,16 @@ describe('breaker-open gate characterization', () => {
     // BUG(pinned): Ex E4 — Rate-Limit- und Breaker-Gate kehren vor
     // withTimeout(...).finally() zurück; sie schreiben Metrics/Access-Log von
     // Hand und überspringen audit.emit sowie breaker.recordSuccess/Failure.
+    // Regression (fixed 2026-12-20): readiness now bypasses the 503 gate and
+    // reports degradation without consuming or closing the breaker.
     const ready = await fetch(`${breakerBase}/v1/ready`);
-    expect(ready.status).toBe(503);
+    expect(ready.status).toBe(200);
     expect(ready.headers.get('content-type')).toBe('application/json; charset=utf-8');
-    await expect(ready.json()).resolves.toEqual({ error: 'degraded' });
+    const readyBody = (await ready.json()) as { ready: boolean; engine: string; degraded: boolean; ner: boolean };
+    expect(readyBody).toMatchObject({ ready: true, degraded: true, ner: true });
+    // The engine flag reflects module-global state: earlier suites in this
+    // file may have already loaded the WASM engine, so both values are valid.
+    expect(['lazy', 'loaded']).toContain(readyBody.engine);
 
     // Gate runs before the route table, so even /metrics is gated while open.
     const metrics = await fetch(`${breakerBase}/metrics`);
