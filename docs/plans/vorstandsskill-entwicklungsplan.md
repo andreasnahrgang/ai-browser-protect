@@ -211,7 +211,7 @@ veröffentlicht.
 | P1 (3) Versions-Tag | erledigt: `v1.0.0` auf `c419e36` (nach NOTICE- und SVG-Fix verschoben), Plan D3 angepasst |
 | P1 (4) Doku-Zeiger veraltet | erledigt: Stand 2026-12-20 |
 | P2 (5) Iteration 3 | erledigt: 10 Läufe |
-| P2 (6) scriptbare Checks | erledigt: `check-output.mjs`: Forbidden Claims, Quellen-Präsenz, Zeilen-Budget; Quellen-Disziplin ist das diskriminierende Signal |
+| P2 (6) scriptbare Checks | erledigt: `check-output.mjs`: Forbidden Claims, Quellen-Präsenz, Zeilen-Budget; dient als mechanischer Guardrail (die Iteration-3-Diskriminanz entpuppte sich teils als Skript-Artefakt, siehe unten) |
 | P2 (7) Timing | nicht messbar: Host liefert keine Metriken; dokumentiert |
 | P2 (8) adversariale Evals | erledigt: Evals 7–9 (fehlende Fakten, widersprüchliche Quellen, englischer Request); alle bestanden, Eval 9 nach Regel-Fix im Kontrolllauf 6/6 |
 | P2 (9) Skript-Blindflecken | erledigt: tspan-Support, shortcut-Kommentar, Fixture `beispiel-grafik.svg` |
@@ -228,6 +228,24 @@ Skill sind eval-4 und eval-6 ohne Quellenangabe durchgefallen. eval-9 im ersten 
 5/6 (Abkürzungen/Lizenznamen nicht bei Erstnennung erklärt), nach Regel-Fix
 (`3b35f84`) Kontrolllauf 6/6. Lernsatz: Erwartungslisten trennen schwach, die
 Quellen-Disziplin des Skills trennt stark.
+
+**Iteration 4 (Quellen-Erwartung, nach Freigabe von Teil A).** Die Erwartung
+„Quellen bzw. ein Liefervermerk sind vorhanden“ steht jetzt wortgleich in allen
+neun Testfällen (Evals 7/8 trugen sie bereits; Commits `ac64131`, `acd695a`).
+Stichprobe Evals 1, 5, 9 × mit/ohne Skill = 6 Läufe. Ergebnis nach fairem
+Grading: mit Skill 23/23 Erwartungen, ohne Skill 23/23 — die Erwartung trennt
+in dieser Runde nicht, weil auch die Baselines Quellenabschnitte liefern.
+Wichtige Korrektur: Die beiden Iteration-3-Baseline-Funde („keine Quellen“,
+Exit 1) waren ein Skript-Artefakt — die Abschnitte „## Quellen
+(Liefervermerk)“ und „## Liefervermerk“ wurden von `check-output.mjs` nicht
+erkannt. Regex-Fix in `ab82985` (Präfix-Matching statt End-Anker,
+„Liefervermerk“ als Stichwort, Bullet-mit-Bold-Muster); danach bestanden alle
+sechs Iteration-4-Outputs den mechanischen Check, Negative-Tests blieben
+Exit 1. Ehrliches Fazit: Die Quellen-Erwartung ist ein Guardrail (sichert
+disziplinierte Läufe ab), kein Trennmesser auf diesen Läufen; sichtbare
+Qualitätsunterschiede bleiben Struktur, Vollständigkeit und Grafik-Disziplin
+(z. B. eval-1 mit Skill: zwei erklärende SVGs, ohne Skill: keine).
+
 
 **Begriffskorrektur:** K1–K4 erledigt. K3 wurde am 20.12.2026 entschieden
 (Copyright-Inhaber: Andreas Nahrgang; umgesetzt im Skill-Repo), siehe Bericht
