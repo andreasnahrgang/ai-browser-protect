@@ -265,3 +265,37 @@ describe('engine crash mapping', () => {
     await expect(res.json()).resolves.toEqual({ error: 'internal error' });
   });
 });
+
+describe('engine crash opens the breaker', () => {
+  // Regression (fixed 2026-12-20): a 500-mapped engine crash counts as a
+  // breaker failure in the .finally hook; before the 500 mapping it arrived
+  // as 400 and recorded success instead.
+  let crashServer: ReturnType<typeof createGatewayServer>;
+  let crashBase: string;
+
+  beforeAll(async () => {
+    crashServer = createGatewayServer({
+      token: TOKEN,
+      maxBodyBytes: 1024,
+      accessLog: false,
+      vault: { masterKey: new Uint8Array(32).fill(7) },
+      tenantId: 'test-tenant',
+      circuitBreaker: { failureThreshold: 1, cooldownMs: 60_000 },
+      ner: { mode: 'fixture', detect: async () => { throw new Error('engine exploded'); } },
+    });
+    crashBase = await listen(crashServer);
+  });
+
+  afterAll(async () => {
+    await close(crashServer);
+  });
+
+  it('counts the crash as a breaker failure and degrades the next request', async () => {
+    const first = await post(crashBase, '/v1/analyze', { text: 'Alice from Berlin' });
+    expect(first.status).toBe(500);
+
+    const second = await post(crashBase, '/v1/analyze', { text: 'Alice from Berlin' });
+    expect(second.status).toBe(503);
+    await expect(second.json()).resolves.toEqual({ error: 'degraded' });
+  });
+});
