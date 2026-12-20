@@ -2,7 +2,7 @@
  * Characterization pins for scripts/admin-cli.ts behavior before refactor.
  * BUG(pinned) marker mapping:
  *   F1  parseArgs split('=', 2) truncates inline values containing '='
- *   F2  rules status masks a corrupt ledger as "State: none"
+ *   F2  rules status fails loudly on a corrupt ledger (fixed 2026-12-20)
  *   F3  rules verify-ledger treats a missing ledger as a valid empty ledger
  *   F6  verify exits 2 on key-id mismatch but 1 on crypto mismatch
  *   F9  flags irrelevant to the active command are accepted and ignored;
@@ -158,15 +158,16 @@ describe('admin CLI characterization', () => {
     }
   });
 
-  // BUG(pinned): F2 — corrupt ledger is swallowed as an empty ledger by status.
-  test('F2: rules status masks a corrupt ledger as "State: none"', async () => {
+  // Regression (fixed 2026-12-20): status no longer masks ledger corruption as "State: none".
+  test('F2: rules status fails loudly on a corrupt ledger', async () => {
     const bundle = writeJson('rules.json', { schemaVersion: 2, rules: [validRule] });
     const corruptLedger = file('rules.ledger.json');
     writeFileSync(corruptLedger, '{ not-json');
 
     const result = await run(['rules', 'status', bundle, '--ledger', corruptLedger]);
-    expect(result.code).toBe(0);
-    expect(result.out).toContain('State: none');
+    expect(result.code).toBe(2);
+    expect(result.err).toMatch(/^Error: /);
+    expect(result.out).toBe('');
   });
 
   // BUG(pinned): F3 — missing ledger is accepted as a valid empty ledger.

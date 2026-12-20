@@ -459,12 +459,8 @@ function ruleBundleInfo(path: string): { ruleIds: string[]; bundleHash: string }
 type RuleBundleInfo = ReturnType<typeof ruleBundleInfo>;
 
 async function runRuleStatus(bundlePath: string, ledgerPath: string, info: RuleBundleInfo, flags: Flags): Promise<number> {
-  let ledger: RuleLifecycleLedger;
-  try {
-    ledger = readLedger(ledgerPath);
-  } catch {
-    ledger = emptyRuleLedger();
-  }
+  // readLedger maps a missing file to an empty ledger; corruption must fail loudly.
+  const ledger = readLedger(ledgerPath);
   const current = currentRuleState(ledger, info.bundleHash);
   if (flags.json) {
     printJson({ bundle: bundlePath, bundleHash: info.bundleHash, state: current });
