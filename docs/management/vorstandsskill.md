@@ -53,8 +53,12 @@ Skill-Repository, nicht für dieses Produkt.
 
 ## Stand
 
-17. Dezember 2026. Skill-Version 1.0 (Markdown-Ausgabe). Zwei Eval-Läufe mit
-vier Testfällen, jeweils mit und ohne Skill, liegen unter
-`~/Github/vorstandsskill-workspace/iteration-1/` und `iteration-2/` (lokal, nicht
-Teil dieses Repos). Iteration 2 prüft die Längen-Regel für Dokumente mit
-Seitenangabe.
+20. Dezember 2026. Skill-Version 1.0.0 (Tag auf Commit `e5c068c`, Repo privat).
+Neun Testfälle (drei adversarial neu: fehlende Fakten, widersprüchliche Quellen,
+englischer Request). Grafik-Fähigkeit: eine erklärende SVG je Idee (Phase 4b) mit
+Label-Check-Skript. Zweites optionales Skript `check-output.mjs` (verbotene
+Werbe-/Sicherheitsaussagen, Quellen-Präsenz, Zeilen-Budget). Trigger-Eval-Set mit
+20 Abfragen (automatischer Optimierungs-Loop optional). Mini-CI auf GitHub Actions
+(3 Runs success). Iteration 3: 10 Läufe, Erwartungen 26/26 vs. 26/26, mechanisch
+5/5 vs. 3/5 (Quellen-Disziplin als trennendes Signal). Benchmark und Review-HTML
+im Workspace `~/Github/vorstandsskill-workspace/iteration-3/`.

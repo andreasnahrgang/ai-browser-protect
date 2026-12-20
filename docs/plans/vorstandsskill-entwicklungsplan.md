@@ -201,3 +201,36 @@ dreifach nebeneinander enthält das Dokument Tabelle und Zuordnungszeilen mit
 Quellenhinweis — 27 Zeilen für die verlangte halbe Seite. Die Erwartungen bleiben
 vollständig erfüllt (5/5). Der Skill-Stand ist im Skill-Repo unter `d24ecba`
 veröffentlicht.
+
+## 13. Abschluss 2026-12-20 (P1–P3)
+
+| Befund | Status |
+|---|---|
+| P1 (1) Selbstbeschreibung/Widerspruch | erledigt: `SKILL.md`/README/`agenten-portabilitaet`: Kern ohne Tools, zwei optionale Node-Skripte, ohne Node überspringen |
+| P1 (2) Versionierung | erledigt: README-Changelog 0.2.0 + 1.0.0, C7-Zeile, Layout-Baum, „nine prompts“ |
+| P1 (3) Versions-Tag | erledigt: `v1.0.0` auf `e5c068c`, Plan D3 angepasst |
+| P1 (4) Doku-Zeiger veraltet | erledigt: Stand 2026-12-20 |
+| P2 (5) Iteration 3 | erledigt: 10 Läufe |
+| P2 (6) scriptbare Checks | erledigt: `check-output.mjs`: Forbidden Claims, Quellen-Präsenz, Zeilen-Budget; Quellen-Disziplin ist das diskriminierende Signal |
+| P2 (7) Timing | nicht messbar: Host liefert keine Metriken; dokumentiert |
+| P2 (8) adversariale Evals | erledigt: Evals 7–9 (fehlende Fakten, widersprüchliche Quellen, englischer Request); alle bestanden, Eval 9 nach Regel-Fix im Kontrolllauf 6/6 |
+| P2 (9) Skript-Blindflecken | erledigt: tspan-Support, shortcut-Kommentar, Fixture `beispiel-grafik.svg` |
+| P3 (10) Grafik-Trigger | erledigt: Description ergänzt, `trigger-evals.json` mit 20 Queries angelegt; automatischer Trigger-Loop optional später |
+| P3 (11) Projekt-Adapter | erledigt: Abschnitt in `docs/management/vorstandsskill.md` |
+| P3 (12) englische Jargon-Tabelle | erledigt |
+| P3 (13) PDF-Lieferweg | erledigt: Phase-6-Bullet „Umgebungs-PDF-Tool nutzen, sonst Markdown“ |
+| P3 (14) Entscheidungsvorlage | erledigt: 8. Dokumenttyp, §2.8 |
+| P3 (15) Mini-CI | erledigt: `.github/workflows/check.yml`; 3 Runs success |
+
+**Iteration 3 im Detail.** 10 Läufe (5 Evals × mit/ohne Skill). Erwartungen mit Skill
+26/26 (nach Kontrolllauf), ohne Skill 26/26. Mechanisch: mit Skill 5× bestanden, ohne
+Skill sind eval-4 und eval-6 ohne Quellenangabe durchgefallen. eval-9 im ersten Lauf
+5/6 (Abkürzungen/Lizenznamen nicht bei Erstnennung erklärt), nach Regel-Fix
+(`3b35f84`) Kontrolllauf 6/6. Lernsatz: Erwartungslisten trennen schwach, die
+Quellen-Disziplin des Skills trennt stark.
+
+**Begriffskorrektur:** K1/K2/K4 erledigt, siehe Bericht
+`docs/management/bericht-begriffsklaerung-dfki-repo.md`. **Offen (Eigentümerentscheidung):**
+K3 (Copyright-Inhaber in der Skill-`NOTICE`), D1/D2 (Partnerliste und Übergabevariante).
+
+**Release:** v1.0.0 (Tag auf Commit `e5c068c`), Skill-Repo privat.
