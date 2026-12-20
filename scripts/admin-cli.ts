@@ -96,6 +96,31 @@ Options:
   --ledger <path> Lifecycle ledger (default <bundle>.lifecycle.json)
   --help          Show this help`;
 
+// Flag spec tables replace the former parsing switch: boolean flags never
+// consume a value, value flags reuse takeValue with its exact missing-value
+// error (pinned by tests/admin-cli.characterization.test.ts).
+const BOOLEAN_FLAGS: Record<string, 'json' | 'showValues'> = {
+  json: 'json',
+  'show-values': 'showValues',
+};
+const VALUE_FLAGS: Record<
+  string,
+  'out' | 'sig' | 'key' | 'publicKey' | 'corpus' | 'version' | 'expires' | 'issued' | 'counter' | 'lastCounter' | 'actor' | 'ledger'
+> = {
+  out: 'out',
+  sig: 'sig',
+  key: 'key',
+  'public-key': 'publicKey',
+  corpus: 'corpus',
+  version: 'version',
+  expires: 'expires',
+  issued: 'issued',
+  counter: 'counter',
+  'last-counter': 'lastCounter',
+  actor: 'actor',
+  ledger: 'ledger',
+};
+
 function parseArgs(argv: string[]): { command: string; positionals: string[]; flags: Flags } {
   const flags: Flags = { json: false, showValues: false };
   const positionals: string[] = [];
@@ -122,52 +147,17 @@ function parseArgs(argv: string[]): { command: string; positionals: string[]; fl
       return value;
     };
 
-    switch (name) {
-      case 'json':
-        flags.json = true;
-        break;
-      case 'show-values':
-        flags.showValues = true;
-        break;
-      case 'out':
-        flags.out = takeValue();
-        break;
-      case 'sig':
-        flags.sig = takeValue();
-        break;
-      case 'key':
-        flags.key = takeValue();
-        break;
-      case 'public-key':
-        flags.publicKey = takeValue();
-        break;
-      case 'corpus':
-        flags.corpus = takeValue();
-        break;
-      case 'version':
-        flags.version = takeValue();
-        break;
-      case 'expires':
-        flags.expires = takeValue();
-        break;
-      case 'issued':
-        flags.issued = takeValue();
-        break;
-      case 'counter':
-        flags.counter = takeValue();
-        break;
-      case 'last-counter':
-        flags.lastCounter = takeValue();
-        break;
-      case 'actor':
-        flags.actor = takeValue();
-        break;
-      case 'ledger':
-        flags.ledger = takeValue();
-        break;
-      default:
-        throw new Error(`Unknown option --${name}`);
+    const booleanKey = BOOLEAN_FLAGS[name];
+    if (booleanKey !== undefined) {
+      flags[booleanKey] = true;
+      continue;
     }
+    const valueKey = VALUE_FLAGS[name];
+    if (valueKey !== undefined) {
+      flags[valueKey] = takeValue();
+      continue;
+    }
+    throw new Error(`Unknown option --${name}`);
   }
 
   return { command, positionals, flags };
