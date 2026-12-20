@@ -547,40 +547,38 @@ async function runRules(positionals: string[], flags: Flags): Promise<number> {
   return runRuleTransition(subcommand, bundlePath, ledgerPath, info, flags);
 }
 
+// Registry mirrors the previous switch: same arity gates, same usage/exit
+// semantics (pinned by characterization).
+type CommandHandler = (positionals: string[], flags: Flags) => Promise<number> | number;
+
+type CommandSpec =
+  | { arity: number; arityError: string; handler: CommandHandler }
+  | { handler: CommandHandler };
+
+const COMMANDS: Record<string, CommandSpec> = {
+  help: { handler: async () => { console.log(USAGE); return 0; } },
+  validate: { arity: 1, arityError: 'validate requires one policy file', handler: (positionals, flags) => runValidate(positionals[0], flags) },
+  diff: { arity: 2, arityError: 'diff requires old and new policy files', handler: (positionals, flags) => runDiff(positionals[0], positionals[1], flags) },
+  simulate: { arity: 1, arityError: 'simulate requires one policy file', handler: (positionals, flags) => runSimulate(positionals[0], flags) },
+  sign: { arity: 1, arityError: 'sign requires one policy file', handler: (positionals, flags) => runSign(positionals[0], flags) },
+  verify: { arity: 1, arityError: 'verify requires one policy file', handler: (positionals, flags) => runVerify(positionals[0], flags) },
+  bundle: { arity: 1, arityError: 'bundle requires one policy file', handler: (positionals, flags) => runBundle(positionals[0], flags) },
+  'verify-bundle': { arity: 1, arityError: 'verify-bundle requires one bundle file', handler: (positionals, flags) => runVerifyBundle(positionals[0], flags) },
+  rules: { handler: (positionals, flags) => runRules(positionals, flags) },
+};
+
 export async function main(argv: string[]): Promise<number> {
   try {
     const { command, positionals, flags } = parseArgs(argv);
-    switch (command) {
-      case 'help':
-        console.log(USAGE);
-        return 0;
-      case 'validate':
-        if (positionals.length !== 1) throw new Error('validate requires one policy file');
-        return runValidate(positionals[0], flags);
-      case 'diff':
-        if (positionals.length !== 2) throw new Error('diff requires old and new policy files');
-        return runDiff(positionals[0], positionals[1], flags);
-      case 'simulate':
-        if (positionals.length !== 1) throw new Error('simulate requires one policy file');
-        return runSimulate(positionals[0], flags);
-      case 'sign':
-        if (positionals.length !== 1) throw new Error('sign requires one policy file');
-        return runSign(positionals[0], flags);
-      case 'verify':
-        if (positionals.length !== 1) throw new Error('verify requires one policy file');
-        return runVerify(positionals[0], flags);
-      case 'bundle':
-        if (positionals.length !== 1) throw new Error('bundle requires one policy file');
-        return runBundle(positionals[0], flags);
-      case 'verify-bundle':
-        if (positionals.length !== 1) throw new Error('verify-bundle requires one bundle file');
-        return runVerifyBundle(positionals[0], flags);
-      case 'rules':
-        return await runRules(positionals, flags);
-      default:
-        console.error(USAGE);
-        return 2;
+    const spec = COMMANDS[command];
+    if (!spec) {
+      console.error(USAGE);
+      return 2;
     }
+    if ('arity' in spec && positionals.length !== spec.arity) {
+      throw new Error(spec.arityError);
+    }
+    return await spec.handler(positionals, flags);
   } catch (error) {
     console.error(`Error: ${error instanceof Error ? error.message : String(error)}`);
     return error instanceof RuleLifecycleError ? 1 : 2;
