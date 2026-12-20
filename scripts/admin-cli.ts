@@ -422,14 +422,19 @@ function runVerifyBundle(path: string, flags: Flags): number {
   return valid ? 0 : 1;
 }
 
+/** True when an fs error means the ledger file does not exist yet. */
+function isMissingLedgerFile(error: unknown): boolean {
+  // Realm-safe on purpose: a missing file must start an empty ledger even
+  // when the fs error was created outside this module's realm (test VMs).
+  const message = error instanceof Error ? error.message : String(error);
+  return /readFileSync|ENOENT/.test(message);
+}
+
 function readLedger(path: string): RuleLifecycleLedger {
   try {
     return parseRuleLedger(readJson(path));
   } catch (error) {
-    // Realm-safe on purpose: a missing file must start an empty ledger even
-    // when the fs error was created outside this module's realm (test VMs).
-    const message = error instanceof Error ? error.message : String(error);
-    if (/readFileSync|ENOENT/.test(message)) return emptyRuleLedger();
+    if (isMissingLedgerFile(error)) return emptyRuleLedger();
     throw error;
   }
 }
