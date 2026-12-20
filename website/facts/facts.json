@@ -12,6 +12,7 @@
     },
     {
       "id": "management-reporting",
+      "labels": { "management-reporting": "In Arbeit" },
       "statement": "Das Management-Reporting (src/shared/reporting/) nutzt k = 20 als Default mit harter Untergrenze 5, ε = 0,1 je Metrik, Laplace-Rauschen, Bucketing, komplementäre Suppression und Secure Aggregation; der Katalog umfasst 10 Metriken über die Varianten browser, mcp, vscode, gateway und ai-blocker.",
       "source": "src/shared/reporting/",
       "asOf": "2026-12-19",
@@ -22,6 +23,7 @@
     },
     {
       "id": "product-variants",
+      "labels": { "browser-extension": "Public Beta", "mcp-server": "Aktiv", "vscode-extension": "Beta", "ai-gateway-plugin": "In Entwicklung" },
       "statement": "Die Produktfamilie umfasst die Varianten Browser-Extension (V1), MCP-Server (V2), VS-Code-Extension (V3) und AI-Gateway-Plugin (V4) sowie den KI Blocker (AI Site Shield) als neuestes Produkt.",
       "source": "docs/strategy/produktvarianten.md",
       "asOf": "2026-12-19",
@@ -32,6 +34,7 @@
     },
     {
       "id": "ai-site-shield",
+      "labels": { "ai-site-shield": "Fundament" },
       "statement": "Der KI Blocker (AI Site Shield) steht auf dem P0/P1-Fundament; es gibt noch keinen Pilot und kein GA.",
       "source": "docs/strategy/produktvarianten.md",
       "asOf": "2026-12-19",
