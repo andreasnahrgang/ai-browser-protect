@@ -461,43 +461,38 @@ function ruleBundleInfo(path: string): { ruleIds: string[]; bundleHash: string }
   };
 }
 
-async function runRules(positionals: string[], flags: Flags): Promise<number> {
-  const [subcommand, bundlePath] = positionals;
-  if (!subcommand || !bundlePath) {
-    throw new Error('rules requires <action> <bundle.json>');
-  }
-  const info = ruleBundleInfo(bundlePath);
-  const ledgerPath = flags.ledger ?? `${bundlePath}.lifecycle.json`;
+type RuleBundleInfo = ReturnType<typeof ruleBundleInfo>;
 
-  if (subcommand === 'status') {
-    let ledger: RuleLifecycleLedger;
-    try {
-      ledger = readLedger(ledgerPath);
-    } catch {
-      ledger = emptyRuleLedger();
-    }
-    const current = currentRuleState(ledger, info.bundleHash);
-    if (flags.json) {
-      printJson({ bundle: bundlePath, bundleHash: info.bundleHash, state: current });
-    } else if (!current) {
-      console.log(`State: none (${info.bundleHash.slice(0, 12)}…)`);
-    } else {
-      console.log(
-        `State: ${current.state} (actor ${current.actor}, ${new Date(current.at).toISOString()})`,
-      );
-    }
-    return 0;
+async function runRuleStatus(bundlePath: string, ledgerPath: string, info: RuleBundleInfo, flags: Flags): Promise<number> {
+  let ledger: RuleLifecycleLedger;
+  try {
+    ledger = readLedger(ledgerPath);
+  } catch {
+    ledger = emptyRuleLedger();
   }
-
-  if (subcommand === 'verify-ledger') {
-    const ledger = readLedger(ledgerPath);
-    const errors = await verifyRuleLedger(ledger);
-    if (flags.json) printJson({ ledger: ledgerPath, valid: errors.length === 0, errors });
-    else if (errors.length === 0) console.log(`Ledger valid (${ledger.records.length} records)`);
-    else for (const error of errors) console.log(`  ERROR ${error}`);
-    return errors.length === 0 ? 0 : 1;
+  const current = currentRuleState(ledger, info.bundleHash);
+  if (flags.json) {
+    printJson({ bundle: bundlePath, bundleHash: info.bundleHash, state: current });
+  } else if (!current) {
+    console.log(`State: none (${info.bundleHash.slice(0, 12)}…)`);
+  } else {
+    console.log(
+      `State: ${current.state} (actor ${current.actor}, ${new Date(current.at).toISOString()})`,
+    );
   }
+  return 0;
+}
 
+async function runRuleVerifyLedger(bundlePath: string, ledgerPath: string, info: RuleBundleInfo, flags: Flags): Promise<number> {
+  const ledger = readLedger(ledgerPath);
+  const errors = await verifyRuleLedger(ledger);
+  if (flags.json) printJson({ ledger: ledgerPath, valid: errors.length === 0, errors });
+  else if (errors.length === 0) console.log(`Ledger valid (${ledger.records.length} records)`);
+  else for (const error of errors) console.log(`  ERROR ${error}`);
+  return errors.length === 0 ? 0 : 1;
+}
+
+async function runRuleTransition(subcommand: string, bundlePath: string, ledgerPath: string, info: RuleBundleInfo, flags: Flags): Promise<number> {
   const actions: readonly RuleLifecycleAction[] = ['draft', 'review', 'approve', 'publish', 'retire'];
   if (!actions.includes(subcommand as RuleLifecycleAction)) {
     throw new Error(`unknown rule action ${subcommand}`);
@@ -524,6 +519,32 @@ async function runRules(positionals: string[], flags: Flags): Promise<number> {
     );
   }
   return 0;
+}
+
+type RuleSubcommandHandler = (
+  bundlePath: string,
+  ledgerPath: string,
+  info: RuleBundleInfo,
+  flags: Flags,
+) => Promise<number>;
+
+const RULE_SUBCOMMANDS: Record<string, RuleSubcommandHandler> = {
+  status: runRuleStatus,
+  'verify-ledger': runRuleVerifyLedger,
+};
+
+async function runRules(positionals: string[], flags: Flags): Promise<number> {
+  const [subcommand, bundlePath] = positionals;
+  if (!subcommand || !bundlePath) {
+    throw new Error('rules requires <action> <bundle.json>');
+  }
+  // Bundle validation intentionally precedes the action dispatch: every rules
+  // subcommand operates on a verified bundle (pinned by characterization).
+  const info = ruleBundleInfo(bundlePath);
+  const ledgerPath = flags.ledger ?? `${bundlePath}.lifecycle.json`;
+  const handler = RULE_SUBCOMMANDS[subcommand];
+  if (handler) return handler(bundlePath, ledgerPath, info, flags);
+  return runRuleTransition(subcommand, bundlePath, ledgerPath, info, flags);
 }
 
 export async function main(argv: string[]): Promise<number> {
