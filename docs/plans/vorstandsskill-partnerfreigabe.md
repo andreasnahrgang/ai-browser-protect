@@ -170,8 +170,8 @@ gh api -X PUT orgs/AI-Protect/outside_collaborators/<github-handle> \
 
 ## 7. Nachweis und Ablage
 
-`docs/management/vorstandsskill-partner-freigaben.md` (intern, wird beim ersten
-Partner angelegt): Spalten Partner, Person, Variante, Version, Prüfsumme,
+`docs/management/vorstandsskill-partner-freigaben.md` (intern, am 20. Dezember
+2026 vorab angelegt): Spalten Partner, Person, Variante, Version, Prüfsumme,
 Übergabedatum, Quittung, Widerruf.
 
 ## 8. Offene Punkte und Risiken
@@ -194,7 +194,13 @@ Partner angelegt): Spalten Partner, Person, Variante, Version, Prüfsumme,
 | A | ca. 30 Minuten | ca. 30 Minuten |
 | B | ca. 2–4 Stunden (Transfer, Teams, Org-Rechte) | ca. 15 Minuten |
 
-## 10. Nächster Schritt
+## 10. Stand der Umsetzung (20. Dezember 2026)
 
-Variante (D1), Partnerliste (D2) und Version (D3) festlegen. Danach setze ich die
-Schritte S2 bis S4 als lauffähige Befehlskette um und lege die Freigabeliste an.
+D1 ist entschieden: Variante C (Paketübergabe). D3 ist erledigt: Tag `v1.0.0`
+liegt auf Commit `c419e36`. Die Schritte S2 bis S4 sind ausgeführt — das
+Partnerpaket `~/Downloads/vorstandsskill-v1.0.0.tar.gz` ist gebaut und geprüft
+(Prüfsumme in der Freigabeliste), die Freigabeliste
+`docs/management/vorstandsskill-partner-freigaben.md` ist vorab angelegt.
+
+Offen bleibt: S1 (Partnerliste und NDA — Eigentümereingabe) sowie die
+Übergabeschritte S6 bis S9 je Partner, sobald die Liste steht.
