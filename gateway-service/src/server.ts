@@ -302,11 +302,12 @@ async function handlePresidioAnonymize(
       start: codePointIndexToUtf16(text, r.start),
       end: codePointIndexToUtf16(text, r.end),
     }));
+  // The bare value is unreachable: the per-entity resolver below always supplies it.
   const anonymized = anonymizePresidio(
     text,
     utf16Results,
     operatorFor(anonymizers),
-    anonymizers.DEFAULT?.masking_char ?? '*',
+    anonymizers.DEFAULT?.masking_char,
     maskCharFor(anonymizers)
   );
   return json(res, 200, {
