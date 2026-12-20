@@ -33,6 +33,16 @@ von dort nach `~/.claude/skills/` sowie `~/.config/opencode/skills/` verlinken.
 Für Partner ohne Repo-Zugang: Paket mit Prüfsumme, Installationsanleitung in
 `docs/management/vorstandsskill-partner-installationsanleitung.md`.
 
+## Adapter für dieses Repository
+
+| Bereich | Vorgabe |
+|---|---|
+| Faktenquellen | `docs/strategy/produktvarianten.md` (Wahrheit zu Varianten und Status), `docs/management/claim-matrix.md` (belegbare Aussagen), `docs/adr/` (Entscheidungen und Rangfolge), `README.md` + `IMPRESSUM.md` (Produkt und Urheber), Statusdokumente unter `docs/status/` |
+| House-Style | Dokumentsprache Deutsch; jede Markdown-Datei beginnt mit doc-face-Marker (ADR 0013); Gate `node scripts/check-docs.js` muss grün sein; Ablage unter `docs/management/`; Produktnamen bleiben unverändert |
+| Beispiel | `docs/management/executive-summary-einfach.md` als Haus-Beispiel |
+
+Der Skill-Kern bleibt domänenneutral; dieser Adapter ist der dünne, repo-lokale Layer nach `references/agenten-portabilitaet.md` §5 des Skills.
+
 ## Abgrenzung
 
 Der Skill ist domänenneutral: er enthält keine Produktnamen, keine Zahlen und

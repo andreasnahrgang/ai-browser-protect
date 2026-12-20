@@ -111,7 +111,7 @@ ohne Vorwissen).
 3. Jede Zahl, jedes Datum, jede Zustandsaussage ist auf eine Quelle zurückführbar.
 4. Der Auslöser greift bei realistischen Phrasen und greift nicht bei Nachbartreffen (z. B. „poste einen Tweet").
 5. Installation und Aufruf funktionieren in OpenCode, Claude Code und Codex.
-6. `node scripts/check-docs.js` bleibt im DFKI-Repo grün; keine externe Datei verlinkt auf interne.
+6. `node scripts/check-docs.js` bleibt im Produkt-Repo grün; keine externe Datei verlinkt auf interne.
 7. README mit Zweck, Beispielaufruf, Installation je Agent, Lizenz.
 
 ## 9. Risiken und Gegenmaßnahmen
@@ -120,7 +120,7 @@ ohne Vorwissen).
 |---|---|
 | **Wahrheitskonflikt**: „ohne Disclaimer" vs. belegte, nicht überzogene Aussagen | Entschieden (F4): keine Grenzen-Sätze im Fließtext, aber Belegpflicht und die Unterscheidung „fertig / in Arbeit" bleiben. Der Skill erzwingt Wahrheit über die Belegprüfung, nicht über Disclaimer-Sätze. |
 | **Fachjargon sickert ein** (z. B. „Laplace", „Hash-Kette") | Wort-Gate im Selbsttest; Beispiele statt Definitionen; Produktnamen ausgenommen |
-| **Überanpassung auf DFKI-Produkte** | Entschieden (F1): Skill-Kern bleibt domänenneutral, DFKI-Dokumente nur als Beispiel-Datei |
+| **Überanpassung auf ein konkretes Produkt-Repo** | Entschieden (F1): Skill-Kern bleibt domänenneutral, Produkt-Repo-Dokumente nur als Beispiel-Datei |
 | **Falsche Behauptungen durch Halluzination** | Quellenzwang + „nicht belegt"-Markierung statt Raten |
 | **Pflegeaufwand der Community-Version** | Referenzen getrennt von `SKILL.md`; Versionierung; Beitragshinweise im README |
 
@@ -130,7 +130,7 @@ ohne Vorwissen).
 
 | # | Frage | Entscheidung | Folge für den Bau |
 |---|---|---|---|
-| **F1** | Geltungsbereich | **Domänenneutral + DFKI-Muster als Beispiel** | `references/` enthält keine Produktnamen; die DFKI-Dokumente liegen als Beispiel-Datei (`assets/beispiel-executive-summary.md`) und im Repo, nicht im Skill-Kern |
+| **F1** | Geltungsbereich | **Domänenneutral + Muster aus dem Produkt-Repo als Beispiel** | `references/` enthält keine Produktnamen; die Beispiel-Dokumente aus dem Produkt-Repo liegen als Beispiel-Datei (`assets/beispiel-executive-summary.md`) und im Repo, nicht im Skill-Kern |
 | **F4** | „Ohne Disclaimer" | **Keine Grenzen-Sätze im Text, Belegpflicht bleibt** | Der Workflow verbietet Einschränkungs-, Rechts- und Marketing-Disclaimer im Fließtext; Wahrheitsregeln (fertig vs. in Arbeit, belegte Zahlen) bleiben Pflicht und werden über die Belegprüfung erzwungen, nicht über Fließtext-Sätze |
 
 **Noch offen:** keine — alle Entscheidungen sind am 17.12.2026 gefallen.
@@ -139,8 +139,8 @@ ohne Vorwissen).
 |---|---|---|---|
 | **F2** | Slug des Skills | **`vorstandsskill`** (Slug = `name` im Frontmatter; Anzeigename „Vorstandsskill") | Kein Slug-Wechsel nötig; die `description` trägt deutsche und englische Auslösewörter für die Community-Discovery |
 | **F3** | Ausgabeumfang | **Nur Markdown in v1.0**; PDF/DOCX nicht bündeln | C7 fliegt aus v1.0 raus; der SKILL.md nennt nur, dass die Umgebung ihren vorhandenen Konverter nutzt. Gebündelte PDF-Strecke (z. B. pandoc) als v1.1 mit dokumentierter Tool-Voraussetzung |
-| **F5** | Community-Trennung | **Öffentliche Version ohne DFKI-Zahlen, -Namen und -Logo**; das reale DFKI-Dokument bleibt intern im Produkt-Repo | Beispiel-Asset mit erfundenem Produkt und Beispiel-Quellpfaden; kein „Privacy Guardrail" im öffentlichen Beispiel (`NOTICE`: Name und Logo nicht unter Apache-2.0) |
-| **F6** | Ablage | **Quelle ist ein eigenes öffentliches Repo**; Installation nach `~/.agents/skills/` plus Symlink nach `~/.claude/skills/` und `~/.config/opencode/skills/`. Im DFKI-Produkt-Repo bleiben nur der Plan und ein Zeiger | Kein Skill-Code im release-gekoppelten Produkt-Repo (SBOM, signierte Artefakte, Claim-Matrix-Gate) |
+| **F5** | Community-Trennung | **Öffentliche Version ohne DFKI-Zahlen, -Namen und -Logo**; das reale Beispiel-Dokument bleibt intern im Produkt-Repo | Beispiel-Asset mit erfundenem Produkt und Beispiel-Quellpfaden; kein „Privacy Guardrail" im öffentlichen Beispiel (`NOTICE`: Name und Logo nicht unter Apache-2.0) |
+| **F6** | Ablage | **Quelle ist ein eigenes öffentliches Repo**; Installation nach `~/.agents/skills/` plus Symlink nach `~/.claude/skills/` und `~/.config/opencode/skills/`. Im Produkt-Repo bleiben nur der Plan und ein Zeiger | Kein Skill-Code im release-gekoppelten Produkt-Repo (SBOM, signierte Artefakte, Claim-Matrix-Gate) |
 
 ## 11. Aufwand
 

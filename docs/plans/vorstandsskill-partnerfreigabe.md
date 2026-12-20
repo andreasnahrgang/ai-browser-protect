@@ -3,7 +3,7 @@
 # Vorstandsskill an ausgewählte Geschäftspartner freigeben — Schritt-für-Schritt-Plan
 
 Stand: 17. Dezember 2026 · Bezug: Skill-Repo `andreasnahrgang/vorstandsskill` (privat),
-Commits `9a62ad8` und `d24ecba`, Lizenz Apache-2.0 mit `NOTICE`.
+Commits `9a62ad8` und `d24ecba` sowie `81e18fc` (Grafik-Fähigkeit) und `0193b02` (SVG-Label-Check, sechste Eval), Lizenz Apache-2.0 mit `NOTICE`.
 
 ## 0. Kurzfassung
 
@@ -24,7 +24,8 @@ den Skill selbst aktualisieren wollen.
 ## 1. Ausgangslage (belegt)
 
 - Skill-Repo: privat, Commits `9a62ad8` (Erststand), `d24ecba` (Längen-Regel,
-  DFKI-freie Testfixtures). Noch kein Versions-Tag vorhanden.
+  DFKI-freie Testfixtures), `81e18fc` (Grafik-Fähigkeit) und `0193b02`
+  (SVG-Label-Check, sechste Eval). Noch kein Versions-Tag vorhanden.
 - Lizenz Apache-2.0, `NOTICE` mit Herkunftsangabe; Name und Logo „Privacy Guardrail"
   sind nicht Teil der Lizenz (siehe `NOTICE`).
 - Lokale Installation: `~/.agents/skills/vorstandsskill` plus Symlink nach
@@ -39,7 +40,7 @@ den Skill selbst aktualisieren wollen.
 |---|---|---|
 | D1 | Welche Variante? | C (Paket), A oder B |
 | D2 | Welche Partner, welche Personen? | Liste mit Firma, Name, GitHub-Handle (nur für A/B), E-Mail |
-| D3 | Welche Version wird freigegeben? | Tag `v1.0.0` auf `d24ecba` |
+| D3 | Welche Version wird freigegeben? | Tag `v1.0.0` auf dem 1.0.0-Stand nach den Konsistenz-Fixes (Commit-Hash wird beim Taggen am 2026-12-20 festgehalten) |
 | D4 | Wer packt und übergibt? | eine Person, dokumentierte Übergabe |
 | D5 | Vertraulichkeit | NDA je Partner, keine Weitergabe an Dritte, keine Nutzung von Produktname oder Logo |
 
@@ -181,8 +182,9 @@ Partner angelegt): Spalten Partner, Person, Variante, Version, Prüfsumme,
   erzeugt ein neues Paket.
 - Bisher existiert kein Versions-Tag; Schritt S2 schließt die Lücke.
 - Widerruf ist bei Variante C organisatorisch, nicht technisch erzwingbar.
-- Die Methode des Skills stammt aus der Dokumentationspraxis des DFKI-Projekts
-  (`NOTICE`); Partner erhalten den Methodenhinweis mit, aber keine Produktbegriffe.
+- Die Methode des Skills stammt aus der Dokumentationspraxis des Produkt-Repos
+  (Herkunft des Originals: DFKI-Upstream; siehe `NOTICE`); Partner erhalten den
+  Methodenhinweis mit, aber keine Produktbegriffe.
 
 ## 9. Aufwand
 
