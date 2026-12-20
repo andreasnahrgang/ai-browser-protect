@@ -7,6 +7,9 @@
  *   verify <policy.json> [--sig <path>]    verify a detached signature
  *   diff <old.json> <new.json>             redacted structural diff
  *   simulate <policy.json> [--corpus dir]  effective settings and rule dry run
+ *   bundle <policy.json>                   create a signed policy bundle
+ *   verify-bundle <bundle.json>            validate and verify a bundle
+ *   rules <action> <bundle.json>           rule-lifecycle status/transitions
  *
  * Exit codes: 0 pass, 1 validation failure, 2 usage or I/O.
  */
@@ -128,6 +131,8 @@ function parseArgs(argv: string[]): { command: string; positionals: string[]; fl
 
   for (let index = 0; index < argv.length; index += 1) {
     const arg = argv[index];
+    // INTENT (accepted 2026-12-20): --help/-h anywhere in argv wins over the
+    // command — a CLI-wide panic button (pinned by the F10 characterization).
     if (arg === '--help' || arg === '-h') {
       command = 'help';
       continue;
@@ -138,6 +143,8 @@ function parseArgs(argv: string[]): { command: string; positionals: string[]; fl
       continue;
     }
 
+    // INTENT (accepted 2026-12-20): split('=', 2) truncates inline values at a
+    // second '=' — flag values in this CLI never contain '=' (pinned by F1).
     const [name, inline] = arg.slice(2).split('=', 2);
     const takeValue = (): string => {
       if (inline !== undefined) return inline;
@@ -157,6 +164,8 @@ function parseArgs(argv: string[]): { command: string; positionals: string[]; fl
       flags[valueKey] = takeValue();
       continue;
     }
+    // INTENT (accepted 2026-12-20): unknown options are usage errors (exit 2);
+    // irrelevant-but-known flags are silently ignored (pinned by F9).
     throw new Error(`Unknown option --${name}`);
   }
 
@@ -423,7 +432,13 @@ function runVerifyBundle(path: string, flags: Flags): number {
   return valid ? 0 : 1;
 }
 
-/** True when an fs error means the ledger file does not exist yet. */
+/**
+ * True when an fs error means the ledger file does not exist yet.
+ *
+ * INTENT (accepted 2026-12-20): a missing ledger is the genesis state —
+ * every rules subcommand treats it as a valid empty ledger ("valid
+ * (0 records)", pinned by the F3 characterization) instead of an error.
+ */
 function isMissingLedgerFile(error: unknown): boolean {
   // Realm-safe on purpose: a missing file must start an empty ledger even
   // when the fs error was created outside this module's realm (test VMs).
@@ -581,6 +596,8 @@ if (require.main === module) {
   void main(process.argv.slice(2)).then((code) => {
     process.exitCode = code;
   }).catch((error) => {
+    // INTENT (accepted 2026-12-20): main never rejects (it catches internally),
+    // so this is defensive wiring for future edits — a rejection maps to exit 2.
     console.error(`Error: ${error instanceof Error ? error.message : String(error)}`);
     process.exitCode = 2;
   });
