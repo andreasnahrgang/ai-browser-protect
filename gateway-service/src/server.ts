@@ -50,7 +50,7 @@ export type { NerOption } from './ner';
 const VERSION = '0.1.0-spike';
 const DEFAULT_MAX_BODY_BYTES = 1024 * 1024;
 
-/** Regex-only detection for now: NER is not wired into the service yet. */
+/** Baseline regex detector options; the configured NER provider (options.ner) merges on top in analyzeText. */
 const REGEX_ONLY = { ner_enabled: false, ner_provider: 'off' } as DetectionOptions;
 
 /**
