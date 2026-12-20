@@ -49,12 +49,14 @@
       <h2>Produktfamilie</h2>
       <p class="sub">Ein gemeinsamer Detection-Core, mehrere Kanäle – vom Browser bis zum SIEM-Export in Unternehmen.</p>
       <div class="cards">
-        <div class="card"><h3>Browser-Erweiterung</h3><p>Das Leitprodukt: Paste-Review, Warnungen und sichere Weiterleitung in vier unterstützten Chat-Anwendungen. Chrome und Edge ab Version 111.</p><span class="badge" data-product="browser-extension">Public Beta</span></div>
-        <div class="card"><h3>MCP-Server</h3><p>Privacy Guardrail für Agenten und Modelle über das Model Context Protocol (Kanal A).</p><span class="badge" data-product="mcp-server">Aktiv</span></div>
-        <div class="card"><h3>VS Code Extension</h3><p>Schutz im Editor direkt beim Schreiben von Code und Prompts (Kanal B).</p><span class="badge" data-product="vscode-extension">Beta</span></div>
-        <div class="card"><h3>AI-Gateway-Plugin</h3><p>Detection-Core für Gateways und Plattformen – in Entwicklung, nicht veröffentlicht.</p><span class="badge dev" data-product="ai-gateway-plugin">In Entwicklung</span></div>
-        <div class="card"><h3>KI Blocker / AI Site Shield</h3><p>Fundament für Site-Blocking und Shield-Funktionen (P0/P1) – noch kein Pilot, kein GA.</p><span class="badge base" data-product="ai-site-shield">Fundament</span></div>
-        <div class="card"><h3>Management-Reporting</h3><p>Anonymisiertes Reporting für Organisationen: Aggregations-Engine fertig, Telemetrie und UI in Arbeit.</p><span class="badge dev" data-product="management-reporting">In Arbeit</span></div>
+        <!-- cards:start -->
+        <div class="card"><h3>Browser-Erweiterung</h3><p>Das Leitprodukt: Paste-Review, Warnungen und sichere Weiterleitung in vier unterstützten Chat-Anwendungen. Chrome und Edge ab Version 111; der Enterprise-Build (Managed Policy, Native Messaging, SIEM) wird off-store per MSI/Intune verteilt.</p><span class="badge" data-product="browser-extension">Public Beta</span></div>
+        <div class="card"><h3>MCP-Server</h3><p>Stellt die Detection als Werkzeuge für Agenten und Modelle über das Model Context Protocol bereit – dieselbe Prüflogik wie im Browser, nutzbar in beliebigen MCP-Clients (Kanal A).</p><span class="badge" data-product="mcp-server">Aktiv</span></div>
+        <div class="card"><h3>VS Code Extension</h3><p>Prüft Code und Prompts direkt im Editor, bevor sie in einen KI-Assistenten oder in eine Datei gelangen (Kanal B). Seit Dezember 2026 als Beta verfügbar; der Editor-End-to-End-Test ist noch offen.</p><span class="badge" data-product="vscode-extension">Beta</span></div>
+        <div class="card"><h3>AI-Gateway-Plugin</h3><p>Bindet den Detection-Core an AI-Gateways und Plattformen an – in Entwicklung, nicht veröffentlicht, es gibt noch kein Release.</p><span class="badge" data-product="ai-gateway-plugin">In Entwicklung</span></div>
+        <div class="card"><h3>KI Blocker / AI Site Shield</h3><p>Fundament für das Blockieren unerwünschter KI-Sites und für Shield-Funktionen (P0/P1) – noch kein Pilot, kein GA.</p><span class="badge" data-product="ai-site-shield">Fundament</span></div>
+        <div class="card"><h3>Anonymisiertes Management-Reporting</h3><p>Anonymisierte Aggregation von Nutzungsdaten für Unternehmen, ohne dass Verantwortliche Inhalte einsehen. Die Aggregations-Engine ist fertig und getestet; echte Telemetrie, Aggregations-Server und UI sind noch offen.</p><span class="badge" data-product="management-reporting">In Arbeit</span></div>
+        <!-- cards:end -->
       </div>
     </div>
   </section>

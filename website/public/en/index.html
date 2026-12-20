@@ -49,12 +49,14 @@
       <h2>Product family</h2>
       <p class="sub">One shared detection core, several channels – from the browser to SIEM export in enterprises.</p>
       <div class="cards">
-        <div class="card"><h3>Browser extension</h3><p>The lead product: paste review and warnings in four supported chat apps. Chrome and Edge 111+.</p><span class="badge">Public beta</span></div>
-        <div class="card"><h3>MCP server</h3><p>Privacy Guardrail for agents and models over the Model Context Protocol (channel A).</p><span class="badge">Active</span></div>
-        <div class="card"><h3>VS Code extension</h3><p>Protection in the editor while you write code and prompts (channel B).</p><span class="badge">Beta</span></div>
-        <div class="card"><h3>AI gateway plugin</h3><p>Detection core for gateways and platforms – in development, not released.</p><span class="badge dev">In development</span></div>
-        <div class="card"><h3>KI Blocker / AI Site Shield</h3><p>Foundation for site blocking and shield features (P0/P1) – no pilot, no GA yet.</p><span class="badge base">Foundation</span></div>
-        <div class="card"><h3>Management reporting</h3><p>Anonymized reporting for organizations: aggregation engine done, telemetry and UI in progress.</p><span class="badge dev">In progress</span></div>
+        <!-- cards:start -->
+        <div class="card"><h3>Browser extension</h3><p>The lead product: paste review, warnings and safe forwarding in four supported chat apps. Chrome and Edge 111+; the enterprise build (managed policy, native messaging, SIEM) ships off-store via MSI/Intune.</p><span class="badge" data-product="browser-extension">Public beta</span></div>
+        <div class="card"><h3>MCP server</h3><p>Exposes detection as tools for agents and models over the Model Context Protocol – the same logic as in the browser, usable from any MCP client (channel A).</p><span class="badge" data-product="mcp-server">Active</span></div>
+        <div class="card"><h3>VS Code extension</h3><p>Checks code and prompts in the editor before they reach an AI assistant or a file (channel B). In beta since December 2026; the editor end-to-end test is still open.</p><span class="badge" data-product="vscode-extension">Beta</span></div>
+        <div class="card"><h3>AI gateway plugin</h3><p>Connects the detection core to AI gateways and platforms – in development, not released.</p><span class="badge" data-product="ai-gateway-plugin">In development</span></div>
+        <div class="card"><h3>KI Blocker / AI Site Shield</h3><p>Foundation for blocking unwanted AI sites and shield features (P0/P1) – no pilot, no GA yet.</p><span class="badge" data-product="ai-site-shield">Foundation</span></div>
+        <div class="card"><h3>Management reporting</h3><p>Anonymized aggregation of usage data for organizations without exposing content. The aggregation engine is done and tested; real telemetry, aggregation server and UI are still open.</p><span class="badge" data-product="management-reporting">In progress</span></div>
+        <!-- cards:end -->
       </div>
     </div>
   </section>
