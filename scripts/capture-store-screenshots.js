@@ -3,10 +3,12 @@
 // Store screenshot capture tool. Shots and naming follow
 // docs/release/screenshot-shot-list.md; frames and their metadata land in
 // screenshots/staging/ (gitignored) for operator review per
-// docs/release/screenshot-script.md.
+// docs/release/screenshot-script.md. The extension id is derived from the
+// manifest key, never hardcoded.
 //
 //   node scripts/capture-store-screenshots.js --auto   no-account drafts (07, 09, 10)
-//   node scripts/capture-store-screenshots.js          assist mode: the operator stages every frame
+//   node scripts/capture-store-screenshots.js          assist mode: surfaces open per shot, operator stages the frame
+//   node scripts/capture-store-screenshots.js --only O1 capture a single optional frame
 
 const fs = require('fs');
 const os = require('os');
@@ -21,13 +23,23 @@ const STAGING = path.join(ROOT, 'screenshots', 'staging');
 const SHOT_LIST_FILE = path.join(ROOT, 'docs', 'release', 'screenshot-shot-list.md');
 const VIEWPORT = { width: 1280, height: 800 };
 // Shots reachable without a chat account; paths from the dist manifest.
+// scrollToText pins the shot to the card the frame must show.
 const AUTO_SHOTS = {
-  '07': 'popup/popup.html',
-  '09': 'options/options.html',
-  '10': 'options/options.html',
+  '07': { path: 'popup/popup.html' },
+  '09': { path: 'options/options.html' },
+  '10': { path: 'options/options.html', scrollToText: 'Report issue' },
 };
-// Pinned by the manifest key; update together if the extension id changes.
-const EXTENSION_ID = 'gpjhocajjbfabmaamiabdnnmckfapbkl';
+
+// Chrome derives the extension id from the first 128 bits of the SHA-256
+// of the DER public key in the manifest key field (hex mapped to a-p).
+function deriveExtensionId(manifestKey) {
+  if (typeof manifestKey !== 'string' || manifestKey.length === 0) {
+    throw new Error('manifest key missing - cannot derive the extension id');
+  }
+  const der = Buffer.from(manifestKey, 'base64');
+  const hash = crypto.createHash('sha256').update(der).digest('hex');
+  return hash.slice(0, 32).split('').map((h) => 'abcdefghijklmnop'[parseInt(h, 16)]).join('');
+}
 
 function slugify(text) {
   return String(text)
@@ -40,8 +52,26 @@ function parseShotList(markdown) {
   return markdown
     .split('\n')
     .map((line) => line.split('|').map((cell) => cell.trim()))
-    .filter((cells) => /^\d\d$/.test(cells[1] || ''))
-    .map((cells) => ({ id: cells[1], title: cells[2], surface: cells[3], prompt: cells[4] }));
+    .filter((cells) => /^(\d\d|O\d)$/.test(cells[1] || ''))
+    .map((cells) => {
+      const optional = cells[1].charAt(0) === 'O';
+      return {
+        id: cells[1],
+        title: cells[2],
+        surface: optional ? '(optional frame - stage per docs)' : cells[3],
+        prompt: optional ? 'none' : cells[4],
+      };
+    });
+}
+
+// Assist mode opens the documented surface: the backticked host from the
+// shot list, else the extension page the surface names.
+function surfaceUrl(shot, extensionId) {
+  const host = shot.surface.match(/\`([^\`]+)\`/);
+  if (host) return 'https://' + host[1];
+  if (/options/i.test(shot.surface)) return 'chrome-extension://' + extensionId + '/options/options.html';
+  if (/popup/i.test(shot.surface)) return 'chrome-extension://' + extensionId + '/popup/popup.html';
+  return 'about:blank';
 }
 
 function frameFilename(shot, size) {
@@ -117,19 +147,21 @@ async function main() {
     console.error('capture: dist/manifest.json is missing - run npm run build:ext first');
     process.exit(1);
   }
-  const manifestVersion = JSON.parse(fs.readFileSync(path.join(DIST, 'manifest.json'), 'utf8')).version;
+  const distManifest = JSON.parse(fs.readFileSync(path.join(DIST, 'manifest.json'), 'utf8'));
   const packageVersion = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8')).version;
-  if (manifestVersion !== packageVersion) {
-    console.error('capture: dist ' + manifestVersion + ' != package ' + packageVersion + ' - rebuild with npm run build:ext');
+  if (distManifest.version !== packageVersion) {
+    console.error('capture: dist ' + distManifest.version + ' != package ' + packageVersion + ' - rebuild with npm run build:ext');
     process.exit(1);
   }
+  const extensionId = deriveExtensionId(distManifest.key);
   const shots = parseShotList(fs.readFileSync(SHOT_LIST_FILE, 'utf8'));
   if (shots.length === 0) {
     console.error('capture: no frames parsed from ' + SHOT_LIST_FILE);
     process.exit(1);
   }
-  let selected = auto ? shots.filter((shot) => AUTO_SHOTS[shot.id]) : shots;
-  if (only.length > 0) selected = selected.filter((shot) => only.includes(shot.id));
+  const required = shots.filter((shot) => /^\d\d$/.test(shot.id));
+  let selected = auto ? required.filter((shot) => AUTO_SHOTS[shot.id]) : required;
+  if (only.length > 0) selected = shots.filter((shot) => only.includes(shot.id));
   if (selected.length === 0) {
     console.error('capture: no shots selected (known ids: ' + shots.map((s) => s.id).join(', ') + ')');
     process.exit(1);
@@ -147,19 +179,29 @@ async function main() {
       '--no-default-browser-check',
     ],
   });
-  const environment = collectEnvironment(context, manifestVersion);
+  const environment = collectEnvironment(context, distManifest.version);
   const rl = auto ? null : readline.createInterface({ input: process.stdin, output: process.stdout });
   const captured = [];
   try {
     for (const shot of selected) {
       const page = await context.newPage();
-      const url = auto ? 'chrome-extension://' + EXTENSION_ID + '/' + AUTO_SHOTS[shot.id] : 'about:blank';
+      const autoConfig = auto ? AUTO_SHOTS[shot.id] : null;
+      const url = auto ? 'chrome-extension://' + extensionId + '/' + autoConfig.path : surfaceUrl(shot, extensionId);
       await page.goto(url, { waitUntil: 'load', timeout: 30000 });
       let prompt = shot.prompt;
       let localAiState = 'not recorded (auto draft)';
       let redactions = 'operator review pending';
       if (auto) {
         await page.waitForTimeout(800);
+        if (autoConfig.scrollToText) {
+          const target = page.getByText(autoConfig.scrollToText).first();
+          if (await target.count()) {
+            await target.scrollIntoViewIfNeeded();
+            await page.waitForTimeout(300);
+          } else {
+            console.error('  warning: "' + autoConfig.scrollToText + '" not found on ' + autoConfig.path);
+          }
+        }
       } else {
         console.log('');
         console.log('[shot ' + shot.id + '] ' + shot.title);
@@ -188,4 +230,4 @@ async function main() {
 
 if (require.main === module) main();
 
-module.exports = { slugify: slugify, parseShotList: parseShotList, frameFilename: frameFilename };
+module.exports = { deriveExtensionId: deriveExtensionId, slugify: slugify, parseShotList: parseShotList, surfaceUrl: surfaceUrl, frameFilename: frameFilename };
