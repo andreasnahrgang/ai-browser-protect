@@ -147,6 +147,9 @@ Korrekte Formulierung: **dein Produkt-Repo, hervorgegangen aus dem DFKI-Upstream
   Firma setzen und DFKI als Herkunfts-Credit nennen, (b) unverändert lassen.
   Entscheidung des Eigentümers erforderlich; der Agent zieht hier keine rechtliche
   Schlussfolgerung.
+
+  **Entschieden am 20.12.2026:** Inhaber Andreas Nahrgang; DFKI bleibt
+  Herkunftsangabe des Originals (umgesetzt im Skill-Repo).
 - **K4 — Sprachregelung ab sofort.** „Produkt-Repo“ (dein Repo), „Skill-Repo“,
   „DFKI-Upstream“ (nur für `dfki-dsa/pii-guardrail-browser-extension`).
 
@@ -163,7 +166,10 @@ Korrekte Formulierung: **dein Produkt-Repo, hervorgegangen aus dem DFKI-Upstream
 
 ## 9. Offene Punkte
 
-- K3 (Copyright-Inhaber im Skill-NOTICE) ist die einzige Entscheidung mit
-  Rechtsberührung; alles Übrige ist reine Begriffskorrektur.
+- K3 (Copyright-Inhaber im Skill-NOTICE) ist erledigt: entschieden am 20.12.2026
+  (Inhaber Andreas Nahrgang, umgesetzt im Skill-Repo); DFKI bleibt
+  Herkunftsangabe des Originals. Offene Eigentümerentscheidung ist nur noch
+  D1/D2 (Partnerliste und Übergabevariante), siehe
+  `docs/plans/vorstandsskill-partnerfreigabe.md`.
 - Nach K1–K2: `node scripts/check-docs.js` erneut laufen lassen und die beiden
   Dateien committen.

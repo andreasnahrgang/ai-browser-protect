@@ -208,7 +208,7 @@ veröffentlicht.
 |---|---|
 | P1 (1) Selbstbeschreibung/Widerspruch | erledigt: `SKILL.md`/README/`agenten-portabilitaet`: Kern ohne Tools, zwei optionale Node-Skripte, ohne Node überspringen |
 | P1 (2) Versionierung | erledigt: README-Changelog 0.2.0 + 1.0.0, C7-Zeile, Layout-Baum, „nine prompts“ |
-| P1 (3) Versions-Tag | erledigt: `v1.0.0` auf `e5c068c`, Plan D3 angepasst |
+| P1 (3) Versions-Tag | erledigt: `v1.0.0` auf `c419e36` (nach NOTICE- und SVG-Fix verschoben), Plan D3 angepasst |
 | P1 (4) Doku-Zeiger veraltet | erledigt: Stand 2026-12-20 |
 | P2 (5) Iteration 3 | erledigt: 10 Läufe |
 | P2 (6) scriptbare Checks | erledigt: `check-output.mjs`: Forbidden Claims, Quellen-Präsenz, Zeilen-Budget; Quellen-Disziplin ist das diskriminierende Signal |
@@ -229,8 +229,12 @@ Skill sind eval-4 und eval-6 ohne Quellenangabe durchgefallen. eval-9 im ersten 
 (`3b35f84`) Kontrolllauf 6/6. Lernsatz: Erwartungslisten trennen schwach, die
 Quellen-Disziplin des Skills trennt stark.
 
-**Begriffskorrektur:** K1/K2/K4 erledigt, siehe Bericht
+**Begriffskorrektur:** K1–K4 erledigt. K3 wurde am 20.12.2026 entschieden
+(Copyright-Inhaber: Andreas Nahrgang; umgesetzt im Skill-Repo), siehe Bericht
 `docs/management/bericht-begriffsklaerung-dfki-repo.md`. **Offen (Eigentümerentscheidung):**
-K3 (Copyright-Inhaber in der Skill-`NOTICE`), D1/D2 (Partnerliste und Übergabevariante).
+nur noch D1/D2 (Partnerliste und Übergabevariante; Empfehlung in
+`docs/plans/vorstandsskill-partnerfreigabe.md`). **Folgeplan:**
+`docs/plans/vorstandsskill-trigger-evals-plan.md` (Teil A Quellen-Erwartung,
+Teil B Trigger-Loop) angelegt; Umsetzung nach Freigabe.
 
-**Release:** v1.0.0 (Tag auf Commit `e5c068c`), Skill-Repo privat.
+**Release:** v1.0.0 (Tag auf Commit `c419e36`; nach NOTICE-Korrektur und SVG-Fix verschoben — kein Partner hatte ein früheres Tag), Skill-Repo privat.

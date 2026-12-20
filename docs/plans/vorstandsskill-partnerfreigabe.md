@@ -40,7 +40,7 @@ den Skill selbst aktualisieren wollen.
 |---|---|---|
 | D1 | Welche Variante? | C (Paket), A oder B |
 | D2 | Welche Partner, welche Personen? | Liste mit Firma, Name, GitHub-Handle (nur für A/B), E-Mail |
-| D3 | Welche Version wird freigegeben? | Tag `v1.0.0` auf Commit `e5c068c` (2026-12-20) |
+| D3 | Welche Version wird freigegeben? | Tag `v1.0.0` auf Commit `c419e36` (2026-12-20) |
 | D4 | Wer packt und übergibt? | eine Person, dokumentierte Übergabe |
 | D5 | Vertraulichkeit | NDA je Partner, keine Weitergabe an Dritte, keine Nutzung von Produktname oder Logo |
 
@@ -49,7 +49,7 @@ den Skill selbst aktualisieren wollen.
 **S1 Partnerliste und NDA.** Je Partner eine Zeile: Firma, Person, Rolle, E-Mail,
 Datum des NDA. Ablage: `docs/management/vorstandsskill-partner-freigaben.md` (intern).
 
-**S2 Version festschreiben.** Erledigt am 2026-12-20: Tag `v1.0.0` liegt auf Commit `e5c068c` (nach Konsistenz-Fixes und grünem CI) und ist gepusht. Für künftige Versionen:
+**S2 Version festschreiben.** Erledigt am 2026-12-20: Tag `v1.0.0` liegt auf Commit `c419e36` (nach NOTICE-Korrektur und SVG-Fix der Beispiel-Grafik verschoben; kein Partner hatte ein früheres Tag) und ist gepusht. Für künftige Versionen:
 
 ```bash
 git -C ~/Github/vorstandsskill tag -a <version> <commit> -m "Vorstandsskill <version>"
@@ -180,7 +180,7 @@ Partner angelegt): Spalten Partner, Person, Variante, Version, Prüfsumme,
   A oder C.
 - Bei Variante C gibt es kein automatisches Update beim Partner; jede Änderung
   erzeugt ein neues Paket.
-- Versions-Tag `v1.0.0` existiert (2026-12-20, Commit `e5c068c`).
+- Versions-Tag `v1.0.0` existiert (2026-12-20, Commit `c419e36`).
 - Widerruf ist bei Variante C organisatorisch, nicht technisch erzwingbar.
 - Die Methode des Skills stammt aus der Dokumentationspraxis des Produkt-Repos
   (Herkunft des Originals: DFKI-Upstream; siehe `NOTICE`); Partner erhalten den

@@ -53,7 +53,9 @@ Skill-Repository, nicht für dieses Produkt.
 
 ## Stand
 
-20. Dezember 2026. Skill-Version 1.0.0 (Tag auf Commit `e5c068c`, Repo privat).
+20. Dezember 2026. Skill-Version 1.0.0 (Tag auf Commit `c419e36`, Repo privat;
+verschoben nach NOTICE-Korrektur und SVG-Fix der Beispiel-Grafik — kein Partner
+hatte ein früheres Tag).
 Neun Testfälle (drei adversarial neu: fehlende Fakten, widersprüchliche Quellen,
 englischer Request). Grafik-Fähigkeit: eine erklärende SVG je Idee (Phase 4b) mit
 Label-Check-Skript. Zweites optionales Skript `check-output.mjs` (verbotene
