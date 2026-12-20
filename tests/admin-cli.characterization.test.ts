@@ -4,7 +4,7 @@
  *   F1  parseArgs split('=', 2) truncates inline values containing '='
  *   F2  rules status fails loudly on a corrupt ledger (fixed 2026-12-20)
  *   F3  rules verify-ledger treats a missing ledger as a valid empty ledger
- *   F6  verify exits 2 on key-id mismatch but 1 on crypto mismatch
+ *   F6  verify reports key-id mismatch as invalid, exit 1 (fixed 2026-12-20)
  *   F9  flags irrelevant to the active command are accepted and ignored;
  *       (note: truly unknown options still throw "Unknown option --x", exit 2)
  *   F10 --help/-h anywhere in argv overrides the command
@@ -180,8 +180,8 @@ describe('admin CLI characterization', () => {
     expect(result.out).toBe('Ledger valid (0 records)');
   });
 
-  // BUG(pinned): F6 — key-id mismatch exits 2; matching id with bad crypto exits 1.
-  test('F6: verify exit-code asymmetry between key-id and crypto mismatch', async () => {
+  // Regression (fixed 2026-12-20): key-id mismatch now reports invalid (exit 1) like a crypto mismatch.
+  test('F6: verify treats a key-id mismatch like a crypto mismatch', async () => {
     const keyA = keyPair();
     const keyB = keyPair();
     const policy = writeJson('policy.json', validPolicy);
@@ -189,10 +189,8 @@ describe('admin CLI characterization', () => {
     await run(['sign', policy, '--key', keyA.seed, '--out', sig]);
 
     const idMismatch = await run(['verify', policy, '--sig', sig, '--public-key', keyB.publicKey]);
-    expect(idMismatch.code).toBe(2);
-    expect(idMismatch.err).toBe(
-      `Error: signature uses key id ${keyIdOf(keyA.publicKey)}, expected ${keyIdOf(keyB.publicKey)}`,
-    );
+    expect(idMismatch.code).toBe(1);
+    expect(idMismatch.out).toBe('Invalid signature');
 
     // Rewrite header to keyB's id; signature bytes remain from keyA.
     const raw = readFileSync(sig, 'utf8');

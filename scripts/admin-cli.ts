@@ -358,10 +358,11 @@ function requirePublicKey(flags: Flags): { publicRaw: Buffer; id: string } {
 function verifyDetached(path: string, flags: Flags): { valid: boolean; keyId: string } {
   const { publicRaw, id } = requirePublicKey(flags);
   const parsed = parseSignature(readFileSync(flags.sig ?? `${path}.sig`, 'utf8'));
-  if (parsed.keyId && parsed.keyId !== id) {
-    throw new Error(`signature uses key id ${parsed.keyId}, expected ${id}`);
-  }
-  const valid = verifyBytes(null, readFileSync(path), publicKeyFromRaw(publicRaw), parsed.signature);
+  // A key-id mismatch is a signature failure, not a usage error: verify and
+  // verify-bundle both report invalid (exit 1) instead of crashing (fixed 2026-12-20).
+  const keyIdMatches = !parsed.keyId || parsed.keyId === id;
+  const valid = keyIdMatches
+    && verifyBytes(null, readFileSync(path), publicKeyFromRaw(publicRaw), parsed.signature);
   return { valid, keyId: id };
 }
 
