@@ -323,6 +323,7 @@ async function handlePresidioAnonymize(
 interface RouteContext {
   req: http.IncomingMessage;
   res: http.ServerResponse;
+  route: string;
   token: string | undefined;
   maxBodyBytes: number;
   nerProvider: NerProvider | null;
@@ -332,8 +333,7 @@ interface RouteContext {
 }
 
 async function routeRequest(ctx: RouteContext): Promise<void> {
-  const { req, res, token, maxBodyBytes, nerProvider, vault, tenantId, breaker } = ctx;
-  const route = `${req.method} ${(req.url ?? '/').split('?')[0]}`;
+  const { req, res, route, token, maxBodyBytes, nerProvider, vault, tenantId, breaker } = ctx;
 
   if (route === 'GET /v1/health') {
     return json(res, 200, { status: 'ok', variant: 'gateway', version: VERSION });
@@ -533,7 +533,7 @@ export function createGatewayServer(options: GatewayServerOptions = {}): http.Se
     }
 
     void withTimeout(
-      routeRequest({ req, res, token, maxBodyBytes, nerProvider, vault, tenantId, breaker }),
+      routeRequest({ req, res, route, token, maxBodyBytes, nerProvider, vault, tenantId, breaker }),
       requestBudgetMs
     )
       .catch((error: unknown) => {
