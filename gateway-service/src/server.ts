@@ -335,6 +335,9 @@ interface RouteContext {
 async function routeRequest(ctx: RouteContext): Promise<void> {
   const { req, res, route, token, maxBodyBytes, nerProvider, vault, tenantId, breaker } = ctx;
 
+  // INTENT (accepted 2026-12-20): health/ready/metrics answer before the auth
+  // guard — they expose no secrets and the gateway binds loopback only
+  // (non-loopback hosts are refused at startup).
   if (route === 'GET /v1/health') {
     return json(res, 200, { status: 'ok', variant: 'gateway', version: VERSION });
   }
@@ -386,6 +389,8 @@ async function routeRequest(ctx: RouteContext): Promise<void> {
     return handleMcpScan(req, res, maxBodyBytes, nerProvider);
   }
 
+  // INTENT (accepted 2026-12-20): the body is parsed before the 404 fallback,
+  // so unknown POST routes pay one bounded read (maxBodyBytes), not an unbounded one.
   const body = parseObject(await readBody(req, maxBodyBytes));
 
   if (route === 'POST /v1/analyze') {
@@ -399,6 +404,9 @@ async function routeRequest(ctx: RouteContext): Promise<void> {
     return handleV1Restore(res, body, vault, tenantId);
   }
 
+  // INTENT (accepted 2026-12-20): /analyze and /anonymize are the Presidio-compatible
+  // surface (entity mapping, score_threshold, allow_list); the /v1/* routes keep the
+  // internal response shape.
   if (route === 'POST /analyze') {
     return handlePresidioAnalyze(res, body, nerProvider);
   }
@@ -514,6 +522,9 @@ export function createGatewayServer(options: GatewayServerOptions = {}): http.Se
     const requestId = randomUUID();
     res.setHeader('x-request-id', requestId);
 
+    // INTENT (accepted 2026-12-20): rate limiting and the breaker gate answer
+    // pre-routing and intentionally skip the per-request .finally accounting
+    // (no audit emit, no breaker update) — edge traffic, not engine traffic.
     const retryAfter = takeToken(buckets, req.socket.remoteAddress ?? 'unknown', rateMax, rateWindowMs);
     if (retryAfter !== null) {
       res.setHeader('retry-after', String(retryAfter));
