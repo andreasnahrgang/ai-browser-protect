@@ -3,8 +3,13 @@
 # Weihnachts-E-Mail an Geschäftspartner — Vorstandsskill als Geschenk
 
 Entwurf vom 22. Dezember 2026. Platzhalter in eckigen Klammern vor dem
-Versand je Partner ersetzen. Anhang: `vorstandsskill-v1.0.0.zip`
-(Prüfsumme steht im Mailtext).
+Versand je Partner ersetzen. Anhang: `vorstandsskill-v1.0.0.zip`.
+
+Hinweis für den Absender (nicht Teil der Mail): Die Prüfsumme des ZIP
+(`4d658e025edb50a827dc320df836aec1b5cedacd7758d7733ee09511fe13fa4a`) ist
+intern in der Freigabeliste notiert und wird Partnern bewusst nicht
+zugemutet — die Übertragung per persönlicher E-Mail gilt als hinreichend
+gesichert.
 
 ---
 
@@ -39,17 +44,11 @@ verständlich sind.
 - **Läuft offline auf Ihrem Rechner.** Kein Konto, keine Freischaltung,
   kein Datenversand.
 
-**Installation in drei Schritten** (Details stehen in der Datei
-`ANLEITUNG.md` im Paket):
-
-1. Prüfen Sie die Prüfsumme: `shasum -a 256 vorstandsskill-v1.0.0.zip` —
-   sie muss
-   `4d658e025edb50a827dc320df836aec1b5cedacd7758d7733ee09511fe13fa4a`
-   sein.
-2. Entpacken Sie das ZIP und kopieren Sie den Ordner `vorstandsskill`
-   nach `~/.agents/skills/`.
-3. Verlinken Sie den Ordner in die Agenten, die Sie nutzen (die Befehle
-   stehen in der `ANLEITUNG.md`), und starten Sie die Agenten-Sitzung neu.
+**So nehmen Sie das Geschenk an:** Entpacken Sie das ZIP — die Datei
+`ANLEITUNG.md` darin führt in wenigen Schritten durch die Einrichtung.
+Am schnellsten übergeben Sie das Paket der Person, die bei Ihnen bereits
+KI-Tools wie OpenCode oder Codex nutzt: Ihre IT oder eine Assistenz hat es
+im Handumdrehen eingerichtet. Bei Fragen helfen wir jederzeit gern.
 
 Der Skill wird unter der Apache-Lizenz 2.0 weitergegeben; Lizenz und
 Herkunftsnachweis liegen bei. Ein Beispiel für ein fertiges Dokument ist
