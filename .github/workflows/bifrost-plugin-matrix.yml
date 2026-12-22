@@ -24,7 +24,7 @@ jobs:
         # (N and N-1). Defaults to the pinned commit when unset.
         bifrost_ref: ${{ fromJSON(vars.BIFROST_MATRIX || '["1b9b36db030e7370cf0964d67373746f4c9c95d2"]') }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/setup-go@v5
         with:
           go-version-file: bifrost-plugin/go.mod
