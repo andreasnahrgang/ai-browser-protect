@@ -3,13 +3,16 @@
 # Weihnachts-E-Mail an Geschäftspartner — Vorstandsskill als Geschenk
 
 Entwurf vom 22. Dezember 2026. Platzhalter in eckigen Klammern vor dem
-Versand je Partner ersetzen. Anhang: `vorstandsskill-v1.0.0.zip`.
+Versand je Partner ersetzen. Anhang: die 14 Dateien des Skills als
+Einzeldateien — kein ZIP, weil der Versand von Archiven im Gmail-Firmenprogramm
+des Absenders gesperrt ist.
 
-Hinweis für den Absender (nicht Teil der Mail): Die Prüfsumme des ZIP
-(`48de77f2c1aa82ea7f27424d3a842189df39aab59afec36c40e889f0c5b85d38`) ist
-intern in der Freigabeliste notiert und wird Partnern bewusst nicht
-zugemutet — die Übertragung per persönlicher E-Mail gilt als hinreichend
-gesichert.
+Hinweis für den Absender (nicht Teil der Mail): Die Datei `SHA256SUMS` listet
+die Prüfsumme jeder einzelnen Datei und liegt als Anhang bei; den verpackten
+Stand dokumentiert die Freigabeliste
+(`docs/management/vorstandsskill-partner-freigaben.md`). Der Ordner mit den
+14 Dateien liegt entpackt unter `~/Downloads/vorstandsskill-v1.0.0/` und ist
+gegen `SHA256SUMS` geprüft (14/14 OK).
 
 ---
 
@@ -44,15 +47,16 @@ verständlich sind.
 - **Läuft offline auf Ihrem Rechner.** Kein Konto, keine Freischaltung,
   kein Datenversand.
 
-**So nehmen Sie das Geschenk an:** Entpacken Sie das ZIP — die Datei
-`ANLEITUNG.md` darin führt in wenigen Schritten durch die Einrichtung.
-Am schnellsten übergeben Sie das Paket der Person, die bei Ihnen bereits
-KI-Tools wie OpenCode oder Codex nutzt: Ihre IT oder eine Assistenz hat es
-im Handumdrehen eingerichtet. Bei Fragen helfen wir jederzeit gern.
+**So nehmen Sie das Geschenk an:** Alle Dateien des Skills hängen an
+dieser Mail. Die `ANLEITUNG.md` zeigt in wenigen Schritten, wo die Dateien
+hingehören. Am schnellsten übergeben Sie die Dateien der Person, die bei
+Ihnen bereits KI-Tools wie OpenCode oder Codex nutzt: Ihre IT oder eine
+Assistenz hat es im Handumdrehen eingerichtet. Bei Fragen helfen wir
+jederzeit gern.
 
 Der Skill wird unter der Apache-Lizenz 2.0 weitergegeben; Lizenz und
-Herkunftsnachweis liegen bei. Ein Beispiel für ein fertiges Dokument ist
-im Paket enthalten — probieren Sie es einfach einmal aus.
+Herkunftsnachweis liegen bei. Ein Beispiel für ein fertiges Dokument liegt
+bei — probieren Sie es einfach einmal aus.
 
 Wir wünschen Ihnen frohe Weihnachten und einen guten Start ins neue Jahr!
 
