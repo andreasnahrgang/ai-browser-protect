@@ -58,12 +58,15 @@ Add a server entry to the client configuration:
     "privacy-guardrail": {
       "command": "privacy-guardrail-mcp",
       "env": {
-        "PG_MCP_POLICY": "/absolute/path/to/managed-policy.json"
+        "PG_MCP_POLICY": "{\"enforcementMode\":\"assistive\",\"minConfidence\":0.65,\"companyRules\":[]}"
       }
     }
   }
 }
 ```
+
+`PG_MCP_POLICY` takes the policy as a single-line inline JSON string — not a
+file path. A malformed value makes the server refuse to start (fail closed).
 
 Restart the client and confirm that the four tools appear.
 
@@ -72,7 +75,7 @@ Restart the client and confirm that the four tools appear.
 | Variable | Purpose | Default |
 | --- | --- | --- |
 | `PG_MCP_WASM_DIR` | Engine directory. The launcher sets it to the bundled `engine/`; override only for custom builds. | bundled `engine/` |
-| `PG_MCP_POLICY` | Path to the managed policy JSON. | none |
+| `PG_MCP_POLICY` | Policy as a single-line inline JSON string (`enforcementMode`, `minConfidence`, `companyRules`); not a file path. | none |
 | `PG_MCP_MAX_FILE_BYTES` | Maximum bytes read per file by `scan_files`. | 1 MiB |
 | `PG_MCP_SCAN_BUDGET_MS` | Time budget for one scan. | 5000 ms |
 | `PG_MCP_NER` | NER provider: `fixture` or `transformers`. Off when unset. | off |
@@ -85,10 +88,12 @@ Tool parameters and response fields are documented in the packaged
 
 ## Optional Claude Code hook
 
-The tarball ships the `PreToolUse` hook (`src/hook/pg-hook-claude.mjs`), the
-`pgscan` CLI it calls and the consent-based installer
-(`install/install-claude-hook.mjs`). The hook is a deterministic gate for tool
-calls; the stdio server stays assistive.
+The tarball ships the `PreToolUse` hook (`src/hook/pg-hook-claude.mjs`) and
+the consent-based installer (`install/install-claude-hook.mjs`). The hook is a
+deterministic gate for tool calls; the stdio server stays assistive. The hook
+calls the `pgscan` CLI, which is not part of the tarball; it is delivered
+separately. Without `PGSCAN_PATH` the hook denies every matched tool call
+(fail-closed).
 
 ```bash
 node node_modules/privacy-guardrail-mcp/install/install-claude-hook.mjs
@@ -96,8 +101,9 @@ node node_modules/privacy-guardrail-mcp/install/install-claude-hook.mjs
 
 The installer asks once for consent and writes `.claude/settings.json` in the
 current project (or `~/.claude/settings.json` with `--user`). It backs up the
-file first and never overwrites unparseable JSON. If the hook cannot find
-`pgscan`, point `PGSCAN_PATH` at `node_modules/.bin/pgscan`.
+file first and never overwrites unparseable JSON. Point `PGSCAN_PATH` at the
+separately delivered `pgscan` binary before installing the hook; until that
+binary has been handed over, leave the hook uninstalled.
 
 ## Security and limits
 
@@ -122,7 +128,7 @@ npm uninstall -g privacy-guardrail-mcp
 
 - **Engine not found:** reinstall the package; the `engine/` directory must be
   next to `bin/`.
-- **Policy errors:** validate that `PG_MCP_POLICY` points to a readable JSON
-  file.
+- **Policy errors:** validate that `PG_MCP_POLICY` holds a single-line, valid
+  JSON object (inline JSON, not a path).
 - **Empty `scan_files` results:** check the file size limit and the scan
   budget.

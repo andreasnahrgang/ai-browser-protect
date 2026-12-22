@@ -2,25 +2,31 @@
 
 # VS Code extension – Einschränkungen und künftige Lösungen
 
-Stand 2026-12-11, Paketversion 0.1.0. Dieses Dokument beschreibt, was die
-marktreife VS Code-Extension heute behaupten kann und was nicht, und wie jede Lücke
+Stand 2026-12-20, Paketversion 0.1.0. Dieses Dokument beschreibt, was die
+VS Code-Extension heute behaupten kann und was nicht, und wie jede Lücke
 geschlossen wird.
 
 ## Was heute funktioniert
 
 `npm run package:vs` baut `vs-plugin/privacy-guardrail-vs-0.1.0.vsix`
-(3200 Dateien, 4,95 MB) mit dem Extension-Code (`dist-vs`), der gebündelten
-MCP-Runtime (`mcp-dist`), der WASM-Engine (`wasm-src`), Templates, Lizenz und
-Readme. Die Extension ist nicht veröffentlicht und wurde noch nicht auf einer sauberen
-VS Code-Instanz installiert.
+(3249 Dateien, 5,02 MB) mit dem Extension-Code (`dist-vs`), der gebündelten
+MCP-Runtime (`mcp-dist`), der WASM-Engine (`wasm-src`), Templates, Lizenz
+(`LICENSE`), `NOTICE` und Readme. Die Extension ist nicht veröffentlicht. Am
+20. Dezember 2026 wurde die VSIX auf der Eigentümer-Maschine (VS Code 1.141.1)
+installiert und gestartet. Ein automatisierter Extension-Host-E2E
+(`vs-plugin/scripts/e2e-runner.cjs`, echter VS-Code-Prozess über
+`--extensionTestsPath`) bestätigt Diagnostics (nur Metadaten),
+Quick-Fix-Platzhalter, Modus `block` (Error-Severity), Workspace-Scan und
+negative Kontrolle — alle grün.
+Install-E2E auf fremden, sauberen Maschinen bleibt dem Partnertest vorbehalten.
 
 ## Einschränkungen
 
 | Bereich | Heute | Einschränkung | Künftige Lösung | Auslöser |
 | --- | --- | --- | --- | --- |
 | Packaging | `node_modules` (3156 Dateien, 1196 JS) wird roh ausgeliefert; vsce warnt | Großes VSIX, Risiko langsamer Aktivierung | Mit esbuild bündeln und `.vscodeignore` ergänzen; eine JS-Datei plus WASM ausliefern | Vor Marketplace-Veröffentlichung |
-| Integrationstests | Kein `@vscode/test-electron`-Lauf | Befehle, Aktivierung und Workspace-Scan sind in einem echten Host ungetestet | Electron-Testmatrix: VS Code stable/insiders × macOS/Linux/Windows | Vor Pre-Release |
-| Install-E2E | VSIX existiert nur | Kein Nachweis, dass es auf einer sauberen Maschine installiert und läuft | VSIX auf sauberem VS Code installieren, Workspace-Scan ausführen, Ergebnis aufzeichnen | Vor Veröffentlichung |
+| Integrationstests | Extension-Host-E2E (`vs-plugin/scripts/e2e-runner.cjs`) lief am 2026-12-20 in VS Code 1.141.1/macOS; kein `@vscode/test-electron`, Paste-Flow nicht im E2E | Nur eine Version/Plattform, kein CI-Wrapper | Electron-Testmatrix: VS Code stable/insiders × macOS/Linux/Windows | Vor Pre-Release |
+| Install-E2E | Am 2026-12-20 auf der Eigentümer-Maschine installiert und gestartet (VS Code 1.141.1, `code --install-extension`); Host-E2E am 2026-12-20 grün | Fremde, saubere Maschine noch nicht geprüft | VSIX auf Partnertest-Maschinen installieren, Workspace-Scan ausführen, Ergebnis aufzeichnen | Vor Veröffentlichung |
 | Marketplace | Kein Publisher-Konto | Extension kann nicht gefunden oder aktualisiert werden | Microsoft-Publisher-Konto; zuerst Pre-Release-Kanal | Eigentümerentscheidung |
 | NER | Gebündelte MCP-Engine ist nur Regex/Company-Rules | Keine Personen- oder Organisationserkennung | Den Transformers.js-NER-Provider in die MCP-Engine verdrahten (A1), dann erbt die Extension ihn | NER-in-A1-Arbeit |
 | Netzwerk/Datenschutz | Kein In-Host-Netzwerk-Audit | „Kein Egress“ ist eine Design-Eigenschaft, in VS Code nicht gemessen | Proxy oder Netzwerk-Capture während E2E; VS Code-Telemetrie-Einstellungen dokumentieren | Vor Datenschutz-Aussage |

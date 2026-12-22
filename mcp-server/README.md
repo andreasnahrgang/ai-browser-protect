@@ -98,7 +98,8 @@ Registrierung (Beispiel Claude Code, `mcpServers`):
 
 Env: `PG_MCP_WASM_DIR` (Basis-Verzeichnis mit `pkg/` bzw. `pkg-node/`,
 Default: Repo-Wurzel; bevorzugt wird `pkg-node/`),
-`PG_MCP_POLICY` (Policy-JSON), `PG_MCP_MAX_TEXT_BYTES` (Default 1048576,
+`PG_MCP_POLICY` (Policy als einzeiliges Inline-JSON im Wert — kein
+Dateipfad; ungültige Werte lassen den Start scheitern), `PG_MCP_MAX_TEXT_BYTES` (Default 1048576,
 Obergrenze für Text-Tools; `scan_files` nutzt denselben Wert pro Datei,
 überschreibbar per `PG_MCP_MAX_FILE_BYTES`),
 `PG_MCP_SCAN_BUDGET_MS` (Default 5000), `PG_MCP_NER` (`fixture` oder

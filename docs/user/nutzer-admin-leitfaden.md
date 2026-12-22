@@ -68,11 +68,15 @@ npm install -g ./privacy-guardrail-mcp-0.1.0.tgz
   "mcpServers": {
     "privacy-guardrail": {
       "command": "privacy-guardrail-mcp",
-      "env": { "PG_MCP_POLICY": "/pfad/zur/managed-policy.json" }
+      "env": { "PG_MCP_POLICY": "{\"enforcementMode\":\"assistive\",\"minConfidence\":0.65,\"companyRules\":[]}" }
     }
   }
 }
 ```
+
+Der Server liest `PG_MCP_POLICY` als einzeiliges Inline-JSON direkt aus dem
+Wert — nicht als Dateipfad. Ein ungültiger Wert lässt den Start bewusst
+scheitern (fail-closed).
 
 NER ist standardmäßig aus. Mit `PG_MCP_NER=transformers` und lokalen
 Modell-Assets (`PG_MCP_ASSET_ROOT`) werden auch Personen und Organisationen
