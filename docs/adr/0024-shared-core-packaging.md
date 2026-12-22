@@ -43,7 +43,7 @@ Die Semantik ist invertiert: Ein Hook, der Exit 2 als „Findings“ liest, inte
 |---|---|---|
 | Familienrelease / V1 | 0.6.0 | `package.json:3` (generiert zusätzlich `package-lock.json` und `manifest.json`, `scripts/version.js:22-46`) |
 | MCP-Paket | 0.1.0 | `mcp-server/package.json:3` |
-| MCP-Handshake | 0.6.0 | `SERVER_VERSION`, `mcp-server/src/server.ts:27` |
+| MCP-Handshake | 0.6.0 | `SERVER_VERSION`, `mcp-server/src/server.ts:34` |
 | Core-Engine (WASM) | 0.1.0 | `crate/Cargo.toml:3` |
 | Gateway-Dienst | 0.1.0-spike | `gateway-service/src/server.ts:50` |
 | Gateway-Chart | 0.1.0 / appVersion 0.6.0 | `gateway-service/helm/Chart.yaml:5-6` |
@@ -154,3 +154,29 @@ Jeder Schritt ist ein eigener grüner Commit; die Reihenfolge hält den Baum jed
 - Die tatsächliche Code-Migration; diese ADR entscheidet die Struktur, die Schritte sind Umsetzungsplan.
 - Datei-Eigentum an der Paste-/Overlay-Kette (`docs/plans/cto-decision-file-ownership-and-adr-numbers.md:22-39`).
 - Lizenz-, Claim- oder Distributionsfragen der Varianten.
+
+## Addendum 2026-12-22
+
+Schritt 5 teilweise umgesetzt am 2026-12-22 im W1-Scope: nur das Handshake-Literal wurde manuell auf die Familienversion 0.7.0 angeglichen; der Generator bleibt offen. Evidence (2026-12-22, Branch `feat/w1-distribution`):
+- `node -p "require('./package.json').version"` → `0.7.0` (exit 0).
+- `node -p "require('./mcp-server/package.json').version"` → `0.1.0` (exit 0).
+- `sed -n '34p' mcp-server/src/server.ts` → `const SERVER_VERSION = '0.7.0';` (exit 0).
+- `node scripts/check-compatibility.mjs --write` → `[compatibility] wrote docs/status/compatibility.md` (exit 0; Artefakt `docs/status/compatibility.md:18` mit `handshake 0.7.0`).
+- `npm run check:compatibility` → `[compatibility] manifest and generated matrix are consistent` (exit 0; Artefakt `compatibility/manifest.json:32`).
+- `npm run test:mcp` → exit 0 (6 Suiten, 52 Tests bestanden).
+- `node scripts/mcp-tarball-e2e.mjs` → exit 0 (`mcp tarball e2e: ok`; Handshake-Banner `0.7.0`, 4 Tools, metadata-only `scan_text`, Hook-Deny, Installer).
+- `node scripts/checks/check-capability-claims.js` → `22 claims, 0 drifted, 0 audit needed` (exit 0).
+- `npm run check:docs` → `Documentation checks passed` (exit 0; Artefakt `docs/status/compatibility.md`).
+- `git diff --no-index --exit-code docs/status/capability-claims.json skills/capability-truth-pass/examples/privacy-guardrail-claim-probe-map.json` → exit 0 (Maps byte-identisch).
+
+Angleichung: `SERVER_VERSION` (MCP-Handshake) = Familienversion `0.7.0`;
+paketlokale Versionen (`mcp-server/package.json` `0.1.0`, `vs-plugin/package.json`
+`0.1.0`) bleiben eigene Paketversionen. Rework 2026-12-22 (Gate-Runde 1):
+Statusflächen nachgezogen — `compatibility/manifest.json:32`,
+`docs/status/compatibility.md:18`, `mcp-server/README.md:33-39`,
+`docs/status/plan-family-sheet.md:12`,
+`docs/status/mcp-server-weiterentwicklung-maintenance.md:20,109`,
+`docs/management/CTO-Bericht-Privacy-Guardrail.md:82` (Stand 2026-12-22, W1).
+Außerhalb des W1-Scopes weiter offen: `scripts/version.js`-Generator,
+`VERSION` im Gateway (`gateway-service/src/server.ts:50`, `0.1.0-spike`),
+Chart-`appVersion` (`gateway-service/helm/Chart.yaml:6`, `0.6.0`).

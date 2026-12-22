@@ -17,7 +17,7 @@ Zweck dieses Dokuments: beschreiben, **wie der MCP-Server weiterentwickelt und i
 | Tools | `scan_text` · `scan_files` (≤ 50 Pfade, 1-MiB-/5-s-Budget) · `redact` (typisierte, wertkonsistente Platzhalter) · `policy_check` |
 | Ausgabe-Disziplin | metadata-only — Originalwerte erscheinen in keinem Response-Feld; `PG_MCP_POLICY` wird fail-closed gelesen (zod; Fehler echoen nie Inhalte) |
 | Engine-Vertrag | [schemas/engine.contract.md](../../schemas/engine.contract.md) — eine Engine, ein Vertrag, geteilt mit Kanal B |
-| Versionierung | `SERVER_VERSION` in `mcp-server/src/server.ts` (derzeit `0.6.0`); im MCP-Handshake und im stderr-Banner sichtbar |
+| Versionierung | `SERVER_VERSION` in `mcp-server/src/server.ts` (derzeit `0.7.0`); im MCP-Handshake und im stderr-Banner sichtbar |
 | Gate-Binary | `pgscan` (Rust-CLI, S0.2b-MVP im Crate; Exit-Konvention 0/2/1) — Signierung/Distributables bis GA2 offen |
 
 ## 2. Weiterentwicklung — Meilenstein-Kette
@@ -106,7 +106,7 @@ Der Kernbeweis von GA1 ist ein Test, der bei jeder Änderung laufen muss: **kein
 
 ### 3.4 Versionierung
 
-`SERVER_VERSION` (`mcp-server/src/server.ts`, derzeit `0.6.0`) wird im MCP-Handshake (`name: 'privacy-guardrail'`) und im stderr-Banner gemeldet. Bei Weiterentwicklung synchron mit der Paketversion halten, damit Piloten die laufende Server-Version identifizieren können.
+`SERVER_VERSION` (`mcp-server/src/server.ts`, derzeit `0.7.0`) wird im MCP-Handshake (`name: 'privacy-guardrail'`) und im stderr-Banner gemeldet. Bei Weiterentwicklung synchron mit der Paketversion halten, damit Piloten die laufende Server-Version identifizieren können.
 
 ### 3.5 Known Limitations — bewusst und dokumentiert
 

@@ -31,7 +31,7 @@ import { redactText } from './redact';
 import { emitSiem } from './siem';
 
 /** Keep in sync with the extension version that ships the same engine. */
-const SERVER_VERSION = '0.6.0';
+const SERVER_VERSION = '0.7.0';
 
 const DEFAULT_MAX_BYTES = 1048576; // 1 MiB
 const DEFAULT_SCAN_BUDGET_MS = 5000;

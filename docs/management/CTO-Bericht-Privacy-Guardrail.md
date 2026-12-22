@@ -79,7 +79,7 @@ Belegt durch [CHANGELOG.md](../../CHANGELOG.md), [ADRs](../adr/), Migrations-Tes
 
 ### 3.2 MCP-Server
 
-Agenten-Werkzeuge über stdio (u. a. `scan_text`, `scan_files`) auf derselben WASM-Engine wie die Extension; begrenztes Datei-Lese-Budget (1 MiB); Tarball-Distribution; Claude-Hook (`pg-hook-claude.mjs`) als Pre-LLM-Gate. Reifegrad: 0.1.0-Paket gegen `SERVER_VERSION` 0.6.0, 29 Tests in 5 Suiten.
+Agenten-Werkzeuge über stdio (u. a. `scan_text`, `scan_files`) auf derselben WASM-Engine wie die Extension; begrenztes Datei-Lese-Budget (1 MiB); Tarball-Distribution; Claude-Hook (`pg-hook-claude.mjs`) als Pre-LLM-Gate. Reifegrad: 0.1.0-Paket gegen `SERVER_VERSION` 0.7.0 (Stand 2026-12-22, W1), 29 Tests in 5 Suiten.
 
 ### 3.3 VS-Plugin
 

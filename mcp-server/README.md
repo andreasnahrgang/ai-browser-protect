@@ -30,13 +30,12 @@ setzt `PG_MCP_WASM_DIR` selbst auf das gebündelte `engine/`; weitere Dateien
 braucht der Server nicht.
 
 Version: `mcp-server/package.json` führt `0.1.0`, das Familienrelease
-(Root-`package.json`) `0.7.0`, der MCP-Handshake meldet `SERVER_VERSION` 0.6.0
-(Literal in `src/server.ts`). ADR 0024 (angenommen am 2026-12-14, Schritt 5
-noch offen) sieht eine einzige Versionsquelle vor; bis zu ihrer Umsetzung
-bleibt die Abweichung bewusst stehen statt durch einen erfundenen Bump
-„geglättet“ zu werden. Dieselbe Abweichung steht als `note` an der Variante
-`v2-mcp` in `compatibility/manifest.json`, damit die Kompatibilitätsmatrix
-keine Einheitlichkeit suggeriert, die es nicht gibt.
+(Root-`package.json`) `0.7.0`, der MCP-Handshake meldet `SERVER_VERSION` 0.7.0
+(Literal in `src/server.ts`). Mit W1 (2026-12-22) endet die bewusste Divergenz:
+das Handshake-Literal ist manuell auf die Familienversion angeglichen; offen
+bleibt nur der ADR-0024-Generatorschritt (`scripts/version.js`), der die
+Literale künftig erzeugt. Dieselbe Handshake-Zahl steht als `note` an der
+Variante `v2-mcp` in `compatibility/manifest.json`.
 
 ### `pgscan`: Rust-Binary, `PGSCAN_PATH` erforderlich
 

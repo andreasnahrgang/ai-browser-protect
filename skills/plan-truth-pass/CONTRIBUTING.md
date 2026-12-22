@@ -6,10 +6,12 @@ checkpoint.
 
 ## Contribution classes
 
-1. **Register entry** — add one row to `docs/plan-register.md` (and the example
-   register) with path, type, status (`aktiv` / `archiviert` / `superseded`),
-   measured date (`git log -1 --format=%cs -- <path>`) and source. A superseded
-   plan carries a banner in the document itself; never delete a row.
+1. **Register regeneration** — after adding, moving or retiring a plan document,
+   regenerate `docs/plan-register.md` (and the example register) instead of
+   maintaining rows by hand: re-measure every date
+   (`git log -1 --format=%cs -- <path>`) and emit the full table with path, type,
+   status (`aktiv` / `archiviert` / `superseded`), measured date and source. A
+   superseded plan carries a banner in the document itself; never delete a row.
 2. **Gate witness** — add one row to the witness table with gate name, claimed
    state, witness type (LOI/NDA/conversion/CI run), evidence ref + date and a
    `SELBSTDEKLARIERT` marker when the source is only an owner declaration. A

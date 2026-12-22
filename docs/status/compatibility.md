@@ -15,7 +15,7 @@ Generated from `compatibility/manifest.json` by
 Evidenz verlinkt Tests oder Artefakte je Eintrag. Sie belegt nicht, dass jede
 gelistete Version jeden Lauf wiederholt hat.
 
-- MCP server: package 0.1.0, handshake 0.6.0, family 0.7.0 – Versionsstrategie nach ADR 0024 (Shared-Core-Paketierung, angenommen 2026-12-14): ein Release-Train, eine Quelle pro Konzept; Angleichung der Literale folgt mit Migrationsschritt 5
+- MCP server: package 0.1.0, handshake 0.7.0, family 0.7.0 – Versionsstrategie nach ADR 0024 (Shared-Core-Paketierung, angenommen 2026-12-14): ein Release-Train, eine Quelle pro Konzept; Angleichung der Literale folgt mit Migrationsschritt 5
 
 ## Core und Company Secrets
 

@@ -25,6 +25,7 @@ Stand: 2026-12-22. Konventionen: 1 Eintrag je Plandokument (Status aktiv/archivi
 | `docs/strategy/mcp-server-vs-plugin-evaluierung.md` | Strategie | aktiv | 2026-12-22 | — |
 | `docs/strategy/pdf-redaction-pgscan-plan.md` | Strategie | aktiv | 2026-12-19 | — |
 | `docs/strategy/produktvarianten.md` | Strategie | aktiv | 2026-12-22 | — |
+| `docs/strategy/publish-decision-templates.md` | Strategie | aktiv | 2026-12-22 | Eigentümer-Vorlage, keine Entscheidung |
 | `docs/strategy/release-plans-mcp-vscode-gateway.md` | Strategie | aktiv | 2026-12-19 | — |
 | `docs/strategy/repo-audit-verbesserungen-2026-12.md` | Strategie | aktiv | 2026-12-13 | — |
 | `docs/strategy/upstream-wording-glossar.md` | Strategie | aktiv | 2026-12-22 | — |
@@ -56,4 +57,4 @@ Stand: 2026-12-22. Konventionen: 1 Eintrag je Plandokument (Status aktiv/archivi
 | `docs/archive/os-coverage-weiterentwicklung.md` | Archiv | archiviert | 2026-12-13 | Archiv-Snapshot |
 | `docs/archive/p0-truth-pass.md` | Archiv | archiviert | 2026-12-13 | Archiv-Snapshot |
 
-Die beiden 2026-11-26-Großpläne sind Fach-Backlog (Zeitachse superseded — Masterplan-Wellen gilt); archivierte Pläne bleiben Archiv-Snapshots. Einzige Zeitachse: `docs/management/master-weiterentwicklungsplan.md`.
+Die beiden 2026-11-26-Großpläne sind Fach-Backlog (Zeitachse superseded — Masterplan-Wellen gilt); archivierte Pläne bleiben Archiv-Snapshots. Einzige Zeitachse: `docs/management/master-weiterentwicklungsplan.md`. Status- und Mess-Artefakte (z. B. `docs/status/test-strategy.md`) sind bewusst keine Plandokumente und stehen daher nicht im Register.

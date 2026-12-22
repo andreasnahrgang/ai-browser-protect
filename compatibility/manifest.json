@@ -29,7 +29,7 @@
       "id": "v2-mcp",
       "name": "MCP server",
       "version": { "from": "mcp-server/package.json" },
-      "note": "package 0.1.0, handshake 0.6.0, family 0.7.0 – Versionsstrategie nach ADR 0024 (Shared-Core-Paketierung, angenommen 2026-12-14): ein Release-Train, eine Quelle pro Konzept; Angleichung der Literale folgt mit Migrationsschritt 5",
+      "note": "package 0.1.0, handshake 0.7.0, family 0.7.0 – Versionsstrategie nach ADR 0024 (Shared-Core-Paketierung, angenommen 2026-12-14): ein Release-Train, eine Quelle pro Konzept; Angleichung der Literale folgt mit Migrationsschritt 5",
       "status": "pre-release",
       "channels": ["partner-tarball"],
       "evidence": [

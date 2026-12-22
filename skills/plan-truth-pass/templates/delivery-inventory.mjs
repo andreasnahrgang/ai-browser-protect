@@ -62,6 +62,17 @@ function resolveUpstream(repo, explicit) {
   }
 }
 
+function checkArtifact(repo, artifact) {
+  const absolute = path.resolve(repo, artifact);
+  const relative = path.relative(repo, absolute);
+  const escapes = relative === '..' || relative.startsWith(`..${path.sep}`);
+  const insideRepo = !escapes && !path.isAbsolute(relative);
+  return {
+    artifact: insideRepo ? relative || '.' : artifact,
+    present: insideRepo && existsSync(absolute),
+  };
+}
+
 function main() {
   const args = parseArgs(process.argv.slice(2));
   const repo = path.resolve(args.repo);
@@ -73,10 +84,7 @@ function main() {
   const aheadText = git(repo, ['log', `${upstream}..HEAD`, '--oneline']);
   const commits = aheadText ? aheadText.split('\n').filter(Boolean) : [];
   const artifacts = args.artifacts.length > 0 ? args.artifacts : DEFAULT_ARTIFACTS;
-  const checks = artifacts.map((artifact) => ({
-    artifact,
-    present: existsSync(path.resolve(repo, artifact)),
-  }));
+  const checks = artifacts.map((artifact) => checkArtifact(repo, artifact));
   const report = {
     repo,
     upstream,
