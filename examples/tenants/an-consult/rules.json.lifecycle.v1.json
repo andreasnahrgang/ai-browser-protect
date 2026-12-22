@@ -1,0 +1,93 @@
+{
+  "schemaVersion": 1,
+  "records": [
+    {
+      "bundleHash": "4399b0c27c007d99924b8d76be075e7e76dc228cf7d64894392ce81ec2e0c0ef",
+      "ruleIds": [
+        "cs-contribution-margin",
+        "cs-customer-revenue",
+        "cs-revenue-margin",
+        "cs-ma-target",
+        "cs-customer-list",
+        "cs-internal-pricing",
+        "cs-supplier-terms",
+        "cs-business-strategy",
+        "cs-unreleased-financials",
+        "cs-contract-terms",
+        "an-consult-fantasie-patent"
+      ],
+      "action": "draft",
+      "state": "draft",
+      "actor": "alice",
+      "at": 1797783936956,
+      "prevHash": "GENESIS",
+      "hash": "c252166457b242cdeb62fe1c09d34a9a4178c4b953305ffc49cb668664480620"
+    },
+    {
+      "bundleHash": "4399b0c27c007d99924b8d76be075e7e76dc228cf7d64894392ce81ec2e0c0ef",
+      "ruleIds": [
+        "cs-contribution-margin",
+        "cs-customer-revenue",
+        "cs-revenue-margin",
+        "cs-ma-target",
+        "cs-customer-list",
+        "cs-internal-pricing",
+        "cs-supplier-terms",
+        "cs-business-strategy",
+        "cs-unreleased-financials",
+        "cs-contract-terms",
+        "an-consult-fantasie-patent"
+      ],
+      "action": "review",
+      "state": "review",
+      "actor": "bob",
+      "at": 1797783937086,
+      "prevHash": "c252166457b242cdeb62fe1c09d34a9a4178c4b953305ffc49cb668664480620",
+      "hash": "97e306e4fd007ef99072cc960dbd2d0bd9e344b740043431a08d9350d6c18e05"
+    },
+    {
+      "bundleHash": "4399b0c27c007d99924b8d76be075e7e76dc228cf7d64894392ce81ec2e0c0ef",
+      "ruleIds": [
+        "cs-contribution-margin",
+        "cs-customer-revenue",
+        "cs-revenue-margin",
+        "cs-ma-target",
+        "cs-customer-list",
+        "cs-internal-pricing",
+        "cs-supplier-terms",
+        "cs-business-strategy",
+        "cs-unreleased-financials",
+        "cs-contract-terms",
+        "an-consult-fantasie-patent"
+      ],
+      "action": "approve",
+      "state": "approved",
+      "actor": "carol",
+      "at": 1797783937328,
+      "prevHash": "97e306e4fd007ef99072cc960dbd2d0bd9e344b740043431a08d9350d6c18e05",
+      "hash": "33e2f6f336eed054bcce880c18f2286f50ee4e15dc138924a22b492e30b18c6b"
+    },
+    {
+      "bundleHash": "4399b0c27c007d99924b8d76be075e7e76dc228cf7d64894392ce81ec2e0c0ef",
+      "ruleIds": [
+        "cs-contribution-margin",
+        "cs-customer-revenue",
+        "cs-revenue-margin",
+        "cs-ma-target",
+        "cs-customer-list",
+        "cs-internal-pricing",
+        "cs-supplier-terms",
+        "cs-business-strategy",
+        "cs-unreleased-financials",
+        "cs-contract-terms",
+        "an-consult-fantasie-patent"
+      ],
+      "action": "publish",
+      "state": "published",
+      "actor": "dave",
+      "at": 1797783937453,
+      "prevHash": "33e2f6f336eed054bcce880c18f2286f50ee4e15dc138924a22b492e30b18c6b",
+      "hash": "7f9501fa071779acecf882ddbfa9cc884cdc6612fe5e00724ebdd4833bed19df"
+    }
+  ]
+}
