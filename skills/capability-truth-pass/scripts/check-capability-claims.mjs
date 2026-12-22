@@ -19,6 +19,11 @@ const PROBE_TYPES = new Set([
   'file-not-contains',
   'file-count',
 ]);
+const MAP_KEYS = ['name', 'repo', 'version', 'claims'];
+const CLAIM_KEYS = ['id', 'atom', 'layer', 'probes', 'expected', 'evidence', 'drift_docs'];
+const PROBE_KEYS = ['type', 'target', 'pattern', 'glob', 'min'];
+const EVIDENCE_KEYS = ['source', 'ref', 'verified', 'date'];
+const DRIFT_KEYS = ['file', 'line', 'wrong_claim', 'pattern'];
 const LAYERS = new Set(['code', 'doc', 'meta']);
 const KEBAB = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -74,10 +79,17 @@ function validateRegex(pattern, where) {
   }
 }
 
+function rejectUnknownKeys(value, allowed, where) {
+  for (const key of Object.keys(value)) {
+    if (!allowed.includes(key)) throw new StructureError(`${where}: unknown property "${key}"`);
+  }
+}
+
 function validateMapStructure(map) {
   if (!map || typeof map !== 'object' || Array.isArray(map)) {
     throw new StructureError('map root must be an object');
   }
+  rejectUnknownKeys(map, MAP_KEYS, 'map');
   for (const key of ['name', 'repo', 'version']) {
     if (typeof map[key] !== 'string' || map[key].trim() === '') {
       throw new StructureError(`map.${key} must be a non-empty string`);
@@ -92,6 +104,7 @@ function validateMapStructure(map) {
     if (!claim || typeof claim !== 'object' || Array.isArray(claim)) {
       throw new StructureError(`${where} must be an object`);
     }
+    rejectUnknownKeys(claim, CLAIM_KEYS, where);
     if (typeof claim.id !== 'string' || !KEBAB.test(claim.id)) {
       throw new StructureError(`${where}.id must be kebab-case`);
     }
@@ -114,6 +127,7 @@ function validateMapStructure(map) {
       if (!probe || typeof probe !== 'object' || Array.isArray(probe)) {
         throw new StructureError(`${pWhere} must be an object`);
       }
+      rejectUnknownKeys(probe, PROBE_KEYS, pWhere);
       if (!PROBE_TYPES.has(probe.type)) {
         throw new StructureError(`${pWhere}.type is not a supported probe type`);
       }
@@ -140,6 +154,7 @@ function validateMapStructure(map) {
     if (!claim.evidence || typeof claim.evidence !== 'object' || Array.isArray(claim.evidence)) {
       throw new StructureError(`${claim.id}.evidence must be an object`);
     }
+    rejectUnknownKeys(claim.evidence, EVIDENCE_KEYS, `${claim.id}.evidence`);
     if (typeof claim.evidence.source !== 'string' || claim.evidence.source.trim() === '') {
       throw new StructureError(`${claim.id}.evidence.source must be a non-empty string`);
     }
@@ -161,6 +176,7 @@ function validateMapStructure(map) {
         if (!drift || typeof drift !== 'object' || Array.isArray(drift)) {
           throw new StructureError(`${dWhere} must be an object`);
         }
+        rejectUnknownKeys(drift, DRIFT_KEYS, dWhere);
         if (typeof drift.file !== 'string' || drift.file.trim() === '') {
           throw new StructureError(`${dWhere}.file must be a non-empty string`);
         }

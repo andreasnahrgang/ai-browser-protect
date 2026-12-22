@@ -29,7 +29,7 @@
     },
     {
       "id": "paste-table-html",
-      "atom": "handlePaste reads text/html and routes parsed tables through parsePastedTable.",
+      "atom": "Structured table paste (Stage A) is active in the paste path without a feature flag: handlePaste reads text/html and routes parsed tables through parsePastedTable.",
       "layer": "code",
       "probes": [
         {
@@ -41,12 +41,17 @@
           "type": "file-contains",
           "target": "src/content/paste-interceptor.ts",
           "pattern": "parsePastedTable\\(html, text\\)"
+        },
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "const parsed = html \\? parsePastedTable\\(html, text\\) : null"
         }
       ],
       "expected": true,
       "evidence": {
         "source": "code",
-        "ref": "src/content/paste-interceptor.ts:19,233-253",
+        "ref": "src/content/paste-interceptor.ts:19,238-253; src/content/content-script.ts:634-637; no structured-paste flag in src/shared/constants.ts:87-150; node scripts/checks/check-structured-tables.js exit 0 (5 checks); jest 7 table/paste suites 95 tests exit 0",
         "verified": true,
         "date": "2026-12-22"
       }
@@ -542,17 +547,17 @@
           "pattern": "tls\\.LoadX509KeyPair|tls\\.Config\\{"
         }
       ],
-      "expected": "unknown-audit",
+      "expected": true,
       "evidence": {
-        "source": "secondary",
-        "ref": "docs/adr/0021-siem-mtls.md; audit W0.4 still open",
-        "verified": false,
+        "source": "code",
+        "ref": "native-messaging-host/siem/config.go; native-messaging-host/siem/http.go; ADR 0021; go test -count=1 ./... in native-messaging-host exit 0 (8 packages ok, 216 PASS, 0 FAIL; siem 47 PASS)",
+        "verified": true,
         "date": "2026-12-22"
       }
     },
     {
       "id": "console-dirs",
-      "atom": "The administration console exists in code (console-web plus console-api/console-core sources).",
+      "atom": "The administration console exists in code (console-api/core/web) with a login/status-only UI and passing test suites.",
       "layer": "code",
       "probes": [
         {
@@ -566,12 +571,22 @@
         {
           "type": "dir-exists",
           "target": "src/console-core"
+        },
+        {
+          "type": "file-contains",
+          "target": "console-web/src/App.svelte",
+          "pattern": "<StatusPanel"
+        },
+        {
+          "type": "file-contains",
+          "target": "console-web/src/App.svelte",
+          "pattern": "<Login"
         }
       ],
       "expected": true,
       "evidence": {
         "source": "code",
-        "ref": "console-web/, src/console-api/, src/console-core/; ADR 0022",
+        "ref": "src/console-api, src/console-core, console-web/src/App.svelte (Login/StatusPanel only); jest tests/console-api+tests/console-core 13 suites 210 tests exit 0; node --test console-web 15 tests exit 0; ADR 0022",
         "verified": true,
         "date": "2026-12-22"
       }

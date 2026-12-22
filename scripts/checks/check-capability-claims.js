@@ -6,7 +6,13 @@
 // through unchanged.
 
 const { spawnSync } = require('child_process');
+const fs = require('fs');
 const path = require('path');
+
+if (!fs.existsSync(path.join(process.cwd(), 'package.json'))) {
+  console.error('capability-claims: package.json not found — run from the repository root (vom Repo-Root ausführen).');
+  process.exit(2);
+}
 
 const SCRIPT = path.resolve(
   __dirname,

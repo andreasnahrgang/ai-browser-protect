@@ -79,8 +79,8 @@ Querschnitt, keine eigenständigen Varianten:
 ## 4. Umsetzungsfolgen
 
 - Die Gateway-Dokumente (`ai-gateway-plugin-evaluierung.md`, `gateway-plugin-umsetzungsplan.md`,
-  `gateway-zielgruppen-und-anbieter.md`, `privacy guardrail enterprise bifrost plugin.md`)
-  sind ab jetzt Varianten-Dokumente (V4). Sie beschreiben nicht die Gesamtstrategie.
+  `gateway-zielgruppen-und-anbieter.md`; der Bifrost-Stufenplan liegt nur als interner Entwurf
+  außerhalb des Repos vor) sind ab jetzt Varianten-Dokumente (V4). Sie beschreiben nicht die Gesamtstrategie.
 - Die Claim-Matrix führt Claims künftig getrennt nach Variante; V1-Claims bleiben
   device-local, V4-Claims tenant-local.
 - Neue Varianten brauchen einen ADR, ein Zielgruppen-Dokument, Kill-Kriterien und einen

@@ -127,14 +127,15 @@ fail-closed fehl und der Passphrase-Pfad bleibt verfügbar. Siehe
 |---|---|---|---|---|
 | T30 | Tampering | Lokales Audit-Log wird bearbeitet oder abgeschnitten | SHA-256-Hash-Kette, HMAC-Checkpoint, Single-Writer-Append, Offline-Verifikations-CLI; ein vollständiger lokaler Rewrite mit dem HMAC-Key ist nicht erkennbar | C1, C4 |
 | T31 | Information Disclosure | Audit-Events enthalten PII | Schema hat kein Freitext-Feld; nur Metadaten, HMAC-Identifikatoren, Content-Schmuggel-Tests | C2 |
-| T32 | Spoofing | Angreifer leitet SIEM-Traffic zu einem rogue Endpoint um | Nicht implementiert; künftig mTLS mit gepinnter CA und Zertifikatsvalidierung | C5 |
-| T33 | Denial of Service | SIEM-Ausfall füllt den lokalen Storage | Nicht implementiert; künftig begrenzter Spool, Backoff, Drop-Oldest mit Audit-Marker | C5 |
+| T32 | Spoofing | Angreifer leitet SIEM-Traffic zu einem rogue Endpoint um | Host-seitiges mTLS mit gepinnter CA und Zertifikatsvalidierung umgesetzt (ADR 0021; auditiert 2026-12-22) | C5 |
+| T33 | Denial of Service | SIEM-Ausfall füllt den lokalen Storage | Begrenzter Spool, Backoff, Drop-Oldest mit Audit-Marker umgesetzt (ADR 0021; auditiert 2026-12-22) | C5 |
 
 **Implementierungsstatus (Stufe 1).** Das lokale Audit ist implementiert: metadata-only
 Events, eine SHA-256-Hash-Kette, ein HMAC-SHA-256-Checkpoint, ein einzelner Background-
 Writer, Retention, JSON-Export und ein Offline-Verifier. Stufe 2a ist ebenfalls
 implementiert: eine opt-in SIEM-Weiterleitung mit begrenztem Spool und Backoff im
-Enterprise-Build. Offen sind mTLS mit gepinnter CA, CEF/OCSF-Formate und ein
+Enterprise-Build; Stufe 2b (host-seitiges mTLS mit gepinnter CA, ADR 0021) ist implementiert
+und getestet (auditiert 2026-12-22). Offen sind CEF/OCSF-Formate und ein
 Incident-Reporter. Der Export ist HMAC-signiert, nicht public-key-signiert. Siehe
 [`audit-log.md`](audit-log.md).
 | T34 | Repudiation | Events gehen bei einem Crash verloren | Dauerhafte Queue und Flush beim Shutdown | C5, L4 |

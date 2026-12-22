@@ -84,9 +84,9 @@ Die README-/Store-Beförderung wird diese Changelog-Bullets auf das README und d
 | DPO-Paket spiegelt SIEM-Stufe 2a; PRIVACY.md-Aussage zum Public Build | **OK (Doku; Entscheidung ausstehend)** | `docs/security/dpo-review-package.md` stellt opt-in, metadata-only, standardmäßig aus, host-seitigen Bearer- oder mTLS-Webhook (ADR 0021) fest; `PRIVACY.md` stellt fest, dass der Public-Store-Build keine Weiterleitung ausliefert; die DPO-/Rechtsentscheidung selbst bleibt Lücke #6 |
 | Betriebsrat-Briefing | **OK** | `docs/security/betriebsrat-briefing.md` dokumentiert die überwachungsrelevanten Punkte für Arbeitnehmervertretungen vor einem Enterprise-Rollout |
 
-## Strukturierte Inhalte — Stufe A (verdrahtet, nicht released)
+## Strukturierte Inhalte — Stufe A (aktiv im Paste-Pfad, auditiert 2026-12-22)
 
-Der Paste-Pfad liest `text/plain` und `text/html` aus demselben Paste-Ereignis. Nur ein geparstes `<table>` nimmt den Zellpfad (Offscreen-Zellscan → Tabellen-Overlay → TSV); alles andere bleibt auf dem unveränderten Fließtextpfad, ein Fallback ist sichtbar gekennzeichnet. Die Bausteine sind Ende-zu-Ende verdrahtet und getestet, aber noch nicht ausgeliefert; externe Kommunikation nennt den Scope.
+Der Paste-Pfad liest `text/plain` und `text/html` aus demselben Paste-Ereignis. Nur ein geparstes `<table>` nimmt den Zellpfad (Offscreen-Zellscan → Tabellen-Overlay → TSV); alles andere bleibt auf dem unveränderten Fließtextpfad, ein Fallback ist sichtbar gekennzeichnet. Die Bausteine sind Ende-zu-Ende verdrahtet und getestet und im Paste-Pfad aktiv, kein Feature-Flag (auditiert 2026-12-22: `paste-interceptor.ts:238-253`; 7 Suiten/95 Tests grün; `check-structured-tables` exit 0; siehe `docs/status/capability-matrix.md`); externe Kommunikation nennt den Scope.
 
 | Aussage | Status | Evidenz |
 |---|---|---|

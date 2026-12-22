@@ -194,8 +194,8 @@ Scope). Zulässig sind die in der rechten Spalte genannten belegten Varianten.
    das Upstream-Produkt.
 3. **P03 Telemetrie und Management-Reporting:** Definition von „Telemetrie", ob die Erfassung opt-in
    ist, wer Empfänger der Aggregate ist und wann der Aggregations-Server kommt (README.md:200-201).
-4. **P04 SIEM-Formate:** mTLS und CEF/OCSF sind „not implemented yet" (PRIVACY.md:140) – Status bei
-   Veröffentlichung prüfen.
+4. **P04 SIEM-Formate:** CEF/OCSF sind „not implemented yet"; mTLS ist host-seitig implementiert
+   und getestet (ADR 0021; auditiert 2026-12-22) – Status bei Veröffentlichung prüfen.
 5. **P05 Personenbezug der Audit-Metadaten:** Die HMAC-basierten pseudonymen Actor/Device-IDs
    (PRIVACY.md:121-123) können personenbezogen sein; rechtliche Einordnung der SIEM-Exporte fehlt.
 6. **P06 AI-Act-Einordnung der Enterprise-Version:** Eigene Prüfung nötig; die DFKI-Einschätzung

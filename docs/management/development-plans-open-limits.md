@@ -19,7 +19,7 @@ allerdings weiter, als die Dokumente an mehreren Stellen behaupten:
 | Eintippen | nicht abgedeckt | Code vorhanden: `ComposerObserver`/`SendGate`/`TypingReview` (ADR 0020), standardmäßig aus (opt-in) | Autofill, Diktat, programmatische Insertion; Standard aus |
 | Drag&Drop | nicht abgedeckt | `drop`-Capture-Handler für `text/plain` in `src/content/paste-interceptor.ts` | Datei-/Bild-Drops, Rich-HTML, Editoren, die `drop` nicht als `text/plain` liefern |
 | IME | nicht abgedeckt | `beforeinput`-Handler blockt/warnt bei `insertCompositionText`/`insertFromComposition` | Rich-Editoren, die `preventDefault()` ignorieren; keine vollständige IME-Prüfung |
-| SIEM | Bearer, opt-in, ohne mTLS | mTLS-Config und TLS-Transport in `native-messaging-host/siem/` (ADR 0021) | Audit offen (W0.4); Kundenpilot-Nachweis offen |
+| SIEM | Bearer, opt-in, ohne mTLS | mTLS-Config und TLS-Transport in `native-messaging-host/siem/` (ADR 0021), Go-Suite 216 PASS, siem 47 PASS (auditiert 2026-12-22) | Kundenpilot-Nachweis offen; CEF/OCSF offen |
 | Verwaltung | nur CLI + Optionskarten | rudimentär vorhanden (console-api/core/web, UI Login/Status; ADR 0022) | RBAC, Publish-UI, Fleet-Ansicht, Audit-Ansicht, Mehrbenutzerbetrieb; Ausbau W3 offen |
 
 **Konsequenz:** Schritt 0 jedes Strangs ist ein Truth-Pass. `README.md`, `docs/security/bypass-resistance.md`
@@ -149,7 +149,7 @@ parallel zur Host-Arbeit laufen, darf aber keine Secrets in die Extension ziehen
 
 ## 3. Grafische Verwaltungskonsole
 
-**Ist-Stand:** rudimentär vorhanden (console-api/core/web, UI Login/Status; Ausbau W3 offen); Audit offen (W0.4).
+**Ist-Stand:** rudimentär vorhanden und getestet (console-api/core/web, UI Login/Status-only; 13 Suiten/210 Tests + 15 node-Tests grün; auditiert 2026-12-22; Ausbau W3 offen).
 
 ### 3.1 Zielbild
 

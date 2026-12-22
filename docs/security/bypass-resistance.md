@@ -46,10 +46,11 @@ sonst ein verirrter Paste wäre. Der Seitenstatus meldet den blockierten Lookup.
 
 ## Strukturierte Pastes (Tabellen)
 
-Ein Tabellen-Paste auf dem Paste-Pfad wird künftig zusätzlich aus `text/html` als
-Zellmatrix gelesen und zellweise geprüft (ADR 0012, Stufe A). Parser, TSV-Redaktion,
-Overlay-Modell und WASM-Zellscan liegen im Tree; der Paste-Interceptor liest weiterhin
-nur `text/plain`, daher ist der Zellmodus noch nicht aktiv. Die Grenzen bleiben:
+Ein Tabellen-Paste auf dem Paste-Pfad wird aus `text/html` als Zellmatrix gelesen und
+zellweise geprüft (ADR 0012, Stufe A); der Paste-Interceptor liest `text/plain` und
+`text/html`, und der Tabellenpfad ist aktiv, kein Feature-Flag (auditiert 2026-12-22:
+`paste-interceptor.ts:238-253`; 7 Suiten/95 Tests grün; `check-structured-tables` exit 0;
+siehe `docs/status/capability-matrix.md`). Die Grenzen bleiben:
 
 - **Nur Einfügen:** Datei-Uploads, Datei-Drops und `.xlsx`/`.docx`/PDF-Inhalte werden
   nicht geparst und nicht redigiert.
@@ -76,8 +77,10 @@ Kein Text, Kompositionspuffer oder gedroppter Payload gelangt ins Audit-Log.
 
 ## Was weiterhin nicht abgedeckt ist
 
-- **Tippen**: normale Tastendrücke werden nicht geprüft. Alles Tippen zu blockieren würde
-  das Produkt unbenutzbar machen und liegt außerhalb des Geltungsbereichs dieser Kontrolle.
+- **Tippen**: normale Tastendrücke werden in der Default-Konfiguration nicht geprüft; die
+  optionale Typing-Review (Standard: aus; ADR 0020) deckt Tippen nur bei aktivierter
+  Einstellung ab. Alles Tippen zu blockieren würde das Produkt unbenutzbar machen und liegt
+  außerhalb des Geltungsbereichs dieser Kontrolle.
 - **Drag-and-Drop von Dateien/Bildern**: nur `text/plain`-Drops werden geprüft.
   Datei-Drops und Datei-Uploads bleiben auch mit dem Tabellen-Paste außerhalb des
   Geltungsbereichs (ADR 0012).

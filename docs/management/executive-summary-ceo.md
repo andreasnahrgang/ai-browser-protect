@@ -11,7 +11,7 @@ Die Erweiterung prüft eingefügten Text lokal im Browser, bevor er bei ChatGPT,
 
 ### 2. Company Secrets
 
-Der Enterprise-Kern: Unternehmen definieren eigene Erkennungsmuster, signieren sie kryptografisch (Ed25519, Schema v2) und verteilen sie zentral über den Native Messaging Host, Intune/MSI oder ein Offline-Bündel. Der Lebenszyklus umfasst Vier-Augen-Freigabe, Schlüsselrotation, Rollback und Kill-Switch; Änderungen werden metadata-only auditiert. Die Verwaltung läuft heute über Admin-CLI und Optionskarten; eine grafische Admin-Konsole ist als separates Produkt geplant, aber noch nicht gebaut. **Ehrliche Grenze:** Die Funktion ist vorhanden, aber nicht Zeile für Zeile geprüft; Vier-Augen ist auf Lebenszyklus-Ebene belegt, ohne Quorum/Multisig.
+Der Enterprise-Kern: Unternehmen definieren eigene Erkennungsmuster, signieren sie kryptografisch (Ed25519, Schema v2) und verteilen sie zentral über den Native Messaging Host, Intune/MSI oder ein Offline-Bündel. Der Lebenszyklus umfasst Vier-Augen-Freigabe, Schlüsselrotation, Rollback und Kill-Switch; Änderungen werden metadata-only auditiert. Die Verwaltung läuft heute über Admin-CLI und Optionskarten; eine grafische Admin-Konsole ist als separates Produkt rudimentär vorhanden (console-api/core/web, UI Login/Status-only; auditiert 2026-12-22: 13 Suiten/210 Tests + 15 node-Tests grün), der Ausbau bleibt geplant (W3). **Ehrliche Grenze:** Die Funktion ist vorhanden, aber nicht Zeile für Zeile geprüft; Vier-Augen ist auf Lebenszyklus-Ebene belegt, ohne Quorum/Multisig.
 
 ### 3. MCP Server (V2)
 

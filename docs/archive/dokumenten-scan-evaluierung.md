@@ -1,6 +1,8 @@
 <!-- doc-face: internal -->
 # Privacy Guardrail Enterprise mit Dokumenten-Scan-Funktionalität — Evaluierung
 
+> Archiv-Snapshot (Stand 2026-12-07). Aktuelle Wahrheit: `docs/status/capability-matrix.md`; Aussagen in diesem Dokument sind historisch.
+
 | Feld | Wert |
 |---|---|
 | Datum | 2026-12-07 |

@@ -75,7 +75,7 @@ dahin nur mit „geplant/unveröffentlicht".
 | 14 | Browser-Abdeckung | **PARTIAL** | Chromium; Linux+Windows CI, macOS manuell | „Chromium (Chrome/Edge); Matrix in `browser-os-matrix.md`" | „works everywhere", Firefox-Support-Ankündigung ohne Datum | alle |
 | 15 | Supported Sites | **OK (4 Hosts + customSites Enterprise)** | Upstream-Scope, `site-coverage.md` | „vier Chat-Hosts out-of-the-box; eigene Hosts per Policy im Enterprise-Build" | „schützt jede Webseite" (ohne Grant-Mechanik zu nennen) | CISO, Admin |
 | 16 | „KI-gestützte Erkennung" | **PARTIAL** | lokale RE2-+NER-Pipeline | „muster- und NER-basiert, lokal im Browser" (Technik benennen) | „AI-powered document analysis", „LLM-basiert" | alle |
-| 17 | „zellweise Tabellen-Erkennung beim Einfügen" (Stufe A) | **GEPLANT** | ADR 0012; Parser/Redaktion/Overlay-Modell/WASM-Zellscan im Tree, Paste-Pfad liest noch `text/plain` | „geplant: zellweise Tabellen-Erkennung beim Einfügen (Stufe A)" — immer mit „geplant" | „Dokumenten-Scanner", „DLP für Dateien", „schützt Excel/Word/PDF" (heute) | alle |
+| 17 | „zellweise Tabellen-Erkennung beim Einfügen" (Stufe A) | **OK (Scope: nur Paste mit text/html-Tabelle; kein NER im Zellmodus)** | ADR 0012; Paste-Pfad liest `text/html` und routet Tabellen über `parsePastedTable` (aktiv, kein Feature-Flag; auditiert 2026-12-22: 7 Suiten/95 Tests grün; `check-structured-tables` exit 0) | „zellweise Tabellen-Erkennung beim Einfügen (Stufe A) — nur beim Einfügen von Tabellen, ohne NER im Zellmodus" | „Dokumenten-Scanner", „DLP für Dateien", „schützt Excel/Word/PDF" (heute) | alle |
 | 18 | Test-Evidenz | **OK** | 1521/1521 Jest (Stand v0.6.0), Coverage-Gates, ESLint-Korrektheits-Gate (#255), SAST/DAST, Windows-Install-CI | „CI-gate-getestet; laufender Report wird generiert" | „100 % grün, handgeschriebenes Testat" (exakt der frühere Fehl-Claim) | CISO, Admin |
 | 19 | Offline-Bundle (Air-Gap) | **OK (unreleased)** | `package:offline-bundle`, per-file `SHA256SUMS` | „luftspaltbare Auslieferung: Host-Staging, signierter Pack mit Trust-Root und geprüftes Extension-ZIP in einem Ordner mit Prüfsummen" | „ein Klick für jede Umgebung" | Admin, CISO |
 | 20 | MSI-Installationspfad | **OK (unreleased)** | `build-msi.ps1`, msiexec-Silent-Pfade in CI getestet | „MSI: stille Installation, Upgrade und Deinstallation per `msiexec`, gleiche ACLs wie `install.ps1`" | „plattformübergreifender Installer" (Windows-only) | Admin |
@@ -119,8 +119,8 @@ der Stil, in dem diese Matrix selbst geschrieben ist.
 
 ## 6. Kommunikations-Leitlinie „Dokumenten-Scan" (special case)
 
-Dies ist der anspruchsvollste Claim der nächsten Release-Zyklen, weil er
-aktuell **nicht existiert** und trotzdem marktnah klingt. Regeln:
+Dies ist der anspruchsvollste Claim der nächsten Release-Zyklen, weil Stufe A aktiv ist
+(auditiert 2026-12-22), aber leicht mit mehr verwechselt wird, als der Code hergibt. Regeln:
 
 1. **Vor Stufe A:** nur als Roadmap-Item mit Wortlaut „geplant: zellweise
    Tabellen-Erkennung beim Einfügen". Kein Screenshot, keine Demo-Ankündigung,

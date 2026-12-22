@@ -19,7 +19,7 @@ Privacy Guardrail Enterprise ist eine Produktfamilie mit gemeinsamem Erkennungsk
 - **Signierte Regel-Packs:** Ed25519, Schema v2, Key-Rotation, Revocation (`revoked.json`), Trust-Root auf dem Endpoint.
 - **Verteilung:** Native Messaging Host (Go), Intune/MSI oder Offline-Bundle; Rollback und Kill-Switch.
 - **Native-Messaging-Host:** Signaturprüfung vor dem Laden, OS-Keystore, Fleet-Status, SIEM-Spool.
-- **Admin-Konsole:** heute Admin-CLI (`validate`, `diff`, `simulate`, `sign`) plus Vier-Augen-Lifecycle und Optionskarten; die grafische Konsole ist ein separates, geplantes Produkt (S4) und noch nicht gebaut (offen: RBAC-Rollen, Publish-UI, Fleet- und Audit-Ansicht).
+- **Admin-Konsole:** heute Admin-CLI (`validate`, `diff`, `simulate`, `sign`) plus Vier-Augen-Lifecycle und Optionskarten; die grafische Konsole ist ein separates Produkt (S4) und rudimentär vorhanden (console-api/core/web, UI Login/Status-only; auditiert 2026-12-22: 13 Suiten/210 Tests + 15 node-Tests grün); Ausbau offen (RBAC-Rollen, Publish-UI, Fleet- und Audit-Ansicht, W3).
 - **Beleglage:** Funktionalität vorhanden; die interne Semantik ist nicht Zeile für Zeile geprüft. Eingeschränkt belegt: Vier-Augen ohne Quorum/Multisig, Rollback nicht produktiv verdrahtet, Offline-Bundle in diesem Prüfbatch nicht verifiziert.
 
 ### 3. MCP Server (V2)
@@ -162,7 +162,7 @@ Zusammengeführt aus `executive-summary-weiterentwicklung-cto.md` (Stand 2026-12
 
 ### Ausgangslage in drei Sätzen
 
-0.7.0 (package.json) ist als Leitvariante V1 ein lokaler, deterministischer Paste-Interceptor (RE2 + NER, 50-ms-Budget, kein Netz-Egress) für Chrome/Edge; die Produktfamilie ist per ADR 0017 festgelegt. Nächste Phase ist Betrieb & Integration. Heutige Grenzen der Leitvariante: kein Datei-/Bild-Drag&Drop und keine strukturierten Tabellen im Drop-Pfad; Eintippen nur über die optionale Typing-Review (standardmäßig aus; ADR 0020); SIEM-mTLS und grafische Konsole im Code vorhanden, Ist-Stand auditoffen (W0.4); UI nur EN, Enterprise nur Windows. Die Gateway-Variante V4 ist als Spike umgesetzt, ohne Release-Zusage: Der Node-Detektionsdienst nutzt dieselbe WASM-Engine im Tenant-Netz, G0/G1 sind per Eigentümerdeklaration erfüllt (ADR 0019). Die echten Skalierungsrisiken sind **Single-Maintainer-Budget, CI-Minutenbudget, Ein-Stream-Regel und Kill-Kriterien** — genau dort setzt die Werkzeug- und Factory-Empfehlung an.
+0.7.0 (package.json) ist als Leitvariante V1 ein lokaler, deterministischer Paste-Interceptor (RE2 + NER, 50-ms-Budget, kein Netz-Egress) für Chrome/Edge; die Produktfamilie ist per ADR 0017 festgelegt. Nächste Phase ist Betrieb & Integration. Heutige Grenzen der Leitvariante: kein Datei-/Bild-Drag&Drop und keine strukturierten Tabellen im Drop-Pfad; Eintippen nur über die optionale Typing-Review (standardmäßig aus; ADR 0020); SIEM-mTLS und grafische Konsole implementiert und getestet (auditiert 2026-12-22: Go-Suite 216 PASS, siem 47 PASS; Konsole 13 Suiten/210 Tests + 15 node-Tests, UI Login/Status; siehe `docs/status/capability-matrix.md`); UI nur EN, Enterprise nur Windows. Die Gateway-Variante V4 ist als Spike umgesetzt, ohne Release-Zusage: Der Node-Detektionsdienst nutzt dieselbe WASM-Engine im Tenant-Netz, G0/G1 sind per Eigentümerdeklaration erfüllt (ADR 0019). Die echten Skalierungsrisiken sind **Single-Maintainer-Budget, CI-Minutenbudget, Ein-Stream-Regel und Kill-Kriterien** — genau dort setzt die Werkzeug- und Factory-Empfehlung an.
 
 ### Empfohlene Entwicklungswerkzeuge
 

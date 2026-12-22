@@ -40,9 +40,9 @@ extension does not send prompts, responses, detected entities, vault data, or au
   [claim matrix](docs/status/claim-matrix.md) for what is implemented and what is not.
 - **No public-key audit signature.** Audit exports use HMAC-SHA-256 and the key is not exported.
 
-## Structured paste (tables) — in progress
+## Structured paste (tables) — active
 
-Stage A of [ADR 0012](docs/adr/0012-structured-paste-detection.md) extends the existing paste review to spreadsheet selections: read the table from the clipboard's `text/html`, review it cell by cell, and emit TSV. The table parser, TSV cell redaction, cell-matrix overlay model, and the shared WASM cell scan (`detect_company_cells` with per-cell `complete`/`partial`/`skipped`) are in the tree. **The paste path reads `text/plain` and `text/html` and routes parsed tables through `parsePastedTable`; the cell path is in the tree, but its release status is under audit — treat it as not released yet.**
+Stage A of [ADR 0012](docs/adr/0012-structured-paste-detection.md) extends the existing paste review to spreadsheet selections: read the table from the clipboard's `text/html`, review it cell by cell, and emit TSV. The table parser, TSV cell redaction, cell-matrix overlay model, and the shared WASM cell scan (`detect_company_cells` with per-cell `complete`/`partial`/`skipped`) are in the tree. **The paste path reads `text/plain` and `text/html` and routes parsed tables through `parsePastedTable`; the cell path is active, not behind a feature flag (audited 2026-12-22: `src/content/paste-interceptor.ts:238-253`; 7 suites/95 tests green; `check-structured-tables` exit 0; see `docs/status/capability-matrix.md`).**
 
 Limits by design:
 
@@ -301,7 +301,7 @@ summarizes the current state. The claim matrix is authoritative.
 | Typing review (opt-in, default off) | Implemented (pre-send gate) | `src/content/composer-observer.ts`, `src/content/send-gate.ts`, ADR 0020, `docs/status/capability-matrix.md` |
 | Drag-and-drop (text) | Implemented | `src/content/paste-interceptor.ts` (`handleDrop`), `docs/status/capability-matrix.md` |
 | File/image drop | Not covered | `docs/status/capability-matrix.md` |
-| Structured paste (tables) | Code present; release status under audit | `src/content/paste-interceptor.ts` (`parsePastedTable`), ADR 0012, `docs/status/capability-matrix.md` |
+| Structured paste (tables) | Implemented (active, no feature flag; audited 2026-12-22) | `src/content/paste-interceptor.ts` (`parsePastedTable`), ADR 0012, `docs/status/capability-matrix.md` |
 | Compliance certification | None | Claim matrix |
 
 ## License

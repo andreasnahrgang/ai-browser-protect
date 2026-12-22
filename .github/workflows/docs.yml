@@ -5,6 +5,7 @@ on:
     paths:
       - '**.md'
       - 'docs/**'
+      - 'src/**'
 
 permissions:
   contents: read
@@ -30,3 +31,6 @@ jobs:
       # check-docs.js needs only fs and path; no npm ci on this tier.
       - name: Check docs (links, claims, generated report)
         run: node scripts/check-docs.js
+
+      - name: Check capability claims
+        run: node scripts/checks/check-capability-claims.js

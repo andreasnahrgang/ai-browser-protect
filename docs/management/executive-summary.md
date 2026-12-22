@@ -91,7 +91,8 @@ Komponentenliste (SBOM, siehe Abschnitt 7) versehen.
 Ehrliche Grenzen, die wir aktiv kommunizieren: Das Produkt ist eine Beta, kein
 Zertifizierungsprodukt, und hält heute keine Zertifizierung. Vollständig geprüft und aktiv
 sind das Einfügen (Paste, text/plain) und Text-Drag&Drop; strukturierte Tabellen im
-Paste-Pfad sind im Code vorhanden, ihr Release-Status wird derzeit geprüft (Audit offen).
+Paste-Pfad sind aktiv, kein Feature-Flag (auditiert 2026-12-22: `paste-interceptor.ts:238-253`;
+7 Suiten/95 Tests grün; `check-structured-tables` exit 0; siehe `docs/status/capability-matrix.md`).
 Nicht abgedeckt sind Datei-/Bild-Drag&Drop sowie strukturierte Tabellen im Drag&Drop-Pfad;
 das Eintippen von Text wird nur über die optionale Typing-Review abgedeckt (standardmäßig
 aus; ADR 0020).

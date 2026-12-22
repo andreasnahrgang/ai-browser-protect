@@ -5,8 +5,8 @@
 > **Gate-Status (ADR 0019, 2026-12-12):** G0 und G1 gelten per Eigentümerdeklaration als erfüllt. Aussagen in diesem Dokument, die G0/G1 als offen oder D2 als „Nein" beschreiben, sind damit überholt. G3 (Recht) bleibt Release-Kriterium.
 
 Stand: 2026-12-13. Internes Arbeitsdokument. Baut auf `docs/strategy/ai-gateway-plugin-evaluierung.md`
-(Evaluierung, Optionen O1–O6, Claims R7/R8) und `privacy guardrail enterprise bifrost plugin.md`
-(Bifrost-Analyse) auf. Dieses Dokument ersetzt nicht die Evaluierung, sondern detailliert die
+(Evaluierung, Optionen O1–O6, Claims R7/R8) und einem internen Bifrost-Stufenplan-Entwurf
+(nicht im Repo) auf. Dieses Dokument ersetzt nicht die Evaluierung, sondern detailliert die
 Umsetzung.
 
 Dieses Dokument beschreibt die **Gateway-Variante (V4)** der PGE-Produktfamilie, nicht das
@@ -421,7 +421,7 @@ Zertifizierung anstrebt. Diese bleiben offen, bis G0/G3 belastbare Daten liefern
 |---|---|
 | **Status** | Entwurf, intern |
 | **Stand** | 2026-12-07 |
-| **Umfang** | Analyse der Bifrost-Integrationsanalyse (`privacy guardrail enterprise bifrost plugin.md`, Stand 2026-12-04) und Ausweitung des Produkt-/Analyse-Scopes auf AI-Gateways generell (LiteLLM, Azure AI Gateway, Kong, Portkey); kritische Marketing-Claim-Matrix; Schritt-für-Schritt-Entwicklungsplan in der Funktion Principal Reviewer |
+| **Umfang** | Analyse der Bifrost-Integrationsanalyse (interner Entwurf, nicht im Repo; Stand 2026-12-04) und Ausweitung des Produkt-/Analyse-Scopes auf AI-Gateways generell (LiteLLM, Azure AI Gateway, Kong, Portkey); kritische Marketing-Claim-Matrix; Schritt-für-Schritt-Entwicklungsplan in der Funktion Principal Reviewer |
 | **Bezug** | `mcp-server-vs-plugin-evaluierung.md` (Kanal 1–3: MCP, VS Code, JetBrains), `docs/status/claim-matrix.md`, `README.md` |
 | **Vertraulichkeit** | Intern. Wettbewerbs- und Schwächenanalyse — nicht für externe Weitergabe, nicht im README-Index verlinken. |
 
@@ -676,7 +676,7 @@ Fazit der Matrix: Der Gateway-Kanal schließt die größte bislang ungedeckte L�
 
 ### Anhang C – Quellen
 
-**Vorlage (repo-intern):** `privacy guardrail enterprise bifrost plugin.md` (Stand 2026-12-04; Bifrost `1b9b36d`, PGE `3ba1187`/v0.6.0) — Hook-Tabellen, Varianten A0–D, Bewertungsmatrix, Herausforderungen 1–7, Stufenplan, „Nicht geprüft"-Hinweise.
+**Vorlage (interner Entwurf, nicht im Repo):** Bifrost-Stufenplan (Stand 2026-12-04; Bifrost `1b9b36d`, PGE `3ba1187`/v0.6.0) — Hook-Tabellen, Varianten A0–D, Bewertungsmatrix, Herausforderungen 1–7, Stufenplan, „Nicht geprüft"-Hinweise.
 
 **LiteLLM:**
 

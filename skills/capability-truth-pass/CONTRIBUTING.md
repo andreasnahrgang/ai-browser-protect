@@ -49,6 +49,8 @@ Allowed probe types (read-only):
 Patterns are JavaScript regular expressions evaluated in multiline mode. To
 probe inside one function, use a bounded negative lookahead, e.g.
 `private handleDrop(?:(?!private handleBeforeInput)[\s\S])*?parsePastedTable`.
+Probes must be linear/static: no backreferences and no nested quantifiers — the
+checker has no regex timeout, so ReDoS-prone patterns are rejected in review.
 
 ## `drift_docs` rules
 
