@@ -6,7 +6,7 @@ Entwurf vom 22. Dezember 2026. Platzhalter in eckigen Klammern vor dem
 Versand je Partner ersetzen. Anhang: `vorstandsskill-v1.0.0.zip`.
 
 Hinweis für den Absender (nicht Teil der Mail): Die Prüfsumme des ZIP
-(`4d658e025edb50a827dc320df836aec1b5cedacd7758d7733ee09511fe13fa4a`) ist
+(`48de77f2c1aa82ea7f27424d3a842189df39aab59afec36c40e889f0c5b85d38`) ist
 intern in der Freigabeliste notiert und wird Partnern bewusst nicht
 zugemutet — die Übertragung per persönlicher E-Mail gilt als hinreichend
 gesichert.

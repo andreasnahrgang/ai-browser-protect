@@ -20,12 +20,18 @@ Eigentümerentscheidung D2).
 
 | Version | Tag/Commit | Datum | Prüfsumme (tar.gz) | Status |
 |---|---|---|---|---|
-| v1.0.0 | `c419e36` | 2026-12-20 | `70a9999ee808b1f0c16e45cd580399c9cab30cef11930bd0cd7dda5a02aa1dd0` | bereit zur Übergabe |
+| v1.0.0 | `c419e36` | 2026-12-20 | `70a9999ee808b1f0c16e45cd580399c9cab30cef11930bd0cd7dda5a02aa1dd0` | ersetzt am 2026-12-22 |
+| v1.0.0 (neu verpackt) | `c419e36` | 2026-12-22 | `cd66b26df6786faaf2a6bcb4a3d34136fb6fdf3a7584101769ab5cf34824e748` | bereit zur Übergabe |
 
-Ablage des Pakets: `~/Downloads/vorstandsskill-v1.0.0.tar.gz` (nicht Teil des
-Repos). Inhalt: `vorstandsskill/` (SKILL.md, references, assets, evals,
-scripts), `LICENSE`, `NOTICE`, `ANLEITUNG.md`, `SHA256SUMS` — alle 14 Dateien
-durch `shasum -c` verifiziert.
+Ablage der Pakete (nicht Teil des Repos):
+`~/Downloads/vorstandsskill-v1.0.0.tar.gz` und
+`~/Downloads/vorstandsskill-v1.0.0.zip` (Prüfsumme
+`48de77f2c1aa82ea7f27424d3a842189df39aab59afec36c40e889f0c5b85d38`). Inhalt:
+`vorstandsskill/` (SKILL.md, references, assets, evals, scripts), `LICENSE`,
+`NOTICE`, `ANLEITUNG.md`, `SHA256SUMS` — alle 14 Dateien durch `shasum -c`
+verifiziert. Beide Archive wurden am 2026-12-22 nach versehentlicher Löschung
+aus dem unveränderten Quellstand neu verpackt; der Inhalt ist identisch
+(SHA256SUMS 14/14 in beiden Archiven geprüft).
 
 ## Konventionen
 
