@@ -60,6 +60,7 @@
     "build:vs": "npm run build:mcp && node vs-plugin/scripts/sync-runtime.js && tsc -p tsconfig.vs.json",
     "start:mcp": "node dist-mcp/mcp-server/src/server.js",
     "start:gateway": "node dist-gateway/gateway-service/src/server.js",
+    "console:dev": "node scripts/console-dev/dev-console.cjs",
     "test:mcp": "jest --config jest.config.js tests/mcp-server",
     "test:gateway": "jest --config jest.config.js tests/gateway-service",
     "test:litellm": "node scripts/litellm-e2e.mjs",

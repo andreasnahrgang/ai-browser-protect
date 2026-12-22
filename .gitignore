@@ -23,6 +23,9 @@ vs-plugin/dist-vs/
 vs-plugin/wasm-src/
 vs-plugin/mcp-dist/
 *.vsix
+# Console dev harness: generated local TLS certs and one-time compiled API
+scripts/console-dev/.compiled/
+scripts/console-dev/*.pem
 # Packaged extension archives produced for manual install
 privacy-guardrail-*.zip
 release/*.zip
