@@ -2,7 +2,7 @@
 # Konzept: KI-Verzeichnis- und Wrapper-Blockliste (AI Endpoint Shield)
 
 Status: **Entwurf v2 zur Freigabe** · Autor: Principal Review · Datum: 15.12.2026
-Grundlage: DOCX „AI Tool Verzeichnisse“, ADR 0025 (AI Site Shield), bestehende Auslieferungswege (Managed Policy, Company-Rule-Packs, DNR, Gateway).
+Grundlage: DOCX „AI Tool Verzeichnisse“, ADR 0025 (AI Site Shield; offen, geführt in `docs/management/development-plans-open-limits.md` §6), bestehende Auslieferungswege (Managed Policy, Company-Rule-Packs, DNR, Gateway).
 
 ## 1. Ziel und Scope
 

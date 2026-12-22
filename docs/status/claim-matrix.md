@@ -53,7 +53,7 @@ Jede öffentliche Aussage und ihre Evidenz. Das README ist die Marketing-Oberfl�
 | Pack-Lebenszyklus-Audit-Events | **OK** | `pack.applied` / `pack.rejected` laufen über das hash-verkettete Audit-Log und die optionale SIEM-Weiterleitung mit kleingeschriebenen `PACK_`-Reason-Codes; `src/shared/audit/types.ts`, `tests/background/company-secrets-sync.test.ts`; `docs/security/audit-log.md` |
 | Konfigurierbares Signed-Policy-Sync-Intervall | **OK** | `policySyncIntervalMinutes` (5–1440, Standard 60, policy-lockbar) ersetzt den hartkodierten 60-Minuten-Alarm; `tests/shared/managed-policy.test.ts`, `tests/background/service-worker-policy.test.ts`; `docs/security/kill-switch.md` |
 | Enforcement-Modi und per-Site-Policy | **OK** | assistive/warn/block, exakte Host-Managed-Overrides, Policy-Locks, Audit-Gründe; `docs/security/enforcement-modes.md` |
-| Bypass-Resistenz (Paste/Drop/IME/Kontextmenü) | **OK (nur diese Pfade)** | Capture-Phase Paste/Drop/beforeinput, warn/block, fail-closed; Tippen und direktes DOM-Einfügen bleiben außerhalb des Geltungsbereichs; `docs/security/bypass-resistance.md` |
+| Bypass-Resistenz (Paste/Drop/IME/Kontextmenü) | **OK (nur diese Pfade)** | Capture-Phase Paste/Drop/beforeinput, warn/block, fail-closed; Tippen nur über die optionale Typing-Review (Standard aus; ADR 0020), direktes DOM-Einfügen bleibt außerhalb; `docs/security/bypass-resistance.md`, `docs/status/capability-matrix.md` |
 | Rule-Test-Konsole | **OK** | Lokales synthetisches Beispiel durch den WASM-Matcher, kein Storage/Upload/Audit; `docs/security/rule-test-console.md` |
 | Weitere Seiten und Policy-Custom-Domains | **OK (Grant per Origin, Enterprise-Build)** | Policy `customSites`, dynamische Registrierung nach einem per-Origin-User-Grant; Custom-Hosts nutzen den generischen Selektor-Adapter — `scripting` und optionale Host-Berechtigungen sind nur im Enterprise-Overlay; die vier Enterprise-Site-Adapter wurden entfernt, als #220 den Upstream-Scope von vier Hosts wiederherstellte; `docs/security/site-coverage.md` |
 | Adapter-Health-Canary | **OK** | Lokale per-Host-Input-Prüfungen, Missing-Input-Audit, Options-Ansicht; `docs/security/adapter-health.md` |
@@ -63,7 +63,9 @@ Jede öffentliche Aussage und ihre Evidenz. Das README ist die Marketing-Oberfl�
 | SIEM-Weiterleitung (metadata-only, opt-in, über den NMH) | **OK (Enterprise-Build)** | `AUDIT_BATCH`-Protokoll + `siem`-Managed-Policy-Block (`src/shared/managed-policy.ts`), NMH-Spool und Webhook (`native-messaging-host/siem/`, `main.go`), Export-Cursor mit Gap-Marker (`src/background/siem-export.ts`); ADR 0007 Stufe 2a, host-seitiges mTLS nach ADR 0021 implementiert und getestet, Kundenpilot-Nachweis steht aus (`docs/security/siem-pilot.md`); CEF/OCSF bleiben offen; `docs/security/audit-log.md` |
 | Incident-Reporter | **MISSING** | ADR 0007; nicht implementiert |
 | OS-gewrappter Vault-Schlüssel / Idle-Auto-Lock | **OK** | DPAPI/Keychain/libsecret über NMH; Idle-Alarm im Hintergrund; #185 |
-| Tippen / IME / Drag-and-Drop-Abfangen | **MISSING** | ADR 0003; `failClosed` deckt nur Paste ab |
+| Tippen (optionale Typing-Review, Standard aus) | **OK (opt-in)** | ComposerObserver/SendGate, ADR 0020, `src/shared/constants.ts:126`; offen: Autofill/Diktat/programmatische Inserts; `docs/status/capability-matrix.md` |
+| IME | **TEILWEISE** | block verhindert, warn gedrosselt (1×/10 s), assistive erlaubt (`src/content/paste-interceptor.ts:320-343`) |
+| Datei-/Bild-Drop | **MISSING** | kein DataTransfer.files-Handling (`src/content/paste-interceptor.ts:288-318`) |
 | Compliance-Zertifizierung (ISO, EU AI Act, KRITIS/BSI, SOC 2) | **MISSING** | Es existiert keine Zertifizierung, kein Auditbericht und keine Konformitätsbewertung |
 
 ## Aussagen aus dem 0.7.0-Changelog (README-/Store-Beförderung ausstehend)
@@ -114,7 +116,7 @@ Der Phase-0-Snapshot fand falsche Aussagen im alten README, in `docs/ARCHITECTUR
 | Links auf `docs/ENGINE_API.md`, `docs/TRAINING_GUIDE.md`, `docs/DEPLOYMENT.md`, `docs/SBOM.md`, `docs/TROUBLESHOOTING.md` | **REMOVED** | Tote Links gelöscht; das README verlinkt nur existierende Dateien; `check-docs`-Link-Gate |
 | Verwendung von `pnpm`, Git LFS, `pnpm run sbom`, `delivery:edge` | **REMOVED** | Das README nutzt npm und echte Skripte; `check-docs` blockt veraltete Verweise |
 | „983 tests, 100 % green“ und ein handschriftlicher Coverage-/Sign-off-Bericht | **REMOVED** | `TEST_REPORT.md` wird von `npm run test:report` erzeugt; keine Coverage-/Performance-/Compliance-/Sign-off-Abschnitte |
-| „Non-bypassable human oversight“ | **REMOVED** aus öffentlichen Docs | Das Produkt fängt weiterhin kein Tippen oder Drag-and-Drop ab; ADR 0003 und `docs/security/protection-status.md` sagen das |
+| „Non-bypassable human oversight“ | **REMOVED** aus öffentlichen Docs | Das Produkt fängt Paste und Text-Drag&Drop ab; Tippen nur über die optionale Typing-Review (Standard aus; ADR 0020), Datei-/Bild-Drop und direktes DOM-Einfügen bleiben offen; siehe `docs/status/capability-matrix.md` |
 | „Immutable audit log“ | **REMOVED** | Ersetzt durch „tamper-evident hash chain with HMAC checkpoint; no external anchoring“ |
 | „OS-level encryption (DPAPI / Keychain)“ | **OK** | AES-256-GCM mit passphrase-gewrapptem Schlüssel und optionalem DPAPI/Keychain/libsecret-Wrap über NMH; #185 |
 | Intune OMA-URI `.../Extensions/{EXTENSION_ID}/companySecrets` | **REMOVED** | Das README dokumentiert den `3rdparty.extensions.<id>`-Namespace und sagt, dass Intune Registry-Werte über Plattform-Skript/Custom-OMA-URI schreiben muss |
@@ -126,7 +128,7 @@ Der Phase-0-Snapshot fand falsche Aussagen im alten README, in `docs/ARCHITECTUR
 | # | Aussage / Lücke | Status | Auflösung |
 |---|---|---|---|
 | 1 | SIEM-Weiterleitung, Batching, Retry, Spool, Kill-Switch | **OK** | ADR 0007 Stufe 2a/2b: `native-messaging-host/siem/`, `src/background/siem-export.ts`; host-seitiges mTLS nach ADR 0021 implementiert und getestet, Kundenpilot-Nachweis ausstehend (`docs/security/siem-pilot.md`) |
-| 2 | Abfangen von Tippen, IME und Drag-and-Drop | **MISSING** | ADR 0003 |
+| 2 | Abfangen von Tippen (opt-in), IME (teilweise) und Drag-and-Drop (Text ja, Datei nein) | **GEMISCHT** | siehe `docs/status/capability-matrix.md`: Tippen OK (opt-in, Standard aus), IME TEILWEISE, Text-Drop OK, Datei-Drop MISSING |
 | 3 | Signierte CRX- und SBOM-Release-Artefakte | **OK** | ZIP + SBOM signiert mit keyless Sigstore, SHA-256, CycloneDX-SBOM; CRX-Signierung bleibt beim Chrome Web Store oder beim selbst gehosteten Schlüssel |
 | 4 | `CHANGELOG.md` endet bei öffentlichem 0.5.0 und erwähnt B2B-Änderungen nicht | **PARTIAL** | Das Changelog des Arbeits-Repos trägt jetzt 0.6.0 mit den B2B-Änderungen; das öffentliche Repo endet weiterhin bei 0.5.0 bis zum kuratierten öffentlichen Push (`docs/developer/releasing.md`) |
 | 5 | Real-Account-ChatGPT-Smoke-Test | **PARTIAL** | Automatisierter Test 6 deckt die Policy-Regression ab; der Real-Site-Smoke-Test bleibt in der Pilot-Checkliste |

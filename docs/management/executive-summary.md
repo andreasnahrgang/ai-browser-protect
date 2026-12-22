@@ -89,8 +89,12 @@ geschrieben werden. Release-Pakete sind kryptografisch signiert und mit einer
 Komponentenliste (SBOM, siehe Abschnitt 7) versehen.
 
 Ehrliche Grenzen, die wir aktiv kommunizieren: Das Produkt ist eine Beta, kein
-Zertifizierungsprodukt, und hält heute keine Zertifizierung. Es schützt das Einfügen von
-Text; das Eintippen und Ziehen-Ablegen von Inhalten bleibt außerhalb und ist dokumentiert.
+Zertifizierungsprodukt, und hält heute keine Zertifizierung. Vollständig geprüft und aktiv
+sind das Einfügen (Paste, text/plain) und Text-Drag&Drop; strukturierte Tabellen im
+Paste-Pfad sind im Code vorhanden, ihr Release-Status wird derzeit geprüft (Audit offen).
+Nicht abgedeckt sind Datei-/Bild-Drag&Drop sowie strukturierte Tabellen im Drag&Drop-Pfad;
+das Eintippen von Text wird nur über die optionale Typing-Review abgedeckt (standardmäßig
+aus; ADR 0020).
 Die Enterprise-Installation läuft heute nur unter Windows (Stufe 1); die Browser-Erweiterung
 selbst ist plattformneutral.
 
@@ -198,7 +202,7 @@ Ergänzend zu den Auslieferungsvarianten V2 und V3 (aus dem englischen Spiegel):
 
 KI Blocker ist kein ADR-0017-Variant, sondern ein eigenes Produkt. Der KI Blocker ist eine signierte Sperrliste für KI-Sammelverzeichnisse und KI-Wrapper, die per Browser-Erweiterung (und optional über das Gateway) blockieren oder warnen kann. Gesperrt wird nach Fähigkeit (Chat, Upload, Generieren, Wrapper), nicht pauschal nach dem Etikett „KI-Tool“; reine Verzeichnis-Listen bleiben nutzbar. Risikostufen 0–2 steuern die Durchsetzung; Kunden können über die Managed Policy Ausnahmen mit Ablaufzeit setzen. Das Konzept rechnet mit mehr als 10.000 gelisteten KI-Seiten und Wrappern hinter 25 Sammelverzeichnissen – eine Annahme der Erhebung, keine geprüfte Zahl. Die Startliste ist im Seed-Katalog mit 35 Einträgen angelegt (20 aktive Verzeichnisse/Aggregatoren, 15 Kandidaten).
 
-**Status:** P0/P1-Fundament → Pilot → kein GA. Umgesetzt sind Registrierungs-/Manifest-Validierung, Fähigkeits-Fingerprint und Risikostufen, Policy-Normalisierung, die reine Regel-Generierung, Canary-/Rollout-Logik, Seed-Katalog, JSON-Schema und der Managed-Policy-Namespace `aiSiteShield`. Nicht umgesetzt sind die Durchsetzung im Browser (Permission, Interstitial), der Sync-Zeitplan, der Crawler-/Registry-Dienst und der Manifest-Transport. Nächste Schritte: Extension-Verdrahtung in vier kleinen PRs, Registry-Dienst mit Postgres, signierter Manifest-Transport, Canary 1/10/100, Rollback mit 30-Minuten-Ziel und Vier-Augen-Prinzip. Das produktseitige P0-Design ist als ADR 0025 referenziert; die ADR-Datei liegt in diesem Checkout nicht vor.
+**Status:** P0/P1-Fundament → Pilot → kein GA. Umgesetzt sind Registrierungs-/Manifest-Validierung, Fähigkeits-Fingerprint und Risikostufen, Policy-Normalisierung, die reine Regel-Generierung, Canary-/Rollout-Logik, Seed-Katalog, JSON-Schema und der Managed-Policy-Namespace `aiSiteShield`. Nicht umgesetzt sind die Durchsetzung im Browser (Permission, Interstitial), der Sync-Zeitplan, der Crawler-/Registry-Dienst und der Manifest-Transport. Nächste Schritte: Extension-Verdrahtung in vier kleinen PRs, Registry-Dienst mit Postgres, signierter Manifest-Transport, Canary 1/10/100, Rollback mit 30-Minuten-Ziel und Vier-Augen-Prinzip. Das produktseitige P0-Design (ADR 0025) ist offen, geführt in `docs/management/development-plans-open-limits.md` §6.
 
 ### Anonymisiertes Management-Reporting (Stand 17.12.2026)
 

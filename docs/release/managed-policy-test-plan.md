@@ -587,7 +587,7 @@ ausblendet.
 ## Bekannte Grenzen
 
 - Die Extension-ID ist seit #14 über den Manifest-`key` stabil; der Policy-Pfad ist damit auf allen Rechnern derselbe. Nur ein bewusster Key-Wechsel ändert die ID.
-- Fail-closed schließt nur Pastes in editierbare Ziele, die weder Adapter noch Plausibilitäts-Heuristik zuordnen können. Tippen und Drag-and-drop werden weiterhin nicht abgefangen; die „nicht umgehbar“-Aussage bleibt deshalb bewusst offen (ADR 0003).
+- Fail-closed schließt Pastes und Text-Drops in editierbare Ziele, die weder Adapter noch Plausibilitäts-Heuristik zuordnen können; Tippen nur über die optionale Typing-Review (Standard aus; ADR 0020); Datei-Drag&Drop bleibt offen; die „nicht umgehbar“-Aussage bleibt bewusst offen; siehe `docs/status/capability-matrix.md`.
 - Chrome validiert das Schema vor der Extension. Ein Schemafehler verhindert in der Gegenprobe sogar das Laden der Extension; deshalb ist Test 1 nicht optional.
 - macOS liest Managed Preferences aus `/Library/Managed Preferences/<login>/` (`NSLocalDomainMask`). Das braucht root oder ein MDM-Profil. Für den automatisierten Nachweis ist der Linux-Container der einfachere Weg.
 - Windows-Registry und macOS-plist sind empfindlicher als die Linux-JSON-Datei. Für den Nachweis reicht eine Plattform; für den Pilot müssen alle Zielplattformen einmal durchlaufen werden.

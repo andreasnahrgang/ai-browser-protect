@@ -48,7 +48,7 @@ Privacy Guardrail hat sich von einer einzelnen Chrome-Extension zur PII-Prüfung
 
 **Prüfstand.** Alle Befunde wurden gegen die Datei verifiziert: jede getrackte Textdatei des Repos vollständig gelesen, generierte Dateien (Lockfile, SBOM) strukturell validiert, Binärdateien inventarisiert und herkunftsgeprüft. Der aktuelle Jest-Stand ist 2283 Tests grün (17.12.2026); Build und Rust-Tests wurden bei Erstellung des Berichts geprüft. Details in [Anhang B](#anhang-b--verifikation).
 
-**Roadmap-Schwerpunkt.** Die nächste Phase ist Betrieb und Integration, nicht Kernfunktionen: Microsoft-/Unternehmensintegration (heute Intune, MSI/GPO, Managed Storage, Edge; geparkt sind Purview-Policy-Mapper, Entra-/Okta-Identitätsadapter und Sentinel-/Splunk-/QRadar-Konnektoren), Dokumentenscan (Stufe A Excel 0.7.0 → Word 0.8.0 → PDF-Vorprüfung 0.9.0) und Eintippen/Drag&Drop mit Pre-Send-Gate (10–14 PW); danach SIEM-mTLS und die grafische Verwaltungskonsole. Details in [3.5](#35-microsoft--und-unternehmenssystem-integration)–[3.7](#37-eintippen-und-befehlszeile-s2) und [Kapitel 7](#7-weiterentwicklung-des-produkts-chancen-gefahren-herausforderungen).
+**Roadmap-Schwerpunkt.** Die nächste Phase ist Betrieb und Integration, nicht Kernfunktionen: Microsoft-/Unternehmensintegration (heute Intune, MSI/GPO, Managed Storage, Edge; geparkt sind Purview-Policy-Mapper, Entra-/Okta-Identitätsadapter und Sentinel-/Splunk-/QRadar-Konnektoren), Dokumentenscan (Stufe A Excel 0.7.0 → Word 0.8.0 → PDF-Vorprüfung 0.9.0) und Eintippen/Drag&Drop mit Pre-Send-Gate (S2; Code vorhanden, Typing-Review standardmäßig aus, ADR 0020); danach SIEM-mTLS und die grafische Verwaltungskonsole. Details in [3.5](#35-microsoft--und-unternehmenssystem-integration)–[3.7](#37-eintippen-und-befehlszeile-s2) und [Kapitel 7](#7-weiterentwicklung-des-produkts-chancen-gefahren-herausforderungen).
 
 ---
 
@@ -139,13 +139,13 @@ Der Dokumentenscan ist die nächste große Funktionsstufe: strukturierte Inhalte
 
 ## 3.7 Eintippen und Befehlszeile (S2)
 
-**Eintippen/Drag&Drop** ist der zweite große Strang (10–14 Personenwochen, Public Build, Chrome-Web-Store-Prüfung). Zielbild ist **nicht** Keylogging, sondern **Review vor dem Senden** mit lokaler, entprellter Vorschau ([development-plans-open-limits.md](development-plans-open-limits.md)):
+**Eintippen/Drag&Drop** ist der zweite große Strang (10–14 Personenwochen, Public Build, Chrome-Web-Store-Prüfung); der Typing-Kern mit Pre-Send-Gate ist im Code vorhanden (ADR 0020, standardmäßig aus). Zielbild ist **nicht** Keylogging, sondern **Review vor dem Senden** mit lokaler, entprellter Vorschau ([development-plans-open-limits.md](development-plans-open-limits.md)):
 
 1. Composer-Beobachtung (`input`, `beforeinput`, `compositionstart/end`, `paste`, `drop`), 400–600 ms Entprellung, lokale `DETECT_PII`-Prüfung.
 2. **Pre-Send-Gate (Kerngewinn):** Beim Senden (Enter, Button, Form-Submit) läuft die bestehende Review-/Enforcement-Logik, wenn der Text „dirty" ist oder PII enthält.
 3. Ersetzen getippter Spans (`setRangeText`/`execCommand`, Caret, Undo, Framework-Events), Datei-/Text-DnD mit Größenlimit, Rich-Editor-Adapter (ProseMirror/Lexical/Quill).
 
-**Heute bereits vorhanden:** `drop`-Capture für `text/plain` und `beforeinput`-Block/Warnung für IME. **Offen:** normales Tippen, Autofill, Diktat, programmatische Inserts, Datei-/Bild-Drops, Rich-HTML, Editoren, die `preventDefault()` ignorieren. Diese Grenzen sind dokumentiert ([bypass-resistance.md](../security/bypass-resistance.md)). Schritt 0 ist auch hier ein Truth-Pass der widersprüchlichen Doku (Claim-Matrix „MISSING" vs. Bypass-Doku „Covered").
+**Heute im Code vorhanden:** `drop`-Capture für `text/plain`, `beforeinput`-Block/Warnung für IME sowie die entprellte Composer-Beobachtung mit Pre-Send-Gate (ADR 0020, standardmäßig aus, opt-in). **Offen/nicht abgedeckt:** Datei-/Bild-Drops, strukturierte Tabellen im Drop-Pfad, Rich-HTML, Rich-Editor-Adapter, Autofill, Diktat, programmatische Inserts, Editoren, die `preventDefault()` ignorieren. Strukturierte Tabellen im Paste-Pfad sind im Code vorhanden; ihr Release-Status wird derzeit geprüft (Audit offen). Diese Grenzen sind dokumentiert ([bypass-resistance.md](../security/bypass-resistance.md)). Schritt 0 ist auch hier ein Truth-Pass der widersprüchlichen Doku (Claim-Matrix „MISSING" vs. Bypass-Doku „Covered").
 
 **Befehlszeile/CLI:** Die Familie ist auch eine Kommandozeilen-Familie:
 - **`pgscan` (Rust-CLI):** scannt stdin/Dateien mit `--min-confidence`, Ausgabe metadata-only JSON, Exit 0 = clean, 2 = Funde, 1 = Fehler – das Gate-Binary für Hook-, Pre-Commit- und CI-Gates (97 lib + 3 bin + 4 Integrationstests).
@@ -159,7 +159,7 @@ Der Dokumentenscan ist die nächste große Funktionsstufe: strukturierte Inhalte
 
 **Zweck.** Kontinuierlich gepflegte, signierte Blockliste von KI-Sammelverzeichnissen und KI-Wrappern, die per Extension (DNR) und optional über das Gateway blockieren oder warnen. Durchsetzung nach Fähigkeit (`chat`, `upload`, `generate`, `wrapper`, `aggregator`, `directory-readonly`), Risikostufen 0–2, Defaults: Wrapper mit Upload/Generate = block, Verzeichnisse/Aggregatoren = warn. Kunden-Overrides über Managed Policy (`aiSiteShield`), Tier 0 nie abschaltbar.
 
-**Grundlagen.** `docs/strategy/ai-endpoint-shield-concept.md` (Entwurf v2, 15.12.2026), `docs/strategy/ai-endpoint-shield-operations.md` (Betriebshandbuch, Entwurf), ADR 0025 (im Konzept referenziert; Datei in diesem Checkout nicht vorhanden). Startliste: 25 Verzeichnis-Domains. Seed: 35 Einträge (20 aktive Verzeichnisse/Aggregatoren, 15 Kandidaten). Die Zahl „>10.000 KI-Seiten und Wrapper“ stammt aus dem zugrunde liegenden DOCX und ist eine Scope-Annahme, keine verifizierte Erhebung.
+**Grundlagen.** `docs/strategy/ai-endpoint-shield-concept.md` (Entwurf v2, 15.12.2026), `docs/strategy/ai-endpoint-shield-operations.md` (Betriebshandbuch, Entwurf), ADR 0025 (offen, geführt in `docs/management/development-plans-open-limits.md` §6). Startliste: 25 Verzeichnis-Domains. Seed: 35 Einträge (20 aktive Verzeichnisse/Aggregatoren, 15 Kandidaten). Die Zahl „>10.000 KI-Seiten und Wrapper“ stammt aus dem zugrunde liegenden DOCX und ist eine Scope-Annahme, keine verifizierte Erhebung.
 
 **Umgesetzt (P0/P1-Fundament).**
 
@@ -215,7 +215,7 @@ Der USP ist nicht „wir haben Custom Regexes" – das bieten Cloud-DLP-Suiten a
 ### 5.1 Privacy Guardrail Enterprise
 
 - **Erkennungsqualität:** ein NER-Modell, kleine Modellgröße, nicht zertifizierter Recall; drei parallele Threshold-Systeme mit widersprüchlichen Defaults (`feedback.ts`, `sensitivity-resolver.ts`, `labels.ts`).
-- **Abdeckung:** vier gebündelte Sites; kein Tippen, kein Datei-Drag-and-Drop, programmatische Inserts offen ([bypass-resistance.md](../security/bypass-resistance.md)).
+- **Abdeckung:** vier gebündelte Sites; Tippen nur über die optionale Typing-Review (Standard: aus; ADR 0020), Datei-/Bild-Drag&Drop und programmatische Inserts offen; Paste und Text-Drag&Drop geprüft ([bypass-resistance.md](../security/bypass-resistance.md), [capability-matrix.md](../status/capability-matrix.md)).
 - **Sicherheitsreste:** Debug-Logging per Default an; Feedback inkl. Text unverschlüsselt gespeichert; roher Vault-DEK für Untrusted-Contexts bis Auto-Lock lesbar.
 - **Betrieb:** keine mTLS, kein CEF/OCSF, kein Incident-Reporter; Audit-Export im OS-Wrap-Modus ohne Signatur.
 - **Enterprise-Reife:** Doku-Drift, eine deutsche UI-Karte im englischen Produkt, Dev-Regel-Karte ohne Debug-Gate im Produktions-UI.

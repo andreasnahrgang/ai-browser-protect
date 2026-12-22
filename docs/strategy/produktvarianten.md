@@ -103,4 +103,4 @@ Querschnitt, keine eigenständigen Varianten:
 - Ob V3 NER nutzt (Detektionskanäle-Doku).
 - Ob das Gateway als eigene Marke oder als Deployment-Modus von PGE vertrieben wird.
 - Variantennummer, Zielgruppen-Dokument und Claim-Matrix-Abschnitt für den KI Blocker
-  (ADR 0017 verlangt sie für neue Varianten); das Konzept verweist auf ADR 0025.
+  (ADR 0017 verlangt sie für neue Varianten); das Konzept verweist auf ADR 0025 (offen, geführt in `docs/management/development-plans-open-limits.md` §6).

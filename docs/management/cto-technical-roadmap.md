@@ -43,9 +43,13 @@ das Produkt.
 | Tresor | AES-256-GCM-Hülle, PBKDF2 (600.000 Iterationen), Idle-Autolock, optionale OS-Wicklung | Krypto-Tests, 0.5.0-Migrationstest verlustfrei bewiesen |
 | Lieferkette | Semgrep-SAST, Abhängigkeits-/Geheimnis-Scans, Sigstore-signierte Release-ZIPs und SBOM (CycloneDX), Claim-Matrix-Disziplin im Build | CI-Kette; `docs/release/verifying-artifacts.md` |
 
-Bewusste Grenzen, die im Kundengespräch ehrlich benannt werden: kein Eintippen/Drag&Drop
-(dokumentiert), SIEM noch ohne mTLS (Bearer, opt-in), keine grafische Verwaltungskonsole
-(nur CLI + Optionskarten), Oberfläche einsprachig englisch, Enterprise-Installation nur
+Bewusste Grenzen, die im Kundengespräch ehrlich benannt werden: Nicht abgedeckt sind
+Datei-/Bild-Drag&Drop sowie strukturierte Tabellen im Drag&Drop-Pfad; Eintippen wird nur
+über die optionale Typing-Review abgedeckt (standardmäßig aus; ADR 0020). Vollständig
+geprüft und aktiv sind Einfügen (Paste, text/plain) und Text-Drag&Drop; strukturierte
+Tabellen im Paste-Pfad sind im Code vorhanden, ihr Release-Status wird derzeit geprüft
+(Audit offen). SIEM-mTLS und die grafische Verwaltungskonsole sind im Code vorhanden; ihr
+Ist-Stand ist auditoffen (W0.4). Oberfläche einsprachig englisch, Enterprise-Installation nur
 Windows (Stufe 1; Erweiterung plattformneutral).
 
 ## 2. Technische Weiterentwicklung nach Arbeitsströmen
@@ -96,7 +100,7 @@ Rechtspaket derselben Welle.
 | Sync-Scheduler, Crawler-/Registry-Dienst (Postgres), signierter Manifest-Transport | geplant | NMH-Pack-Envelope ist strikt `company-secrets`; eigenes Paket oder Host-Erweiterung nötig |
 | Canary 1/10/100, Rollback-RTO 30 min, Vier-Augen-Prinzip | geplant | Manifeste 180 Tage, Evidenz 90 Tage; Tier 0 nie abschaltbar |
 
-Status: **P0/P1-Fundament → Pilot → kein GA.** Konzept und Betrieb: `docs/strategy/ai-endpoint-shield-concept.md`, `ai-endpoint-shield-operations.md`. Das P0-Design ist als ADR 0025 referenziert; die ADR-Datei ist in diesem Checkout nicht vorhanden. Die Zahl „>10.000 KI-Seiten und Wrapper“ ist eine Scope-Annahme aus dem zugrunde liegenden DOCX, keine geprüfte Erhebung.
+Status: **P0/P1-Fundament → Pilot → kein GA.** Konzept und Betrieb: `docs/strategy/ai-endpoint-shield-concept.md`, `ai-endpoint-shield-operations.md`. Das P0-Design (ADR 0025) ist offen, geführt in `docs/management/development-plans-open-limits.md` §6. Die Zahl „>10.000 KI-Seiten und Wrapper“ ist eine Scope-Annahme aus dem zugrunde liegenden DOCX, keine geprüfte Erhebung.
 
 ### 2.6 Anonymisiertes Management-Reporting (Stand 17.12.2026)
 

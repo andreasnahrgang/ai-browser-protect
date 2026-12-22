@@ -5,7 +5,7 @@
 | Feld | Wert |
 |---|---|
 | Stand | 17. Dezember 2026 (Abschnitt 9 ergänzt; Abschnitte 0–8: 4. Dezember 2026) |
-| Grundlage | `docs/management/cto-technical-roadmap.md`, ADR 0003/0007, `docs/status/claim-matrix.md`, Code-Stand `0.6.0` |
+| Grundlage | `docs/management/cto-technical-roadmap.md`, ADR 0003/0007, `docs/status/claim-matrix.md`, Code-Stand `0.7.0` (`package.json`) |
 | Zweck | Step-by-step-Pläne für die drei im CTO-Dokument bewusst benannten Grenzen, jeweils mit Risiken und Chrome-Web-Store-Folgen |
 | Charakter | Planung, keine Freigabe. Jeder Schritt endet mit einem prüfbaren Exit-Kriterium. |
 
@@ -16,11 +16,11 @@ allerdings weiter, als die Dokumente an mehreren Stellen behaupten:
 
 | Fähigkeit | Dokumente sagen | Code sagt | Tatsächliche Lücke |
 |---|---|---|---|
-| Eintippen | nicht abgedeckt | keine `input`-Überwachung des Composers | normales Tippen, Autofill, Diktat, programmatische Insertion |
+| Eintippen | nicht abgedeckt | Code vorhanden: `ComposerObserver`/`SendGate`/`TypingReview` (ADR 0020), standardmäßig aus (opt-in) | Autofill, Diktat, programmatische Insertion; Standard aus |
 | Drag&Drop | nicht abgedeckt | `drop`-Capture-Handler für `text/plain` in `src/content/paste-interceptor.ts` | Datei-/Bild-Drops, Rich-HTML, Editoren, die `drop` nicht als `text/plain` liefern |
 | IME | nicht abgedeckt | `beforeinput`-Handler blockt/warnt bei `insertCompositionText`/`insertFromComposition` | Rich-Editoren, die `preventDefault()` ignorieren; keine vollständige IME-Prüfung |
-| SIEM | Bearer, opt-in, ohne mTLS | `native-messaging-host/siem/http.go` setzt nur `Authorization: Bearer` | Client-Zertifikat, CA-Vertrauen, Zertifikatsrotation, Status/Fehlerbilder |
-| Verwaltung | nur CLI + Optionskarten | `scripts/admin-cli.ts`, `src/shared/rule-lifecycle.ts`, Optionskarten | RBAC, Publish-UI, Fleet-Ansicht, Audit-Ansicht, Mehrbenutzerbetrieb |
+| SIEM | Bearer, opt-in, ohne mTLS | mTLS-Config und TLS-Transport in `native-messaging-host/siem/` (ADR 0021) | Audit offen (W0.4); Kundenpilot-Nachweis offen |
+| Verwaltung | nur CLI + Optionskarten | rudimentär vorhanden (console-api/core/web, UI Login/Status; ADR 0022) | RBAC, Publish-UI, Fleet-Ansicht, Audit-Ansicht, Mehrbenutzerbetrieb; Ausbau W3 offen |
 
 **Konsequenz:** Schritt 0 jedes Strangs ist ein Truth-Pass. `README.md`, `docs/security/bypass-resistance.md`
 und `docs/status/claim-matrix.md` widersprechen sich heute (Claim-Matrix: „MISSING“, Bypass-Doku:
@@ -149,6 +149,8 @@ parallel zur Host-Arbeit laufen, darf aber keine Secrets in die Extension ziehen
 
 ## 3. Grafische Verwaltungskonsole
 
+**Ist-Stand:** rudimentär vorhanden (console-api/core/web, UI Login/Status; Ausbau W3 offen); Audit offen (W0.4).
+
 ### 3.1 Zielbild
 
 Die Konsole ist ein **separates Produkt**, nicht eine Seite der Extension. Sie soll die
@@ -246,6 +248,7 @@ Stand und Schritte stehen in §8.
 | Konsole-Hosting | lokal (Single-Admin) vs. kundengehostet (RBAC) | Kundengehostet für Enterprise-RBAC; lokal nur als Pilot. |
 | Konsole-Auth | OIDC vs. OS-Benutzer vs. lokale Rollen | OIDC für Mehrbenutzer; OS-Benutzer nur im lokalen Pilot. |
 | CWS-Enterprise-Build | einreichen vs. off-store | Off-store (MSI/Intune); `nativeMessaging` + `https://*/*` nicht in die Store-Prüfung ziehen. |
+| ADR 0025 (KI Blocker / AI Site Shield) | offen — Datei fehlt in diesem Checkout | Vor Code als eigene ADR nachziehen; bis dahin gilt der P0/P1-Code ohne ADR-Datei. |
 
 ---
 

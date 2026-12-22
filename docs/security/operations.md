@@ -211,7 +211,7 @@ Die `composer-not-found`-Warnung des Chips wird gelöscht, sobald ein späterer 
 - Ein Paste in jedes andere **editierbare** Ziel (zum Beispiel ein bloßes `<input type="text">`) wird blockiert, wenn `failClosed` true ist: Das Event wird abgebrochen, der Chip zeigt `paste-blocked`, und es wird kein Text eingefügt.
 - Ein Paste in ein nicht editierbares Element wird wie bisher ignoriert.
 
-Fail-closed fängt weder Tippen noch Drag-and-Drop ab. Es ist ein Paste-Gate, keine Aussage über nicht umgehbare Aufsicht; diese Einschränkung ist in ADR 0003 und der Claim-Matrix verfolgt.
+Fail-closed deckt Paste und Text-Drag-and-Drop auf nicht verifizierbaren editierbaren Zielen ab; Tippen nur über die optionale Typing-Review (Standard aus; ADR 0020). Es bleibt eine Gate-Aussage, keine nicht umgehbar-Aufsicht; siehe `docs/status/capability-matrix.md`.
 
 Fail-closed gilt, sobald die Einstellungen (inklusive Managed Policy) geladen sind. Ein Paste in den ersten Momenten nach dem Seitenladen, bevor dieser Read abgeschlossen ist, folgt dem öffentlichen Default (`false`). Das Fenster ist kurz, und das Content Script hält erste Pastes bereits für den normalen Review-Pfad zurück, aber es ist eine echte Grenze und wird dokumentiert statt versteckt.
 
@@ -280,7 +280,7 @@ Das Audit-Event enthält Zählungen und einen festen Reason-Code, nie Text.
 ### Umfang und Grenzen
 
 - Das ist eine clientseitige Kontrolle. Ein Nutzer kann tippen statt pasten, einen anderen Browser/ein anderes Profil nutzen oder die Extension deaktivieren. Der Block-Modus ist kein Netzwerk-DLP.
-- Nur Paste in unterstützte Seiten wird durchgesetzt. Tippen, Drag-and-Drop, IME und Kontextmenü-Paste bleiben außerhalb des aktuellen Paste-Gates (ADR 0003).
+- Paste, Text-Drag-and-Drop und IME-Komposition werden durchgesetzt; Tippen nur über die optionale Typing-Review (Standard aus; ADR 0020); Datei-/Bild-Drops, Autofill, Diktat und programmatische Inserts bleiben offen; siehe `docs/status/capability-matrix.md`.
 - `warn` nutzt ein lokales Modal; es verlangt keine zweite Person und kein Begründungsfeld. Override-mit-Begründung ist ein separates Feature (D9).
 - Site-Matching ist nur exakter Host. Wildcards und Pfad-Scopes werden bewusst noch nicht unterstützt.
 - Das Options-Select steuert den Standardmodus; Per-Site-Einträge sind nur über Managed Policy oder ein signiertes Bundle editierbar.

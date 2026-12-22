@@ -4,7 +4,7 @@
 
 | Feld | Wert |
 |---|---|
-| Stand | 3. Dezember 2026, Version 0.6.0 |
+| Stand | 22. Dezember 2026, Version 0.7.0 (package.json) |
 | Zweck | Kurzinformation für Betriebsräte und Personalvertretungen vor der Einführung |
 | Beantwortet | Mitbestimmungsrelevante Fragen nach § 87 Abs. 1 Nr. 6 BetrVG |
 | Sprache der Einführung | Der Rollout ist eine Betriebsvereinbarung zwischen Arbeitgeber und Betriebsrat |
@@ -27,8 +27,12 @@ Beschäftigten sollen nicht unabsichtlich bei einem KI-Dienst landen.
   darüber, wer wie viel arbeitet. Es gibt keine Produktivitätskennzahlen.
 - Es überträgt nichts an den Hersteller. Es gibt kein Hersteller-Backend, keine
   Telemetrie, kein automatisches Senden von Daten an uns.
-- Es schützt nicht lückenlos. Das Eintippen von Text und das Ziehen-Ablegen
-  sind bewusst außerhalb des Schutzes; das Produkt wirkt beim Einfügen.
+- Es schützt nicht lückenlos. Vollständig geprüft und aktiv sind das Einfügen
+  (Paste, text/plain) und Text-Drag&Drop; das Eintippen von Text wird nur über
+  die optionale Typing-Review abgedeckt (Standard: aus; ADR 0020). Nicht
+  abgedeckt sind Datei-/Bild-Drag&Drop sowie strukturierte Tabellen im
+  Drag&Drop-Pfad. Strukturierte Tabellen im Paste-Pfad sind im Code vorhanden;
+  ihr Release-Status wird derzeit geprüft (Audit offen).
 
 ## Mitbestimmungsrelevante Punkte, offen benannt
 

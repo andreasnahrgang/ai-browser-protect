@@ -28,7 +28,7 @@ Ehrliche Einordnung: Es ist ein Hilfsmittel (assistive tool) in der Public Beta,
 | Privacy-Modell | Keine Inhalts-Telemetrie; optionaler Identitäts-Vault, verschlüsselt mit AES-256-GCM; Audit-Protokoll nur Metadaten (Zeit, Art, Anzahl) mit Hash-Kette; Richtlinien-optionales fail-closed Paste-Gate für nicht verifizierbare Ziele |
 | Deployment | Windows 10/11: MSI (SCCM/GPO), Microsoft Intune, Offline-Bündel für getrennte Netze, Rollout-Ringe mit getestetem Rückweg |
 
-Grenzen, die Sie kennen sollten, bevor Sie verkaufen (Stand heute): kein Schutz für getippten Text und kein Drag-and-drop (bewusst offengelegt, folgt als geplante Erweiterung); der SIEM-Export der Enterprise-Fassung nutzt heute kein mTLS; die Verwaltung erfolgt heute über CLI und Richtlinien-Dateien, nicht über eine grafische Konsole; die Oberfläche ist heute englischsprachig.
+Grenzen, die Sie kennen sollten, bevor Sie verkaufen (Stand heute): Nicht abgedeckt sind Datei-/Bild-Drag&Drop sowie strukturierte Tabellen im Drag&Drop-Pfad; Eintippen wird nur über die optionale Typing-Review abgedeckt (Standard: aus; ADR 0020). Vollständig geprüft und aktiv sind Einfügen (Paste, text/plain) und Text-Drag&Drop. Strukturierte Tabellen im Paste-Pfad sind im Code vorhanden; ihr Release-Status wird derzeit geprüft (Audit offen). Der SIEM-Export der Enterprise-Fassung nutzt heute kein mTLS; die Verwaltung erfolgt heute über CLI und Richtlinien-Dateien, nicht über eine grafische Konsole; die Oberfläche ist heute englischsprachig.
 
 ## 3. Weitere Einsatzformen und Produkte (Pilotphase/Entwicklung, Stand Dezember 2026)
 
@@ -85,7 +85,7 @@ Alle folgenden Punkte sind geplant. Kommunizieren Sie sie ausschließlich als �
 | Geplante Funktion | Nutzen für den Endkunden |
 |---|---|
 | Strukturierte Inhalte: Excel-Tabellen (zellweise), danach Word-Dokumente (blockweise) | Schutz für Tabellen- und Dokumenteninhalte; weniger Fehlalarme durch Zell- und Blockgrenzen |
-| Eintippen-Review und Drag-and-drop-Prüfung | Prüfung vor dem Senden getippter Texte; Schutz über den Paste-Kanal hinaus |
+| Datei-Drag&Drop und Rich-Editor-Ausbau (Typing-Review im Code, Standard aus; Text-Drag&Drop aktiv) | Schutz über den Paste-Kanal hinaus; Datei-Drop-Prüfung geplant |
 | SIEM-Export mit mTLS (Syslog-TLS) | Anbindung an Security Operations; Voraussetzung für streng regulierte Kunden |
 | Grafische Verwaltungskonsole (vom Kunden gehostet) | Rollen und Freigabe-Workflow (Vier-Augen-Prinzip), Fleet-Übersicht, Audit-Ansicht |
 | Dashboards und Reporting | Berichte für Sicherheitsverantwortliche und Datenschutzbeauftragte |

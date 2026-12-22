@@ -29,9 +29,11 @@ extension does not send prompts, responses, detected entities, vault data, or au
 ## What it does not do
 
 - **No full DLP and no network sensor.** It is not a replacement for a network DLP, CASB, or proxy.
-- **No typing, IME, or drag-and-drop interception.** It reviews paste events on supported pages.
-  A `failClosed` policy can block unverified paste targets, but oversight remains bypassable through
-  typing or drag-and-drop.
+- **No complete input interception.** It reviews pasted text (`text/plain`), text drag-and-drop,
+  and IME composition events; typing review is opt-in (default off, ADR 0020). A `failClosed`
+  policy can block unverified paste targets, but file/image drops, autofill, dictation, and
+  programmatic inserts remain uncovered. See the generated
+  [capability matrix](docs/status/capability-matrix.md).
 - **No SIEM forwarding and no incident reporter.** The audit log is local and exported manually.
 - **No compliance certification.** Nothing in this repository certifies ISO 27001, ISO 42001,
   EU AI Act conformity, KRITIS/BSI compliance, or any other framework. See the
@@ -40,7 +42,7 @@ extension does not send prompts, responses, detected entities, vault data, or au
 
 ## Structured paste (tables) — in progress
 
-Stage A of [ADR 0012](docs/adr/0012-structured-paste-detection.md) extends the existing paste review to spreadsheet selections: read the table from the clipboard's `text/html`, review it cell by cell, and emit TSV. The table parser, TSV cell redaction, cell-matrix overlay model, and the shared WASM cell scan (`detect_company_cells` with per-cell `complete`/`partial`/`skipped`) are in the tree. **The paste path still reviews `text/plain` only, so cell mode is not active in a release yet; treat it as planned.**
+Stage A of [ADR 0012](docs/adr/0012-structured-paste-detection.md) extends the existing paste review to spreadsheet selections: read the table from the clipboard's `text/html`, review it cell by cell, and emit TSV. The table parser, TSV cell redaction, cell-matrix overlay model, and the shared WASM cell scan (`detect_company_cells` with per-cell `complete`/`partial`/`skipped`) are in the tree. **The paste path reads `text/plain` and `text/html` and routes parsed tables through `parsePastedTable`; the cell path is in the tree, but its release status is under audit — treat it as not released yet.**
 
 Limits by design:
 
@@ -286,7 +288,7 @@ summarizes the current state. The claim matrix is authoritative.
 | Pack lifecycle audit events | Implemented | `pack.applied` / `pack.rejected` in the metadata-only audit log; `docs/security/audit-log.md` |
 | Configurable signed-policy sync interval | Implemented | `policySyncIntervalMinutes`; `docs/security/kill-switch.md` |
 | Enforcement modes and per-site policy | Implemented | assistive/warn/block, exact-host overrides, policy locks, audit; `docs/security/operations.md` |
-| Bypass resistance | Implemented (paste/drop/IME/context menu) | Capture-phase interception, warn/block, fail-closed, audit; typing remains out of scope; `docs/security/bypass-resistance.md` |
+| Bypass resistance | Implemented (paste/drop/IME/context menu) | Capture-phase interception, warn/block, fail-closed, audit; typing is covered only by the opt-in Typing review (default off; ADR 0020); file/image drops remain out of scope; `docs/security/bypass-resistance.md` |
 | Rule test console | Implemented | Local WASM sample, rule matches/placeholders, no upload or audit; `docs/security/rule-test-console.md` |
 | Additional sites and custom domains | Implemented (grant per origin, enterprise build) | Policy `customSites`, dynamic registration after a per-origin user grant; custom hosts use the generic selector adapter; `docs/security/site-coverage.md` |
 | Adapter health canary | Implemented | Local per-host reports, missing-input audit, options view; `docs/security/operations.md` |
@@ -296,7 +298,10 @@ summarizes the current state. The claim matrix is authoritative.
 | OS-wrapped vault key | Implemented in the enterprise build via the NMH (DPAPI/Keychain/libsecret) | ADR 0006, `native-messaging-host/` |
 | SIEM forwarding (metadata-only webhook via the NMH) | Implemented (opt-in, enterprise build, managed policy) | `native-messaging-host/siem/`, `src/background/siem-export.ts`, `docs/security/audit-log.md` |
 | Incident reporter | Not implemented | ADR 0007 |
-| Typing / drag-and-drop interception | Not implemented | ADR 0003 |
+| Typing review (opt-in, default off) | Implemented (pre-send gate) | `src/content/composer-observer.ts`, `src/content/send-gate.ts`, ADR 0020, `docs/status/capability-matrix.md` |
+| Drag-and-drop (text) | Implemented | `src/content/paste-interceptor.ts` (`handleDrop`), `docs/status/capability-matrix.md` |
+| File/image drop | Not covered | `docs/status/capability-matrix.md` |
+| Structured paste (tables) | Code present; release status under audit | `src/content/paste-interceptor.ts` (`parsePastedTable`), ADR 0012, `docs/status/capability-matrix.md` |
 | Compliance certification | None | Claim matrix |
 
 ## License

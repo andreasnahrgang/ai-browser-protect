@@ -7,7 +7,7 @@ Privacy Guardrail Enterprise ist eine Produktfamilie mit gemeinsamem Erkennungsk
 
 ### 1. Privacy Guardrail Browser-Extension (Leitvariante V1)
 
-Die Erweiterung prüft eingefügten Text lokal im Browser, bevor er bei ChatGPT, Claude oder Gemini landet, zeigt die Funde im Review-Overlay und ersetzt sie durch typisierte Platzhalter. Dazu kommen der verschlüsselte Identity Vault (AES-256-GCM, optional OS-Schlüsselbund), ein manipulationsgeschütztes, metadata-only Prüfprotokoll (Hash-Kette, HMAC, optional SIEM-Weiterleitung), signierte Firmenregeln (Company Secrets) und zentrale Unternehmensvorgaben über Managed Policy mit Kill-Switch und drei Betriebsarten. **Status:** Public Beta, assistiv, geräte-lokal, nur Einfügen (kein Tippen, kein Datei-Drag&Drop); Chrome/Edge; Enterprise-Installation nur Windows (Stufe 1). Keine Zertifizierung.
+Die Erweiterung prüft eingefügten Text lokal im Browser, bevor er bei ChatGPT, Claude oder Gemini landet, zeigt die Funde im Review-Overlay und ersetzt sie durch typisierte Platzhalter. Dazu kommen der verschlüsselte Identity Vault (AES-256-GCM, optional OS-Schlüsselbund), ein manipulationsgeschütztes, metadata-only Prüfprotokoll (Hash-Kette, HMAC, optional SIEM-Weiterleitung), signierte Firmenregeln (Company Secrets) und zentrale Unternehmensvorgaben über Managed Policy mit Kill-Switch und drei Betriebsarten. **Status:** Public Beta, assistiv, geräte-lokal, Einfügen und Text-Drag&Drop aktiv; Eintippen nur über die optionale Typing-Review (Standard aus; ADR 0020); kein Datei-/Bild-Drag&Drop; Chrome/Edge; Enterprise-Installation nur Windows (Stufe 1). Keine Zertifizierung.
 
 ### 2. Company Secrets
 
@@ -28,7 +28,7 @@ Ein lokaler Server für KI-Agenten und Entwicklungswerkzeuge. Er stellt vier Wer
 
 **Warum es zählt:** Die Liste wächst ständig, vollständige Handprüfung skaliert nicht. Der KI Blocker macht daraus einen beherrschbaren Betriebsprozess: Crawl, Review, Signatur, Canary, Flotte, Rollback – mit Vier-Augen-Prinzip bei kritischen Einträgen.
 
-**Status – ehrlich:** P0/P1-Fundament → Pilot → **kein GA**. Das Fundament ist gebaut und getestet: Registrierungs- und Manifest-Validierung, Fähigkeits-Fingerprint und Risikostufen, Policy-Normalisierung, Regel-Generierung (reine Logik), Canary-/Rollout-Logik, Seed-Katalog, JSON-Schema und der Managed-Policy-Namespace `aiSiteShield`. Noch nicht gebaut: die Durchsetzung im Browser (Regel-Permission, Interstitial-Seite), der Sync-Zeitplan, der Crawler-/Registry-Dienst und der signierte Manifest-Transport. Die ADR-Datei 0025 ist im Konzept referenziert, in diesem Checkout aber nicht vorhanden.
+**Status – ehrlich:** P0/P1-Fundament → Pilot → **kein GA**. Das Fundament ist gebaut und getestet: Registrierungs- und Manifest-Validierung, Fähigkeits-Fingerprint und Risikostufen, Policy-Normalisierung, Regel-Generierung (reine Logik), Canary-/Rollout-Logik, Seed-Katalog, JSON-Schema und der Managed-Policy-Namespace `aiSiteShield`. Noch nicht gebaut: die Durchsetzung im Browser (Regel-Permission, Interstitial-Seite), der Sync-Zeitplan, der Crawler-/Registry-Dienst und der signierte Manifest-Transport. ADR 0025 ist offen, geführt in `docs/management/development-plans-open-limits.md` §6.
 
 **Nächste Schritte:** Durchsetzung in der Extension in vier kleinen Schritten; Registry-Dienst mit Postgres; signierter Manifest-Transport; Canary 1 % → 10 % → 100 %; Rollback mit 30-Minuten-Ziel; Vier-Augen-Freigabe. Governance: Manifeste 180 Tage, Evidenz 90 Tage, Widerspruchsverfahren mit 3 Werktagen SLA.
 

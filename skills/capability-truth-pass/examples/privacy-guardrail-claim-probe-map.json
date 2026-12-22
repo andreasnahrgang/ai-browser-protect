@@ -1,0 +1,619 @@
+{
+  "name": "privacy-guardrail-capability-claims",
+  "repo": "privacy-guardrail-enterprise",
+  "version": "1.0.0",
+  "claims": [
+    {
+      "id": "paste-plain-review",
+      "atom": "Pasting text/plain through the paste interceptor runs the review pipeline (handlePaste).",
+      "layer": "code",
+      "probes": [
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "private handlePaste = \\(event: ClipboardEvent\\)"
+        },
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "getData\\('text/plain'\\)"
+        }
+      ],
+      "expected": true,
+      "evidence": {
+        "source": "code",
+        "ref": "src/content/paste-interceptor.ts:185-265",
+        "verified": true,
+        "date": "2026-12-22"
+      }
+    },
+    {
+      "id": "paste-table-html",
+      "atom": "handlePaste reads text/html and routes parsed tables through parsePastedTable.",
+      "layer": "code",
+      "probes": [
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "getData\\('text/html'\\)"
+        },
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "parsePastedTable\\(html, text\\)"
+        }
+      ],
+      "expected": true,
+      "evidence": {
+        "source": "code",
+        "ref": "src/content/paste-interceptor.ts:19,233-253",
+        "verified": true,
+        "date": "2026-12-22"
+      }
+    },
+    {
+      "id": "table-cellscan",
+      "atom": "Table cell scans are built with cellScanInputs and sent as cells in DETECT_PII.",
+      "layer": "code",
+      "probes": [
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "function cellScanInputs\\(table: ParsedTable\\)"
+        },
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "cells: cellScanInputs\\(table\\)"
+        }
+      ],
+      "expected": true,
+      "evidence": {
+        "source": "code",
+        "ref": "src/content/paste-interceptor.ts:377-385,566-571",
+        "verified": true,
+        "date": "2026-12-22"
+      }
+    },
+    {
+      "id": "table-callbacks",
+      "atom": "The paste interceptor exposes onTableDetected and onTableFallback callbacks.",
+      "layer": "code",
+      "probes": [
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "onTableDetected:\\s*\\("
+        },
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "onTableFallback\\?:\\s*\\("
+        }
+      ],
+      "expected": true,
+      "evidence": {
+        "source": "code",
+        "ref": "src/content/paste-interceptor.ts:61-68,435",
+        "verified": true,
+        "date": "2026-12-22"
+      }
+    },
+    {
+      "id": "table-failclosed",
+      "atom": "A clipboard table parse error blocks the paste in block mode (fail-closed, ADR 0012).",
+      "layer": "code",
+      "probes": [
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "blocksOriginalPaste\\(this\\.enforcementMode\\) && parsed\\.reason === 'parse-error'"
+        },
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "Table could not be read\\. Paste blocked by policy\\."
+        }
+      ],
+      "expected": true,
+      "evidence": {
+        "source": "code",
+        "ref": "src/content/paste-interceptor.ts:250-262",
+        "verified": true,
+        "date": "2026-12-22"
+      }
+    },
+    {
+      "id": "drop-text-review",
+      "atom": "Dropping text/plain runs through the same review pipeline as paste (handleDrop calls processPaste).",
+      "layer": "code",
+      "probes": [
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "private handleDrop = \\(event: DragEvent\\)"
+        },
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "private handleDrop(?:(?!private handleBeforeInput)[\\s\\S])*?processPaste\\(text\\)"
+        }
+      ],
+      "expected": true,
+      "evidence": {
+        "source": "code",
+        "ref": "src/content/paste-interceptor.ts:142,288-318",
+        "verified": true,
+        "date": "2026-12-22"
+      },
+      "drift_docs": [
+        {
+          "file": "docs/management/master-weiterentwicklungsplan.md",
+          "line": 25,
+          "wrong_claim": "Leitvariante has no typing/drag-and-drop coverage",
+          "pattern": "kein Eintippen/Drag&Drop"
+        },
+        {
+          "file": "docs/management/executive-summary.md",
+          "line": 93,
+          "wrong_claim": "Typing and drag-and-drop stay outside the product",
+          "pattern": "Eintippen und Ziehen-Ablegen[^.]*außerhalb"
+        },
+        {
+          "file": "docs/management/cto-technical-roadmap.md",
+          "line": 46,
+          "wrong_claim": "No typing/drag-and-drop interception",
+          "pattern": "kein Eintippen/Drag&Drop"
+        },
+        {
+          "file": "docs/management/CTO-Bericht-Privacy-Guardrail.md",
+          "line": 148,
+          "wrong_claim": "Normal typing listed as open while typing review exists in code",
+          "pattern": "Offen:\\*\\* normales Tippen"
+        },
+        {
+          "file": "docs/management/CTO-Bericht-Privacy-Guardrail.md",
+          "line": 218,
+          "wrong_claim": "No typing coverage and no file drag-and-drop",
+          "pattern": "kein Tippen, kein Datei-Drag-and-Drop"
+        },
+        {
+          "file": "README.md",
+          "line": 32,
+          "wrong_claim": "No typing, IME, or drag-and-drop interception",
+          "pattern": "No typing, IME, or drag-and-drop interception"
+        },
+        {
+          "file": "README.md",
+          "line": 299,
+          "wrong_claim": "Typing / drag-and-drop interception is marked Not implemented",
+          "pattern": "Typing / drag-and-drop interception \\| Not implemented"
+        },
+        {
+          "file": "docs/security/betriebsrat-briefing.md",
+          "line": 30,
+          "wrong_claim": "Typing and drag-and-drop are outside protection",
+          "pattern": "Eintippen von Text und das Ziehen-Ablegen"
+        },
+        {
+          "file": "docs/release/partner-vertriebsuebersicht.md",
+          "line": 31,
+          "wrong_claim": "No protection for typed text and no drag-and-drop",
+          "pattern": "kein Schutz für getippten Text und kein Drag-and-drop"
+        },
+        {
+          "file": "docs/strategy/mcp-server-vs-plugin-evaluierung.md",
+          "line": 201,
+          "wrong_claim": "Typing/Drag&Drop out of scope, citing ADR 0003",
+          "pattern": "Typing/Drag&Drop out of scope \\(ADR 0003\\)"
+        },
+        {
+          "file": "docs/strategy/mcp-server-vs-plugin-evaluierung.md",
+          "line": 496,
+          "wrong_claim": "One compound Typing/Drag&Drop row marked not covered with ADR 0003",
+          "pattern": "Typing/Drag&Drop in Web-Chat \\| ✖ \\(ADR 0003, dokumentiert\\)"
+        },
+        {
+          "file": "docs/management/executive-summary-cto.md",
+          "line": 165,
+          "wrong_claim": "kein Eintippen/Drag&Drop, SIEM ohne mTLS, keine grafische Konsole …",
+          "pattern": "kein Eintippen/Drag&Drop"
+        },
+        {
+          "file": "docs/management/executive-summary-ceo.md",
+          "line": 10,
+          "wrong_claim": "nur Einfügen (kein Tippen, kein Datei-Drag&Drop)",
+          "pattern": "nur Einfügen \\(kein Tippen"
+        },
+        {
+          "file": "docs/security/operations.md",
+          "line": 214,
+          "wrong_claim": "Fail-closed fängt weder Tippen noch Drag-and-Drop ab (ADR 0003)",
+          "pattern": "fängt weder Tippen noch Drag-and-Drop"
+        },
+        {
+          "file": "docs/release/managed-policy-test-plan.md",
+          "line": 590,
+          "wrong_claim": "Tippen und Drag-and-drop werden weiterhin nicht abgefangen (ADR 0003)",
+          "pattern": "Tippen und Drag-and-drop werden weiterhin nicht abgefangen"
+        }
+      ]
+    },
+    {
+      "id": "drop-failclosed",
+      "atom": "Text drop fails closed on unverified editable targets with preventDefault.",
+      "layer": "code",
+      "probes": [
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "private handleDrop(?:(?!private handleBeforeInput)[\\s\\S])*?if \\(this\\.failClosed && isEditablePasteTarget\\(target\\)\\) \\{[\\s\\S]*?onFailClosedBlocked\\?\\.\\(\\)"
+        }
+      ],
+      "expected": true,
+      "evidence": {
+        "source": "code",
+        "ref": "src/content/paste-interceptor.ts:288-318",
+        "verified": true,
+        "date": "2026-12-22"
+      }
+    },
+    {
+      "id": "drop-tables-parity",
+      "atom": "The drag-and-drop path parses structured tables.",
+      "layer": "code",
+      "probes": [
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "private handleDrop(?:(?!private handleBeforeInput)[\\s\\S])*?parsePastedTable"
+        }
+      ],
+      "expected": false,
+      "evidence": {
+        "source": "code",
+        "ref": "src/content/paste-interceptor.ts:288-318 (handleDrop reads text/plain only)",
+        "verified": true,
+        "date": "2026-12-22"
+      }
+    },
+    {
+      "id": "file-image-drop",
+      "atom": "File and image drops are intercepted.",
+      "layer": "code",
+      "probes": [
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "private handleDrop(?:(?!private handleBeforeInput)[\\s\\S])*?\\bfiles\\b"
+        }
+      ],
+      "expected": false,
+      "evidence": {
+        "source": "code",
+        "ref": "src/content/paste-interceptor.ts:288-318 (no DataTransfer.files handling)",
+        "verified": true,
+        "date": "2026-12-22"
+      }
+    },
+    {
+      "id": "typing-composer",
+      "atom": "A composer input observer exists (ComposerObserver, ADR 0020).",
+      "layer": "code",
+      "probes": [
+        {
+          "type": "file-exists",
+          "target": "src/content/composer-observer.ts"
+        },
+        {
+          "type": "file-contains",
+          "target": "src/content/content-script.ts",
+          "pattern": "new ComposerObserver\\("
+        }
+      ],
+      "expected": true,
+      "evidence": {
+        "source": "code",
+        "ref": "src/content/composer-observer.ts; src/content/content-script.ts:707; ADR 0020 (typingReview default off: src/shared/constants.ts:126)",
+        "verified": true,
+        "date": "2026-12-22"
+      },
+      "drift_docs": [
+        {
+          "file": "docs/status/claim-matrix.md",
+          "line": 66,
+          "wrong_claim": "Tippen / IME / Drag-and-Drop-Abfangen MISSING",
+          "pattern": "Tippen / IME / Drag-and-Drop-Abfangen \\| \\*\\*MISSING\\*\\*"
+        },
+        {
+          "file": "docs/status/marketing-claim-matrix.md",
+          "line": 69,
+          "wrong_claim": "Tippen/DOM-Interception MISSING, Sag-so falsche Außengrenze",
+          "pattern": "Tippen/DOM-Interception \\| \\*\\*MISSING\\*\\*"
+        }
+      ]
+    },
+    {
+      "id": "typing-sendgate",
+      "atom": "A pre-send gate exists for Enter, send button and form submit (SendGate, ADR 0020).",
+      "layer": "code",
+      "probes": [
+        {
+          "type": "file-exists",
+          "target": "src/content/send-gate.ts"
+        },
+        {
+          "type": "file-contains",
+          "target": "src/content/content-script.ts",
+          "pattern": "new SendGate\\("
+        }
+      ],
+      "expected": true,
+      "evidence": {
+        "source": "code",
+        "ref": "src/content/send-gate.ts; src/content/content-script.ts:797; ADR 0020",
+        "verified": true,
+        "date": "2026-12-22"
+      }
+    },
+    {
+      "id": "ime-composition",
+      "atom": "IME composition input events are handled (insertCompositionText).",
+      "layer": "code",
+      "probes": [
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "insertCompositionText"
+        }
+      ],
+      "expected": true,
+      "evidence": {
+        "source": "code",
+        "ref": "src/content/paste-interceptor.ts:320-343",
+        "verified": true,
+        "date": "2026-12-22"
+      }
+    },
+    {
+      "id": "ime-warn-throttle",
+      "atom": "IME warnings in warn mode are throttled to once per 10 seconds.",
+      "layer": "code",
+      "probes": [
+        {
+          "type": "file-contains",
+          "target": "src/content/paste-interceptor.ts",
+          "pattern": "lastImeWarningAt > 10_000"
+        }
+      ],
+      "expected": true,
+      "evidence": {
+        "source": "code",
+        "ref": "src/content/paste-interceptor.ts:339-342",
+        "verified": true,
+        "date": "2026-12-22"
+      }
+    },
+    {
+      "id": "version-source",
+      "atom": "package.json is the single version source and currently states 0.7.0.",
+      "layer": "meta",
+      "probes": [
+        {
+          "type": "file-contains",
+          "target": "package.json",
+          "pattern": "\"version\"\\s*:\\s*\"0\\.7\\.0\""
+        }
+      ],
+      "expected": true,
+      "evidence": {
+        "source": "code",
+        "ref": "package.json:3",
+        "verified": true,
+        "date": "2026-12-22"
+      },
+      "drift_docs": [
+        {
+          "file": "docs/management/master-weiterentwicklungsplan.md",
+          "line": 8,
+          "wrong_claim": "Header states Basis v0.6.0 while package.json is 0.7.0",
+          "pattern": "Basis \\| v0\\.6\\.0"
+        }
+      ]
+    },
+    {
+      "id": "readme-capability-table",
+      "atom": "The README capability table states the drag-and-drop boundary truthfully and cites the generated capability matrix, not ADR 0003.",
+      "layer": "doc",
+      "probes": [
+        {
+          "type": "file-not-contains",
+          "target": "README.md",
+          "pattern": "Typing / drag-and-drop interception \\| Not implemented"
+        },
+        {
+          "type": "file-not-contains",
+          "target": "README.md",
+          "pattern": "ADR 0003"
+        },
+        {
+          "type": "file-contains",
+          "target": "README.md",
+          "pattern": "docs/status/capability-matrix\\.md"
+        }
+      ],
+      "expected": true,
+      "evidence": {
+        "source": "doc",
+        "ref": "README.md capability table (fixed in wave 0.1)",
+        "verified": true,
+        "date": "2026-12-22"
+      },
+      "drift_docs": [
+        {
+          "file": "README.md",
+          "line": 299,
+          "wrong_claim": "Compound row marked Not implemented and cites ADR 0003",
+          "pattern": "Typing / drag-and-drop interception \\| Not implemented"
+        },
+        {
+          "file": "README.md",
+          "line": 299,
+          "wrong_claim": "README cites enforcement-mode ADR 0003 as a scope exclusion",
+          "pattern": "ADR 0003"
+        }
+      ]
+    },
+    {
+      "id": "adr0025-exists",
+      "atom": "ADR 0025 exists as a file in docs/adr/.",
+      "layer": "meta",
+      "probes": [
+        {
+          "type": "file-exists",
+          "target": "docs/adr/0025*"
+        }
+      ],
+      "expected": false,
+      "evidence": {
+        "source": "meta",
+        "ref": "docs/adr/ contains no 0025 file; references point to open-limits §6",
+        "verified": true,
+        "date": "2026-12-22"
+      }
+    },
+    {
+      "id": "src-bifrost-plugin-doc",
+      "atom": "The Bifrost source document named in the master plan exists.",
+      "layer": "meta",
+      "probes": [
+        {
+          "type": "file-exists",
+          "target": "**/privacy guardrail enterprise bifrost plugin.md"
+        }
+      ],
+      "expected": false,
+      "evidence": {
+        "source": "meta",
+        "ref": "no file named privacy guardrail enterprise bifrost plugin.md in the repo",
+        "verified": true,
+        "date": "2026-12-22"
+      },
+      "drift_docs": [
+        {
+          "file": "docs/management/master-weiterentwicklungsplan.md",
+          "line": 191,
+          "wrong_claim": "§13 lists a missing Bifrost source file",
+          "pattern": "privacy guardrail enterprise bifrost plugin\\.md"
+        }
+      ]
+    },
+    {
+      "id": "capability-checker",
+      "atom": "The repository ships the capability-claims check script (introduced with wave 0.1).",
+      "layer": "code",
+      "probes": [
+        {
+          "type": "file-exists",
+          "target": "scripts/checks/check-capability-claims.js"
+        }
+      ],
+      "expected": true,
+      "evidence": {
+        "source": "code",
+        "ref": "scripts/checks/check-capability-claims.js (introduced with wave 0.1)",
+        "verified": true,
+        "date": "2026-12-22"
+      }
+    },
+    {
+      "id": "siem-mtls-implemented",
+      "atom": "SIEM mTLS is implemented in the native messaging host.",
+      "layer": "code",
+      "probes": [
+        {
+          "type": "file-contains",
+          "target": "native-messaging-host/siem/config.go",
+          "pattern": "AuthModeMTLS"
+        },
+        {
+          "type": "file-contains",
+          "target": "native-messaging-host/siem/http.go",
+          "pattern": "tls\\.LoadX509KeyPair|tls\\.Config\\{"
+        }
+      ],
+      "expected": "unknown-audit",
+      "evidence": {
+        "source": "secondary",
+        "ref": "docs/adr/0021-siem-mtls.md; audit W0.4 still open",
+        "verified": false,
+        "date": "2026-12-22"
+      }
+    },
+    {
+      "id": "console-dirs",
+      "atom": "The administration console exists in code (console-web plus console-api/console-core sources).",
+      "layer": "code",
+      "probes": [
+        {
+          "type": "dir-exists",
+          "target": "console-web"
+        },
+        {
+          "type": "dir-exists",
+          "target": "src/console-api"
+        },
+        {
+          "type": "dir-exists",
+          "target": "src/console-core"
+        }
+      ],
+      "expected": true,
+      "evidence": {
+        "source": "code",
+        "ref": "console-web/, src/console-api/, src/console-core/; ADR 0022",
+        "verified": true,
+        "date": "2026-12-22"
+      }
+    },
+    {
+      "id": "s2-matrix-anchor",
+      "atom": "The S2 capability matrix records text drag-and-drop as covered.",
+      "layer": "doc",
+      "probes": [
+        {
+          "type": "file-contains",
+          "target": "docs/plans/s2-1.0-typing-capability-matrix.md",
+          "pattern": "\\*\\*Text-Drop\\*\\*[^\\n]*\\*\\*Ja\\*\\*"
+        }
+      ],
+      "expected": true,
+      "evidence": {
+        "source": "doc",
+        "ref": "docs/plans/s2-1.0-typing-capability-matrix.md:20 (dated 2026-12-14; stale on typing)",
+        "verified": true,
+        "date": "2026-12-22"
+      }
+    },
+    {
+      "id": "checkdocs-checker-count",
+      "atom": "The repository has at least 15 check scripts under scripts/.",
+      "layer": "meta",
+      "probes": [
+        {
+          "type": "file-count",
+          "target": "scripts",
+          "glob": "**/check*",
+          "min": 15
+        }
+      ],
+      "expected": true,
+      "evidence": {
+        "source": "code",
+        "ref": "scripts/check* and scripts/checks/check* (16 files after wave 0.1)",
+        "verified": true,
+        "date": "2026-12-22"
+      }
+    }
+  ]
+}
