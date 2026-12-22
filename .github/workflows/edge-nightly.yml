@@ -26,16 +26,31 @@ jobs:
     timeout-minutes: 25
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
           cache: npm
 
       - name: Install npm dependencies
         run: npm ci
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      # The extension loads wasm/privacy_guardrail_wasm.js at runtime; build it
+      # before the extension so the harness finds the module.
+      - name: Install wasm-bindgen CLI (pinned binary)
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@0.2.129
+
+      - name: Build WASM engine
+        run: npm run build:wasm
 
       - name: Build extension
         run: npm run build:ext

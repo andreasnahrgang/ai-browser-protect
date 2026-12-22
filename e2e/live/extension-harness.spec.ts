@@ -96,6 +96,11 @@ test('freezes the full extension detection pipeline output', async () => {
 });
 
 test('freezes the full extension NER pipeline output', async () => {
+  // Prepared model assets are gitignored; skip when the model-free build was used (CI DAST).
+  test.skip(
+    !existsSync(path.resolve('generated/models/ner/bardsai-eu-pii-anonimization-multilang/config.json')),
+    'prepared NER model assets are missing; run npm run prepare:model:bardsai to enable this test'
+  );
   test.setTimeout(180_000);
   const harness = await ExtensionHarness.launch({
     buildDir: path.resolve('dist'),

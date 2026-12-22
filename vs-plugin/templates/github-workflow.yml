@@ -29,8 +29,9 @@ jobs:
         env:
           PGSCAN_PATH: ${{ vars.PGSCAN_PATH }}
           PG_GATE_DENY_ON: high
+          BASE_REF: ${{ github.base_ref || 'main' }}
         run: |
           test -n "$PGSCAN_PATH" || { echo "PGSCAN_PATH repository variable is not set"; exit 1; }
           test -x "$PGSCAN_PATH" || { echo "pgscan is not executable at $PGSCAN_PATH"; exit 1; }
-          BASE="${{ github.base_ref || 'main' }}"
+          BASE="$BASE_REF"
           node .privacy-guardrail/pre-commit.mjs --diff "origin/$BASE...HEAD"

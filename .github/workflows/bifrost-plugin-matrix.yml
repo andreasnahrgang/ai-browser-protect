@@ -24,8 +24,8 @@ jobs:
         # (N and N-1). Defaults to the pinned commit when unset.
         bifrost_ref: ${{ fromJSON(vars.BIFROST_MATRIX || '["1b9b36db030e7370cf0964d67373746f4c9c95d2"]') }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-go@v5
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-go@v7.1.0
         with:
           go-version-file: bifrost-plugin/go.mod
           cache-dependency-path: bifrost-plugin/go.sum
@@ -53,7 +53,7 @@ jobs:
           [ -f ui/index.html ] || echo '<!doctype html><title>bifrost</title>' > ui/index.html
           GOWORK=$PWD/../../go.work CGO_ENABLED=1 go build -o "$RUNNER_TEMP/bifrost-http" .
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: bifrost-plugin-${{ strategy.job-index }}
           path: |

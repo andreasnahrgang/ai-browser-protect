@@ -76,7 +76,9 @@ export class MappingVault {
     // the correct ID.
     if (entry.tenantId !== tenantId) return null;
     try {
-      const decipher = createDecipheriv('aes-256-gcm', this.tenantKey(tenantId), entry.iv);
+      const decipher = createDecipheriv('aes-256-gcm', this.tenantKey(tenantId), entry.iv, {
+        authTagLength: 16,
+      });
       decipher.setAuthTag(entry.tag);
       const plain = Buffer.concat([
         decipher.update(entry.ciphertext),

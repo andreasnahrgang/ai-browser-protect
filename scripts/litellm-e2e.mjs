@@ -85,6 +85,7 @@ try {
 
   // A. Input masking reaches the upstream as placeholders.
   const rawText = 'Bitte kontaktiere max@example.com und Anna Müller.';
+  // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- local loopback mock only (dev e2e)
   const responseA = await fetch('http://127.0.0.1:4000/v1/chat/completions', {
     method: 'POST',
     headers: auth,
@@ -104,6 +105,7 @@ try {
   );
 
   // B. Streamed tool-call arguments are masked in the client SSE.
+  // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- local loopback mock only (dev e2e)
   const responseB = await fetch('http://127.0.0.1:4000/v1/chat/completions', {
     method: 'POST',
     headers: auth,
@@ -126,6 +128,7 @@ try {
   );
 
   // C. Block mode refuses the request.
+  // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- local loopback mock only (dev e2e)
   const responseC = await fetch('http://127.0.0.1:4001/v1/chat/completions', {
     method: 'POST',
     headers: auth,
@@ -143,6 +146,7 @@ try {
   const loadLatencies = [];
   for (let index = 0; index < loadCount; index += 1) {
     const started = performance.now();
+    // nosemgrep: typescript.react.security.react-insecure-request.react-insecure-request -- local loopback mock only (dev e2e)
     const responseD = await fetch('http://127.0.0.1:4000/v1/chat/completions', {
       method: 'POST',
       headers: auth,

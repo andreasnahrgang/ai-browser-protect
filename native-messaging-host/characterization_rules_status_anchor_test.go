@@ -4,6 +4,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -21,6 +22,10 @@ func characterizationWithoutActivePack(t *testing.T) {
 // product change: HOME (and XDG_CONFIG_HOME) are the only inputs it reads.
 func characterizationWithoutConfigDir(t *testing.T) {
 	t.Helper()
+	// windows: HOME/XDG_CONFIG_HOME do not drive os.UserConfigDir; path-unavailable simulation not portable — see W1.5
+	if runtime.GOOS == "windows" {
+		t.Skip("windows: path-unavailable simulation not portable — see W1.5")
+	}
 	t.Setenv("HOME", "")
 	t.Setenv("XDG_CONFIG_HOME", "")
 }

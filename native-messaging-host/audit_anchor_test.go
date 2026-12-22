@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"runtime"
 	"strings"
 	"testing"
 )
@@ -45,6 +46,10 @@ func readAnchorResponse(t *testing.T, response Response) auditAnchor {
 }
 
 func TestAuditAnchorWritesReadsAndOverwrites(t *testing.T) {
+	// windows: POSIX permission bits (0600) are not enforced by os.Chmod — see W1.5
+	if runtime.GOOS == "windows" {
+		t.Skip("windows: POSIX permission bits are not enforced — see W1.5")
+	}
 	path := withAuditAnchorPath(t)
 
 	empty := handleRequest(Request{Type: "GET_AUDIT_ANCHOR"}, testLogger())

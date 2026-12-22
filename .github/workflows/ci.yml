@@ -23,10 +23,10 @@ jobs:
     timeout-minutes: 45
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -87,29 +87,29 @@ jobs:
 
       - name: Upload test report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: test-report
           path: TEST_REPORT.md
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 14
 
       - name: Upload coverage
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: coverage
           path: coverage/
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 14
 
       - name: Upload extension build
         if: github.event_name != 'pull_request'
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: dist
           path: dist/
-          retention-days: 7
+          retention-days: 14
 
   go:
     name: Go native messaging host (${{ matrix.os }})
@@ -126,10 +126,10 @@ jobs:
         working-directory: native-messaging-host
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Go
-        uses: actions/setup-go@v5
+        uses: actions/setup-go@v7.1.0
         with:
           go-version: '1.23'
           cache: false
@@ -149,10 +149,10 @@ jobs:
     timeout-minutes: 15
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -186,7 +186,7 @@ jobs:
       image: semgrep/semgrep
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Blocking SAST scan (ERROR)
         run: semgrep scan --config p/default --severity ERROR --error --sarif --output semgrep.sarif
@@ -197,7 +197,7 @@ jobs:
 
       - name: Upload SAST reports
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: semgrep-sarif
           path: |
@@ -226,10 +226,10 @@ jobs:
             browser: chromium
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -244,6 +244,21 @@ jobs:
       - name: Install Playwright browser (Windows/macOS)
         if: runner.os != 'Linux'
         run: npx playwright install ${{ matrix.browser }}
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      # The extension loads wasm/privacy_guardrail_wasm.js at runtime; build it
+      # before the extension so the DAST harness finds the module.
+      - name: Install wasm-bindgen CLI (pinned binary)
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@0.2.129
+
+      - name: Build WASM engine
+        run: npm run build:wasm
 
       - name: Build extension
         run: npm run build:ext
@@ -264,10 +279,10 @@ jobs:
       id-token: write
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
           cache: npm
@@ -314,21 +329,21 @@ jobs:
             sbom.cyclonedx.json
 
       - name: Upload build artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: privacy-guardrail-build
           path: |
             privacy-guardrail-build-*.zip
             privacy-guardrail-build-*.zip.sha256
             privacy-guardrail-build-*.zip.sigstore.json
-          retention-days: 30
+          retention-days: 14
 
       - name: Upload SBOM
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: privacy-guardrail-sbom
           path: |
             sbom.cyclonedx.json
             sbom.cyclonedx.json.sha256
             sbom.cyclonedx.json.sigstore.json
-          retention-days: 30
+          retention-days: 14

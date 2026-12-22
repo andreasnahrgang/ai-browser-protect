@@ -7,6 +7,7 @@ import (
 	"errors"
 	"os"
 	"path/filepath"
+	"runtime"
 	"testing"
 )
 
@@ -90,6 +91,10 @@ func TestGetSiemStatusHostConfigInvalid(t *testing.T) {
 }
 
 func TestGetSiemStatusSpoolPathUnavailable(t *testing.T) {
+	// windows: HOME/XDG_CACHE_HOME do not drive os.UserCacheDir; path-unavailable simulation not portable — see W1.5
+	if runtime.GOOS == "windows" {
+		t.Skip("windows: path-unavailable simulation not portable — see W1.5")
+	}
 	withSiemTestSpool(t)
 	siemSpoolPathOverride = ""
 	t.Setenv("HOME", "")
@@ -198,6 +203,10 @@ func TestAuditBatchErrorPhases(t *testing.T) {
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {
+			// windows: HOME/XDG_CACHE_HOME do not drive os.UserCacheDir; path-unavailable simulation not portable — see W1.5
+			if runtime.GOOS == "windows" && tc.name == "spool path unavailable" {
+				t.Skip("windows: path-unavailable simulation not portable — see W1.5")
+			}
 			tc.setup(t)
 			response := handleRequest(tc.request, auditTestLogger())
 			if response.Success || response.Error != tc.wantError {
