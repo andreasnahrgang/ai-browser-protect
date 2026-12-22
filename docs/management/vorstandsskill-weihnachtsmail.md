@@ -3,16 +3,19 @@
 # Weihnachts-E-Mail an Geschäftspartner — Vorstandsskill als Geschenk
 
 Entwurf vom 22. Dezember 2026. Platzhalter in eckigen Klammern vor dem
-Versand je Partner ersetzen. Anhang: die 14 Dateien des Skills als
-Einzeldateien — kein ZIP, weil der Versand von Archiven im Gmail-Firmenprogramm
-des Absenders gesperrt ist.
+Versand je Partner ersetzen. Anhang: keiner — das Geschenk kommt als
+Download-Link (SwissTransfer) innerhalb der Mail. Der Link ist 7 Tage
+gültig.
 
-Hinweis für den Absender (nicht Teil der Mail): Die Datei `SHA256SUMS` listet
-die Prüfsumme jeder einzelnen Datei und liegt als Anhang bei; den verpackten
-Stand dokumentiert die Freigabeliste
-(`docs/management/vorstandsskill-partner-freigaben.md`). Der Ordner mit den
-14 Dateien liegt entpackt unter `~/Downloads/vorstandsskill-v1.0.0/` und ist
-gegen `SHA256SUMS` geprüft (14/14 OK).
+Hinweis für den Absender (nicht Teil der Mail): Vor dem Versand die Datei
+`~/Downloads/vorstandsskill-v1.0.0.zip` (Prüfsumme
+`48de77f2c1aa82ea7f27424d3a842189df39aab59afec36c40e889f0c5b85d38`) auf
+swisstransfer.com hochladen und dabei die Gültigkeit von 7 Tagen wählen;
+den erzeugten Link als `[SwissTransfer-Link]` in die Mail einsetzen. Die
+Empfänger entpacken die ZIP, die Ordnerstruktur bleibt erhalten. Nach
+Ablauf der 7 Tage löscht SwissTransfer die Datei automatisch; für spätere
+Empfänger einfach erneut hochladen. Den verpackten Stand dokumentiert die
+Freigabeliste (`docs/management/vorstandsskill-partner-freigaben.md`).
 
 ---
 
@@ -47,11 +50,12 @@ verständlich sind.
 - **Läuft offline auf Ihrem Rechner.** Kein Konto, keine Freischaltung,
   kein Datenversand.
 
-**So nehmen Sie das Geschenk an:** Alle Dateien des Skills hängen an
-dieser Mail. Die `ANLEITUNG.md` zeigt in wenigen Schritten, wo die Dateien
-hingehören. Am schnellsten übergeben Sie die Dateien der Person, die bei
-Ihnen bereits KI-Tools wie OpenCode oder Codex nutzt: Ihre IT oder eine
-Assistenz hat es im Handumdrehen eingerichtet. Bei Fragen helfen wir
+**So nehmen Sie das Geschenk an:** Klicken Sie auf diesen Link:
+[SwissTransfer-Link] — er ist sieben Tage gültig. Speichern und entpacken
+Sie die ZIP-Datei; die `ANLEITUNG.md` darin zeigt in wenigen Schritten, wo
+die Dateien hingehören. Am schnellsten übergeben Sie das Paket der Person,
+die bei Ihnen bereits KI-Tools wie OpenCode oder Codex nutzt: Ihre IT oder
+eine Assistenz hat es im Handumdrehen eingerichtet. Bei Fragen helfen wir
 jederzeit gern.
 
 Der Skill wird unter der Apache-Lizenz 2.0 weitergegeben; Lizenz und
