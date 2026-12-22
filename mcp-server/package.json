@@ -13,7 +13,8 @@
     "engine",
     "install",
     "src/hook",
-    "README.md"
+    "README.md",
+    "NOTICE"
   ],
   "engines": {
     "node": ">=20"
