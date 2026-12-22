@@ -122,7 +122,7 @@ der Stil, in dem diese Matrix selbst geschrieben ist.
 Dies ist der anspruchsvollste Claim der nächsten Release-Zyklen, weil Stufe A aktiv ist
 (auditiert 2026-12-22), aber leicht mit mehr verwechselt wird, als der Code hergibt. Regeln:
 
-1. **Vor Stufe A:** nur als Roadmap-Item mit Wortlaut „geplant: zellweise
+1. **Vor Stufe A (historisch):** nur als Roadmap-Item mit Wortlaut „geplant: zellweise
    Tabellen-Erkennung beim Einfügen". Kein Screenshot, keine Demo-Ankündigung,
    kein „coming soon"-Datum.
 2. **Nach Stufe A:** ehrlicher Name „zellweise Tabellen-Erkennung beim

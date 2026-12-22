@@ -34,3 +34,6 @@ jobs:
 
       - name: Check capability claims
         run: node scripts/checks/check-capability-claims.js
+
+      - name: Check claim-map byte-identity
+        run: git diff --no-index --exit-code docs/status/capability-claims.json skills/capability-truth-pass/examples/privacy-guardrail-claim-probe-map.json

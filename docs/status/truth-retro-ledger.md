@@ -22,6 +22,7 @@ Corrected boundary wording used in the documents:
 > (standardmäßig aus; ADR 0020). Vollständig geprüft und aktiv sind: Einfügen
 > (Paste, text/plain) und Text-Drag&Drop. Strukturierte Tabellen im Paste-Pfad
 > sind im Code vorhanden; ihr Release-Status wird derzeit geprüft (Audit offen).
+> (W0.1-Wortlaut; Stufe-A-Update siehe W0.3-Auditzeile.)
 
 The works-council briefing (`docs/security/betriebsrat-briefing.md`) is the
 priority because it is legally relied upon; it keeps the same precision without

@@ -27,6 +27,8 @@ und `docs/status/claim-matrix.md` widersprechen sich heute (Claim-Matrix: „MIS
 „Covered“). Ein Kundenversprechen oder Store-Listing, das auf dem falschen Stand basiert, ist
 teurer zu korrigieren als der Code.
 
+**Guard-Abdeckung:** Docs-only-PRs via docs.yml (inkl. Capability-Checker), src-PRs via ci.yml+docs.yml, main-Pushes post-hoc via ci.yml push-Trigger (validate:ci-Kette inkl. check:docs); Nightlys bewusst ohne check:docs (Spezialumgebungen). Docs-only-PRs laufen dabei nur check-docs+Checker, nicht die volle ci-Kette.
+
 ### 0.1 Chrome-Web-Store-Baseline
 
 Die CWS-Folgen sind nicht für alle drei Features gleich, weil die Builds getrennt sind:

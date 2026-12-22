@@ -6,7 +6,7 @@
 - **Feature:** S2 Typing-Kern (Schritte 1.1–1.4, 1.8–1.10)
 - **Ersetzt:** keines
 - **Nummer:** 0020 (reserviert in `docs/plans/cto-decision-file-ownership-and-adr-numbers.md`)
-- **Default:** Typing-Review ist standardmäßig `off` (`src/shared/constants.ts:126`); das ADR dokumentiert die Entscheidung, der Code-Ort ist hier ergänzt.
+- **Default:** off (`src/shared/constants.ts:126`); Code-Ort ergänzt 2026-12-22.
 
 ## Kontext
 

@@ -557,7 +557,7 @@
     },
     {
       "id": "console-dirs",
-      "atom": "The administration console exists in code (console-api/core/web) with a login/status-only UI and passing test suites.",
+      "atom": "The administration console exists in code (console-api/core/web) with a login/status-only UI.",
       "layer": "code",
       "probes": [
         {

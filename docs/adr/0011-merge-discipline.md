@@ -84,3 +84,7 @@ EOF
 `enforce_admins` bleibt false: Es ist das dokumentierte Escape Hatch für die beiden
 Fehlerklassen oben. Rollback ist
 `gh api -X DELETE repos/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/branches/main/protection`.
+
+## Addendum 2026-12-22 (Eigentümerentscheid)
+
+Lokale Integrations-Merges (Orchestrator) folgen der Squash-Disziplin mit lokaler R6-Evidenz: (1) Squash-Merge, Quell-SHAs in der Commit-Message, (2) lokaler Nachweis `check-capability-claims.js` + `check:docs` beide exit 0, (3) Push nach Origin, (4) nachgelagerte CI-Verifikation via ci.yml-Push-Trigger. Präventive Branch-Protection bleibt an den GitHub-Pro-Upgrade gebunden (ADR-0011-Upgrade-Trigger). Belastende Test-Evidenz = lokale Läufe des Implementers + eine unabhängige Wiederholung (Parent oder CI).
