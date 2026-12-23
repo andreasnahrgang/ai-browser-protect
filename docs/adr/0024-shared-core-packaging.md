@@ -163,7 +163,7 @@ Schritt 5 teilweise umgesetzt am 2026-12-22 im W1-Scope: nur das Handshake-Liter
 - `sed -n '34p' mcp-server/src/server.ts` → `const SERVER_VERSION = '0.7.0';` (exit 0).
 - `node scripts/check-compatibility.mjs --write` → `[compatibility] wrote docs/status/compatibility.md` (exit 0; Artefakt `docs/status/compatibility.md:18` mit `handshake 0.7.0`).
 - `npm run check:compatibility` → `[compatibility] manifest and generated matrix are consistent` (exit 0; Artefakt `compatibility/manifest.json:32`).
-- `npm run test:mcp` → exit 0 (6 Suiten, 52 Tests bestanden).
+- `npm run test:mcp` → exit 0 (6 Suiten, 52 Tests bestanden; nach `npm run build:wasm`; ohne Build 51 bestanden, 1 übersprungen).
 - `node scripts/mcp-tarball-e2e.mjs` → exit 0 (`mcp tarball e2e: ok`; Handshake-Banner `0.7.0`, 4 Tools, metadata-only `scan_text`, Hook-Deny, Installer).
 - `node scripts/checks/check-capability-claims.js` → `22 claims, 0 drifted, 0 audit needed` (exit 0).
 - `npm run check:docs` → `Documentation checks passed` (exit 0; Artefakt `docs/status/compatibility.md`).

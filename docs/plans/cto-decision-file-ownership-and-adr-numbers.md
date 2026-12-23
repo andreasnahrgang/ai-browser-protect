@@ -16,7 +16,7 @@
 - Der Masterplan legt W1 auf **Stufe A (S1) parallel zum Typing-Kern (S2)**. Die Ein-Stream-Regel verbietet nur parallele Neukanal-Streams, keine parallelen In-Product-Stränge (`docs/management/master-weiterentwicklungsplan.md:34`, `:40`).
 - Beide Stränge treffen dieselbe Paste-/Overlay-Kette: `PasteInterceptor` und `processPaste` in `src/content/paste-interceptor.ts:95`/`:305`, die Verdrahtung in `src/content/content-script.ts:12`/`:622`, das Overlay über `src/content/review-overlay-controller.ts:50`.
 - S1 ist erste Priorität und nennt `paste-interceptor.ts::processPaste` als Touchpoint (`master-weiterentwicklungsplan.md:46`, `:58`); S2 braucht Composer-Beobachtung und Pre-Send-Gate (`:83`–`:96`). Das Typing-Modell ist noch eine offene Eigentümer-Entscheidung (`:141`).
-- ADR-Nummern sind heute nicht vergeben: `docs/adr/` enthält 0001–0011 und 0013–0019; **0012 fehlt**, höchste vergebene Nummer ist 0019. Der Masterplan referenziert 0012 bereits als Structured-Paste-ADR (`:34`, `:44`). Drei Lanes wollen 0020.
+- ADR-Nummern: `docs/adr/` enthält 0001–0024; **ADR 0012 existiert und ist angenommen (2026-12-14, Structured Paste Detection)**; höchste vergebene Nummer ist 0024. Der Masterplan referenziert 0012 als Structured-Paste-ADR (`:34`, `:44`). Drei Lanes wollten 0020.
 - Ohne Entscheidung: konkurrierende Edits an drei gemeinsam genutzten Dateien, doppelte Composer-Logik und nachträgliches Umnummerieren von ADRs.
 
 ## Entscheidung 1: Datei-Eigentum an der Paste-/Overlay-Kette
@@ -40,7 +40,7 @@
 
 ## Entscheidung 2: ADR-Nummernvergabe
 
-Ausgangslage: `docs/adr/` (Verzeichnisstand: 0012 fehlt, höchste Nummer 0019); drei Lanes wollen 0020.
+Ausgangslage: `docs/adr/` (Verzeichnisstand: 0012 existiert und ist angenommen 2026-12-14, höchste Nummer 0024); drei Lanes wollen 0020.
 
 | Option | Vorteile | Nachteile |
 |---|---|---|

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"encoding/pem"
 	"errors"
 	"io"
@@ -10,7 +11,6 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
-	"runtime"
 	"testing"
 
 	siem "privacyguardrail/native-messaging-host/siem"
@@ -114,10 +114,6 @@ func TestAuditBatchKeepsSpoolWhenEndpointDown(t *testing.T) {
 }
 
 func TestAuditBatchUsesHostLocalEndpointAndToken(t *testing.T) {
-	// windows: fixture embeds a Windows path unescaped in JSON; host-local config simulation not portable — see W1.5
-	if runtime.GOOS == "windows" {
-		t.Skip("windows: host-local config path simulation not portable — see W1.5")
-	}
 	path := withSiemTestSpool(t)
 	oldSend := siemSend
 	siemSend = nil
@@ -138,7 +134,15 @@ func TestAuditBatchUsesHostLocalEndpointAndToken(t *testing.T) {
 	if err := os.WriteFile(caFile, caPEM, 0o600); err != nil {
 		t.Fatalf("write CA: %v", err)
 	}
-	writeSiemHostConfig(t, `{"endpoint":"`+server.URL+`/ingest","authToken":"host-token","caFile":"`+caFile+`"}`)
+	config, err := json.Marshal(map[string]string{
+		"endpoint":  server.URL + "/ingest",
+		"authToken": "host-token",
+		"caFile":    caFile,
+	})
+	if err != nil {
+		t.Fatalf("marshal host config: %v", err)
+	}
+	writeSiemHostConfig(t, string(config))
 
 	response := handleRequest(Request{
 		Type:   "AUDIT_BATCH",

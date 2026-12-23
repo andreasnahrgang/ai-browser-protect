@@ -82,7 +82,7 @@ familienweite Fähigkeiten werden zuerst im gemeinsamen Kern aus Erkennungs-Engi
 Engine-Vertrag, Guard-Kette und Policy-Schema entschieden. Für V4 gilt der Claim
 „self-hosted/tenant-local“; „device-local“ bleibt der Leitvariante V1 vorbehalten.
 
-Der Qualitätsstand ist messbar: 1.539 Anwendungs- und Oberflächentests plus 167 Tests des
+Der Qualitätsstand ist messbar (Stand 2026-12-12; Autoritätsquelle docs/status/metrics.json): 1.539 Anwendungs- und Oberflächentests plus 167 Tests des
 signierten Unternehmens-Bausteins laufen ohne Fehler, ergänzt durch Rust-Tests in der
 Cloud-Pipeline. Der Testbericht wird maschinell erzeugt und darf nicht von Hand
 geschrieben werden. Release-Pakete sind kryptografisch signiert und mit einer

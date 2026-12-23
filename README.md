@@ -34,7 +34,7 @@ extension does not send prompts, responses, detected entities, vault data, or au
   policy can block unverified paste targets, but file/image drops, autofill, dictation, and
   programmatic inserts remain uncovered. See the generated
   [capability matrix](docs/status/capability-matrix.md).
-- **No SIEM forwarding and no incident reporter.** The audit log is local and exported manually.
+- **No mandatory SIEM forwarding and no incident reporter.** SIEM forwarding is opt-in (enterprise build, metadata-only via the NMH; ADR 0021, mTLS implemented and tested); the audit log stays local by default and incident reporting is not implemented (ADR 0007).
 - **No compliance certification.** Nothing in this repository certifies ISO 27001, ISO 42001,
   EU AI Act conformity, KRITIS/BSI compliance, or any other framework. See the
   [claim matrix](docs/status/claim-matrix.md) for what is implemented and what is not.

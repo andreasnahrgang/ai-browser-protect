@@ -43,7 +43,7 @@ Modell wie beim Vorstandsskill
   ADR 0024 nicht mehr im Tarball; der Hook-Test beim Partner ist erst nach
   separater `pgscan`-Übergabe möglich.
 - Versionsdivergenz bewusst (ADR 0024): Paket 0.1.0, Produktfamilie 0.7.0,
-  Server-Banner 0.6.0. Schritt 5 der ADR (Angleichung) ist offen.
+  Server-Banner 0.6.0. Schritt 5 der ADR (Angleichung) ist offen. Update 2026-12-23: Banner jetzt 0.7.0 (W1, ADR-0024-Addendum); Generator-Schritt bleibt offen.
 - Bestehende Partner-Doku: `docs/developer/mcp-server-partner-install.md`
   (extern, englisch, Installation). Referenz im Tarball: `README.md`
   (deutsch). Eine deutschsprachige Testanleitung fehlte bislang.
