@@ -13,7 +13,7 @@
 
 ## Kontext
 
-- Der Masterplan legt W1 auf **Stufe A (S1) parallel zum Typing-Kern (S2)**. Die Ein-Stream-Regel verbietet nur parallele Neukanal-Streams, keine parallelen In-Product-Stränge (`docs/management/master-weiterentwicklungsplan.md:34`, `:40`).
+- Der Masterplan legt W1′ auf **Stufe-A-Rest (S1) parallel zum S2-Rest (Typing)** (nicht mehr die ganze Stufe A). Die Ein-Stream-Regel verbietet nur parallele Neukanal-Streams, keine parallelen In-Product-Stränge (`docs/management/master-weiterentwicklungsplan.md:34`, `:40`).
 - Beide Stränge treffen dieselbe Paste-/Overlay-Kette: `PasteInterceptor` und `processPaste` in `src/content/paste-interceptor.ts:95`/`:305`, die Verdrahtung in `src/content/content-script.ts:12`/`:622`, das Overlay über `src/content/review-overlay-controller.ts:50`.
 - S1 ist erste Priorität und nennt `paste-interceptor.ts::processPaste` als Touchpoint (`master-weiterentwicklungsplan.md:46`, `:58`); S2 braucht Composer-Beobachtung und Pre-Send-Gate (`:83`–`:96`). Das Typing-Modell ist noch eine offene Eigentümer-Entscheidung (`:141`).
 - ADR-Nummern: `docs/adr/` enthält 0001–0024; **ADR 0012 existiert und ist angenommen (2026-12-14, Structured Paste Detection)**; höchste vergebene Nummer ist 0024. Der Masterplan referenziert 0012 als Structured-Paste-ADR (`:34`, `:44`). Drei Lanes wollten 0020.

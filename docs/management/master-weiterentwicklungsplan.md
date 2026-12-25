@@ -43,7 +43,7 @@ Die Quellen legen die Reihenfolge je Arbeitsstrom fest; über die Ströme hinweg
 
 **Pfad 1 (Paste-Schutz A+B) ≠ Pfad 2 (Datei-Pre-Scan C = Pivot, anderes Privacy-Modell).** Bindend vor jedem Code: **Schritt 0 — ADR 0012 „Structured paste detection“ (angenommen 2026-12-14)** (1–2 T): trennt A+B von C; C-2 ausdrücklich ausgeschlossen bis eigene Folge-ADR; neue GEPLANT-Zeilen in der Claim-Matrix. Danach gilt: **eine Stufe pro Feature-PR/Release.**
 
-### Stufe A — Excel/TSV zellweise (Status: im Code aktiv, Release offen — A1/A5 offen, 0.7.0 enthält Stufe A nicht, Stand [Unreleased])
+### Stufe A — Excel/TSV zellweise (Status: im Code aktiv, Release offen — A1 offen, A5 teilweise, 0.7.0 enthält Stufe A nicht, Stand [Unreleased])
 
 | Schritt | Inhalt | Aufwand | Exit-Kriterium |
 |---|---|---|---|

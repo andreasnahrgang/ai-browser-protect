@@ -140,4 +140,4 @@ Kein Schutz gegen:
 - `src/background/message-router.ts:203-209` (Audit pro abgeschlossener `DETECT_PII`)
 - `src/shared/audit/types.ts:12-29` (geschlossene Event-Typ-Union), `:93` (`reasonCode`)
 - `docs/plans/cto-decision-file-ownership-and-adr-numbers.md` (ADR-Nummer 0020, Datei-Eigentum S2)
-- `docs/management/master-weiterentwicklungsplan.md:81`, `:141` (Ziel und Eigentümer-Empfehlung)
+- `docs/management/master-weiterentwicklungsplan.md:81`, `:145` (Ziel und Eigentümer-Empfehlung; Zitationskorrektur 2026-12-25: Typing-Modell steht in master-weiterentwicklungsplan.md:145)
