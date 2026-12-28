@@ -86,6 +86,8 @@ skills-lock.json
 docs/issues/
 docs/*.md
 docs/release/public-initial-commit.md
+# Untracked owner-provided corpus candidate (foreign-licensed; see docs/status/golden-set.md)
+golden-set/
 
 # Chrome Web Store screenshot staging — reviewed PNGs stay out of Git by default
 screenshots/

@@ -56,6 +56,8 @@ B0–B2 sind seit 2026-12-10 umgesetzt (typgeprüft, Unit-getestet: 39/39 in `te
 
 **GB2 verbleibend — vier Owner-E2E-Punkte:** (1) echter Copilot-Agent-Deny im vertrauenswürdigen Workspace, (2) echte lefthook/husky-Installation plus `--no-verify`-Dokumentation, (3) Paste-Widget-Verhalten im Editor, (4) CI als Required-Check (Owner-/Reseller-Testschritte). **Ab GB2** darf kanalbezogen „PreToolUse-Deny für Copilot-Agent-Tools" behauptet werden (Preview-Status der Plattform mitgenannt).
 
+- **Owner-E2E-Re-Run je Minor-Release gegen den finalen Stand (Befehl+Exit+Artefakt je Punkt).**
+
 ### 2.4 B3 — Enterprise (3–4 PW, nur bei Konversion aus B2)
 
 - **B3.1 Policy-Rollout:** `AllowedExtensions` + AI-Policies (`ChatMCP`, `ChatAllowedMcpServers`, `ChatAllowManagedHooksOnly`) via ADMX/Intune; Intune-JSON-Falle (single-line string) in der Rollout-Doku. Nachweis: MDM-Rollout in einer Design-Partner-Org demonstriert.

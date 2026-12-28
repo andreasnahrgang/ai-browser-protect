@@ -4,7 +4,7 @@
 
 | Feld | Wert |
 |---|---|
-| Stand | 2026-12-28 (W0.2–W0.6, W1′-Scheibe 1: GB1 inkrementell, Stufe-A-Fixtures, Drop-Parität, B-28-SIEM) |
+| Stand | 2026-12-28 (W0.2–W0.6, W1′-Scheibe 1: GB1 inkrementell, Stufe-A-Fixtures, Drop-Parität, B-28-SIEM; W1′-Scheibe 2: Datei-Drop-Warnung, S2 1.9/1.10, SIEM-Validierung, version.js-Generator) |
 | Basis | 0.7.0 (package.json); Board 187 Arbeitspakete (nicht auflösbar: 125 + 46 = 171), 78 erledigt, 12 bereit; Produktfamilie per ADR 0017 (2026-12-10) |
 | Zweck | Einheitliche, deduplizierte Übersicht über alle geplanten Weiterentwicklungen und deren Schritte |
 | Quellen | Siehe §13; die Quelldokumente bleiben unverändert und sind die Detail-Referenz |
@@ -43,11 +43,11 @@ Die Quellen legen die Reihenfolge je Arbeitsstrom fest; über die Ströme hinweg
 
 **Pfad 1 (Paste-Schutz A+B) ≠ Pfad 2 (Datei-Pre-Scan C = Pivot, anderes Privacy-Modell).** Bindend vor jedem Code: **Schritt 0 — ADR 0012 „Structured paste detection“ (angenommen 2026-12-14)** (1–2 T): trennt A+B von C; C-2 ausdrücklich ausgeschlossen bis eigene Folge-ADR; neue GEPLANT-Zeilen in der Claim-Matrix. Danach gilt: **eine Stufe pro Feature-PR/Release.**
 
-### Stufe A — Excel/TSV zellweise (Status: im Code aktiv, Release offen — A1 offen, A5 teilweise, 0.7.0 enthält Stufe A nicht, Stand [Unreleased])
+### Stufe A — Excel/TSV zellweise (Status: im Code aktiv, Release offen — A1 teilweise (synthetische Fixtures 9246071; App-Captures/Messmatrix offen), A5 teilweise, 0.7.0 enthält Stufe A nicht, Stand [Unreleased])
 
 | Schritt | Inhalt | Aufwand | Exit-Kriterium |
 |---|---|---|---|
-| A1 | Clipboard-Realitäts-Spike: synthetische Fixtures ≥4 Quellsysteme (Excel/LibreOffice/Google Sheets/Numbers) — **offen** | 2–3 T | Fixtures + Erkenntnisse dokumentiert |
+| A1 | Clipboard-Realitäts-Spike: synthetische Fixtures ≥4 Quellsysteme (Excel/LibreOffice/Google Sheets/Numbers) — **teilweise** (synthetische Fixtures umgesetzt, 9246071; App-Captures/Messmatrix offen) | 2–3 T | Fixtures + Erkenntnisse dokumentiert |
 | A2 | Tabellen-Parser via `DOMParser`, keine neue Dependency; Größen-Caps; Fallback nur mit Kennzeichnung — **belegt** | 3–4 T | Parser + Caps + gekennzeichneter Fallback |
 | A3 | WASM-API `detect_company_cells`: zellweise Company-Rules, globales Zeitbudget mit Partial-Scan-Flag; keine neuen kanonischen Audit-Felder — **belegt** | 4–5 T | API + Budget-Flag grün |
 | A4 | Overlay-Tabellenansicht: zellweise Freigabe/Ablehnen, Severity-Lock pro Zelle, a11y — **belegt** | 4–5 T | Review-UI nutzbar |
@@ -76,7 +76,7 @@ C1.1 pdf.js-Spike 3–4 T (Go/No-Go, Offscreen-Document) · C1.2 Textextraktion 
 
 **Nicht geprüft (ausdrücklich offen):** pdf.js-CSP-Spike, Word-HTML-Varianten, ob LLM-Chats Tabellen sinnvoll annehmen. Größte Bedrohung laut Evaluierung: Scope-Creep.
 
-## 5. S2 — Eintippen/Drag&Drop (Strang 1, Public Build, CWS-Prüfung · Status: Kern umgesetzt (1.0–1.4, ADR 0020), Rest 1.5–1.11 ≈ 7–10 PW)
+## 5. S2 — Eintippen/Drag&Drop (Strang 1, Public Build, CWS-Prüfung · Status: Kern umgesetzt (1.0–1.4, ADR 0020), 1.9/1.10 umgesetzt in b42ebbd; Rest: 1.11 Rollout/CWS + Live-E2E ownergeführt, 1.5–1.8/W4 als Ausbau ≈ 7–10 PW)
 
 Ziel: Review-vor-Senden statt nur Paste-Schutz. **Der eigentliche Sicherheitsgewinn ist das Pre-Send-Gate**; DnD und Rich-Editor sind zweite Welle (W4).
 

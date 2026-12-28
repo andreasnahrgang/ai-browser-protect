@@ -235,3 +235,4 @@ Variant selection rules:
 - [ ] Privacy policy and Support URLs resolve on the public GitHub repo.
 - [ ] Screenshots are from the synthetic set only (slice 14).
 - [ ] Sensitive-report email is `pii@dfki.de`.
+- [ ] CI-Run auf Origin mit grünem Build-and-sign-Job geprüft (Quota/Artefakt-Speicher frei)

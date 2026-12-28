@@ -11,7 +11,7 @@
 | Status | **Backlog angelegt** (125 Issues, #3-#127) in [andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets). Phase 0 gestartet. |
 | Ziel | Vom assistiven Public-Beta-Plugin zur enterprisefähigen, administrierbaren und auditierbaren Lösung |
 
-> **Interpretation „Pfeil“:** Jeder Datenfluss/Pfeil in den Architekturdiagrammen (README, `docs/ARCHITECTURE.md`) sowie jedes Modul und jede Dokumentationsaussage wurde gegen den Code geprüft.
+> **Interpretation „Pfeil“:** Jeder Datenfluss/Pfeil in den Architekturdiagrammen (README, `docs/ARCHITECTURE.md` (internes, nicht versioniertes Dokument)) sowie jedes Modul und jede Dokumentationsaussage wurde gegen den Code geprüft.
 
 ---
 
@@ -93,10 +93,10 @@ Legende: ✅ implementiert · 🟡 teilweise/fragil · ❌ fehlt oder kaputt
 | `README.md` | `pnpm`, Git LFS, `pnpm run sbom`, `delivery:edge` | npm/`package-lock.json`, kein `.gitattributes`, kein `sbom`-Script | Doku korrigieren oder Skripte bauen |
 | `README.md` | 983 Tests, 100 % grün | TEST_REPORT: 936/3 failed; Repo: ~748 Testfälle; keine Company-Secrets-Tests | Testreport generieren |
 | `README.md` | Hash-chained Audit-Log | Nicht vorhanden | Implementieren oder entfernen |
-| `docs/ARCHITECTURE.md` | `audit-logger.ts`, `incident-reporter.ts`, `docs/ai-act/risk-management.md` | Fehlen | Wie oben |
-| `docs/ARCHITECTURE.md` | JWT-Refresh, Drift Detection, SIEM | Fehlen | Wie oben |
-| `docs/ARCHITECTURE.md` | „ReviewOverlay mandatory (non-bypassable)“ | „paste-original“ möglich | Enforcement-Entscheidung |
-| `docs/ARCHITECTURE.md` | „AES-256 (OS)“ | Chrome Storage ist nicht durch die Extension AES-256-verschlüsselt | Aussage korrigieren oder Vault verschlüsseln |
+| `docs/ARCHITECTURE.md` (internes, nicht versioniertes Dokument) | `audit-logger.ts`, `incident-reporter.ts`, `docs/ai-act/risk-management.md` | Fehlen | Wie oben |
+| `docs/ARCHITECTURE.md` (internes, nicht versioniertes Dokument) | JWT-Refresh, Drift Detection, SIEM | Fehlen | Wie oben |
+| `docs/ARCHITECTURE.md` (internes, nicht versioniertes Dokument) | „ReviewOverlay mandatory (non-bypassable)“ | „paste-original“ möglich | Enforcement-Entscheidung |
+| `docs/ARCHITECTURE.md` (internes, nicht versioniertes Dokument) | „AES-256 (OS)“ | Chrome Storage ist nicht durch die Extension AES-256-verschlüsselt | Aussage korrigieren oder Vault verschlüsseln |
 | `docs/DEPLOYMENT_B2B.md` | OMA-URI `.../Extensions/{ID}/companySecrets` | Chrome Managed Storage nutzt `3rdparty.extensions.<id>.storage`/Extension-Policy | Gegen Chromium-Policy-Liste verifizieren |
 | `docs/DEPLOYMENT_B2B.md` | CI `ci.yml`, `release.yml` | Existieren nicht | Bauen oder entfernen |
 | `docs/DEPLOYMENT_B2B.md` | Signed CRX, SBOM, SIEM | Nicht vorhanden | Wie oben |

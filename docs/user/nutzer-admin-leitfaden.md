@@ -151,7 +151,7 @@ LiteLLM ist erprobt, aber ohne pauschalen Kompatibilitäts-Claim. Plan:
 ## Weiterführende Dokumente
 
 - `README.md` – Produkt- und Statusübersicht
-- `docs/ARCHITECTURE.md` – Architektur und Threat Model
+- `docs/ARCHITECTURE.md` (internes, nicht versioniertes Dokument) – Architektur und Threat Model
 - `docs/security/company-secrets.md` – Company-Secrets-Leitfaden
 - `docs/security/enterprise-deployment-and-abuse-prevention.md` – Enterprise-Deployment
 - `mcp-server/README.md` – MCP-Server und Hook

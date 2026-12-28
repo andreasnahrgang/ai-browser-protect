@@ -160,7 +160,7 @@ sind damit die besten Kandidaten für kleine, verhaltenserhaltende Schnitte.
 
 Drei Kanäle mit unterschiedlichem NER-Stand: Extension (Transformers.js), Rust/WASM
 (Stub), mcp-server (NER aus, nur Regex). Das ist in Ordnung, solange jede Doku es
-kanalgenau sagt. Zu prüfen: README, `docs/ARCHITECTURE.md`, `mcp-server/README.md`,
+kanalgenau sagt. Zu prüfen: README, `docs/ARCHITECTURE.md` (internes, nicht versioniertes Dokument), `mcp-server/README.md`,
 Claim-Matrix. Eine Matrix „Kanal × Detektor × NER" würde Widersprüche verhindern.
 
 ### 9. Prozess: unfertiger Hook-Arbeitsstand

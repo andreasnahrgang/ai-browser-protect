@@ -64,7 +64,7 @@ Jede öffentliche Aussage und ihre Evidenz. Das README ist die Marketing-Oberfl�
 | Incident-Reporter | **MISSING** | ADR 0007; nicht implementiert |
 | OS-gewrappter Vault-Schlüssel / Idle-Auto-Lock | **OK** | DPAPI/Keychain/libsecret über NMH; Idle-Alarm im Hintergrund; #185 |
 | Tippen (optionale Typing-Review, Standard aus) | **OK (opt-in)** | ComposerObserver/SendGate, ADR 0020, `src/shared/constants.ts:126`; offen: Autofill/Diktat/programmatische Inserts; `docs/status/capability-matrix.md` |
-| IME | **TEILWEISE** | block verhindert, warn gedrosselt (1×/10 s), assistive erlaubt (`src/content/paste-interceptor.ts:320-343`) |
+| IME | **TEILWEISE** | block verhindert, warn gedrosselt (1×/10 s), assistive erlaubt (`src/content/paste-interceptor.ts:352-375`, `handleBeforeInput`) |
 | Datei-/Bild-Drop | **MISSING (Warnung, nicht geprüft)** | Drop mit `DataTransfer.files` zeigt nur eine sichtbare Warnung, ohne Block oder Scan (`src/content/paste-interceptor.ts:288-351`); Dateien bleiben außerhalb des Schutzes |
 | Compliance-Zertifizierung (ISO, EU AI Act, KRITIS/BSI, SOC 2) | **MISSING** | Es existiert keine Zertifizierung, kein Auditbericht und keine Konformitätsbewertung |
 
@@ -108,7 +108,7 @@ Paste- und Drop-Pfad lesen `text/plain` und `text/html` aus demselben Ereignis. 
 
 ## Korrigierte Dokumentationsaussagen
 
-Der Phase-0-Snapshot fand falsche Aussagen im alten README, in `docs/ARCHITECTURE.md` und in `docs/DEPLOYMENT_B2B.md`. Beide Dateien existieren heute im Repository; jede gefundene Aussage wurde korrigiert oder aufgelöst. Das ist mit jeder Aussage geschehen.
+Der Phase-0-Snapshot fand falsche Aussagen im alten README, in `docs/ARCHITECTURE.md` (internes, nicht versioniertes Dokument) und in `docs/DEPLOYMENT_B2B.md`. Beide liegen im Haupt-Checkout, nicht im getrackten Repo; jede gefundene Aussage wurde korrigiert oder aufgelöst. Das ist mit jeder Aussage geschehen.
 
 | Frühere Aussage | Auflösung | Evidenz |
 |---|---|---|

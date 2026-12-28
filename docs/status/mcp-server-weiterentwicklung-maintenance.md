@@ -62,6 +62,8 @@ Die A2-Rampe macht aus der Assistenz deterministische Gates. Bausteine bis GA2:
 
 GA2 schließt die A2-Rampe ab: Hooks ausgerollt, E2E-Verhalten belegt (R2-Regel: Befehl + Exit + Artefakt). **Erst ab GA2** ist der Claim „blockt“ (M3) erlaubt, präzisiert als „PreToolUse-Deny für Shell/Patch/MCP-Tools“. Der Server allein bleibt Assistenz, kein Gate.
 
+- **Owner-E2E-Re-Run je Minor-Release gegen den finalen Stand (Befehl+Exit+Artefakt je Punkt).**
+
 ### 2.4 A3/A4 — konditional (nur bei Konversion)
 
 | Phase | Inhalt | Aufwand |

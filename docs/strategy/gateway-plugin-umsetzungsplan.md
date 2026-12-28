@@ -890,7 +890,7 @@ Nativer Provider in Bifrost Enterprise, gemeinsame Policy-/Audit-Schnittstelle, 
 - `core/schemas/plugin.go`, `core/schemas/redaction.go`, `core/schemas/guardrailmetadata.go`
 
 **PGE**
-- `README.md`, `docs/ARCHITECTURE.md`, `docs/status/claim-matrix.md`
+- `README.md`, `docs/ARCHITECTURE.md` (internes, nicht versioniertes Dokument), `docs/status/claim-matrix.md`
 - `crate/src/ner.rs`, `crate/src/pipeline.rs`
 - `src/offscreen/detection.ts`, `src/offscreen/ner-provider.ts`, `benchmark/detection-harness.ts`
 - `native-messaging-host/README.md`

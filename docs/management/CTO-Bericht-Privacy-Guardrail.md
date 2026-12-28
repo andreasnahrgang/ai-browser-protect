@@ -389,8 +389,8 @@ Zählung: **24 P1** (23 aus dem Haupt-Review + 1 aus dem Doku-Nachlauf), **~119 
 | 16 | „There is no ESLint setup" obwohl Lint-Setup existiert | `docs/developer/releasing.md:82` | ✓ behoben |
 | 17 | „Keine Policy-Signaturverifikation bis A5" obwohl A5 implementiert | `docs/security/policy-admin.md:161` | ✓ behoben |
 | 18 | „Keine Revocation-Liste" obwohl `trusted-keys/revoked.json` existiert | `docs/security/rule-signing.md:134` | ✓ behoben |
-| 19 | Compliance-Mapping überversprechend, drei Evidenzpfade existieren nicht | `docs/ARCHITECTURE.md:360-375` | ✓ behoben (Gap-Analyse) |
-| 20 | Behauptet, `ARCHITECTURE.md`/`DEPLOYMENT_B2B.md` hätten nicht existiert | `docs/status/claim-matrix.md:86` | ✓ behoben |
+| 19 | Compliance-Mapping überversprechend, drei Evidenzpfade existieren nicht | `docs/ARCHITECTURE.md` (internes, nicht versioniertes Dokument):360-375 | ✓ behoben (Gap-Analyse) |
+| 20 | Behauptet, `ARCHITECTURE.md` (internes, nicht versioniertes Dokument)/`DEPLOYMENT_B2B.md` hätten nicht existiert | `docs/status/claim-matrix.md:86` | ✓ behoben |
 | 21 | „Keine SIEM-Weiterleitung" obwohl Stufe 2a implementiert; T34 außerhalb der Tabelle | `docs/security/threat-model-v2.md:135-137` | ✓ behoben |
 | 22 | Durchgängig veraltet: pnpm, Git LFS, Chrome 113+, nicht existierendes `release.yml`, entfernte OMA-URI, `{EXTENSION_ID}` | `docs/DEPLOYMENT_B2B.md:28,32,39,78,223,434,497` | ✓ behoben (vollständig durchgesehen) |
 | 23 | „Siebzig Tage offline" statt 168 Stunden (7 Tage) | `docs/management/executive-summary.md:145` | ✓ behoben |
@@ -447,7 +447,7 @@ Zählung: **24 P1** (23 aus dem Haupt-Review + 1 aus dem Doku-Nachlauf), **~119 
 - `claim-matrix.md:95` Anker-Widerspruch; `:105` SIEM MISSING vs `:62` OK.
 - `README.md:203` „Eight bundled hosts" (tatsächlich vier).
 - `adr/0010:41` widerspricht eigenen Punkten 12/13.
-- `ARCHITECTURE.md:115-117` erfundener `token-refresh`-Alarm; `:135` „5-Stage" mit 6 Stufen; `:390` 120 MB vs 1 GB.
+- `ARCHITECTURE.md` (internes, nicht versioniertes Dokument):115-117 erfundener `token-refresh`-Alarm; `:135` „5-Stage" mit 6 Stufen; `:390` 120 MB vs 1 GB.
 - Veraltete Testzahlen: `test-strategy.md:6`, `metrics.json:5-6`, `mcp-server-a1-status.md:21`, `marketing-claim-matrix.md:78` – der Doku-Guard prüft nur gegen die veraltete `metrics.json`.
 - Browser-Support widersprüchlich (`README.md:61` vs `SUPPORT.md:26` vs `TERMS.md:52`); Repo-Identität dreifach verschieden (`README.md:283`, `chrome-web-store-listing.md:196`, `verifying-artifacts.md:31`).
 - `releasing.md:150` veraltetes Versionsbeispiel; `adr/0003:32` vs `operations.md:284`; `chrome-permissions.md:42`.
@@ -460,7 +460,7 @@ Zählung: **24 P1** (23 aus dem Haupt-Review + 1 aus dem Doku-Nachlauf), **~119 
 - **Popup/Options/UI:** ungenutzte Props/Komponenten (`CardHeading.svelte:2`, `MockResultsCard`, `SampleDetectionCard`); Index-Keys beim Löschen; dreierlei Fehleranzeige (inline/Dialog/`alert`); `PGLogo.svelte:60` Größe wirkungslos; `page-status-chip.ts:92-124` Re-Render; vier Entity-Typen ohne Overlay-Stil; tote CSS-Regeln; Checkbox ohne Label (`EntityRow.svelte:38-44`); keine Komponententests für 37 `.svelte`-Dateien.
 - **Scripts/CI:** Scratch-Zips in `version.js`; tote Overlay-Keys (`build-manifest.js:10,13`); invertierte Bedingung (`package-release.js:116`); ungeprüfter Exit (`admin-cli-sign-smoke.js:91`); CSS-Fehler (`terms-template.js:152,199-201`); Extension-ID 4×; fehlende Flag-Werte; unpinned `pip`; gitignorte `tests-local`; unverdrahtete Skripte (6); Go-Versionen divergent (1.22/1.23/1.27.4); Manifest-Redundanz (`manifest.json:66-67`).
 - **Tests:** eingebettetes Markup statt Fixtures; `cachedRule`-Alias; `Date.now()`-Fixtures; Prosa-Assertions auf CI-YAML; gepinnte CSS-Werte/Asset-Zähler; 16er-Liste statt `ENTITY_TYPES` (`synthetic-pool.test.ts:34-43`); real wirkende Domain in Fixture (`de-anon-banner.test.ts:53-54`); Benchmark-Bericht druckt Span-Text (`report-format.ts:58-82`).
-- **Doku:** `DETECT_PPI` statt `DETECT_PII` (`ARCHITECTURE.md:424`); SIEM-Qualifier (`managing-local-data.md:41`); „future SIEM" (`PRIVACY.md:142-145`); `operations.md` 4× in Evidenzliste; `npm install` vs `npm ci` (`CONTRIBUTING.md:30`); Datumsformat (`TERMS.md:13`); Terminologie-Drift Tenant/Kunde/customer/Firmenregeln; Archiv-Dokumente mit historischen Ständen (MIT statt Apache-2.0, alte Testzahlen, tote Pfade) – Archiv-Vermerk statt Korrektur.
+- **Doku:** `DETECT_PPI` statt `DETECT_PII` (`ARCHITECTURE.md` (internes, nicht versioniertes Dokument):424); SIEM-Qualifier (`managing-local-data.md:41`); „future SIEM" (`PRIVACY.md:142-145`); `operations.md` 4× in Evidenzliste; `npm install` vs `npm ci` (`CONTRIBUTING.md:30`); Datumsformat (`TERMS.md:13`); Terminologie-Drift Tenant/Kunde/customer/Firmenregeln; Archiv-Dokumente mit historischen Ständen (MIT statt Apache-2.0, alte Testzahlen, tote Pfade) – Archiv-Vermerk statt Korrektur.
 
 ---
 
@@ -515,7 +515,7 @@ Damit sind alle getrackten Dateien abgedeckt: Text zeilenweise gelesen bzw. vali
 - **MCP:** Model Context Protocol – Agenten-Werkzeugschnittstelle.
 
 **Quellen im Repository**
-- [README.md](../../README.md) · `docs/ARCHITECTURE.md` (intern) · [Claim-Matrix](../status/claim-matrix.md)
+- [README.md](../../README.md) · `docs/ARCHITECTURE.md` (internes, nicht versioniertes Dokument) · [Claim-Matrix](../status/claim-matrix.md)
 - [Company Secrets](../security/company-secrets.md) · [Regel-Signierung](../security/rule-signing.md) · [Operations](../security/operations.md) · [Audit-Log](../security/audit-log.md)
 - [Threat Model](../security/threat-model-v2.md) · `docs/DEPLOYMENT_B2B.md` (intern)
 - [ADRs](../adr/) · [Package.json](../../package.json) · [CHANGELOG](../../CHANGELOG.md)
