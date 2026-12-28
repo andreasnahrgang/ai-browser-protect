@@ -15,8 +15,9 @@ import { detectPii } from '../../mcp-server/src/engine';
 import { McpFinding, byteSpansToUtf16 } from '../../mcp-server/src/findings';
 import { logPerf } from '../../mcp-server/src/perf';
 import { resolveMode } from '../../mcp-server/src/policy';
-import type { DetectionOptions, PiiSpan } from '../../src/shared/message-types';
+import type { DetectionOptions } from '../../src/shared/message-types';
 import { copilotHookConfig } from './hook/config';
+import { ScanState, scanDocumentState } from './incremental';
 import { offsetsToRange } from './offsets';
 import { redactedPasteText } from './paste';
 import { placeholderAt } from './placeholders';
@@ -39,17 +40,12 @@ const COPILOT_HOOK_FILE = ['.github', 'hooks', 'privacy-guardrail.json'];
 const PRE_COMMIT_SCRIPT = ['.privacy-guardrail', 'pre-commit.mjs'];
 const PASTE_EDIT_KIND = vscode.DocumentDropOrPasteEditKind.Text.append('privacyGuardrail');
 
-interface DocumentScan {
-  /** In-process only, never logged or persisted: needed for placeholder naming. */
-  spans: PiiSpan[];
-  findings: McpFinding[];
-}
-
 interface Session {
   diagnostics: vscode.DiagnosticCollection;
   output: vscode.OutputChannel;
   status: vscode.StatusBarItem;
-  cache: Map<string, DocumentScan>;
+  /** In-process only, never logged or persisted: spans are needed for placeholder naming. */
+  cache: Map<string, ScanState>;
   timers: Map<string, ReturnType<typeof setTimeout>>;
 }
 
@@ -298,10 +294,14 @@ async function scanDocument(document: vscode.TextDocument, kind: 'open' | 'save'
   let findings: McpFinding[] = [];
   let ok = true;
   try {
-    const spans = await detectPii(text, detectionOptions());
-    const units = byteSpansToUtf16(text, spans);
-    findings = toFindings(spans, units);
-    current.cache.set(key, { spans, findings });
+    const outcome = await scanDocumentState(
+      current.cache.get(key),
+      text,
+      detectionOptions(),
+      detectPii
+    );
+    findings = outcome.state.findings;
+    current.cache.set(key, outcome.state);
     current.diagnostics.set(document.uri, toDiagnostics(text, findings));
   } catch (error) {
     ok = false;

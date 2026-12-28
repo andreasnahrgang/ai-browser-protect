@@ -17,6 +17,9 @@
     "Linters",
     "Other"
   ],
+  "scripts": {
+    "bench:scan-latency": "node bench/scan-latency.mjs"
+  },
   "keywords": [
     "pii",
     "privacy",

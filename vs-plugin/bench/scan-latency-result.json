@@ -1,0 +1,101 @@
+{
+  "command": "node vs-plugin/bench/scan-latency.mjs --check",
+  "node": "v22.22.3",
+  "platform": "darwin",
+  "full_runs": 20,
+  "incremental_runs": 100,
+  "options": {
+    "ner_provider": "off",
+    "ner_enabled": false
+  },
+  "results": [
+    {
+      "sample": "small",
+      "bytes": 5019,
+      "findings": 6,
+      "full_scan": {
+        "runs": 20,
+        "p50": 2.96,
+        "p95": 3.32,
+        "min": 2.85,
+        "max": 9.4
+      },
+      "incremental_save": {
+        "runs": 100,
+        "p50": 1.03,
+        "p95": 1.16,
+        "min": 0.9,
+        "max": 1.48,
+        "fallbacks": 0
+      },
+      "unchanged_save": {
+        "runs": 100,
+        "p50": 0,
+        "p95": 0,
+        "min": 0,
+        "max": 0.02
+      },
+      "target_ms": null,
+      "target_met": null
+    },
+    {
+      "sample": "large",
+      "bytes": 49631,
+      "findings": 48,
+      "full_scan": {
+        "runs": 20,
+        "p50": 1051.65,
+        "p95": 1062.42,
+        "min": 1031.82,
+        "max": 1063.8
+      },
+      "incremental_save": {
+        "runs": 100,
+        "p50": 3.12,
+        "p95": 3.85,
+        "min": 2.89,
+        "max": 4.98,
+        "fallbacks": 0
+      },
+      "unchanged_save": {
+        "runs": 100,
+        "p50": 0,
+        "p95": 0,
+        "min": 0,
+        "max": 0
+      },
+      "target_ms": 300,
+      "target_met": true
+    },
+    {
+      "sample": "large_sparse",
+      "bytes": 47643,
+      "findings": 6,
+      "full_scan": {
+        "runs": 20,
+        "p50": 131.58,
+        "p95": 134.3,
+        "min": 130.6,
+        "max": 135.47
+      },
+      "incremental_save": {
+        "runs": 100,
+        "p50": 3,
+        "p95": 3.64,
+        "min": 2.81,
+        "max": 5.69,
+        "fallbacks": 0
+      },
+      "unchanged_save": {
+        "runs": 100,
+        "p50": 0,
+        "p95": 0,
+        "min": 0,
+        "max": 0.01
+      },
+      "target_ms": 150,
+      "target_met": true
+    }
+  ],
+  "exit_code": 0
+}
