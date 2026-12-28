@@ -122,7 +122,7 @@ Binäres Parsen von `.xlsx`/`.docx`/`.pdf`, OCR, Upload-Interception, neue Host-
 
 ## Konsequenzen
 
-- Neue Parser-Module, Caps, zellweise WASM-API mit Statusfeld, Tabellen-Overlay und TSV-Round-Trip; Stufe A zielt auf 0.7.0, Stufe B auf 0.8.0 (`docs/management/master-weiterentwicklungsplan.md:46-69`).
+- Neue Parser-Module, Caps, zellweise WASM-API mit Statusfeld, Tabellen-Overlay und TSV-Round-Trip; Stufe A zielt auf Release 0.7.0 [Unreleased] — Code aktiv seit 2026-12 (siehe `docs/management/master-weiterentwicklungsplan.md:46`), Stufe B auf 0.8.0 (`:61-69`).
 - Das Pack-Schema bleibt unverändert; Regeln laufen pro Zelle. `minExtensionVersion` wird nur angehoben, wenn Packs Zellkontext deklarieren (`docs/status/ai-dokumenten-scan-entwicklungsplan.md:244-246`).
 - Neue Claim-Matrix-Zeilen bleiben **GEPLANT**, bis A7/B5 die Evidenz liefert (`docs/status/claim-matrix.md:112-118`); diese ADR allein ändert keine Claims.
 - Eine Stufe pro Feature-PR/Release (`docs/management/master-weiterentwicklungsplan.md:44`).

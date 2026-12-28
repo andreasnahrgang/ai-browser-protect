@@ -4,7 +4,7 @@
 
 | Feld | Wert |
 |---|---|
-| Stand | 2026-12-22 (Master-Wahrheitskorrektur W0.2; Management-Reporting ergänzt; KI Blocker 2026-12-16; Basis 2026-12-13) |
+| Stand | 2026-12-28 (W0.2–W0.6, Welle B+C; Management-Reporting ergänzt; KI Blocker 2026-12-16; Basis 2026-12-13) |
 | Basis | 0.7.0 (package.json); Board 187 Arbeitspakete (nicht auflösbar: 125 + 46 = 171), 78 erledigt, 12 bereit; Produktfamilie per ADR 0017 (2026-12-10) |
 | Zweck | Einheitliche, deduplizierte Übersicht über alle geplanten Weiterentwicklungen und deren Schritte |
 | Quellen | Siehe §13; die Quelldokumente bleiben unverändert und sind die Detail-Referenz |
@@ -145,7 +145,7 @@ Offene Fragen hierzu: DPO/Legal #23 (LLM-basierte Klassifikation) gilt für alle
 5. **Typing-Modell** — Empfehlung: entprellt + Pre-Send-Gate (open-limits §6) — Status: entschieden per ADR 0020 (Default off).
 6. **mTLS-Custody** — Datei+ACL für Pilot, HSM für Banken (open-limits §6) — Status: entschieden per ADR 0021 (A für Pilot).
 7. **Konsole-Hosting** — Empfehlung: kundengehostet (open-limits §6); **Konsole-Auth** — Empfehlung: OIDC — Status: offen.
-8. **CWS-Enterprise-Build** — off-store (§6 begründet) — Status: offen.
+8. **CWS-Enterprise-Build** — off-store (§6 begründet) — Status: offen → Richtung entschieden 2026-12-28 per Eigentümermandat: Enterprise-Build off-store (E-09, Empfehlung A).
 
 ## 10. Dedupe & aufgelöste Konflikte (Regel: neueres Dokument gewinnt)
 

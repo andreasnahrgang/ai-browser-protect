@@ -18,7 +18,7 @@ The popup, options page, and supported-page status chip are captured against the
 4. Set Chrome zoom to 100%. Use a window size of 1280×800 or 1920×1280 to match Chrome Web Store screenshot sizing (typically 1280×800).
 5. Disable other extensions in the screenshot profile so their badges and overlays cannot leak into shots.
 6. Build the release-candidate extension with `npm run build` and load the unpacked `dist/` via `chrome://extensions` → Load unpacked. Record the build commit and version.
-7. Run `npm run version:check -- 0.2.0` and `npm run check:privacy-boundary` against the build to confirm the captured artifact matches the release candidate.
+7. Run `npm run version:check -- 0.7.0` and `npm run check:privacy-boundary` against the build to confirm the captured artifact matches the release candidate.
 
 ## Capture Procedure
 

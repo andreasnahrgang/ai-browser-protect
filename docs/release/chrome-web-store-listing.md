@@ -1,6 +1,6 @@
 # Chrome Web Store Listing Copy
 
-Upload-ready copy and permission justifications for Privacy Guardrail `0.7.0`. This document mirrors the live Chrome Web Store listing. The Chrome Web Store upload itself remains manual — this document only prepares the text and asset references the operator pastes into the Developer Dashboard.
+Upload-ready copy for the Chrome Web Store listing. Live status is tracked in `docs/status/store-status.json` (currently unknown — no submission yet). Permission justifications for Privacy Guardrail `0.7.0`; the Chrome Web Store upload itself remains manual — this document only prepares the text and asset references the operator pastes into the Developer Dashboard.
 
 ## Item Name
 
@@ -149,10 +149,10 @@ Runs the local PII detection model in an offscreen extension document. Manifest 
 Used for visible extension workflows: opening Privacy/Support/Security and Options pages from the popup, broadcasting settings changes to open supported chat tabs so review behavior stays consistent, and updating the toolbar icon to reflect whether the current tab is a supported site.
 ```
 
-### `alarms` (prepared for the next upload)
+### `alarms`
 
 ```
-The service worker registers recurring alarms at startup: the local identity vault auto-locks after a configurable idle time, and managed deployments keep locally cached company rules fresh. The permission only schedules timers; alarms carry no browsing or page content.
+The service worker registers a periodic company-secrets sync alarm at top level. Without the permission Chrome throws while loading the worker, even when the feature is disabled.
 ```
 
 ### Host permission justification (one combined entry)

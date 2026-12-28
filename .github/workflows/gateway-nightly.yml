@@ -50,11 +50,8 @@ jobs:
             --include config.json \
             --include tokenizer.json \
             --include tokenizer_config.json \
-            --include vocab.txt \
-            --include special_tokens_map.json \
             --include onnx/model.onnx \
             --include onnx/model_quantized.onnx \
-            --include onnx/model_fp16.onnx \
             --local-dir .model-sources/bardsai-eu-pii-anonimization-multilang
 
       - name: Prepare model assets
@@ -64,6 +61,21 @@ jobs:
           npm run convert:model:q4f16:bardsai
           ln -sfn generated/models models
           npm run assets:gateway
+
+      - name: Setup Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      # The gateway loads the WASM engine at runtime; build it before the
+      # gateway service so findEngineDir resolves crate/pkg(-node).
+      - name: Install wasm-bindgen CLI (pinned binary)
+        uses: taiki-e/install-action@v2
+        with:
+          tool: wasm-bindgen-cli@0.2.129
+
+      - name: Build WASM engine
+        run: npm run build:wasm
 
       - name: Build gateway service
         run: npm run build:gateway
