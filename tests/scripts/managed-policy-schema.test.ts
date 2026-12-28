@@ -117,11 +117,10 @@ function validateChromeSchema(node: unknown, path: string, errors: string[]): vo
   }
 
   if (schemaNode.additionalProperties !== undefined) {
-    if (
-      schemaNode.additionalProperties === null ||
-      typeof schemaNode.additionalProperties !== 'object' ||
-      Array.isArray(schemaNode.additionalProperties)
-    ) {
+    if (typeof schemaNode.additionalProperties === 'boolean'
+      || schemaNode.additionalProperties === null
+      || Array.isArray(schemaNode.additionalProperties)
+      || typeof schemaNode.additionalProperties !== 'object') {
       errors.push(`${path}: additionalProperties must be a schema object`);
     } else {
       validateChromeSchema(schemaNode.additionalProperties, `${path}.additionalProperties`, errors);
@@ -163,7 +162,6 @@ describe('managed policy schema', () => {
     expect(schemaText).not.toContain('"default"');
     expect(schemaText).not.toContain('"minLength"');
     expect(schemaText).not.toContain('"maxLength"');
-    expect(schemaText).not.toContain('"additionalProperties": false');
   });
 
   test('covers the settings surface added in P0-03', () => {
@@ -185,7 +183,13 @@ describe('managed policy schema', () => {
     expect(companySecrets.properties.rules.type).toBe('array');
   });
 
-  test('keeps SIEM credentials host-local: only enabled and authMode in the schema', () => {
+  test('exposes the typing review mode as the four allowed values', () => {
+    const typingReview = (schema.properties as Record<string, any>).typingReview;
+    expect(typingReview.type).toBe('string');
+    expect(typingReview.enum).toEqual(['off', 'assistive', 'warn', 'block']);
+  });
+
+  test('keeps SIEM credentials host-local and closes the siem block strictly', () => {
     const siem = (schema.properties as Record<string, any>).siem;
     expect(Object.keys(siem.properties).sort()).toEqual(['authMode', 'enabled']);
     expect(siem.properties.enabled.type).toBe('boolean');
@@ -193,6 +197,7 @@ describe('managed policy schema', () => {
     expect(siem.properties.authMode.enum).toEqual(['bearer', 'mtls']);
     expect(siem.properties.endpoint).toBeUndefined();
     expect(siem.properties.authToken).toBeUndefined();
+    expect(siem.additionalProperties).toBeUndefined();
   });
 
   test('expresses the Local AI timeout as integer enum because Chrome has no null type', () => {

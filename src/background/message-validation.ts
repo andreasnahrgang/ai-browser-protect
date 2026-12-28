@@ -36,6 +36,7 @@ const ALLOWED_CONTEXTS: Record<string, readonly SenderContext[]> = {
   ADAPTER_HEALTH: ['content'],
   GET_COMPANY_SECRETS_STATUS: ['popup', 'options'],
   GET_SIEM_STATUS: ['options'],
+  VALIDATE_SIEM_CONFIG: ['options'],
   ROLLBACK_COMPANY_RULES: ['options'],
   APPLY_DEV_COMPANY_RULES: ['options'],
   CLEAR_DEV_COMPANY_RULES: ['options'],

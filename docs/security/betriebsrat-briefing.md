@@ -30,7 +30,8 @@ Beschäftigten sollen nicht unabsichtlich bei einem KI-Dienst landen.
 - Es schützt nicht lückenlos. Vollständig geprüft und aktiv sind das Einfügen
   (Paste, text/plain) und Text-Drag&Drop; das Eintippen von Text wird nur über
   die optionale Typing-Review abgedeckt (Standard: aus; ADR 0020). Nicht
-  abgedeckt sind Datei-/Bild-Drag&Drop. Strukturierte Tabellen sind im Paste- und
+  abgedeckt sind Datei-/Bild-Drag&Drop (ein solcher Drop wird gewarnt, nicht geprüft).
+  Strukturierte Tabellen sind im Paste- und
   Drop-Pfad aktiv, kein Feature-Flag
   (auditiert 2026-12-28: `paste-interceptor.ts:238-253,288-339`; `check-structured-tables`
   exit 0; 33 Fixtures; siehe `docs/status/capability-matrix.md`).

@@ -11,6 +11,7 @@ import type {
   PiiResultResponse,
   Settings,
   SiemStatusResponse,
+  SiemValidationResponse,
   SystemCompatibilityStatusResponse,
 } from "../shared/message-types";
 import { loadSettings, saveSettings, logFeedback } from "../shared/storage";
@@ -32,7 +33,7 @@ import { CompanyRuleBundleError } from "../shared/company-rule-bundle";
 import { syncCustomSites } from "./custom-sites";
 import { applyCompanyRules, rollbackCompanyRules } from "./company-secrets-sync";
 import { runCompanySecretsSync } from "./company-secrets-lifecycle";
-import { getSiemStatus } from "./siem-status";
+import { getSiemStatus, validateSiemConfig } from "./siem-status";
 import { touchVaultAutoLock } from "./vault-autolock";
 import { persistWarmupOutcome, recordSupportedPageActivity } from "./local-ai-warmup";
 import {
@@ -200,6 +201,8 @@ async function handleMessage(
       return handleGetCompanySecretsStatus(sendResponse);
     case "GET_SIEM_STATUS":
       return handleGetSiemStatus(sendResponse);
+    case "VALIDATE_SIEM_CONFIG":
+      return handleValidateSiemConfig(sendResponse);
     case "ROLLBACK_COMPANY_RULES":
       return handleRollbackCompanyRules(sendResponse);
     case "APPLY_DEV_COMPANY_RULES":
@@ -392,6 +395,12 @@ async function handleGetSiemStatus(sendResponse: SendResponse): Promise<void> {
   const settings = await loadSettings();
   const payload = await getSiemStatus(settings);
   sendResponse({ type: "SIEM_STATUS", payload } satisfies SiemStatusResponse);
+}
+
+async function handleValidateSiemConfig(sendResponse: SendResponse): Promise<void> {
+  const settings = await loadSettings();
+  const payload = await validateSiemConfig(settings);
+  sendResponse({ type: "SIEM_VALIDATION", payload } satisfies SiemValidationResponse);
 }
 
 async function handleRollbackCompanyRules(sendResponse: SendResponse): Promise<void> {

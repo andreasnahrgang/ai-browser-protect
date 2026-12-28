@@ -284,19 +284,19 @@
     },
     {
       "id": "file-image-drop",
-      "atom": "File and image drops are intercepted.",
+      "atom": "File and image drops are scanned or blocked; a warning alone is not protection.",
       "layer": "code",
       "probes": [
         {
           "type": "file-contains",
           "target": "src/content/paste-interceptor.ts",
-          "pattern": "private handleDrop(?:(?!private handleBeforeInput)[\\s\\S])*?\\bfiles\\b"
+          "pattern": "FileReader|getAsFile|readAsText|readAsArrayBuffer|\\.arrayBuffer\\s*\\(|\\bfile\\.text\\s*\\("
         }
       ],
       "expected": false,
       "evidence": {
         "source": "code",
-        "ref": "src/content/paste-interceptor.ts:288-339 (no DataTransfer.files handling)",
+        "ref": "src/content/paste-interceptor.ts:288-351 (file/image drops only call onFileDropWarning and return without preventDefault/stopPropagation or scan; no file reading or blocking; warning is not protection); tests/content/paste-interceptor.test.ts file-drop warning test",
         "verified": true,
         "date": "2026-12-28"
       }

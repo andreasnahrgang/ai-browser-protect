@@ -23,6 +23,8 @@ export type PasteFlowDeps = {
   ) => void;
   /** Visible label for a plain-text fallback; never silent (ADR 0012 §6). */
   onTableFallback?: (message: string) => void;
+  /** Visible warning for an unscanned file/image drop (WP-13). */
+  onFileDropWarning?: (fileCount: number) => void;
   onComposerLookup: (match: ComposerMatch) => void;
   waitForReady: () => Promise<void>;
   onBypassBlocked: (kind: 'drop' | 'ime' | 'detection-error') => void;
@@ -67,6 +69,8 @@ export function createPasteFlow(deps: PasteFlowDeps): PasteFlow {
     },
 
     onTableFallback: (message) => deps.onTableFallback?.(message),
+
+    onFileDropWarning: (fileCount) => deps.onFileDropWarning?.(fileCount),
 
     onError: (error) => {
       scanningIndicator?.stop();

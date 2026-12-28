@@ -17,7 +17,7 @@ allerdings weiter, als die Dokumente an mehreren Stellen behaupten:
 | Fähigkeit | Dokumente sagen | Code sagt | Tatsächliche Lücke |
 |---|---|---|---|
 | Eintippen | nicht abgedeckt | Code vorhanden: `ComposerObserver`/`SendGate`/`TypingReview` (ADR 0020), standardmäßig aus (opt-in) | Autofill, Diktat, programmatische Insertion; Standard aus |
-| Drag&Drop | nicht abgedeckt | `drop`-Capture-Handler für `text/plain` und `text/html`-Tabellen in `src/content/paste-interceptor.ts` (Tabellen-Parität auditiert 2026-12-28) | Datei-/Bild-Drops, Rich-HTML, Editoren, die `drop` nicht als `text/plain`/`text/html` liefern |
+| Drag&Drop | nicht abgedeckt | `drop`-Capture-Handler für `text/plain` und `text/html`-Tabellen in `src/content/paste-interceptor.ts` (Tabellen-Parität auditiert 2026-12-28) | Datei-/Bild-Drops (sichtbare Warnung, kein Scan/Block), Rich-HTML, Editoren, die `drop` nicht als `text/plain`/`text/html` liefern |
 | IME | nicht abgedeckt | `beforeinput`-Handler blockt/warnt bei `insertCompositionText`/`insertFromComposition` | Rich-Editoren, die `preventDefault()` ignorieren; keine vollständige IME-Prüfung |
 | SIEM | Bearer, opt-in, ohne mTLS | mTLS-Config und TLS-Transport in `native-messaging-host/siem/` (ADR 0021), Go-Suite 216 PASS, siem 47 PASS (auditiert 2026-12-22) | Kundenpilot-Nachweis offen; CEF/OCSF offen |
 | Verwaltung | nur CLI + Optionskarten | rudimentär vorhanden (console-api/core/web, UI Login/Status; ADR 0022) | RBAC, Publish-UI, Fleet-Ansicht, Audit-Ansicht, Mehrbenutzerbetrieb; Ausbau W3 offen |

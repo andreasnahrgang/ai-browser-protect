@@ -425,6 +425,40 @@ describe('background message router', () => {
     );
   });
 
+  test('relays VALIDATE_SIEM_CONFIG to the native host and returns metadata only', async () => {
+    const h = await setupHarness({
+      settings: { siem: { enabled: true, authMode: 'mtls' } },
+      nativeResponse: (message) => {
+        if (message.type !== 'VALIDATE_SIEM_CONFIG') return {};
+        return {
+          success: true,
+          siemValidation: {
+            valid: false,
+            errors: ['cert_missing'],
+            warnings: ['cert_expiring'],
+            certFile: 'C:\\pki\\client.pem',
+            authToken: 'must-not-reach-options',
+          },
+        };
+      },
+    });
+
+    const response = await h.send({ type: 'VALIDATE_SIEM_CONFIG' });
+
+    expect(response.type).toBe('SIEM_VALIDATION');
+    expect(response.payload.validation).toEqual({
+      valid: false,
+      errors: ['cert_missing'],
+      warnings: ['cert_expiring'],
+    });
+    expect(JSON.stringify(response.payload)).not.toContain('must-not-reach-options');
+    expect(JSON.stringify(response.payload)).not.toContain('client.pem');
+    expect(chrome.runtime.sendNativeMessage).toHaveBeenCalledWith(
+      'com.privacyguardrail.secrets',
+      { type: 'VALIDATE_SIEM_CONFIG', siem: { enabled: true, authMode: 'mtls' } },
+    );
+  });
+
   test('syncs custom sites', async () => {
     const h = await setupHarness();
     const response = await h.send({ type: 'SYNC_CUSTOM_SITES' });

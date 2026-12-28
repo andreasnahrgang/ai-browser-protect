@@ -634,6 +634,11 @@ const { interceptor } = createPasteFlow({
   onTableDetected: (table, cells, complete, timings) =>
     reviewOverlay.showTable(table, cells, complete, timings),
   onTableFallback: (message) => showIndicator(message, NO_PII_INDICATOR_MS),
+  onFileDropWarning: (fileCount) =>
+    showIndicator(
+      `⚠ File drop not checked (${fileCount} file${fileCount === 1 ? '' : 's'}) — dropped files stay outside Privacy Guardrail`,
+      NO_PII_INDICATOR_MS,
+    ),
   onComposerLookup: statusChip.reportComposerLookup,
   waitForReady: () => pasteInterceptorReady,
   onBypassBlocked: (kind) => {

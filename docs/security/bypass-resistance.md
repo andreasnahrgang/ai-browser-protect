@@ -54,7 +54,7 @@ Fixtures; `node tools/clipboard-spike/parse-sample.mjs --self-check` exit 0; sie
 `docs/status/capability-matrix.md`). Die Grenzen bleiben:
 
 - **Nur Clipboard:** Datei-Uploads, Datei-Drops und `.xlsx`/`.docx`/PDF-Inhalte werden
-  nicht geparst und nicht redigiert.
+  nicht geparst und nicht redigiert; ein Datei-/Bild-Drop zeigt nur eine sichtbare Warnung.
 - Caps: 2.000 Zeilen, 20.000 Zellen, 10.000 Zeichen pro Zelle, 200.000 Zeichen pro
   Tabelle. Eine Tabelle über einem Cap fällt sichtbar auf den Fließtextpfad zurück;
   es wird nie abgeschnitten.
@@ -83,7 +83,8 @@ Kein Text, Kompositionspuffer oder gedroppter Payload gelangt ins Audit-Log.
   Einstellung ab. Alles Tippen zu blockieren würde das Produkt unbenutzbar machen und liegt
   außerhalb des Geltungsbereichs dieser Kontrolle.
 - **Drag-and-Drop von Dateien/Bildern**: `text/plain`- und `text/html`-Tabellen-Drops werden
-  geprüft. Datei-Drops und Datei-Uploads bleiben außerhalb des Geltungsbereichs (ADR 0012).
+  geprüft. Datei-/Bild-Drops werden erkannt und sichtbar gewarnt, aber weder gescannt noch
+  blockiert; Datei-Drops und Datei-Uploads bleiben außerhalb des Geltungsbereichs (ADR 0012).
 - **Andere Apps/Browser, andere Profile, deaktivierte Extension**: clientseitige
   Kontrollen können das nicht verhindern.
 - **Page-Scripts, die Text direkt** in den Composer einfügen, ohne ein

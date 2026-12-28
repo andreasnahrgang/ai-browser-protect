@@ -2,7 +2,7 @@ const fs = require('fs');
 const os = require('os');
 const path = require('path');
 
-const { checkVersion, setVersion } = require('../../scripts/version');
+const { checkVersion, checkVersionSources, setVersion } = require('../../scripts/version');
 
 function writeJson(filePath, value) {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -43,6 +43,28 @@ describe('release version tooling', () => {
     fs.rmSync(tempRoot, { recursive: true, force: true });
   });
 
+  function writeVersionSources(root, { banner = '0.2.0', manifest = '0.2.0' } = {}) {
+    writeJson(path.join(root, 'manifest.json'), { manifest_version: 3, version: manifest });
+    writeJson(path.join(root, 'mcp-server', 'package.json'), { name: 'mcp', version: '0.1.0' });
+    fs.mkdirSync(path.join(root, 'mcp-server', 'src'), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, 'mcp-server', 'src', 'server.ts'),
+      `const SERVER_VERSION = '${banner}';\n`,
+    );
+    writeJson(path.join(root, 'vs-plugin', 'package.json'), { name: 'vs', version: '0.1.0' });
+    fs.mkdirSync(path.join(root, 'gateway-service', 'src'), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, 'gateway-service', 'src', 'server.ts'),
+      `const VERSION = '0.1.0-spike';\n`,
+    );
+    fs.mkdirSync(path.join(root, 'gateway-service', 'helm'), { recursive: true });
+    fs.writeFileSync(
+      path.join(root, 'gateway-service', 'helm', 'Chart.yaml'),
+      'apiVersion: v2\nversion: 0.1.0\nappVersion: "0.6.0"\n',
+    );
+    writeJson(path.join(root, 'console-web', 'package.json'), { name: 'console', version: '0.0.0' });
+  }
+
   test('sets package, lockfile, and manifest versions together', () => {
     setVersion('0.3.0', tempRoot);
 
@@ -51,6 +73,39 @@ describe('release version tooling', () => {
     expect(packageLock.version).toBe('0.3.0');
     expect(packageLock.packages[''].version).toBe('0.3.0');
     expect(JSON.parse(fs.readFileSync(path.join(tempRoot, 'manifest.json'), 'utf8')).version).toBe('0.3.0');
+  });
+
+  test('reports ADR 0024 sources and keeps owner-documented drift non-fatal', () => {
+    writeVersionSources(tempRoot);
+    const result = checkVersionSources({ rootDir: tempRoot });
+
+    expect(result.errors).toEqual([]);
+    expect(result.rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ source: 'package.json:3', version: '0.2.0', status: 'ok (source)' }),
+      expect.objectContaining({ source: 'manifest.json:3', version: '0.2.0', status: 'ok' }),
+      expect.objectContaining({ source: 'mcp-server/src/server.ts:1', version: '0.2.0', status: 'ok' }),
+      expect.objectContaining({ source: 'mcp-server/package.json:3', version: '0.1.0', status: 'ok (package-local)' }),
+      expect.objectContaining({ source: 'gateway-service/src/server.ts:1', version: '0.1.0-spike', status: 'drift(owner-documented)' }),
+      expect.objectContaining({ source: 'gateway-service/helm/Chart.yaml:3', version: '0.6.0', status: 'drift(owner-documented)' }),
+      expect.objectContaining({ source: 'console-web/package.json:3', version: '0.0.0', status: 'ok (package-local)' }),
+    ]));
+    expect(result.notes).toEqual(expect.arrayContaining([
+      expect.stringContaining('owner-documented drift: gateway 0.1.0-spike vs Chart appVersion 0.6.0'),
+    ]));
+  });
+
+  test('fails the inventory on MCP banner or manifest drift from the family version', () => {
+    writeVersionSources(tempRoot, { banner: '0.1.0', manifest: '0.1.3' });
+    const result = checkVersionSources({ rootDir: tempRoot });
+
+    expect(result.errors).toEqual(expect.arrayContaining([
+      'manifest.json version 0.1.3 differs from family 0.2.0',
+      'mcp-server/src/server.ts SERVER_VERSION 0.1.0 differs from family 0.2.0',
+    ]));
+    expect(result.rows).toEqual(expect.arrayContaining([
+      expect.objectContaining({ source: 'manifest.json:3', status: 'drift(unexpected)' }),
+      expect.objectContaining({ source: 'mcp-server/src/server.ts:1', status: 'drift(unexpected)' }),
+    ]));
   });
 
   test('passes when public release metadata is aligned', () => {

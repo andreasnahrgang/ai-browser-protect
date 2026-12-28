@@ -23,7 +23,7 @@ Lokale PII-Erkennung im Editor: Funde beim Öffnen und Speichern, typisierte Pla
 - **Paste ist best-effort, kein Gate.** Das Paste-Widget bietet die redigierte Variante an; „blockt Paste" ist kein Claim. `Ctrl+Shift+V`/Paste-without-formatting-Pfade, Terminal-Paste und die System-Zwischenablage liegen außerhalb der API. Ob der Editor-Provider in der Praxis greift, klärt erst die Eigentümer-E2E-Testanleitung (B2.3).
 - **Nur Copilot-MCP und Copilot-Hooks.** Die Auto-Registrierung gilt für VS Code mit der MCP-API (GA seit 1.102). Die B2-Hooks gelten nur im Copilot-Harness; andere Editoren nutzen die Server-Konfiguration selbst, Agent-Modi dort sind nicht Teil dieses MVPs.
 - **Grenze zu DLP/SAST/Secrets-Scannern:** Das ist kein Ersatz für DLP-, SAST- oder Secrets-Scanner.
-- **Laufzeit (gemessen, ADR 0015 §Messwerte):** ~3 ms bei 5 KB, ~170 ms bei knapp 50 KB mit wenigen Funden, über 1 s bei 50 KB mit vielen Funden. Die 1-MiB-Grenze schützt vor Riesen-Dateien, sie ist kein Zeitbudget: bei großen Dateien ist der Save-Scan spürbar.
+- **Laufzeit (gemessen, ADR 0015 §Messwerte):** ~3 ms bei 5 KB, ~170 ms bei knapp 50 KB mit wenigen Funden, über 1 s bei 50 KB mit vielen Funden. Die 1-MiB-Grenze schützt vor Riesen-Dateien, sie ist kein Zeitbudget: bei großen Dateien ist der Save-Scan spürbar. Der Save-Scan läuft inkrementell (p95 ~4 ms gemessen, `vs-plugin/bench/scan-latency-result.json`); der Kalt-/Vollscan bleibt bei ~0,13–1 s.
 
 ## Konfiguration
 

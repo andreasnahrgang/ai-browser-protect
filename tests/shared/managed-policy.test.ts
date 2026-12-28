@@ -214,6 +214,30 @@ describe('managed policy validation', () => {
     }).errors).toEqual(['Invalid value for policy key "siteEnforcement".']);
   });
 
+  test('validates and locks the typing review mode', () => {
+    for (const mode of ['off', 'assistive', 'warn', 'block']) {
+      expect(validateManagedPolicy({ typingReview: mode })).toEqual({
+        policy: { typingReview: mode },
+        errors: [],
+      });
+    }
+    expect(validateManagedPolicy({ typingReview: 'shout' }).errors).toEqual([
+      'Invalid value for policy key "typingReview".',
+    ]);
+
+    const merged = applyManagedPolicy(
+      { ...DEFAULT_SETTINGS, typingReview: 'off' },
+      {
+        active: true,
+        policy: { typingReview: 'block' },
+        locked: ['typingReview'],
+        errors: [],
+      },
+    );
+    expect(merged.typingReview).toBe('block');
+    expect(stripLockedSettings({ typingReview: 'warn' }, ['typingReview'])).toEqual({});
+  });
+
   test('validates policy-provided custom sites', () => {
     expect(validateManagedPolicy({ customSites: ['chat.example.com', 'ai.example.org'] }).errors).toEqual([]);
     expect(validateManagedPolicy({ customSites: ['https://chat.example.com'] }).errors).toEqual([

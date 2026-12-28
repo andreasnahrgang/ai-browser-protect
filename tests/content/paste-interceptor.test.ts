@@ -18,6 +18,7 @@ describe('PasteInterceptor', () => {
     onNoPii: jest.fn(),
     onPiiDetected: jest.fn(),
     onTableDetected: jest.fn(),
+    onFileDropWarning: jest.fn(),
     onError: jest.fn(),
     onCanceled: jest.fn(),
     onComposerLookup: jest.fn(),
@@ -732,6 +733,39 @@ describe('PasteInterceptor', () => {
     await Promise.resolve();
     expect(callbacks.onAnalyzing).toHaveBeenCalledTimes(1);
     interceptor.stop();
+  });
+
+  it('warns on a file drop without blocking or scanning the files', async () => {
+    const input = document.createElement('div');
+    input.contentEditable = 'true';
+    document.body.append(input);
+    const callbacks = makeCallbacks();
+    const interceptor = new PasteInterceptor({ ...adapter, getInputElement: () => input }, callbacks);
+    interceptor.setEnforcementMode('block');
+    interceptor.start();
+    const pageDropListener = jest.fn();
+    document.addEventListener('drop', pageDropListener);
+
+    const drop = new Event('drop', { bubbles: true, cancelable: true, composed: true }) as DragEvent;
+    Object.defineProperty(drop, 'dataTransfer', {
+      value: {
+        files: [{ name: 'synthetic.txt' }, { name: 'synthetic.png' }],
+        getData: () => '',
+      },
+    });
+    input.dispatchEvent(drop);
+
+    expect(drop.defaultPrevented).toBe(false);
+    expect(pageDropListener).toHaveBeenCalledTimes(1);
+    expect(callbacks.onFileDropWarning).toHaveBeenCalledWith(2);
+    expect(callbacks.onAnalyzing).not.toHaveBeenCalled();
+    expect(callbacks.onError).not.toHaveBeenCalled();
+    expect(callbacks.onBypassBlocked).not.toHaveBeenCalled();
+    expect(chrome.runtime.sendMessage).not.toHaveBeenCalled();
+    await Promise.resolve();
+
+    interceptor.stop();
+    document.removeEventListener('drop', pageDropListener);
   });
 
   it('blocks IME composition in block mode', () => {

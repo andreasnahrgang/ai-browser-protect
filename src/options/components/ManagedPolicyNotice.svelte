@@ -26,6 +26,7 @@
 		clipboardInterceptEnabled: 'Clipboard interception',
 		skipCodeBlocks: 'Skip code blocks',
 		failClosed: 'Fail-closed paste blocking',
+		typingReview: 'Typing review',
 		auditEnabled: 'Local audit log',
 		auditRetentionDays: 'Audit retention (days)',
 		auditMaxEntries: 'Audit maximum entries',

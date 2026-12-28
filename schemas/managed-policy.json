@@ -187,6 +187,12 @@
       "title": "Enforcement Mode",
       "description": "Default behavior when personal data is detected."
     },
+    "typingReview": {
+      "type": "string",
+      "enum": ["off", "assistive", "warn", "block"],
+      "title": "Typing Review",
+      "description": "Pre-send check for typed text: off, assistive, warn, or block. Default off (ADR 0020)."
+    },
     "siteEnforcement": {
       "type": "object",
       "title": "Per-Site Enforcement",

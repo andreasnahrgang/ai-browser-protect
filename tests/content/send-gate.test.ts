@@ -309,6 +309,25 @@ describe('SendGate', () => {
     h.stop();
   });
 
+  it('audits only fixed metadata codes, never typed text or hashes', async () => {
+    const h = setup('block', { spans: [span()] });
+    h.type('Hallo Max Mustermann');
+    h.enter();
+    await flush();
+    h.gate.releaseOriginal();
+
+    const calls = h.audit.mock.calls.map(([arg]) => arg);
+    expect(calls.length).toBeGreaterThan(0);
+    for (const call of calls) {
+      expect(Object.keys(call).sort()).toEqual(['blocked', 'reasonCode', 'severity']);
+      expect(['send-blocked', 'send-override']).toContain(call.reasonCode);
+    }
+    const serialized = JSON.stringify(calls);
+    expect(serialized).not.toContain('Hallo Max Mustermann');
+    expect(serialized).not.toContain(h.observer.hash('Hallo Max Mustermann'));
+    h.stop();
+  });
+
   it('asks before sending in warn mode and audits only a confirmed override', async () => {
     const refused = setup('warn', { spans: [span()], confirm: false });
     refused.type('Hallo Max Mustermann');

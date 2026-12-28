@@ -1,5 +1,5 @@
 import type { Settings } from '../../src/shared/message-types';
-import { getSiemStatus } from '../../src/background/siem-status';
+import { getSiemStatus, validateSiemConfig } from '../../src/background/siem-status';
 import { validateBackgroundMessage } from '../../src/background/message-validation';
 
 const settingsWith = (siem: Settings['siem']): Settings =>
@@ -128,5 +128,75 @@ describe('getSiemStatus', () => {
       .toMatchObject({ ok: true, context: 'options' });
     expect(validateBackgroundMessage({ type: 'GET_SIEM_STATUS' }, contentSender, 'test-extension-id'))
       .toMatchObject({ ok: false, reason: 'sender-not-allowed' });
+    expect(validateBackgroundMessage({ type: 'VALIDATE_SIEM_CONFIG' }, optionsSender, 'test-extension-id'))
+      .toMatchObject({ ok: true, context: 'options' });
+    expect(validateBackgroundMessage({ type: 'VALIDATE_SIEM_CONFIG' }, contentSender, 'test-extension-id'))
+      .toMatchObject({ ok: false, reason: 'sender-not-allowed' });
+  });
+});
+
+describe('validateSiemConfig', () => {
+  beforeEach(() => {
+    jest.resetAllMocks();
+    (globalThis as any).chrome = {
+      runtime: {
+        sendNativeMessage: jest.fn(),
+      },
+    };
+  });
+
+  test('sends only enabled and authMode and whitelists error classes and warnings', async () => {
+    (chrome.runtime.sendNativeMessage as jest.Mock).mockResolvedValue({
+      success: true,
+      siemValidation: {
+        valid: false,
+        errors: ['config_invalid', 'cert_missing', 7],
+        warnings: ['cert_expiring'],
+        certFile: 'C:\\ProgramData\\PrivacyGuardrail\\pki\\client.pem',
+        authToken: 'must-not-reach-options',
+      },
+    });
+
+    const result = await validateSiemConfig(settingsWith({ enabled: true, authMode: 'bearer' }));
+
+    expect(chrome.runtime.sendNativeMessage).toHaveBeenCalledWith(
+      'com.privacyguardrail.secrets',
+      { type: 'VALIDATE_SIEM_CONFIG', siem: { enabled: true, authMode: 'bearer' } },
+    );
+    expect(result).toEqual({
+      validation: {
+        valid: false,
+        errors: ['config_invalid', 'cert_missing'],
+        warnings: ['cert_expiring'],
+      },
+    });
+    expect(JSON.stringify(result)).not.toContain('client.pem');
+    expect(JSON.stringify(result)).not.toContain('must-not-reach-options');
+  });
+
+  test('reports unavailable native messaging, host rejection and invalid payloads', async () => {
+    delete (globalThis as any).chrome.runtime.sendNativeMessage;
+    expect(await validateSiemConfig(settingsWith(undefined))).toEqual({
+      validation: null,
+      error: 'native messaging is unavailable',
+    });
+
+    (globalThis as any).chrome.runtime.sendNativeMessage = jest.fn().mockResolvedValue({
+      success: false,
+      error: 'siem host config is invalid',
+    });
+    expect(await validateSiemConfig(settingsWith(undefined))).toEqual({
+      validation: null,
+      error: 'siem host config is invalid',
+    });
+
+    (globalThis as any).chrome.runtime.sendNativeMessage = jest.fn().mockResolvedValue({
+      success: true,
+      siemValidation: { valid: 'yes' },
+    });
+    expect(await validateSiemConfig(settingsWith(undefined))).toEqual({
+      validation: null,
+      error: 'the host returned an invalid SIEM validation',
+    });
   });
 });

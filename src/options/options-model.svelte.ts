@@ -6,6 +6,7 @@ import type {
   LocalAiUnloadTimeoutMs,
   ReplacementModeSetting,
   Settings,
+  SiemConfigValidation,
   SiemStatus,
   SystemCompatibilityStatus,
 } from '../shared/message-types';
@@ -65,6 +66,8 @@ export type OptionsModel = {
   packStatus: Writable<CompanySecretsPackStatus | null>;
   siemStatus: Writable<SiemStatus | null>;
   siemError: Writable<string | null>;
+  siemValidation: Writable<SiemConfigValidation | null>;
+  siemValidationError: Writable<string | null>;
   allowlistError: Writable<ListError>;
   blocklistError: Writable<ListError>;
   systemCompatibility: Writable<SystemCompatibilityStatus | null>;
@@ -112,6 +115,7 @@ export type OptionsModel = {
   refreshAdapterHealth: () => Promise<void>;
   refreshPackStatus: () => Promise<void>;
   refreshSiemStatus: () => Promise<void>;
+  validateSiemConfig: () => Promise<void>;
   clearRuleDiagnostics: () => Promise<void>;
   testRules: (text: string) => Promise<{ matches: RuleTestMatch[]; error?: string }>;
   grantCustomSite: (host: string) => Promise<boolean>;

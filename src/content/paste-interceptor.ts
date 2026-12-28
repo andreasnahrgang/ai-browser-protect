@@ -66,6 +66,7 @@ export interface PasteInterceptorCallbacks {
   ) => void;
   /** Visible label for a fallback; a fallback is never silent (ADR 0012 §6). */
   onTableFallback?: (message: string) => void;
+  onFileDropWarning?: (fileCount: number) => void; // file/image drop stays unscanned (WP-13)
   onError: (error: string) => void;
   onCanceled: (explicitUserCancel?: boolean) => void;
   onExplicitCancelDecision?: (text: string) => Promise<CanceledPasteDecision> | CanceledPasteDecision;
@@ -284,9 +285,8 @@ export class PasteInterceptor {
       };
     }
   }
-
   private handleDrop = (event: DragEvent): void => {
-    if (!this.enabled) return;
+    if (!this.enabled || this.warnFileDrop(event)) return;
 
     const text = event.dataTransfer?.getData('text/plain') ?? '';
 
@@ -337,6 +337,17 @@ export class PasteInterceptor {
 
     void this.processPaste(text);
   };
+
+  /**
+   * File/image drops stay outside parser and scanner (ADR 0012 "Nicht
+   * Gegenstand"): warn visibly, but never prevent, stop or scan them (WP-13).
+   */
+  private warnFileDrop(event: DragEvent): boolean {
+    const fileCount = event.dataTransfer?.files?.length ?? 0;
+    if (fileCount === 0) return false;
+    this.callbacks.onFileDropWarning?.(fileCount);
+    return true;
+  }
 
   private handleBeforeInput = (event: InputEvent): void => {
     if (!this.enabled) return;

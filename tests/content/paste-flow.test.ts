@@ -35,6 +35,7 @@ function makeFlow() {
     onBypassBlocked: jest.fn(),
     onBypassWarned: jest.fn(),
     onFailClosedBlocked: jest.fn(),
+    onFileDropWarning: jest.fn(),
     onExplicitCancelDecision: jest.fn(async () => 'drop' as const),
   };
   const flow = createPasteFlow(deps);
@@ -65,9 +66,11 @@ describe('createPasteFlow', () => {
     callbacks.onComposerLookup('exact');
     await callbacks.onExplicitCancelDecision();
 
+    callbacks.onFileDropWarning(2);
     expect(deps.onBypassBlocked).toHaveBeenCalledWith('ime');
     expect(deps.onBypassWarned).toHaveBeenCalledWith('drop');
     expect(deps.onFailClosedBlocked).toHaveBeenCalled();
+    expect(deps.onFileDropWarning).toHaveBeenCalledWith(2);
     expect(deps.onComposerLookup).toHaveBeenCalledWith('exact');
     expect(deps.onExplicitCancelDecision).toHaveBeenCalled();
   });

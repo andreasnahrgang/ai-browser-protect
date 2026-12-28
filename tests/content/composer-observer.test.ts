@@ -215,6 +215,14 @@ describe('ComposerObserver', () => {
     expect(unresolved.getSnapshot()).toBeNull();
   });
 
+  it('does not observe a programmatic value change without an input event', () => {
+    const textarea = mount('textarea') as HTMLTextAreaElement;
+    observer.start();
+    textarea.value = 'direkt gesetzt';
+
+    expect(observer.getSnapshot()).toBeNull();
+  });
+
   it('notifies subscribers with each new snapshot and its generation', () => {
     const textarea = mount('textarea');
     const seen: Array<[string, number]> = [];

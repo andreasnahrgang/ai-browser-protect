@@ -1,17 +1,23 @@
 <script lang="ts">
 	import { onMount } from 'svelte';
 	import type { Writable } from 'svelte/store';
-	import type { SiemStatus } from '../../shared/message-types';
+	import type { SiemConfigValidation, SiemStatus } from '../../shared/message-types';
 	import CardHeading from '../../popup/components/CardHeading.svelte';
 
 	let {
 		status,
 		error,
+		validation,
+		validationError,
 		refresh,
+		validate,
 	}: {
 		status: Writable<SiemStatus | null>;
 		error: Writable<string | null>;
+		validation: Writable<SiemConfigValidation | null>;
+		validationError: Writable<string | null>;
 		refresh: () => Promise<void>;
+		validate: () => Promise<void>;
 	} = $props();
 
 	onMount(() => {
@@ -19,6 +25,7 @@
 	});
 
 	let current = $derived($status);
+	let check = $derived($validation);
 
 	function formatTime(value?: string): string {
 		if (!value) return '—';
@@ -40,10 +47,34 @@
 
 		<div class="actions">
 			<button type="button" class="action-btn" onclick={refresh}>Refresh status</button>
+			<button type="button" class="action-btn" onclick={validate}>Validate host config</button>
 		</div>
 
 		{#if $error}
 			<p class="error" role="status">SIEM status unavailable: {$error}</p>
+		{/if}
+
+		{#if $validationError}
+			<p class="error" role="status">SIEM validation unavailable: {$validationError}</p>
+		{/if}
+		{#if check}
+			<p class="summary" role="status">
+				<strong>{check.valid ? 'Host config valid' : 'Host config invalid'}</strong>
+			</p>
+			{#if check.errors?.length || check.warnings?.length}
+				<dl class="facts">
+					{#if check.errors?.length}
+						<dt>Errors</dt>
+						<dd class="mono">{check.errors.join(', ')}</dd>
+					{/if}
+					{#if check.warnings?.length}
+						<dt>Warnings</dt>
+						<dd class="mono">{check.warnings.join(', ')}</dd>
+					{/if}
+				</dl>
+			{/if}
+		{:else if !$validationError}
+			<p class="empty">No host config validation loaded yet.</p>
 		{/if}
 
 		{#if current}
@@ -92,6 +123,8 @@
 	dd { margin: 0; }
 	.mono { font-family: var(--font-mono); font-size: 11px; }
 	.warn { color: #92400e; font-weight: 600; }
+	.summary { margin: 0; font-size: 12px; }
+	.summary strong { font-weight: 600; }
 	.error { margin: 0; color: #991b1b; font-size: 12px; }
 	.empty { margin: 0; color: var(--color-subtle); font-size: 13px; font-style: italic; }
 </style>

@@ -43,6 +43,40 @@ describe('options SIEM status model', () => {
     expect(get(model.siemError)).toBe('siem host config is invalid');
   });
 
+  test('runs the host-local validation through the background message', async () => {
+    (chrome.runtime.sendMessage as jest.Mock).mockResolvedValue({
+      type: 'SIEM_VALIDATION',
+      payload: { validation: { valid: false, errors: ['cert_missing'], warnings: ['cert_expiring'] } },
+    });
+    const model = createSiemModel();
+
+    await model.validateSiemConfig();
+
+    expect(chrome.runtime.sendMessage).toHaveBeenCalledWith({ type: 'VALIDATE_SIEM_CONFIG' });
+    expect(get(model.siemValidation)).toEqual({
+      valid: false,
+      errors: ['cert_missing'],
+      warnings: ['cert_expiring'],
+    });
+    expect(get(model.siemValidationError)).toBeNull();
+  });
+
+  test('surfaces validation errors and transport failures', async () => {
+    const model = createSiemModel();
+
+    (chrome.runtime.sendMessage as jest.Mock).mockResolvedValue({
+      type: 'SIEM_VALIDATION',
+      payload: { validation: null, error: 'the host returned an invalid SIEM validation' },
+    });
+    await model.validateSiemConfig();
+    expect(get(model.siemValidation)).toBeNull();
+    expect(get(model.siemValidationError)).toBe('the host returned an invalid SIEM validation');
+
+    (chrome.runtime.sendMessage as jest.Mock).mockResolvedValue({});
+    await model.validateSiemConfig();
+    expect(get(model.siemValidationError)).toBe('SIEM config validation is unavailable.');
+  });
+
   test('reports an unavailable response shape and transport failure', async () => {
     const model = createSiemModel();
 

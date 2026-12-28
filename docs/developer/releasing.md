@@ -60,7 +60,7 @@ After creating the final release tag, require the expected Git tag as part of th
 npm run version:check -- --require-tag
 ```
 
-The version check validates `package.json`, `package-lock.json`, `manifest.json`, the `CHANGELOG.md` release heading, release archive/checksum naming when files exist under `release/`, and the expected Git tag `v<version>` when `--require-tag` is passed. Without an explicit version argument, it uses the version from `package.json`.
+The version check validates `package.json`, `package-lock.json`, `manifest.json`, the `CHANGELOG.md` release heading, release archive/checksum naming when files exist under `release/`, and the expected Git tag `v<version>` when `--require-tag` is passed. Without an explicit version argument, it uses the version from `package.json`. It also prints the ADR-0024 version-source inventory (`scripts/version.js`): MCP handshake drift from the family version fails, while package-local versions and the owner-documented Gateway/Chart drift are reported without forcing.
 
 ## Validate
 

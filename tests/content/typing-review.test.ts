@@ -103,6 +103,11 @@ describe('TypingReview', () => {
     jest.useRealTimers();
   });
 
+  it('keeps the debounce inside the ADR 0020 latency budget', () => {
+    expect(TYPING_REVIEW_DEBOUNCE_MS).toBeGreaterThanOrEqual(400);
+    expect(TYPING_REVIEW_DEBOUNCE_MS).toBeLessThanOrEqual(600);
+  });
+
   it('sends one detection only after the last input settled', async () => {
     const harness = setup('Hallo Max Mustermann');
 

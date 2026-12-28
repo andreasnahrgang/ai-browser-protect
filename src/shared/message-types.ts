@@ -458,6 +458,20 @@ export interface SiemStatusResponse {
   };
 }
 
+/** Read-only SIEM config validation request from the options page (ADR 0021 §8). */
+export interface ValidateSiemConfigRequest {
+  type: 'VALIDATE_SIEM_CONFIG';
+}
+
+/** Metadata-only SIEM validation result; error classes only, no secrets. */
+export interface SiemValidationResponse {
+  type: 'SIEM_VALIDATION';
+  payload: {
+    validation: SiemConfigValidation | null;
+    error?: string;
+  };
+}
+
 export interface Settings {
   enabled: boolean;
   debug: boolean;
@@ -704,4 +718,6 @@ export type Message =
   | ClearDevCompanyRulesResponse
   | GetSiemStatusRequest
   | SiemStatusResponse
+  | ValidateSiemConfigRequest
+  | SiemValidationResponse
   | VaultActivityRequest;

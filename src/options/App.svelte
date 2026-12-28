@@ -158,7 +158,10 @@ import AuditCard from './components/AuditCard.svelte';
 		<SiemStatusCard
 			status={model.siemStatus}
 			error={model.siemError}
+			validation={model.siemValidation}
+			validationError={model.siemValidationError}
 			refresh={model.refreshSiemStatus}
+			validate={model.validateSiemConfig}
 		/>
 
 		<RuleDiagnosticsCard
