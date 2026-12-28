@@ -26,6 +26,11 @@ COPY --from=build /app/vendor/onnxruntime-web ./vendor/onnxruntime-web
 # NER model assets are not in the repo; mount them at /app/models (or bake them
 # in from prepared assets) when running with PG_GATEWAY_NER=transformers.
 COPY crate/pkg-node ./crate/pkg-node
+# Evidence volume ownership: created as root during build so a fresh named
+# volume inherits node-owned /evidence on first mount (Docker copies image
+# ownership into empty volumes). Without this, the first audit write crashes
+# the process on a root-owned volume.
+RUN mkdir -p /evidence && chown node:node /evidence
 USER node
 EXPOSE 8787
 HEALTHCHECK --interval=30s --timeout=3s --start-period=10s \

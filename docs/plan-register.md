@@ -7,6 +7,7 @@ Stand: 2026-12-22. Konventionen: 1 Eintrag je Plandokument (Status aktiv/archivi
 |---|---|---|---|---|
 | `docs/plans/AI-Chat-DLP-Integrations-und-ISO-Zertifizierungsplan.md` | Plan (Fach-Backlog) | Fach-Backlog (Zeitachse superseded — Masterplan-Wellen gilt) | 2026-12-07 | Dokumentdatum 2026-11-26 |
 | `docs/plans/cto-decision-file-ownership-and-adr-numbers.md` | Plan | aktiv | 2026-12-14 | — |
+| `docs/plans/master-weiterentwicklungsplan-umsetzung.md` | Plan | aktiv | 2026-12-22 | Umsetzungsplan zum Master; Fach-Backlog ohne eigene Zeitachse (Masterplan-Wellen gilt); Entwurf zur Eigentümer-Freigabe |
 | `docs/plans/mcp-server-selbsttest-und-partnerfreigabe.md` | Plan | aktiv | 2026-12-22 | — |
 | `docs/plans/privacy-guardrail-enterprise-plan.md` | Plan (Fach-Backlog) | Fach-Backlog (Zeitachse superseded — Masterplan-Wellen gilt) | 2026-12-07 | Dokumentdatum 2026-11-26 |
 | `docs/plans/s1-a1-clipboard-spike.md` | Plan | aktiv | 2026-12-14 | — |

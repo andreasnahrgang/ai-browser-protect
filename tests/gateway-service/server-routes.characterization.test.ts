@@ -108,6 +108,7 @@ describe('gateway route characterization', () => {
       engine: 'lazy',
       degraded: false,
       ner: true,
+      company: null,
     });
   });
 

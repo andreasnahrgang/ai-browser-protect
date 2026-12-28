@@ -16,6 +16,8 @@ export interface GatewayAuditEvent {
   route: string;
   status: number;
   durationMs: number;
+  /** Correlates audit lines with plugin verdicts (x-pg-request-id). */
+  request_id?: string;
 }
 
 export type GatewayAuditEventInput = Omit<GatewayAuditEvent, 'version' | 'timestamp'>;

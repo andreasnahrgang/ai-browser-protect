@@ -30,6 +30,7 @@ import { SseRestoringTransformer } from './sse-restorer';
 import { PlaceholderStreamRestorer } from './stream-restorer';
 import { createGatewayAuditEmitter } from './audit-emitter';
 import { scanMcpHookInput } from './mcp-hooks';
+import { loadCompanyPackFromEnv, type CompanyPackStatus } from './company-pack';
 import type { DetectionOptions } from '../../src/shared/message-types';
 import { MappingVault, type MappingVaultOptions } from './vault';
 import { HttpError, authorized, json, parseObject, readBody } from './http-utils';
@@ -68,6 +69,10 @@ export interface RawFinding {
   end_byte: number;
   score: number;
   source: string;
+  /** Company-rule findings only; undefined for generic regex spans. */
+  rule_id?: string;
+  severity?: string;
+  custom_entity_type?: string;
 }
 
 /** Runs detection and normalizes byte offsets to UTF-16. Never returns values. */
@@ -81,19 +86,21 @@ export async function analyzeText(
   return spans.flatMap((span, index) => {
     const at = units[index];
     if (!at) return [];
-    return [
-      {
-        entity_type: span.entity_type,
-        start: at.start,
-        end: at.end,
-        start_char: utf16IndexToCodePoint(text, at.start),
-        end_char: utf16IndexToCodePoint(text, at.end),
-        start_byte: span.start,
-        end_byte: span.end,
-        score: Math.round(span.score * 1000) / 1000,
-        source: span.source,
-      },
-    ];
+    const finding: RawFinding = {
+      entity_type: span.entity_type,
+      start: at.start,
+      end: at.end,
+      start_char: utf16IndexToCodePoint(text, at.start),
+      end_char: utf16IndexToCodePoint(text, at.end),
+      start_byte: span.start,
+      end_byte: span.end,
+      score: Math.round(span.score * 1000) / 1000,
+      source: span.source,
+    };
+    if (span.rule_id != null) finding.rule_id = span.rule_id;
+    if (span.severity != null) finding.severity = span.severity;
+    if (span.custom_entity_type != null) finding.custom_entity_type = span.custom_entity_type;
+    return [finding];
   });
 }
 
@@ -330,10 +337,11 @@ interface RouteContext {
   vault: MappingVault | null;
   tenantId: string;
   breaker: CircuitBreaker;
+  companyPack: CompanyPackStatus | null;
 }
 
 async function routeRequest(ctx: RouteContext): Promise<void> {
-  const { req, res, route, token, maxBodyBytes, nerProvider, vault, tenantId, breaker } = ctx;
+  const { req, res, route, token, maxBodyBytes, nerProvider, vault, tenantId, breaker, companyPack } = ctx;
 
   // INTENT (accepted 2026-12-20): health/ready/metrics answer before the auth
   // guard — they expose no secrets and the gateway binds loopback only
@@ -347,6 +355,7 @@ async function routeRequest(ctx: RouteContext): Promise<void> {
       engine: isEngineReady() ? 'loaded' : 'lazy',
       degraded: breaker.isRecovering(),
       ner: Boolean(nerProvider),
+      company: companyPack,
     });
   }
   if (route === 'GET /metrics') {
@@ -477,6 +486,8 @@ export interface GatewayServerOptions {
   vault?: MappingVaultOptions;
   tenantId?: string;
   circuitBreaker?: CircuitBreakerOptions;
+  /** Set by startGateway after loading/verifying the configured company pack. */
+  companyPack?: CompanyPackStatus | null;
 }
 
 function resolveVault(option?: MappingVaultOptions): MappingVault | null {
@@ -507,6 +518,7 @@ export function createGatewayServer(options: GatewayServerOptions = {}): http.Se
     }
   );
   const breaker = new CircuitBreaker(options.circuitBreaker);
+  const companyPack = options.companyPack ?? null;
 
   const logAccess = (requestId: string, route: string, status: number, ms: number): void => {
     if (!accessLog) return;
@@ -519,7 +531,13 @@ export function createGatewayServer(options: GatewayServerOptions = {}): http.Se
   return http.createServer((req, res) => {
     const started = Date.now();
     const route = `${req.method} ${(req.url ?? '/').split('?')[0]}`;
-    const requestId = randomUUID();
+    // Correlate with the bifrost plugin's verdicts: honor its request id
+    // (8-byte hex) when present so both evidence chains are joinable.
+    const incomingRequestId = req.headers['x-pg-request-id'];
+    const requestId =
+      typeof incomingRequestId === 'string' && /^[0-9a-f]{16}$/.test(incomingRequestId)
+        ? incomingRequestId
+        : randomUUID();
     res.setHeader('x-request-id', requestId);
 
     // INTENT (accepted 2026-12-20): rate limiting and the breaker gate answer
@@ -544,7 +562,7 @@ export function createGatewayServer(options: GatewayServerOptions = {}): http.Se
     }
 
     void withTimeout(
-      routeRequest({ req, res, route, token, maxBodyBytes, nerProvider, vault, tenantId, breaker }),
+      routeRequest({ req, res, route, token, maxBodyBytes, nerProvider, vault, tenantId, breaker, companyPack }),
       requestBudgetMs
     )
       .catch((error: unknown) => {
@@ -571,7 +589,7 @@ export function createGatewayServer(options: GatewayServerOptions = {}): http.Se
         const durationMs = Date.now() - started;
         recordMetric(route, res.statusCode, durationMs);
         logAccess(requestId, route, res.statusCode, durationMs);
-        audit.emit({ event: 'request', route, status: res.statusCode, durationMs });
+        audit.emit({ event: 'request', route, status: res.statusCode, durationMs, request_id: requestId });
       });
   });
 }
@@ -624,7 +642,33 @@ export async function startGateway(
       }
     }
   }
-  const server = createGatewayServer(options);
+  // Fail closed: a configured pack that cannot be verified or applied must
+  // prevent startup — the service would otherwise look healthy while its
+  // company rules detect nothing.
+  const companyPack = await loadCompanyPackFromEnv();
+  if (companyPack) {
+    console.error(
+      JSON.stringify({
+        level: 'info',
+        msg: 'company_pack_loaded',
+        pack_id: companyPack.packId,
+        pack_version: companyPack.packVersion,
+        rules_applied: companyPack.appliedRuleCount,
+      })
+    );
+  } else {
+    // M4: company mode must never degrade silently. Fail-closed still holds
+    // for invalid packs (startup throws); an unset env is a deployment choice
+    // that must be visible in logs. The factory stack always sets the env.
+    console.error(
+      JSON.stringify({
+        level: 'warn',
+        msg: 'company_pack_unset',
+        hint: 'PG_GATEWAY_COMPANY_PACK/PG_GATEWAY_COMPANY_TRUST_ROOT not set — company-secret detection is OFF',
+      })
+    );
+  }
+  const server = createGatewayServer({ ...options, companyPack });
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(port, host, () => {
