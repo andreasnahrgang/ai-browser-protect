@@ -1,0 +1,4 @@
+# fixture: synthetic | source: LibreOffice Calc | structure: reconstructed | created: 2026-12-28 | refresh-by: 2027-06-28 | synthetic — never paste real data
+"Zeile 1
+Zeile 2"	"Mit	Tab und ""Zitat"""
+"<tag>& Wert"	Ende

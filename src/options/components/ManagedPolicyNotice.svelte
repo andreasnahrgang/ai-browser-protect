@@ -35,6 +35,7 @@
 		keepLocalAiLoadedWhileActive: 'Keep Local AI loaded',
 		autoWarmLocalAiOnActiveSupportedPage: 'Auto-warm Local AI',
 		companySecrets: 'Company secrets',
+		siem: 'SIEM forwarding',
 	};
 </script>
 

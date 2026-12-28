@@ -1,0 +1,4 @@
+# fixture: synthetic | source: Excel | structure: reconstructed | created: 2026-12-28 | refresh-by: 2027-06-28 | synthetic — never paste real data
+Außen A	Außen B
+Außen C	"Innen 1	Innen 2
+Innen 3	Innen 4"

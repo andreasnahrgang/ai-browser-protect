@@ -202,7 +202,8 @@ Audit-Daten; Endpoint, Bearer-Token und TLS-Material sind host-lokal
   `AUDIT_BATCH`-Nachricht an den Native Messaging Host und rückt den Cursor nur bei einem erfolgreichen Ack vor.
 - Über die Leitung gehen nur `enabled` und `authMode` (`bearer` oder `mtls`). Ein
   Wire-Block mit Endpoint, Token oder Pfaden wird abgelehnt; die Managed-Policy-Felder
-  `endpoint`/`authToken` werden host-seitig nicht verwendet (T50).
+  `endpoint`/`authToken` sind entfernt und werden als unbekannte Schlüssel abgelehnt (T50).
+  Die Options-Seite zeigt den read-only Status über `GET_SIEM_STATUS` (ohne Secrets).
 - Der Host spoolt die Events in einer größenbegrenzten JSONL-Datei (älteste zuerst bei
   Überlauf, Drops gezählt) und leitet sie mit begrenztem exponentiellem Backoff weiter.
   Ein Weiterleitungsfehler fällt auf den Spool zurück; das Ack gelingt trotzdem,

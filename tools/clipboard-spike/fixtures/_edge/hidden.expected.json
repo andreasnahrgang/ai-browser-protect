@@ -1,0 +1,17 @@
+{
+  "kind": "table",
+  "rows": 2,
+  "cols": 2,
+  "matrix": [
+    [
+      "Versteckt Sichtbar",
+      "Offen"
+    ],
+    [
+      "Zwei",
+      "Drei"
+    ]
+  ],
+  "merges": [],
+  "nonEmptyCells": 4
+}

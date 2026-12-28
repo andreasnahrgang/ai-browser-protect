@@ -10,7 +10,7 @@ lässt und wie warn/block-Modi gelten.
 | Pfad | Behandlung |
 |---|---|
 | Paste (Tastatur, Kontextmenü, programmatisches Paste-Event) | Der bestehende Capture-Phase-`paste`-Listener prüft den Text vor der Einfügung. |
-| Drop | Ein Capture-Phase-`drop`-Listener nimmt `text/plain`, verhindert die Standard-Einfügung und führt denselben Review-Flow aus. |
+| Drop | Ein Capture-Phase-`drop`-Listener nimmt `text/plain` und `text/html`, verhindert die Standard-Einfügung und führt denselben Review-Flow aus; strukturierte Tabellen laufen über denselben Tabellenpfad wie Paste. |
 | IME-Komposition | Ein Capture-Phase-`beforeinput`-Listener sieht `insertCompositionText` / `insertFromComposition`. |
 | Kontextmenü-Paste | Chrome löst ein normales `paste`-Event aus, daher läuft es durch denselben Listener. |
 
@@ -44,15 +44,16 @@ Mit aktivem `failClosed` wird ein Drop oder Paste in ein editierbares Ziel, das 
 an eine verifizierte oder plausible Message-Box gebunden werden kann, blockiert, selbst wenn es
 sonst ein verirrter Paste wäre. Der Seitenstatus meldet den blockierten Lookup.
 
-## Strukturierte Pastes (Tabellen)
+## Strukturierte Pastes und Drops (Tabellen)
 
-Ein Tabellen-Paste auf dem Paste-Pfad wird aus `text/html` als Zellmatrix gelesen und
-zellweise geprüft (ADR 0012, Stufe A); der Paste-Interceptor liest `text/plain` und
-`text/html`, und der Tabellenpfad ist aktiv, kein Feature-Flag (auditiert 2026-12-22:
-`paste-interceptor.ts:238-253`; 7 Suiten/95 Tests grün; `check-structured-tables` exit 0;
-siehe `docs/status/capability-matrix.md`). Die Grenzen bleiben:
+Ein Tabellen-Paste oder -Drop wird aus `text/html` als Zellmatrix gelesen und
+zellweise geprüft (ADR 0012, Stufe A); Paste- und Drop-Pfad lesen `text/plain` und
+`text/html`, und der Tabellenpfad ist aktiv, kein Feature-Flag (auditiert 2026-12-28:
+`paste-interceptor.ts:238-253,288-339`; `check-structured-tables` exit 0; 33 synthetische
+Fixtures; `node tools/clipboard-spike/parse-sample.mjs --self-check` exit 0; siehe
+`docs/status/capability-matrix.md`). Die Grenzen bleiben:
 
-- **Nur Einfügen:** Datei-Uploads, Datei-Drops und `.xlsx`/`.docx`/PDF-Inhalte werden
+- **Nur Clipboard:** Datei-Uploads, Datei-Drops und `.xlsx`/`.docx`/PDF-Inhalte werden
   nicht geparst und nicht redigiert.
 - Caps: 2.000 Zeilen, 20.000 Zellen, 10.000 Zeichen pro Zelle, 200.000 Zeichen pro
   Tabelle. Eine Tabelle über einem Cap fällt sichtbar auf den Fließtextpfad zurück;
@@ -81,9 +82,8 @@ Kein Text, Kompositionspuffer oder gedroppter Payload gelangt ins Audit-Log.
   optionale Typing-Review (Standard: aus; ADR 0020) deckt Tippen nur bei aktivierter
   Einstellung ab. Alles Tippen zu blockieren würde das Produkt unbenutzbar machen und liegt
   außerhalb des Geltungsbereichs dieser Kontrolle.
-- **Drag-and-Drop von Dateien/Bildern**: nur `text/plain`-Drops werden geprüft.
-  Datei-Drops und Datei-Uploads bleiben auch mit dem Tabellen-Paste außerhalb des
-  Geltungsbereichs (ADR 0012).
+- **Drag-and-Drop von Dateien/Bildern**: `text/plain`- und `text/html`-Tabellen-Drops werden
+  geprüft. Datei-Drops und Datei-Uploads bleiben außerhalb des Geltungsbereichs (ADR 0012).
 - **Andere Apps/Browser, andere Profile, deaktivierte Extension**: clientseitige
   Kontrollen können das nicht verhindern.
 - **Page-Scripts, die Text direkt** in den Composer einfügen, ohne ein
@@ -98,12 +98,13 @@ machen den Client nicht unumgehbar.
 
 ## Tests
 
-- `tests/content/paste-interceptor.test.ts` — Paste-Hold, Drop-Review, IME-Block
+- `tests/content/paste-interceptor.test.ts`, `tests/content/drop-table-parity.test.ts` — Paste-Hold, Drop-Review, Tabellen-Drop-Parität über 33 Fixtures, IME-Block
   und -Warnung, fail-closed Drop, Composer-Zielbehandlung.
 - `tests/shared/enforcement.test.ts` — Modus- und per-Site-Auflösung.
 - `tests/ui/overlay-cancel.test.ts` — Overlay-Keep-open/Close-Verhalten, wenn der
   Original-Paste verweigert oder erlaubt wird.
 - `tests/content/table-parser.test.ts`, `tests/content/table-redaction.test.ts` —
-  Zellparser, Caps, sichtbarer Fallback, TSV-Round-Trip; die WASM-Zellscans deckt
-  `crate/src/regex_recognizers.rs` ab.
+  Zellparser, Caps, sichtbarer Fallback, TSV-Round-Trip inkl. partial/skipped-Marker;
+  die A1-Fixtures prüft `node tools/clipboard-spike/parse-sample.mjs --self-check`;
+  die WASM-Zellscans deckt `crate/src/regex_recognizers.rs` ab.
 - `docs/security/enforcement-modes.md` — Modus-Semantik und Policy-Locking.

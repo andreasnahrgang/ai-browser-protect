@@ -6,6 +6,7 @@ import type {
   LocalAiUnloadTimeoutMs,
   ReplacementModeSetting,
   Settings,
+  SiemStatus,
   SystemCompatibilityStatus,
 } from '../shared/message-types';
 import { GROUP_NAMES } from '../shared/category-groups';
@@ -36,6 +37,7 @@ import { createAuditModel } from './audit-model';
 import { createPolicyModel } from './policy-model';
 import { createRulesModel } from './rules-model';
 import { createEnforcementModel } from './enforcement-model';
+import { createSiemModel } from './siem-model';
 import type { DebugSystemCheckScenario } from './debug-fixtures';
 import { createBlocklistModel } from './blocklist-model';
 import { VAULT_SESSION_KEY } from '../shared/crypto/vault-key-store';
@@ -61,6 +63,8 @@ export type OptionsModel = {
   ruleDiagnostics: Writable<RuleDiagnosticsSnapshot | null>;
   adapterHealth: Writable<Record<string, AdapterHealthReport>>;
   packStatus: Writable<CompanySecretsPackStatus | null>;
+  siemStatus: Writable<SiemStatus | null>;
+  siemError: Writable<string | null>;
   allowlistError: Writable<ListError>;
   blocklistError: Writable<ListError>;
   systemCompatibility: Writable<SystemCompatibilityStatus | null>;
@@ -107,6 +111,7 @@ export type OptionsModel = {
   refreshRuleDiagnostics: () => Promise<void>;
   refreshAdapterHealth: () => Promise<void>;
   refreshPackStatus: () => Promise<void>;
+  refreshSiemStatus: () => Promise<void>;
   clearRuleDiagnostics: () => Promise<void>;
   testRules: (text: string) => Promise<{ matches: RuleTestMatch[]; error?: string }>;
   grantCustomSite: (host: string) => Promise<boolean>;
@@ -177,6 +182,7 @@ export function createOptionsModel(): OptionsModel {
 
   const audit = createAuditModel({ saveAndBroadcast });
   const rules = createRulesModel();
+  const siem = createSiemModel();
   const enforcement = createEnforcementModel({ saveAndBroadcast });
 
   async function init(): Promise<void> {
@@ -241,6 +247,7 @@ export function createOptionsModel(): OptionsModel {
     ...audit,
 
     ...rules,
+    ...siem,
 
     setVaultAutoLockMinutes: (minutes) => saveAndBroadcast({ vaultAutoLockMinutes: minutes }),
     ...enforcement,

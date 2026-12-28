@@ -185,6 +185,16 @@ describe('managed policy schema', () => {
     expect(companySecrets.properties.rules.type).toBe('array');
   });
 
+  test('keeps SIEM credentials host-local: only enabled and authMode in the schema', () => {
+    const siem = (schema.properties as Record<string, any>).siem;
+    expect(Object.keys(siem.properties).sort()).toEqual(['authMode', 'enabled']);
+    expect(siem.properties.enabled.type).toBe('boolean');
+    expect(siem.properties.authMode.type).toBe('string');
+    expect(siem.properties.authMode.enum).toEqual(['bearer', 'mtls']);
+    expect(siem.properties.endpoint).toBeUndefined();
+    expect(siem.properties.authToken).toBeUndefined();
+  });
+
   test('expresses the Local AI timeout as integer enum because Chrome has no null type', () => {
     const timeout = (schema.properties as Record<string, any>).localAiUnloadTimeoutMs;
 

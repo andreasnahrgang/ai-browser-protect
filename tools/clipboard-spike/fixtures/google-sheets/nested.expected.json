@@ -1,0 +1,17 @@
+{
+  "kind": "table",
+  "rows": 2,
+  "cols": 2,
+  "matrix": [
+    [
+      "Außen A",
+      "Außen B"
+    ],
+    [
+      "Außen C",
+      "Innen 1\tInnen 2\nInnen 3\tInnen 4"
+    ]
+  ],
+  "merges": [],
+  "nonEmptyCells": 4
+}

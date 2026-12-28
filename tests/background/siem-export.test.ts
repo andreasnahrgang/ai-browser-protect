@@ -65,12 +65,7 @@ describe('exportAuditBatchToSiemHost', () => {
     nativeResponse = { success: true, lastSequence: 4 };
 
     const result = await exportAuditBatchToSiemHost(
-      settingsWithSiem({
-        enabled: true,
-        endpoint: 'https://siem.example/ingest',
-        authToken: 'legacy-token',
-        authMode: 'bearer',
-      }),
+      settingsWithSiem({ enabled: true, authMode: 'bearer' }),
     );
 
     expect(result.sent).toBe(true);
@@ -89,7 +84,7 @@ describe('exportAuditBatchToSiemHost', () => {
     expect(storage.get('pg_audit_siem_cursor')).toBe(4);
   });
 
-  test('exports when the endpoint is host-local only', async () => {
+  test('exports when only the opt-in is set (endpoint stays host-local)', async () => {
     markCursorInitialized();
     (loadAuditCheckpoint as jest.Mock).mockResolvedValue({ firstSequence: 1 });
     (loadAuditEventsSince as jest.Mock).mockResolvedValue([{ sequence: 1 }]);
@@ -107,7 +102,7 @@ describe('exportAuditBatchToSiemHost', () => {
     nativeResponse = { success: false, error: 'siem forwarding disabled' };
 
     const result = await exportAuditBatchToSiemHost(
-      settingsWithSiem({ enabled: true, endpoint: 'https://siem.example/ingest' }),
+      settingsWithSiem({ enabled: true }),
     );
 
     expect(result.sent).toBe(false);
@@ -121,7 +116,7 @@ describe('exportAuditBatchToSiemHost', () => {
     (loadAuditEventsSince as jest.Mock).mockResolvedValue([]);
 
     const result = await exportAuditBatchToSiemHost(
-      settingsWithSiem({ enabled: true, endpoint: 'https://siem.example/ingest' }),
+      settingsWithSiem({ enabled: true }),
     );
 
     expect(appendAuditEvent).toHaveBeenCalledWith(
@@ -140,7 +135,7 @@ describe('exportAuditBatchToSiemHost', () => {
     nativeResponse = { success: true, lastSequence: 500 };
 
     await exportAuditBatchToSiemHost(
-      settingsWithSiem({ enabled: true, endpoint: 'https://siem.example/ingest' }),
+      settingsWithSiem({ enabled: true }),
     );
 
     const message = sentMessages[0] as { events: string[]; lastSequence: number };
@@ -157,7 +152,7 @@ describe('exportAuditBatchToSiemHost', () => {
     };
 
     const result = await exportAuditBatchToSiemHost(
-      settingsWithSiem({ enabled: true, endpoint: 'https://siem.example/ingest' }),
+      settingsWithSiem({ enabled: true }),
     );
 
     expect(result.sent).toBe(false);

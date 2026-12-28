@@ -253,34 +253,14 @@ function normalizeSiem(value: unknown): { config?: SiemConfig; errors: string[] 
     if (typeof value.enabled === 'boolean') config.enabled = value.enabled;
     else errors.push('siem.enabled must be a boolean.');
   }
-  if (value.endpoint !== undefined) {
-    if (typeof value.endpoint !== 'string' || value.endpoint.length === 0 || value.endpoint.length > 2048) {
-      errors.push('siem.endpoint must be an HTTPS URL.');
-    } else {
-      try {
-        const parsed = new URL(value.endpoint);
-        if (parsed.protocol !== 'https:' || !parsed.hostname || parsed.username || parsed.password) {
-          errors.push('siem.endpoint must be an HTTPS URL.');
-        } else {
-          config.endpoint = value.endpoint;
-        }
-      } catch {
-        errors.push('siem.endpoint must be an HTTPS URL.');
-      }
-    }
-  }
-  if (value.authToken !== undefined) {
-    if (typeof value.authToken === 'string' && value.authToken.length > 0 && value.authToken.length <= 4096) {
-      config.authToken = value.authToken;
-    } else {
-      errors.push('siem.authToken must be a non-empty string of at most 4096 characters.');
-    }
-  }
   if (value.authMode !== undefined) {
     if (value.authMode === 'bearer' || value.authMode === 'mtls') config.authMode = value.authMode;
     else errors.push('siem.authMode must be "bearer" or "mtls".');
   }
-  const knownSiemKeys = new Set(['enabled', 'endpoint', 'authToken', 'authMode']);
+  // Endpoint, token and certificate material are host-local (ADR 0021 §2).
+  // Only the opt-in and the auth mode belong in policy; anything else,
+  // including legacy endpoint/authToken keys, fails closed as unknown.
+  const knownSiemKeys = new Set(['enabled', 'authMode']);
   for (const key of Object.keys(value)) {
     if (!knownSiemKeys.has(key)) errors.push(`Unknown siem key "${key}".`);
   }
@@ -451,8 +431,9 @@ export function applyManagedPolicy(local: Settings, state: ManagedPolicyState): 
       ...state.policy.aiSiteShield,
     };
   }
-  // SIEM forwarding has no local settings surface; the managed block is the
-  // only source and replaces outright.
+  // SIEM forwarding config has no local settings surface; the managed block is
+  // the only source and replaces outright. Endpoint and token stay host-local
+  // (ADR 0021 §2).
   if (state.policy.siem) {
     merged.siem = { ...state.policy.siem };
   }

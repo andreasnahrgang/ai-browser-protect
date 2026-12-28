@@ -4,12 +4,12 @@ import type { Settings } from '../../src/shared/message-types';
 const baseSettings = { customSites: [], curatedUrls: [] } as unknown as Settings;
 
 describe('managed policy siem block', () => {
-  test('accepts a valid siem block, applies and locks it', () => {
+  test('accepts a valid siem block with enabled and authMode, applies and locks it', () => {
     const { policy, errors } = validateManagedPolicy({
-      siem: { enabled: true, endpoint: 'https://siem.example/ingest', authToken: 'token' },
+      siem: { enabled: true, authMode: 'mtls' },
     });
     expect(errors).toEqual([]);
-    expect(policy.siem).toEqual({ enabled: true, endpoint: 'https://siem.example/ingest', authToken: 'token' });
+    expect(policy.siem).toEqual({ enabled: true, authMode: 'mtls' });
 
     const merged = applyManagedPolicy(baseSettings, {
       ...EMPTY_MANAGED_POLICY_STATE,
@@ -17,14 +17,22 @@ describe('managed policy siem block', () => {
       policy,
       locked: ['siem'],
     });
-    expect(merged.siem).toEqual({ enabled: true, endpoint: 'https://siem.example/ingest', authToken: 'token' });
+    expect(merged.siem).toEqual({ enabled: true, authMode: 'mtls' });
   });
 
-  test('rejects a non-HTTPS endpoint without applying or locking', () => {
+  test('rejects legacy endpoint and authToken keys fail-closed without echoing values', () => {
+    const secret = 'synthetic-token-value';
+    const endpoint = 'https://siem.example/ingest';
     const { policy, errors } = validateManagedPolicy({
-      siem: { enabled: true, endpoint: 'http://siem.example/ingest' },
+      siem: { enabled: true, endpoint, authToken: secret },
     });
-    expect(errors).toEqual(['siem.endpoint must be an HTTPS URL.']);
+
+    expect(errors).toEqual(expect.arrayContaining([
+      'Unknown siem key "endpoint".',
+      'Unknown siem key "authToken".',
+    ]));
+    expect(errors.join(' ')).not.toContain(secret);
+    expect(errors.join(' ')).not.toContain(endpoint);
     expect(policy.siem).toBeUndefined();
   });
 
@@ -49,9 +57,9 @@ describe('managed policy siem block', () => {
   test('an invalid siem block does not block other policy fields', () => {
     const { policy, errors } = validateManagedPolicy({
       failClosed: true,
-      siem: { enabled: true, endpoint: 'ftp://nope' },
+      siem: { enabled: true, authMode: 'none' },
     });
-    expect(errors).toContain('siem.endpoint must be an HTTPS URL.');
+    expect(errors).toContain('siem.authMode must be "bearer" or "mtls".');
     expect(policy.failClosed).toBe(true);
     expect(policy.siem).toBeUndefined();
   });

@@ -1,0 +1,4 @@
+# fixture: synthetic | source: LibreOffice Calc | structure: reconstructed | created: 2026-12-28 | refresh-by: 2027-06-28 | synthetic — never paste real data
+Grüße aus Köln	12,50 €
+東京	😀 emoji
+2026-12-28	Straße 1

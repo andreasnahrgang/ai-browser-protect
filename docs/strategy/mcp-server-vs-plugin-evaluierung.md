@@ -494,7 +494,7 @@ Legende: ✔ deterministisch · ⚠️ assistiv (nutzt der Akteur, greift es nic
 |---|---|---|---|---|---|---|
 | Paste in Web-Chat (ChatGPT/Claude/Gemini) | ✔ (paste only) | ✖ | ✖ | ✖ | ✖ | ✖ |
 | Typing in Web-Chat | ⚠️ (nur mit aktivierter Typing-Review, Standard aus; ADR 0020) | ✖ | ✖ | ✖ | ✖ | ✖ |
-| Text-Drag&Drop in Web-Chat | ✔ (`handleDrop`, `text/plain`) | ✖ | ✖ | ✖ | ✖ | ✖ |
+| Text-/Tabellen-Drag&Drop in Web-Chat | ✔ (`handleDrop`, `text/plain` + `text/html`-Tabellen) | ✖ | ✖ | ✖ | ✖ | ✖ |
 | Datei-/Bild-Drop in Web-Chat | ✖ | ✖ | ✖ | ✖ | ✖ | ✖ |
 | CLI-Agent-Prompt & Tool-Call (Claude Code, Codex, Junie-CLI) | ✖ | ⚠️ (Agent muss Tool rufen) | ✔ | ✖ | ✖ | ⚠️ (nur Commits) |
 | IDE-Agent-Kontext (Copilot, Cursor, AI Assistant lesen Dateien) | ✖ | ⚠️ | ⚠️ | ⚠️ (Scan warnt, kein Gating — Korrektur #312890 siehe Teil 1, Abschnitt 1.4) | ⚠️ (dito) | ✖ |

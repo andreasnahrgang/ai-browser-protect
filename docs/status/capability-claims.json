@@ -51,9 +51,9 @@
       "expected": true,
       "evidence": {
         "source": "code",
-        "ref": "src/content/paste-interceptor.ts:19,238-253; src/content/content-script.ts:634-637; no structured-paste flag in src/shared/constants.ts:87-150; node scripts/checks/check-structured-tables.js exit 0 (5 checks); jest 7 table/paste suites 95 tests exit 0",
+        "ref": "src/content/paste-interceptor.ts:19,238-253; src/content/content-script.ts:634-637; no structured-paste flag in src/shared/constants.ts:87-150; node scripts/checks/check-structured-tables.js exit 0 (5 checks, incl. TSV round-trip); node tools/clipboard-spike/parse-sample.mjs --self-check exit 0 (33 synthetic fixtures); tests/content/table-redaction.test.ts partial/skipped marker round-trip; jest table/paste suites exit 0",
         "verified": true,
-        "date": "2026-12-22"
+        "date": "2026-12-28"
       }
     },
     {
@@ -147,9 +147,9 @@
       "expected": true,
       "evidence": {
         "source": "code",
-        "ref": "src/content/paste-interceptor.ts:142,288-318",
+        "ref": "src/content/paste-interceptor.ts:142,288-339",
         "verified": true,
-        "date": "2026-12-22"
+        "date": "2026-12-28"
       },
       "drift_docs": [
         {
@@ -258,9 +258,9 @@
       "expected": true,
       "evidence": {
         "source": "code",
-        "ref": "src/content/paste-interceptor.ts:288-318",
+        "ref": "src/content/paste-interceptor.ts:288-339",
         "verified": true,
-        "date": "2026-12-22"
+        "date": "2026-12-28"
       }
     },
     {
@@ -274,12 +274,12 @@
           "pattern": "private handleDrop(?:(?!private handleBeforeInput)[\\s\\S])*?parsePastedTable"
         }
       ],
-      "expected": false,
+      "expected": true,
       "evidence": {
         "source": "code",
-        "ref": "src/content/paste-interceptor.ts:288-318 (handleDrop reads text/plain only)",
+        "ref": "src/content/paste-interceptor.ts:288-339 (handleDrop reads text/plain + text/html, parses via parsePastedTable, routes kind=table to processPaste with cellScanInputs, mirrors fallback and block-mode parse-error); tests/content/drop-table-parity.test.ts 37 tests exit 0 (33 fixtures paste/drop parity)",
         "verified": true,
-        "date": "2026-12-22"
+        "date": "2026-12-28"
       }
     },
     {
@@ -296,9 +296,9 @@
       "expected": false,
       "evidence": {
         "source": "code",
-        "ref": "src/content/paste-interceptor.ts:288-318 (no DataTransfer.files handling)",
+        "ref": "src/content/paste-interceptor.ts:288-339 (no DataTransfer.files handling)",
         "verified": true,
-        "date": "2026-12-22"
+        "date": "2026-12-28"
       }
     },
     {

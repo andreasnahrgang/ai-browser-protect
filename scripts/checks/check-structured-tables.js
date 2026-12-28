@@ -240,7 +240,28 @@ function checkRoundTrip() {
   if (mergedReparsed.merges.length !== 0) {
     throw new Error('merges must not survive TSV; only the anchor value does (ADR 0012 §5)');
   }
-  return 'HTML → TSV → cells, redaction and merged tables unchanged';
+
+  // A5: annotated TSV with partial/skipped review markers must round-trip too.
+  const marked = {
+    ...parsed,
+    cells: parsed.cells.map((cell, index) => {
+      if (index === 0) return { ...cell, status: 'partial' };
+      if (index === parsed.cells.length - 1) return { ...cell, status: 'skipped' };
+      return cell;
+    }),
+  };
+  const annotated = redaction.renderTableTsv(marked);
+  if (!annotated.startsWith('# partial: r1c1\n') || !annotated.includes('# skipped: r2c3\n')) {
+    throw new Error('annotated TSV is missing partial/skipped review markers');
+  }
+  const annotatedReparsed = parser.parseTsvTable(annotated);
+  if (annotatedReparsed.kind !== 'table') {
+    throw new Error(`annotated TSV does not reparse: ${annotatedReparsed.reason}`);
+  }
+  if (JSON.stringify(matrixOf(annotatedReparsed)) !== JSON.stringify(matrixOf(parsed))) {
+    throw new Error('annotated TSV round trip changed the matrix');
+  }
+  return 'HTML → TSV → cells, redaction, merged and partial/skipped-marker tables unchanged';
 }
 
 function checkConformance() {

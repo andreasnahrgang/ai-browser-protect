@@ -288,8 +288,14 @@ export class PasteInterceptor {
   private handleDrop = (event: DragEvent): void => {
     if (!this.enabled) return;
 
-    const text = event.dataTransfer?.getData('text/plain');
-    if (!text || text.length < MIN_PASTE_LENGTH) return;
+    const text = event.dataTransfer?.getData('text/plain') ?? '';
+
+    // Same event, same data shape as paste: a data transfer can carry
+    // text/html next to the flat text (ADR 0012 §2). The table decision runs
+    // before the length gate, exactly like handlePaste.
+    const html = event.dataTransfer?.getData('text/html') ?? '';
+    const parsed = html ? parsePastedTable(html, text) : null;
+    if (parsed?.kind !== 'table' && (!text || text.length < MIN_PASTE_LENGTH)) return;
 
     const target = composedTarget(event);
     const adapterInput = this.adapter.getInputElement();
@@ -314,6 +320,21 @@ export class PasteInterceptor {
     if (!adapterOwnsTarget) this.callbacks.onComposerLookup?.('generic');
     else this.callbacks.onComposerLookup?.('adapter');
     this.saveSelection(inputElement);
+
+    if (parsed?.kind === 'table') {
+      void this.processPaste(text, parsed);
+      return;
+    }
+
+    if (parsed?.kind === 'fallback' && parsed.reason !== 'no-table') {
+      if (blocksOriginalPaste(this.enforcementMode) && parsed.reason === 'parse-error') {
+        // Fail closed: an unreadable table must not become an unreviewed insert.
+        this.callbacks.onError('Table could not be read. Paste blocked by policy.');
+        return;
+      }
+      this.callbacks.onTableFallback?.(parsed.message);
+    }
+
     void this.processPaste(text);
   };
 

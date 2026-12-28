@@ -35,6 +35,7 @@ const ALLOWED_CONTEXTS: Record<string, readonly SenderContext[]> = {
   SYNC_CUSTOM_SITES: ['options'],
   ADAPTER_HEALTH: ['content'],
   GET_COMPANY_SECRETS_STATUS: ['popup', 'options'],
+  GET_SIEM_STATUS: ['options'],
   ROLLBACK_COMPANY_RULES: ['options'],
   APPLY_DEV_COMPANY_RULES: ['options'],
   CLEAR_DEV_COMPANY_RULES: ['options'],

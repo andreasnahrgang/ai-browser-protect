@@ -1,0 +1,2 @@
+# fixture: synthetic | source: Excel | structure: reconstructed | created: 2026-12-28 | refresh-by: 2027-06-28 | synthetic — never paste real data
+Nur ein Wert

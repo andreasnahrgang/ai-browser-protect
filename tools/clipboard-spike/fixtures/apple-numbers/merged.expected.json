@@ -1,0 +1,48 @@
+{
+  "kind": "table",
+  "rows": 4,
+  "cols": 3,
+  "matrix": [
+    [
+      "Nord",
+      "Summe",
+      ""
+    ],
+    [
+      "",
+      "10",
+      "20"
+    ],
+    [
+      "Block",
+      "",
+      "Ende"
+    ],
+    [
+      "",
+      "",
+      "Zusatz"
+    ]
+  ],
+  "merges": [
+    {
+      "row": 0,
+      "col": 0,
+      "rowSpan": 2,
+      "colSpan": 1
+    },
+    {
+      "row": 0,
+      "col": 1,
+      "rowSpan": 1,
+      "colSpan": 2
+    },
+    {
+      "row": 2,
+      "col": 0,
+      "rowSpan": 2,
+      "colSpan": 2
+    }
+  ],
+  "nonEmptyCells": 7
+}

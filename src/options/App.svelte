@@ -5,6 +5,7 @@
 	import { createOptionsModel } from './options-model.svelte';
 	import AllowlistCard from './components/AllowlistCard.svelte';
 import AuditCard from './components/AuditCard.svelte';
+	import SiemStatusCard from './components/SiemStatusCard.svelte';
 	import RuleDiagnosticsCard from './components/RuleDiagnosticsCard.svelte';
 	import RuleTestCard from './components/RuleTestCard.svelte';
 	import BlocklistCard from './components/BlocklistCard.svelte';
@@ -152,6 +153,12 @@ import AuditCard from './components/AuditCard.svelte';
 			exportLog={model.exportAudit}
 			clearLog={model.clearAudit}
 			locked={$managed.locked}
+		/>
+
+		<SiemStatusCard
+			status={model.siemStatus}
+			error={model.siemError}
+			refresh={model.refreshSiemStatus}
 		/>
 
 		<RuleDiagnosticsCard

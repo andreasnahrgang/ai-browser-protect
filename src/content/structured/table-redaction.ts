@@ -23,8 +23,8 @@ export interface CellReplacement {
  * A cell whose scan status is not `complete` is named in a comment line in
  * front of the data (`# partial: r3c2`), so it never reads as clean
  * (ADR 0012 §7). A fully scanned table renders without any marker.
- * `parseTsvTable` does not strip `# ` lines yet, so a marked table does not
- * round-trip until the parser handles the comment lines (open point).
+ * `parseTsvTable` drops those marker lines again, so annotated tables
+ * round-trip to the same cell matrix.
  */
 export function renderTableTsv(
   table: ParsedTable,

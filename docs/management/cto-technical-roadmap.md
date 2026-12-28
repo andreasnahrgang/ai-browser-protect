@@ -44,12 +44,12 @@ das Produkt.
 | Lieferkette | Semgrep-SAST, Abhängigkeits-/Geheimnis-Scans, Sigstore-signierte Release-ZIPs und SBOM (CycloneDX), Claim-Matrix-Disziplin im Build | CI-Kette; `docs/release/verifying-artifacts.md` |
 
 Bewusste Grenzen, die im Kundengespräch ehrlich benannt werden: Nicht abgedeckt sind
-Datei-/Bild-Drag&Drop sowie strukturierte Tabellen im Drag&Drop-Pfad; Eintippen wird nur
+Datei-/Bild-Drag&Drop; Eintippen wird nur
 über die optionale Typing-Review abgedeckt (standardmäßig aus; ADR 0020). Vollständig
-geprüft und aktiv sind Einfügen (Paste, text/plain) und Text-Drag&Drop; strukturierte
-Tabellen im Paste-Pfad sind aktiv, kein Feature-Flag (auditiert 2026-12-22:
-`paste-interceptor.ts:238-253`; 7 Suiten/95 Tests grün; `check-structured-tables` exit 0;
-siehe `docs/status/capability-matrix.md`). SIEM-mTLS und die grafische Verwaltungskonsole
+geprüft und aktiv sind Einfügen (Paste, text/plain), Text-Drag&Drop und strukturierte
+Tabellen im Paste- und Drop-Pfad, kein Feature-Flag (auditiert 2026-12-28:
+`paste-interceptor.ts:238-253,288-339`; `check-structured-tables` exit 0; 33 Fixtures;
+24 Suiten/287 Tests grün; siehe `docs/status/capability-matrix.md`). SIEM-mTLS und die grafische Verwaltungskonsole
 sind implementiert und getestet (auditiert 2026-12-22: Go-Suite 216 PASS, siem 47 PASS;
 Konsole 13 Suiten/210 Tests + 15 node-Tests, UI Login/Status; siehe
 `docs/status/capability-matrix.md`). Oberfläche einsprachig englisch, Enterprise-Installation nur

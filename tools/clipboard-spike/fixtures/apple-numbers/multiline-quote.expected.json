@@ -1,0 +1,17 @@
+{
+  "kind": "table",
+  "rows": 2,
+  "cols": 2,
+  "matrix": [
+    [
+      "Zeile 1\nZeile 2",
+      "Mit\tTab und \"Zitat\""
+    ],
+    [
+      "<tag>& Wert",
+      "Ende"
+    ]
+  ],
+  "merges": [],
+  "nonEmptyCells": 4
+}

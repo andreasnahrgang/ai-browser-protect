@@ -1,0 +1,17 @@
+{
+  "kind": "table",
+  "rows": 2,
+  "cols": 2,
+  "matrix": [
+    [
+      "Alpha",
+      "Beta"
+    ],
+    [
+      "Gamma",
+      "Delta & <b>"
+    ]
+  ],
+  "merges": [],
+  "nonEmptyCells": 4
+}

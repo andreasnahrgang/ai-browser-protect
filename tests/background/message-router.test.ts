@@ -30,6 +30,7 @@ async function setupHarness(opts: {
   settings?: Record<string, unknown>;
   systemStatus?: unknown;
   sendMessage?: (message: any) => unknown;
+  nativeResponse?: (message: any) => unknown;
 } = {}): Promise<Harness> {
   jest.resetModules();
   const store: Record<string, unknown> = {
@@ -71,6 +72,9 @@ async function setupHarness(opts: {
       id: 'test-extension-id',
       onMessage: { addListener: jest.fn((fn: MessageListener) => { listener = fn; }) },
       sendMessage,
+      sendNativeMessage: jest.fn(async (_host: string, message: any) =>
+        opts.nativeResponse ? opts.nativeResponse(message) : {}
+      ),
       getURL: jest.fn((path: string) => `chrome-extension://test/${path}`),
     },
     tabs: {
@@ -374,6 +378,50 @@ describe('background message router', () => {
     expect(response).toEqual({ success: true });
     expect(h.store[ADAPTER_HEALTH_STORAGE_KEY]).toEqual(
       expect.objectContaining({ 'chatgpt.com': expect.objectContaining({ status: 'ok' }) }),
+    );
+  });
+
+  test('relays GET_SIEM_STATUS to the native host and returns metadata only', async () => {
+    const h = await setupHarness({
+      settings: { siem: { enabled: true, authMode: 'mtls' } },
+      nativeResponse: (message) => {
+        if (message.type !== 'GET_SIEM_STATUS') return {};
+        return {
+          success: true,
+          siemStatus: {
+            enabled: true,
+            authMode: 'mtls',
+            endpointHost: 'siem.example:443',
+            certPresent: true,
+            certDaysLeft: 45,
+            rotationWarning: false,
+            spoolEntries: 2,
+            spoolDropped: 0,
+            authToken: 'must-not-reach-options',
+            certFile: 'C:\\pki\\client.pem',
+          },
+        };
+      },
+    });
+
+    const response = await h.send({ type: 'GET_SIEM_STATUS' });
+
+    expect(response.type).toBe('SIEM_STATUS');
+    expect(response.payload.status).toEqual({
+      enabled: true,
+      authMode: 'mtls',
+      endpointHost: 'siem.example:443',
+      certPresent: true,
+      certDaysLeft: 45,
+      rotationWarning: false,
+      spoolEntries: 2,
+      spoolDropped: 0,
+    });
+    expect(JSON.stringify(response.payload)).not.toContain('must-not-reach-options');
+    expect(JSON.stringify(response.payload)).not.toContain('client.pem');
+    expect(chrome.runtime.sendNativeMessage).toHaveBeenCalledWith(
+      'com.privacyguardrail.secrets',
+      { type: 'GET_SIEM_STATUS', siem: { enabled: true, authMode: 'mtls' } },
     );
   });
 

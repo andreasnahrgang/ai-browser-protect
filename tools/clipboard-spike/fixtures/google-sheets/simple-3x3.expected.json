@@ -1,0 +1,24 @@
+{
+  "kind": "table",
+  "rows": 3,
+  "cols": 3,
+  "matrix": [
+    [
+      "Muster GmbH",
+      "42",
+      "Alpha"
+    ],
+    [
+      "Beta",
+      "",
+      "Gamma"
+    ],
+    [
+      "Delta",
+      "17",
+      "Epsilon"
+    ]
+  ],
+  "merges": [],
+  "nonEmptyCells": 8
+}

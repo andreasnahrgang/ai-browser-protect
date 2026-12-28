@@ -301,15 +301,24 @@ describe('TSV round-trip (release blocker, ADR 0012 §8)', () => {
 });
 
 describe('annotated TSV round trip', () => {
-  it('reparses annotated TSV by dropping review markers', () => {
+  it('reparses annotated TSV by dropping partial and skipped review markers', () => {
     const parsed = parse(
       table(row('<td>alpha</td><td>beta</td>') + row('<td>gamma</td><td>delta</td>')),
     );
-    const marked = withStatus(parsed, [[0, 0, 'partial']]);
+    const marked = withStatus(parsed, [
+      [0, 0, 'partial'],
+      [1, 1, 'skipped'],
+    ]);
     const annotated = renderTableTsv(marked);
     expect(annotated).toContain('# partial: r1c1');
+    expect(annotated).toContain('# skipped: r2c2');
 
     const stripped = renderTableTsv(marked, [], { annotate: false });
-    expect(parseTsvTable(annotated)).toEqual(parseTsvTable(stripped));
+    const reparsed = parseTsvTable(annotated);
+    expect(reparsed).toEqual(parseTsvTable(stripped));
+    expect(reparsed.kind).toBe('table');
+    if (reparsed.kind === 'table') {
+      expect(matrix(reparsed)).toEqual(matrix(marked));
+    }
   });
 });

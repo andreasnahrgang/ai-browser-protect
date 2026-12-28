@@ -1,145 +1,157 @@
 #!/usr/bin/env node
-// A1 clipboard-spike helper: expand a pasted text/html table into a cell matrix.
-// Not production code. See docs/plans/s1-a1-clipboard-spike.md.
+// A1 clipboard-spike fixture gate (docs/plans/s1-a1-clipboard-spike.md §3.3, §7).
+// Runs the production parser (`parsePastedTable`) over every synthetic fixture
+// and compares its result with the fixture's expected.json. No parser copy and
+// no new dependency: it reuses the same TypeScript loader and transitive jsdom
+// DOMParser that scripts/checks/check-structured-tables.js uses.
 //
 // Usage:
-//   node tools/clipboard-spike/parse-sample.mjs <sample.html>
+//   node tools/clipboard-spike/parse-sample.mjs
 //   node tools/clipboard-spike/parse-sample.mjs --self-check
-//
-// jsdom is not a direct devDependency: it arrives transitively via
-// jest-environment-jsdom (package.json). Run "npm install" first.
+//   node tools/clipboard-spike/parse-sample.mjs <fixture.html>
 
-import { readFileSync } from 'node:fs';
+import assert from 'node:assert/strict';
+import { readdirSync, readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
+import { dirname, join, relative, resolve } from 'node:path';
 import process from 'node:process';
+import { fileURLToPath } from 'node:url';
 
-// Mirrors the A2 caps (ADR 0012 section 5). The spike tool reports a breach
-// instead of truncating.
-const CAPS = { rows: 2000, cells: 20000, chars: 200000, cellChars: 10000 };
+const require = createRequire(import.meta.url);
+const HERE = dirname(fileURLToPath(import.meta.url));
+const FIXTURES = join(HERE, 'fixtures');
+const PARSER = resolve(HERE, '../../src/content/structured/table-parser.ts');
 
-function textOf(cell) {
-  const clone = cell.cloneNode(true);
-  for (const el of clone.querySelectorAll('script, style, template')) el.remove();
-  for (const br of clone.querySelectorAll('br')) br.replaceWith('\n');
-  for (const table of clone.querySelectorAll('table')) {
-    const lines = Array.from(table.rows, (row) =>
-      Array.from(row.cells, (c) => c.textContent || '').join('\t'),
-    );
-    table.replaceWith(lines.join('\n'));
+const SOURCES = ['excel', 'libreoffice-calc', 'google-sheets', 'apple-numbers'];
+const SOURCE_CASES = ['simple-3x3', 'merged', 'multiline-quote', 'unicode-locale', 'single-cell', 'nested'];
+const EDGE_CASES = ['one-row', 'malformed', 'xss', 'hidden', 'many-tables', 'cap-rows', 'cap-cells', 'cap-chars', 'cap-cell-chars'];
+
+const HTML_HEADER = /^<!-- fixture: synthetic \| source: (.+) \| structure: reconstructed \| created: \d{4}-\d{2}-\d{2} \| refresh-by: \d{4}-\d{2}-\d{2} \| synthetic — never paste real data -->$/;
+const SYNTHETIC_WARNING = 'synthetic — never paste real data';
+
+let parserCache = null;
+
+function loadParser() {
+  if (parserCache) return parserCache;
+  if (typeof globalThis.DOMParser !== 'function') {
+    const { JSDOM } = require('jsdom');
+    globalThis.DOMParser = new JSDOM('').window.DOMParser;
   }
-  return (clone.textContent || '')
-    .replace(/\u00A0/g, ' ')
-    .replace(/\r\n?/g, '\n');
-}
-
-function buildGrid(table) {
-  const cells = [];
-  const merges = [];
-  const occupied = new Set();
-  let maxRow = -1;
-  let maxCol = -1;
-  let chars = 0;
-  let expanded = 0;
-  const rows = Array.from(table.rows);
-
-  if (rows.length > CAPS.rows) return { kind: 'cap-exceeded', reason: 'rows' };
-
-  for (let r = 0; r < rows.length; r++) {
-    let c = 0;
-    for (const cell of Array.from(rows[r].cells)) {
-      while (occupied.has(r + ':' + c)) c++;
-      const rowSpan = cell.rowSpan > 0 ? cell.rowSpan : 1; // rowspan=0: spike treats it as 1
-      const colSpan = Math.max(1, cell.colSpan);
-      if (r + rowSpan > CAPS.rows) return { kind: 'cap-exceeded', reason: 'rows' };
-      if (expanded + rowSpan * colSpan > CAPS.cells) {
-        return { kind: 'cap-exceeded', reason: 'cells' };
-      }
-
-      const text = textOf(cell);
-      if (text.length > CAPS.cellChars) return { kind: 'cap-exceeded', reason: 'cell-chars' };
-      chars += text.length;
-      if (chars > CAPS.chars) return { kind: 'cap-exceeded', reason: 'chars' };
-
-      cells.push({ row: r, col: c, text });
-      if (rowSpan > 1 || colSpan > 1) merges.push({ row: r, col: c, rowSpan, colSpan });
-      for (let dr = 0; dr < rowSpan; dr++) {
-        for (let dc = 0; dc < colSpan; dc++) {
-          occupied.add((r + dr) + ':' + (c + dc));
-          if (r + dr > maxRow) maxRow = r + dr;
-          if (c + dc > maxCol) maxCol = c + dc;
-        }
-      }
-      expanded += rowSpan * colSpan;
-      c += colSpan;
-    }
-  }
-
-  const matrix = Array.from({ length: maxRow + 1 }, () => Array(maxCol + 1).fill(''));
-  for (const cell of cells) matrix[cell.row][cell.col] = cell.text;
-  return {
-    kind: 'table',
-    rows: maxRow + 1,
-    cols: maxCol + 1,
-    cells: expanded,
-    chars,
-    merges,
-    matrix,
+  require.extensions['.ts'] ??= (module, filename) => {
+    const ts = require('typescript');
+    const { outputText } = ts.transpileModule(readFileSync(filename, 'utf8'), {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        esModuleInterop: true,
+      },
+      fileName: filename,
+    });
+    module._compile(outputText, filename);
   };
+  parserCache = require(PARSER);
+  return parserCache;
 }
 
-async function parse(html) {
-  let DOMParserImpl;
-  try {
-    const { JSDOM } = await import('jsdom');
-    DOMParserImpl = new JSDOM('').window.DOMParser;
-  } catch {
-    throw new Error('jsdom fehlt: zuerst "npm install" ausführen (transitiv über jest-environment-jsdom).');
+function toExpected(result) {
+  if (result.kind === 'table') {
+    const matrix = Array.from({ length: result.rows }, (_, row) =>
+      Array.from({ length: result.cols }, (_, col) => result.cells[row * result.cols + col]?.text ?? ''),
+    );
+    return {
+      kind: 'table',
+      rows: result.rows,
+      cols: result.cols,
+      matrix,
+      merges: result.merges,
+      nonEmptyCells: result.cells.filter((cell) => cell.text.trim() !== '').length,
+    };
   }
-  const doc = new DOMParserImpl().parseFromString(html, 'text/html');
-  const tables = Array.from(doc.querySelectorAll('table'))
-    .filter((table) => !table.parentElement || !table.parentElement.closest('table'));
-  return tables.map(buildGrid);
+  if (result.kind === 'fallback') {
+    // Matches the documented expected.json shapes: cap breaches keep their
+    // reason; every other fallback is the plan's "no-table" outcome.
+    if (result.reason === 'cap-exceeded') return { kind: 'cap-exceeded', reason: result.cap };
+    return { kind: 'no-table' };
+  }
+  return result;
 }
 
-function assertEqual(actual, expected, label) {
-  const a = JSON.stringify(actual);
-  const e = JSON.stringify(expected);
-  if (a !== e) throw new Error(label + ': erwartet ' + e + ', bekommen ' + a);
+function parseFixture(htmlPath) {
+  const html = readFileSync(htmlPath, 'utf8');
+  const plainPath = htmlPath.replace(/\.html$/, '.plain.txt');
+  const plainRaw = readFileSync(plainPath, 'utf8');
+  const plain = plainRaw.split('\n').slice(1).join('\n').replace(/\n$/, '');
+  const result = loadParser().parsePastedTable(html, plain);
+  return toExpected(result);
 }
 
-const SELF_CHECK = [
-  '<table>',
-  '  <tr><td rowspan="2">A</td><td>B</td><td>C</td></tr>',
-  '  <tr><td colspan="2">D</td></tr>',
-  '  <tr><td>E</td><td>F<br>G</td><td>&amp;&nbsp;H</td></tr>',
-  '</table>',
-].join('\n');
-
-async function selfCheck() {
-  const [grid] = await parse(SELF_CHECK);
-  assertEqual(grid.matrix, [
-    ['A', 'B', 'C'],
-    ['', 'D', ''],
-    ['E', 'F\nG', '& H'],
-  ], 'matrix');
-  assertEqual(grid.merges, [
-    { row: 0, col: 0, rowSpan: 2, colSpan: 1 },
-    { row: 1, col: 1, rowSpan: 1, colSpan: 2 },
-  ], 'merges');
-  console.log('self-check ok');
+function checkProvenance(htmlPath) {
+  const htmlLines = readFileSync(htmlPath, 'utf8').split('\n');
+  const match = htmlLines[0]?.match(HTML_HEADER);
+  if (!match) throw new Error('line 1 is not the synthetic provenance header');
+  const plainPath = htmlPath.replace(/\.html$/, '.plain.txt');
+  const plainFirst = readFileSync(plainPath, 'utf8').split('\n')[0];
+  if (!plainFirst.startsWith(`# fixture: synthetic | source: ${match[1]} | structure: reconstructed | created: `)) {
+    throw new Error('plain fixture line 1 is not the matching synthetic provenance header');
+  }
+  if (!plainFirst.includes(SYNTHETIC_WARNING)) {
+    throw new Error(`plain fixture line 1 is missing "${SYNTHETIC_WARNING}"`);
+  }
 }
 
-async function main() {
+function checkFixture(htmlPath) {
+  checkProvenance(htmlPath);
+  const expectedPath = htmlPath.replace(/\.html$/, '.expected.json');
+  const expected = JSON.parse(readFileSync(expectedPath, 'utf8'));
+  const actual = parseFixture(htmlPath);
+  assert.deepStrictEqual(actual, expected);
+  const label = relative(FIXTURES, htmlPath);
+  console.log(`PASS ${label}`);
+}
+
+function checkManifest() {
+  const htmlFiles = [];
+  for (const source of SOURCES) {
+    for (const name of SOURCE_CASES) htmlFiles.push(join(FIXTURES, source, `${name}.html`));
+  }
+  for (const name of EDGE_CASES) htmlFiles.push(join(FIXTURES, '_edge', `${name}.html`));
+  const onDisk = [];
+  const walk = (dir) => {
+    for (const entry of readdirSync(dir, { withFileTypes: true })) {
+      const abs = join(dir, entry.name);
+      if (entry.isDirectory()) walk(abs);
+      else if (entry.name.endsWith('.html')) onDisk.push(abs);
+    }
+  };
+  walk(FIXTURES);
+  const extra = onDisk.filter((file) => !htmlFiles.includes(file));
+  if (extra.length > 0) throw new Error(`unexpected fixture file(s): ${extra.map((f) => relative(FIXTURES, f)).join(', ')}`);
+  return htmlFiles;
+}
+
+function selfCheck() {
+  const htmlFiles = checkManifest();
+  for (const htmlPath of htmlFiles) checkFixture(htmlPath);
+  console.log(`self-check ok: ${htmlFiles.length} synthetic fixtures match expected.json`);
+}
+
+function main() {
   const arg = process.argv[2];
-  if (!arg) {
-    console.error('usage: node tools/clipboard-spike/parse-sample.mjs <sample.html> | --self-check');
-    process.exit(2);
-  }
-  if (arg === '--self-check') {
-    await selfCheck();
+  if (!arg || arg === '--self-check') {
+    selfCheck();
     return;
   }
-  const results = await parse(readFileSync(arg, 'utf8'));
-  console.log(JSON.stringify(results, null, 2));
+  const htmlPath = resolve(arg);
+  const expectedPath = htmlPath.replace(/\.html$/, '.expected.json');
+  const result = parseFixture(htmlPath);
+  console.log(JSON.stringify(result, null, 2));
+  const expected = JSON.parse(readFileSync(expectedPath, 'utf8'));
+  assert.deepStrictEqual(result, expected, `${arg} does not match expected.json`);
 }
 
-await main();
+try {
+  main();
+} catch (error) {
+  console.error(error instanceof Error ? error.message : String(error));
+  process.exitCode = 1;
+}

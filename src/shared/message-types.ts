@@ -411,10 +411,6 @@ export type LocalAiUnloadTimeoutMs = 60_000 | 300_000 | 600_000 | 1_800_000 | nu
  */
 export interface SiemConfig {
   enabled: boolean;
-  /** Managed policy only; host-local since ADR 0021 §2, never sent on the wire. */
-  endpoint?: string;
-  /** Managed policy only; host-local since ADR 0021 §2, never sent on the wire. */
-  authToken?: string;
   /** ADR 0021 E3: the host defaults an omitted mode to "bearer". */
   authMode?: 'bearer' | 'mtls';
 }
@@ -446,6 +442,20 @@ export interface SiemConfigValidation {
   valid: boolean;
   errors?: string[];
   warnings?: string[];
+}
+
+/** Read-only SIEM status request from the options page (ADR 0021 §8). */
+export interface GetSiemStatusRequest {
+  type: 'GET_SIEM_STATUS';
+}
+
+/** Metadata-only SIEM status; no token, path, key or certificate body. */
+export interface SiemStatusResponse {
+  type: 'SIEM_STATUS';
+  payload: {
+    status: SiemStatus | null;
+    error?: string;
+  };
 }
 
 export interface Settings {
@@ -692,4 +702,6 @@ export type Message =
   | ApplyDevCompanyRulesResponse
   | ClearDevCompanyRulesRequest
   | ClearDevCompanyRulesResponse
+  | GetSiemStatusRequest
+  | SiemStatusResponse
   | VaultActivityRequest;

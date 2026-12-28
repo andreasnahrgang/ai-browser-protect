@@ -423,21 +423,17 @@
     "siem": {
       "type": "object",
       "title": "SIEM Forwarding",
-      "description": "Optional forwarding of metadata-only audit events to an authenticated webhook through the native messaging host. Opt-in; default off (ADR 0007 stage 2).",
+      "description": "Optional forwarding of metadata-only audit events through the native messaging host. Opt-in; default off. Endpoint, token and certificate material are host-local (ADR 0021 §2); policy carries only the opt-in and auth mode.",
       "properties": {
         "enabled": {
           "type": "boolean",
           "title": "SIEM Forwarding"
         },
-        "endpoint": {
+        "authMode": {
           "type": "string",
-          "title": "Webhook HTTPS URL",
-          "description": "The SIEM ingestion endpoint. Required when enabled."
-        },
-        "authToken": {
-          "type": "string",
-          "title": "Bearer Token",
-          "description": "Optional bearer token for the endpoint. The extension enforces a 4096-character limit."
+          "title": "SIEM Authentication Mode",
+          "description": "Wire auth mode sent to the host: \"bearer\" or \"mtls\". Omitted defaults to \"bearer\" (ADR 0021 E3).",
+          "enum": ["bearer", "mtls"]
         }
       }
     }
