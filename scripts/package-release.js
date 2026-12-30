@@ -188,14 +188,20 @@ function createReleasePackage(options = {}) {
     };
   }
 
-  const zipEntries = cws
-    ? entries.map((entry) =>
-        entry.relativePath === 'manifest.json'
-          ? { ...entry, content: stripManifestKey(entry.absolutePath) }
-          : entry
-      )
-    : entries;
+  // Never ship a manifest `key` in a release archive: Chrome Web Store rejects
+  // such uploads ("key" field not allowed) and every store/managed deployment
+  // must be safe to upload as-is.
+  const zipEntries = entries.map((entry) =>
+    entry.relativePath === 'manifest.json'
+      ? { ...entry, content: stripManifestKey(entry.absolutePath) }
+      : entry
+  );
   writeZip(zipEntries, zipPath);
+  const packagedManifest = JSON.parse(new AdmZip(zipPath).readFile('manifest.json').toString('utf8'));
+  if ('key' in packagedManifest) {
+    fs.rmSync(zipPath, { force: true });
+    throw new Error('Refusing to package a manifest containing "key"; Chrome Web Store rejects it.');
+  }
   const checksum = sha256File(zipPath);
   fs.writeFileSync(checksumPath, `${checksum}  ${fileName}\n`);
 

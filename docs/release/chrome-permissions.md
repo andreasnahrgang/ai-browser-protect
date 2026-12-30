@@ -17,7 +17,7 @@ The check fails if the manifest adds unsupported host permissions, restores the 
 The extension ships in two variants:
 
 - **Public build** (`npm run build:ext`) — `manifest.json`, name `Privacy Guardrail`, extension ID `gpjhocajjbfabmaamiabdnnmckfapbkl`. Permissions: `storage`, `offscreen`, `tabs`, `alarms`; fixed host permissions for the four built-in chat sites. No native messaging, no `scripting`, no optional host permissions, and no managed policy schema.
-- **Enterprise build** (`npm run build:ext:enterprise`) — merges `manifest.enterprise.json` on top of `manifest.json`, name `ai browser protect`, extension ID `kbjpjdaankeccmhcpkcleimcmhlahhlk`. Adds `nativeMessaging`, `scripting`, optional host permissions `https://*/*`, and the managed policy schema.
+- **Enterprise build** (`npm run build:ext:enterprise`) — merges `manifest.enterprise.json` on top of `manifest.json`, name `ai browser protect`, keyless (the overlay has no `key` and the build strips the inherited public key, so no key-derived Enterprise ID). Adds `nativeMessaging`, `scripting`, optional host permissions `https://*/*`, and the managed policy schema. A keyless Enterprise copy gets a browser path-derived unpacked ID or the store-assigned CWS item ID.
 
 | Permission | Variant | Justification |
 |---|---|---|
@@ -28,7 +28,7 @@ The extension ships in two variants:
 | `alarms` | Public + Enterprise | The service worker registers a periodic company-secrets sync alarm at top level. Without the permission Chrome throws while loading the worker, even when the feature is disabled. |
 | `scripting` | Enterprise only | Registers the extension's two bundled content scripts on managed-policy custom HTTPS chat hosts after the user grants that exact origin. The public build must not declare it: it is a new permission against the reviewed store surface and the public build has no custom sites to register. |
 | `optional_host_permissions` | Enterprise only | `https://*/*` is a declared capability only, never granted at install. Managed policy lists up to 20 custom lowercase hostnames; the user requests one exact origin at a time from the options page. The public build declares no optional host permissions and requests no broad host access. |
-| `nativeMessaging` | Enterprise only | Talks to the fixed local host `com.privacyguardrail.secrets`, allowlisted only for the Enterprise extension ID. The host supplies signed company rule/policy configuration, local metadata status, content-free audit metadata, and OS-keystore wrapping/unwrapping of the 32-byte vault data key. It never receives prompts, responses, detected values, vault contents, or rule patterns. The public build must not declare it: it triggers an extra Chrome Web Store review and has no host to talk to. |
+| `nativeMessaging` | Enterprise only | Talks to the fixed local host `com.privacyguardrail.secrets`, allowlisted only for the Enterprise extension origin (store-assigned CWS origin; legacy keyed local/development origin retained as default). The host supplies signed company rule/policy configuration, local metadata status, content-free audit metadata, and OS-keystore wrapping/unwrapping of the 32-byte vault data key. It never receives prompts, responses, detected values, vault contents, or rule patterns. The public build must not declare it: it triggers an extra Chrome Web Store review and has no host to talk to. |
 | `host_permissions` | Public + Enterprise | Fixed access to the four built-in chat sites only: `chatgpt.com`, `chat.openai.com`, `claude.ai`, `gemini.google.com`. No `<all_urls>` and no `activeTab`. |
 | `activeTab` | Neither | Removed because the extension does not use temporary active-tab script injection or capture. |
 
@@ -49,7 +49,7 @@ build declares an enterprise-only permission or any optional host permissions.
 
 ## Managed Policy
 
-The Enterprise build declares `storage.managed_schema` and ships `schemas/managed-policy.json` as a plain Chrome JSON schema (there is no Intune policy wrapper in the file). `npm run check:permissions` verifies both variants, the schema file, and the `companySecrets` configuration fields. Administrators deploy policy through Chrome managed storage at `3rdparty.extensions.kbjpjdaankeccmhcpkcleimcmhlahhlk` (Enterprise build). Company rules can arrive inline in managed policy or as signed packs through the native messaging host.
+The Enterprise build declares `storage.managed_schema` and ships `schemas/managed-policy.json` as a plain Chrome JSON schema (there is no Intune policy wrapper in the file). `npm run check:permissions` verifies both variants, the schema file, and the `companySecrets` configuration fields. Administrators deploy policy through Chrome managed storage at `3rdparty.extensions.<extension-ID>` for the Enterprise build: the store-assigned CWS item ID for a store install (existing draft `ebpchenpepepljlgohbjljiiaddmhkbm` if that draft is used), or the browser path-derived ID for an unpacked keyless build. The legacy keyed local/development ID `kbjpjdaankeccmhcpkcleimcmhlahhlk` is only used by older keyed builds. Company rules can arrive inline in managed policy or as signed packs through the native messaging host.
 
 ## Host Permissions
 
@@ -75,13 +75,21 @@ These resources are scoped to the four built-in beta hosts, not all websites.
 
 ## Extension ID
 
-The manifest `key` fixes each local/development build's extension ID:
+The public manifest `key` fixes the public build's extension ID:
 
 - Public build (`manifest.json`): `gpjhocajjbfabmaamiabdnnmckfapbkl`
-- Enterprise build (`manifest.enterprise.json`): `kbjpjdaankeccmhcpkcleimcmhlahhlk`
 
-The Chrome Web Store rejects a manifest `key` field: upload only the CWS-safe
-ZIP from `npm run package:cws:enterprise`, which removes `key`; the store
-assigns its own item ID, different from the local key-derived ID.
+The Enterprise manifest is keyless (`manifest.enterprise.json` has no `key`; the
+build strips the inherited public key and rejects an overlay `key`), so the
+Enterprise build has no key-derived ID. A keyless Enterprise copy gets a browser
+path-derived unpacked ID or the store-assigned CWS item ID (existing draft
+`ebpchenpepepljlgohbjljiiaddmhkbm`). `kbjpjdaankeccmhcpkcleimcmhlahhlk` is only
+the legacy keyed local/development Enterprise ID retained in existing
+native-host reference defaults/installer backward compatibility.
 
-The private keys are kept outside the repository and never packaged; see [extension-id.md](extension-id.md).
+The Chrome Web Store rejects a manifest `key` field: every release ZIP is
+keyless by construction (`scripts/package-release.js` strips `key` in every
+archive and hard-fails on a packaged `key`). The current upload is
+`release/STORE_UPLOAD_ONLY/AI-BROWSER-PROTECT-0.7.0-STORE-UPLOAD.zip`.
+
+The private key is kept outside the repository and never packaged; see [extension-id.md](extension-id.md).

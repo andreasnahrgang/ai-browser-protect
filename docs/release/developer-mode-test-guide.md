@@ -32,25 +32,29 @@ als dauerhafte Installation gedacht.
 
 | Datei | Inhalt | Verwendung |
 | --- | --- | --- |
-| `release/ai-browser-protect-enterprise-0.7.0.zip` | Vollständiger Enterprise-Build inkl. lokalem NER-Modell; erzeugt von `npm run package:release:enterprise` | Chrome/Edge, „Entpackt laden“ |
+| `release/ai-browser-protect-enterprise-0.7.0.zip` | Vollständiger, keyless Enterprise-Build inkl. lokalem NER-Modell; erzeugt von `npm run package:release:enterprise` | Chrome/Edge, „Entpackt laden“ (oder Store-Upload; jedes Release-ZIP ist keyless) |
 | `release/ai-browser-protect-enterprise-0.7.0.sha256` | Prüfsumme zur ZIP-Datei; Prüfung nach dem Download | Integritätsprüfung |
 
 Weitere Varianten (z. B. ein Slim-Build oder eine CRX) sind nicht Teil der
 aktuellen Enterprise-Paketierung. Für den Entwicklermodus-Test ist das ZIP aus
 `npm run package:release:enterprise` maßgeblich.
 
-Für den Chrome-Web-Store-Upload ist dieses ZIP nicht bestimmt: Der Store lehnt
-das Manifest-Feld `key` ab. Dafür gibt es das CWS-sichere ZIP
-`release/ai-browser-protect-enterprise-0.7.0-cws.zip` aus
-`npm run package:cws:enterprise` (ohne `key` im Manifest, sonst identisch);
-der Chrome Web Store vergibt dafür eine eigene Item-ID, die von der lokalen
-key-basierten ID `kbjpjdaankeccmhcpkcleimcmhlahhlk` abweicht.
+Der Chrome Web Store lehnt das Manifest-Feld `key` ab; deshalb ist jedes
+Release-ZIP keyless gebaut (`scripts/package-release.js` entfernt `key` aus
+`manifest.json` in jedem Archiv und bricht ab, wenn ein gepacktes Manifest
+noch `key` enthält). Für den Store-Upload ist damit jedes Release-ZIP geeignet;
+das aktuelle Upload-Archiv liegt unter
+`release/STORE_UPLOAD_ONLY/AI-BROWSER-PROTECT-0.7.0-STORE-UPLOAD.zip` (ohne
+`key`). Der Chrome Web Store vergibt die Item-ID selbst (bestehender Entwurf
+`ebpchenpepepljlgohbjljiiaddmhkbm`).
 
-Die Extension-ID des Enterprise-Builds ist
-`kbjpjdaankeccmhcpkcleimcmhlahhlk` (eigener Schlüssel im Enterprise-Overlay
-`manifest.enterprise.json`). Die Optionsseite erreichen Sie damit unter
-`chrome-extension://kbjpjdaankeccmhcpkcleimcmhlahhlk/options/options.html`
-bzw. über **Details → Erweiterungsoptionen**.
+Weil der Enterprise-Build keyless ist, erhält er beim Laden als entpackte
+Erweiterung eine vom Browser aus dem Installationspfad abgeleitete ID (sie
+kann sich je Maschine/Pfad unterscheiden). Die frühere key-basierte
+Enterprise-ID `kbjpjdaankeccmhcpkcleimcmhlahhlk` gilt nur noch für ältere
+keyed-Builds und bleibt als Referenz-Default in den Native-Host-Installern
+erhalten. Die Optionsseite erreichen Sie über **Details →
+Erweiterungsoptionen** bzw. unter `chrome-extension://<Ihre-ID>/options/options.html`.
 
 Der öffentliche Build behält die ID
 `gpjhocajjbfabmaamiabdnnmckfapbkl` und den Namen **Privacy Guardrail**.

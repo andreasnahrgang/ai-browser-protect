@@ -5,10 +5,10 @@ Operator plan from a release candidate to the submitted Enterprise item. Each st
 
 ## 0. Freeze the release candidate
 
-1. Confirm the version is `0.7.0` in `package.json` and both manifests, and that the working tree contains no accidental Enterprise ID reversion.
-   - Comment: the uploaded package and the dashboard version must match; the Enterprise ID must be stable before any policy or listing references it.
+1. Confirm the version is `0.7.0` in `package.json` and both manifests, and that the Enterprise manifest stays keyless (no accidental `key` reversion).
+   - Comment: the uploaded package and the dashboard version must match; the Enterprise manifest has no `key` so the store assigns the item ID.
 2. Run `npm run check:extension-id`.
-   - Comment: proves the public ID (`gpjh...`) and Enterprise ID (`kbjp...`) both derive from the committed keys; a mismatch here means every policy path and listing reference would be wrong.
+   - Comment: proves the public ID (`gpjh...`) derives from the committed public key and that `manifest.enterprise.json` has no `"key"` (expected: `manifest.enterprise.json has no "key" (CWS assigns the extension ID).`). `kbj...` is only the legacy keyed local/development ID kept in native-host reference defaults.
 3. Run `npm run check:permissions`, `npm run version:check` (or `node scripts/version.js --check`), `npm run check:privacy-boundary`, `npm run validate:ci`, `npm run test` (or the project's full gate), and `npm run check:docs`.
    - Comment: these are the repository's own release gates; the pack's claims about permissions, privacy boundary and docs are only defensible if these pass.
 
@@ -25,13 +25,13 @@ Operator plan from a release candidate to the submitted Enterprise item. Each st
 
 ## 2. Build and check the Enterprise ZIP
 
-8. Inspect the Enterprise package contents with `npm run package:dry-run:enterprise` (keyed local/development) and `npm run package:dry-run:cws:enterprise` (CWS-safe upload).
-   - Comment: this applies `manifest.enterprise.json` (Enterprise name, description, key, permissions, optional hosts, managed schema); the public build would upload the wrong identity. The CWS dry-run previews the same package with the manifest `key` removed.
-9. Build and package the Enterprise artifacts for `0.7.0`: `npm run package:release:enterprise` emits the keyed local/development ZIP (`release/ai-browser-protect-enterprise-0.7.0.zip` plus `.sha256`); `npm run package:cws:enterprise` emits the CWS-safe upload ZIP (`release/ai-browser-protect-enterprise-0.7.0-cws.zip` plus `.sha256`, manifest `key` removed, every other file byte-identical).
-   - Comment: use the dedicated Enterprise commands; the Chrome Web Store rejects a manifest `key` (`Das Feld "key" ist im Manifest nicht zulässig.`), so upload only the `-cws.zip`. Do not reuse the public `privacy-guardrail-0.7.0.zip` or the archived stale `0.6.0-dev` artifacts. The Chrome Web Store assigns the uploaded item its own item ID, different from the local key-derived `kbjpjdaankeccmhcpkcleimcmhlahhlk`.
-10. Unzip and inspect both final packages:
-    - the CWS-safe `release/ai-browser-protect-enterprise-0.7.0-cws.zip` `manifest.json` shows `ai browser protect`, version `0.7.0`, **no `key`**, `scripting`, `nativeMessaging`, optional host `https://*/*`, managed schema;
-    - the keyed `release/ai-browser-protect-enterprise-0.7.0.zip` keeps the Enterprise `key` and derives local ID `kbjpjdaankeccmhcpkcleimcmhlahhlk` for local/development installs and extension-ID checks;
+8. Inspect the Enterprise package contents with `npm run package:dry-run:enterprise` and `npm run package:dry-run:cws:enterprise`.
+   - Comment: this applies `manifest.enterprise.json` (Enterprise name, description, permissions, optional hosts, managed schema); the public build would upload the wrong identity. Every release ZIP is keyless: `scripts/package-release.js` strips `key` from `manifest.json` in every archive and hard-fails if a packaged manifest still contains `key`.
+9. Build and package the Enterprise artifacts for `0.7.0`: `npm run package:release:enterprise` and `npm run package:cws:enterprise` both emit upload-safe keyless ZIPs (`manifest.json` has no `key`; the `-cws` name is retained as an alias).
+   - Comment: the Chrome Web Store rejects a manifest `key` (`Das Feld "key" ist im Manifest nicht zulässig.`), so the packaging strips it in every archive and fails closed on a packaged `key`. Do not reuse the public `privacy-guardrail-0.7.0.zip` or the archived stale `0.6.0-dev` artifacts. The Chrome Web Store assigns the uploaded item its own item ID (existing draft `ebpchenpepepljlgohbjljiiaddmhkbm`); `kbjpjdaankeccmhcpkcleimcmhlahhlk` is only the legacy keyed local/development ID.
+10. Unzip and inspect the final package:
+    - the uploaded keyless ZIP `manifest.json` shows `ai browser protect`, version `0.7.0`, **no `key`**, `scripting`, `nativeMessaging`, optional host `https://*/*`, managed schema;
+    - no key survives in any packaged manifest;
     - no native-host binary, no `release/` keys, no `.pem`, no test/benchmark-only files;
     - no `eval(`, `new Function(` or Node `require` fallback in shipped JS/MJS;
     - the model, ONNX runtime, WASM and content scripts are present.
@@ -50,8 +50,8 @@ Operator plan from a release candidate to the submitted Enterprise item. Each st
 
 ## 4. Fill the store listing
 
-15. Start a new item and upload the CWS-safe Enterprise `0.7.0` ZIP `release/ai-browser-protect-enterprise-0.7.0-cws.zip`.
-    - Comment: the uploaded manifest must have no `key`; the Chrome Web Store assigns a different item ID from the local key-derived `kbjpjdaankeccmhcpkcleimcmhlahhlk`. After upload, record that item ID and add its origin to the native messaging host allowlist with `install.ps1 -CwsExtensionId <CWS_ITEM_ID>` or `PG_CWS_EXTENSION_ID` (MSI: `build-msi.ps1 -CwsExtensionId <CWS_ITEM_ID>`) before relying on Enterprise native-messaging features from a CWS-installed copy; local/development installs keep the local ID.
+15. Start a new item and upload the keyless Enterprise `0.7.0` ZIP `release/STORE_UPLOAD_ONLY/AI-BROWSER-PROTECT-0.7.0-STORE-UPLOAD.zip` (the only upload file in that folder; SHA-256 `939944cf30e34ef3295cdcd0d61e5ffaf68edda1f406b96dd93148ac27149f66`).
+    - Comment: the uploaded manifest has no `key`; the Chrome Web Store assigns the item ID (existing draft `ebpchenpepepljlgohbjljiiaddmhkbm` if that draft is used; delete the duplicate `hbfkppohmfengbidhkcmeehgacighcja`). The old rejected keyed ZIP was moved out of the repository's `release/` tree to a local backup and must not be uploaded. After upload, record the item ID and add its origin to the native messaging host allowlist with `install.ps1 -CwsExtensionId <CWS_ITEM_ID>` or `PG_CWS_EXTENSION_ID` (MSI: `build-msi.ps1 -CwsExtensionId <CWS_ITEM_ID>`) before relying on Enterprise native-messaging features from a CWS-installed copy; `kbjpjdaankeccmhcpkcleimcmhlahhlk` is the legacy keyed local/development default.
 16. Paste the listing fields:
     - item name: [public-store-listing/item-name.md](public-store-listing/item-name.md);
     - short summary: [public-store-listing/short-description.md](public-store-listing/short-description.md);

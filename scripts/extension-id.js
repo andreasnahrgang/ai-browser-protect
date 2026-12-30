@@ -9,7 +9,6 @@ const { loadManifest } = require('./build-manifest');
  * deployed policy path.
  */
 const EXPECTED_PUBLIC_EXTENSION_ID = 'gpjhocajjbfabmaamiabdnnmckfapbkl';
-const EXPECTED_ENTERPRISE_EXTENSION_ID = 'kbjpjdaankeccmhcpkcleimcmhlahhlk';
 const EXPECTED_EXTENSION_ID = EXPECTED_PUBLIC_EXTENSION_ID;
 
 function extensionIdFromKey(keyBase64) {
@@ -59,31 +58,33 @@ function verifyManifest(label, manifest, expectedId) {
 
 function main() {
   const rootDir = process.cwd();
-  const checks = [
-    ['manifest.json', () => readManifest(rootDir), EXPECTED_PUBLIC_EXTENSION_ID],
-    [
-      'manifest.enterprise.json',
-      () => loadManifest({ rootDir, enterprise: true }),
-      EXPECTED_ENTERPRISE_EXTENSION_ID,
-    ],
-  ];
   let failed = false;
 
-  for (const [label, load, expectedId] of checks) {
-    let manifest;
-    try {
-      manifest = load();
-    } catch (error) {
-      console.error(`${label} is invalid: ${error.message}`);
-      failed = true;
-      continue;
-    }
-
-    const error = verifyManifest(label, manifest, expectedId);
+  try {
+    const publicManifest = readManifest(rootDir);
+    const error = verifyManifest('manifest.json', publicManifest, EXPECTED_PUBLIC_EXTENSION_ID);
     if (error) {
       console.error(error);
       failed = true;
     }
+  } catch (error) {
+    console.error(`manifest.json is invalid: ${error.message}`);
+    failed = true;
+  }
+
+  try {
+    const enterpriseManifest = loadManifest({ rootDir, enterprise: true });
+    if ('key' in enterpriseManifest) {
+      console.error(
+        'manifest.enterprise.json must not contain "key": Chrome Web Store rejects uploads with a manifest key and assigns the item ID itself.'
+      );
+      failed = true;
+    } else {
+      console.log('manifest.enterprise.json has no "key" (CWS assigns the extension ID).');
+    }
+  } catch (error) {
+    console.error(`manifest.enterprise.json is invalid: ${error.message}`);
+    failed = true;
   }
 
   if (failed) {
@@ -97,7 +98,6 @@ if (require.main === module) {
 
 module.exports = {
   EXPECTED_PUBLIC_EXTENSION_ID,
-  EXPECTED_ENTERPRISE_EXTENSION_ID,
   EXPECTED_EXTENSION_ID,
   extensionIdFromKey,
   readManifest,

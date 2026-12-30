@@ -18,14 +18,7 @@ const {
   ONNX_RUNTIME_ASSETS,
   REQUIRED_MODEL_ASSETS,
 } = require('../../scripts/extension-packaging');
-const {
-  EXPECTED_ENTERPRISE_EXTENSION_ID,
-  extensionIdFromKey,
-} = require('../../scripts/extension-id');
-
-const ENTERPRISE_MANIFEST_KEY = JSON.parse(
-  fs.readFileSync(path.resolve(__dirname, '../..', 'manifest.enterprise.json'), 'utf8')
-).key;
+const FIXTURE_MANIFEST_KEY = 'fixture-key';
 
 function writeFile(filePath, contents = 'fixture') {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -55,7 +48,7 @@ function writePreparedAssets(root) {
 function writeDist(root) {
   writeFile(
     path.join(root, 'dist', 'manifest.json'),
-    `${JSON.stringify({ manifest_version: 3, name: 'ai browser protect', key: ENTERPRISE_MANIFEST_KEY }, null, 2)}\n`
+    `${JSON.stringify({ manifest_version: 3, name: 'ai browser protect', key: FIXTURE_MANIFEST_KEY }, null, 2)}\n`
   );
   for (const fileName of REQUIRED_PACKAGE_FILES) {
     writeFile(path.join(root, 'dist', fileName), `${fileName}\n`);
@@ -249,12 +242,10 @@ describe('official release packaging', () => {
     const zip = new AdmZip(result.zipPath);
     expect(zip.getEntries().map((entry) => entry.entryName)).toContain('manifest.json');
     const manifest = JSON.parse(zip.readFile('manifest.json').toString('utf8'));
-    expect(manifest.key).toBe(ENTERPRISE_MANIFEST_KEY);
-    expect(extensionIdFromKey(manifest.key)).toBe(EXPECTED_ENTERPRISE_EXTENSION_ID);
-    expect(EXPECTED_ENTERPRISE_EXTENSION_ID).toBe('kbjpjdaankeccmhcpkcleimcmhlahhlk');
+    expect('key' in manifest).toBe(false);
   });
 
-  test('enterprise CWS release drops only the manifest key and matches the default archive', () => {
+  test('enterprise CWS release is keyless and matches the default archive', () => {
     initCleanGitRepo(tempRoot);
 
     const release = createReleasePackage({
@@ -290,11 +281,9 @@ describe('official release packaging', () => {
 
     const releaseManifest = JSON.parse(releaseZip.readFile('manifest.json').toString('utf8'));
     const cwsManifest = JSON.parse(cwsZip.readFile('manifest.json').toString('utf8'));
-    expect(releaseManifest.key).toBe(ENTERPRISE_MANIFEST_KEY);
+    expect('key' in releaseManifest).toBe(false);
     expect('key' in cwsManifest).toBe(false);
-    const { key: removedKey, ...expectedCwsManifest } = releaseManifest;
-    expect(removedKey).toBe(ENTERPRISE_MANIFEST_KEY);
-    expect(cwsManifest).toEqual(expectedCwsManifest);
+    expect(cwsManifest).toEqual(releaseManifest);
   });
 
   test('enterprise build selects build:ext:enterprise and keeps WASM and pgscan builds', () => {

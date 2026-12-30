@@ -2,7 +2,6 @@ const { execFileSync } = require('child_process');
 const path = require('path');
 const {
   EXPECTED_PUBLIC_EXTENSION_ID,
-  EXPECTED_ENTERPRISE_EXTENSION_ID,
   extensionIdFromKey,
   readManifest,
 } = require('../../scripts/extension-id');
@@ -19,28 +18,21 @@ describe('extension id', () => {
     expect(EXPECTED_PUBLIC_EXTENSION_ID).toMatch(/^[a-p]{32}$/);
   });
 
-  test('is derived from the enterprise manifest key', () => {
+  test('enterprise manifest has no key so the Chrome Web Store assigns its item ID', () => {
     const manifest = loadManifest({ rootDir: ROOT, enterprise: true });
 
-    expect(manifest.key).toBeTruthy();
-    expect(extensionIdFromKey(manifest.key)).toBe(EXPECTED_ENTERPRISE_EXTENSION_ID);
-    expect(EXPECTED_ENTERPRISE_EXTENSION_ID).toMatch(/^[a-p]{32}$/);
+    expect('key' in manifest).toBe(false);
+    expect(loadManifest({ rootDir: ROOT }).key).toBeTruthy();
   });
 
-  test('keeps the public and enterprise extension ids distinct', () => {
-    expect(EXPECTED_ENTERPRISE_EXTENSION_ID).not.toBe(EXPECTED_PUBLIC_EXTENSION_ID);
-  });
-
-  test('checks both manifests', () => {
+  test('checks the public manifest key and the keyless enterprise manifest', () => {
     const output = execFileSync(process.execPath, [path.join(ROOT, 'scripts/extension-id.js')], {
       cwd: ROOT,
       encoding: 'utf8',
     });
 
     expect(output).toContain(`manifest.json extension ID: ${EXPECTED_PUBLIC_EXTENSION_ID}`);
-    expect(output).toContain(
-      `manifest.enterprise.json extension ID: ${EXPECTED_ENTERPRISE_EXTENSION_ID}`
-    );
+    expect(output).toContain('manifest.enterprise.json has no "key"');
   });
 
   test('rejects a key that is not base64 DER', () => {

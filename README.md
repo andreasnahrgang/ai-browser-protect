@@ -89,31 +89,39 @@ npm run build:ext:enterprise
 
 Load `dist/` as an unpacked extension from `chrome://extensions`.
 
-Extension IDs are fixed by each manifest key:
+The public build's extension ID is fixed by its manifest key:
 
 - Public build (`manifest.json`, name `Privacy Guardrail`):
   `gpjhocajjbfabmaamiabdnnmckfapbkl`
-- Enterprise build (`manifest.enterprise.json`, name `ai browser protect`):
-  `kbjpjdaankeccmhcpkcleimcmhlahhlk`
+- Enterprise build (`manifest.enterprise.json`, name `ai browser protect`): keyless
+  (no `key`; the build strips the inherited public key and rejects an overlay
+  `key`), so it has no key-derived ID. A keyless Enterprise copy gets a browser
+  path-derived unpacked ID or the store-assigned CWS item ID. The legacy keyed
+  local/development ID is `kbjpjdaankeccmhcpkcleimcmhlahhlk`.
 
-Enterprise deployments and policy paths use the Enterprise ID. Build the
-Enterprise release with `npm run package:release:enterprise` (produces
-`release/ai-browser-protect-enterprise-0.7.0.zip` and `.sha256`). See
-[docs/release/extension-id.md](docs/release/extension-id.md).
+Enterprise deployments and policy paths use the Enterprise extension ID for
+the installed copy (the store-assigned CWS item ID for a store install, or the
+path-derived ID for an unpacked keyless build). Build the Enterprise release
+with `npm run package:release:enterprise` or `npm run package:cws:enterprise`.
+See [docs/release/extension-id.md](docs/release/extension-id.md).
 
-The Chrome Web Store rejects a manifest `key` field. Upload only the CWS-safe
-archive built with `npm run package:cws:enterprise`
-(`release/ai-browser-protect-enterprise-0.7.0-cws.zip` and `.sha256`); it
-removes `key` from `manifest.json` and leaves every other file byte-identical
-to the keyed release archive. The keyed `package:release:enterprise` archive
-stays for local/development installs and extension-ID checks. The Chrome Web
-Store assigns its own item ID, which differs from the local key-derived
-Enterprise ID. Local/development native-messaging installs keep
-`chrome-extension://kbjpjdaankeccmhcpkcleimcmhlahhlk/`; after the store assigns
-the CWS item ID, add its origin to the host allowlist with
-`install.ps1 -CwsExtensionId <CWS_ITEM_ID>` or `PG_CWS_EXTENSION_ID` (MSI:
-`build-msi.ps1 -CwsExtensionId <CWS_ITEM_ID>`) before relying on Enterprise
-native-messaging features from a CWS-installed copy.
+The Chrome Web Store rejects a manifest `key` field. Every release ZIP is
+keyless by construction (`scripts/package-release.js` strips `key` from
+`manifest.json` in every archive and hard-fails if any packaged manifest still
+contains `key`), so `package:release:enterprise` and `package:cws:enterprise`
+both produce upload-safe archives. The current single-file upload is
+`release/STORE_UPLOAD_ONLY/AI-BROWSER-PROTECT-0.7.0-STORE-UPLOAD.zip` (SHA-256
+`939944cf30e34ef3295cdcd0d61e5ffaf68edda1f406b96dd93148ac27149f66`); upload
+only that file. The old rejected keyed ZIP is quarantined in
+moved out of `release/` to a local backup. The Chrome Web Store assigns its own item
+ID (existing draft `ebpchenpepepljlgohbjljiiaddmhkbm`). The native-host
+reference allowlist retains the legacy keyed local/development origin
+`chrome-extension://kbjpjdaankeccmhcpkcleimcmhlahhlk/` for backward
+compatibility; after the store assigns the CWS item ID, add its origin to the
+host allowlist with `install.ps1 -CwsExtensionId <CWS_ITEM_ID>` or
+`PG_CWS_EXTENSION_ID` (MSI: `build-msi.ps1 -CwsExtensionId <CWS_ITEM_ID>`)
+before relying on Enterprise native-messaging features from a CWS-installed
+copy.
 
 ### Development
 
@@ -146,11 +154,12 @@ a tracked issue.
 
 ### Managed policy
 
-Chrome managed storage uses the Enterprise namespace:
-
-```text
-3rdparty.extensions.kbjpjdaankeccmhcpkcleimcmhlahhlk
-```
+Chrome managed storage uses the Enterprise namespace for the installed copy's
+extension ID: `3rdparty.extensions.<extension-ID>` (the store-assigned CWS item
+ID for a store install, e.g. the existing draft
+`ebpchenpepepljlgohbjljiiaddmhkbm`, or the browser path-derived ID for an
+unpacked keyless build). The legacy keyed local/development namespace is
+`3rdparty.extensions.kbjpjdaankeccmhcpkcleimcmhlahhlk`.
 
 The public build (`manifest.json`) has no managed policy schema. Policy values in the Enterprise
 build are validated against [schemas/managed-policy.json](schemas/managed-policy.json) and

@@ -22,24 +22,32 @@ The manual release packaging (`npm run package:release`) adds the gate CLI; deta
 | `release/privacy-guardrail-pgscan-<version>-<platform>-<arch>` | `pgscan` gate CLI binary |
 | `release/<pgscan binary>.SHA256SUMS` | SHA-256 of the pgscan binary |
 
-For the Chrome Web Store Enterprise upload, build the CWS-safe archive with
-`npm run package:cws:enterprise`:
+For the Chrome Web Store Enterprise upload, every release ZIP is keyless by
+construction: `scripts/package-release.js` strips `key` from `manifest.json`
+in the default and `--cws` archives and hard-fails if any packaged manifest
+still contains `key`. `npm run package:release:enterprise` and
+`npm run package:cws:enterprise` therefore both produce upload-safe archives
+(the `-cws` filename is retained as an alias):
 
 | File | Contents |
 | --- | --- |
-| `release/ai-browser-protect-enterprise-<version>-cws.zip` | Enterprise extension ZIP with `key` removed from `manifest.json`; every other file is byte-identical to the keyed release ZIP |
-| `release/ai-browser-protect-enterprise-<version>-cws.sha256` | SHA-256 of the CWS-safe ZIP |
+| `release/ai-browser-protect-enterprise-<version>.zip` | Enterprise extension ZIP; `manifest.json` has no `key` |
+| `release/ai-browser-protect-enterprise-<version>-cws.zip` | Same keyless Enterprise ZIP (alias name) |
+| `release/<name>.sha256` | SHA-256 of the matching ZIP |
 
-The keyed `release/ai-browser-protect-enterprise-<version>.zip` from
-`npm run package:release:enterprise` remains for local/development installs and
-extension-ID checks. Only the `-cws.zip` may be uploaded to the Chrome Web
-Store; the store rejects a manifest `key` field and assigns its own item ID,
-different from the local key-derived ID. After upload, add that store-assigned
-origin to the native messaging host allowlist with `install.ps1 -CwsExtensionId
-<CWS_ITEM_ID>` or `PG_CWS_EXTENSION_ID` (MSI: `build-msi.ps1 -CwsExtensionId
-<CWS_ITEM_ID>`) before relying on Enterprise native-messaging features from a
-CWS-installed copy; local/development installs keep
-`kbjpjdaankeccmhcpkcleimcmhlahhlk`.
+The current single-file upload is
+`release/STORE_UPLOAD_ONLY/AI-BROWSER-PROTECT-0.7.0-STORE-UPLOAD.zip` (SHA-256
+`939944cf30e34ef3295cdcd0d61e5ffaf68edda1f406b96dd93148ac27149f66`, 267
+entries, manifest no `key`); that folder holds only the ZIP, its `.sha256` and
+`README.txt`. The old rejected keyed ZIP is quarantined in
+moved out of `release/` to a local backup. The store rejects a manifest `key` field
+and assigns its own item ID (existing draft `ebpchenpepepljlgohbjljiiaddmhkbm`).
+After upload, add that store-assigned origin to the native messaging host
+allowlist with `install.ps1 -CwsExtensionId <CWS_ITEM_ID>` or
+`PG_CWS_EXTENSION_ID` (MSI: `build-msi.ps1 -CwsExtensionId <CWS_ITEM_ID>`)
+before relying on Enterprise native-messaging features from a CWS-installed
+copy; `kbjpjdaankeccmhcpkcleimcmhlahhlk` is only the legacy keyed
+local/development ID retained in existing reference defaults.
 
 ## 1. Verify the checksum
 

@@ -7,7 +7,7 @@ const MANAGED_SCHEMA_FILE = 'schemas/managed-policy.json';
 
 // Only these keys may be added or changed by the enterprise overlay. Anything
 // else would silently fork the product surface between both builds.
-const ENTERPRISE_OVERLAY_KEYS = new Set(['name', 'description', 'permissions', 'optional_host_permissions', 'storage', 'key']);
+const ENTERPRISE_OVERLAY_KEYS = new Set(['name', 'description', 'permissions', 'optional_host_permissions', 'storage']);
 
 // Arrays that are merged instead of replaced.
 const UNION_KEYS = new Set(['permissions', 'host_permissions']);
@@ -61,7 +61,6 @@ function validateOverlay(overlay) {
   if (
     !Array.isArray(overlay.permissions)
     && !isPlainObject(overlay.storage)
-    && !('key' in overlay)
     && !('name' in overlay)
     && !('description' in overlay)
   ) {
@@ -83,7 +82,11 @@ function loadManifest({ rootDir = process.cwd(), enterprise = false } = {}) {
   if (errors.length > 0) {
     throw new Error(`Invalid enterprise manifest overlay:\n${errors.map((e) => `- ${e}`).join('\n')}`);
   }
-  return mergeManifest(base, overlay);
+  const merged = mergeManifest(base, overlay);
+  // Chrome Web Store rejects a manifest `key`; the store assigns the item ID.
+  // Never inherit the public build's dev key into the Enterprise manifest.
+  delete merged.key;
+  return merged;
 }
 
 module.exports = {

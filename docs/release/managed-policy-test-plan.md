@@ -90,14 +90,22 @@ Im selben Container, mit Policy `enabled: false`, `minConfidence: 0.9` und lokal
 
 ### Extension-ID
 
-Die ID ist seit #14 über den Manifest-`key` fest auf
-`gpjhocajjbfabmaamiabdnnmckfapbkl` gesetzt. Sie ist damit unabhängig vom
-Ladepfad und über Rechner hinweg stabil; `npm run check:extension-id` prüft die
-Ableitung. Für den Test muss keine ID mehr aus `chrome://extensions`
-abgelesen werden.
+Der Enterprise-Build ist **keyless** (`manifest.enterprise.json` hat keinen
+`key`; der Build entfernt den geerbten Public-`key`). Deshalb ist seine ID nicht
+durch einen Manifest-`key` festgelegt: als unpacked Extension leitet Chrome sie
+aus dem Ladepfad ab (sie kann je Maschine/Pfad variieren), und aus dem Chrome
+Web Store erhält er die vom Store vergebene Item-ID (bestehender Entwurf
+`ebpchenpepepljlgohbjljiiaddmhkbm`). Die ID für Policy und Allowlist muss daher
+aus `chrome://extensions` bzw. dem Store-Dashboard/URL abgelesen werden.
+`npm run check:extension-id` prüft den Public-`key` (`gpjh...`) und stellt
+sicher, dass der Enterprise-Manifest kein `key` enthält.
 
-> Die ID einer unpacked Extension ohne `key` leitet sich aus dem Pfad ab. Genau
-> das verhindert der Manifest-`key`.
+Die Beispiel-ID `kbjpjdaankeccmhcpkcleimcmhlahhlk` in den Beispielen unten ist
+die frühere key-basierte Local/Development-ID und gilt nur für Legacy-keyed-
+Builds; setze stattdessen die tatsächliche installierte ID ein.
+
+> Die ID einer unpacked Extension ohne `key` leitet sich aus dem Pfad ab. Der
+> keyless Enterprise-Build nutzt genau dieses Verhalten.
 
 ## Policy-Format
 

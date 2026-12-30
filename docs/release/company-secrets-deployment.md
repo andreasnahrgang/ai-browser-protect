@@ -127,14 +127,17 @@ msiexec /x PrivacyGuardrailHost_1.1.0.msi /qn /norestart
 ```
 
 Scope limits, deliberate: the NMH manifest is baked at build time with the
-local/development extension id (default for the Enterprise build:
-`kbjpjdaankeccmhcpkcleimcmhlahhlk`), an optional Chrome Web Store item id
-(`-CwsExtensionId` or `PG_CWS_EXTENSION_ID`) and the standard ProgramData path,
-so deployments that need a custom extension id at install time or
-`-RulesServiceAccount` grants use the intunewin path. The uploaded CWS manifest
-has no `key`, so the store assigns the item ID; pass it to `build-msi.ps1` or
-`install.ps1` after upload before relying on native-messaging features from a
-CWS-installed copy. The build requires a
+legacy keyed local/development extension id as its default
+(`kbjpjdaankeccmhcpkcleimcmhlahhlk`, retained for backward compatibility), an
+optional Chrome Web Store item id (`-CwsExtensionId` or `PG_CWS_EXTENSION_ID`)
+and the standard ProgramData path, so deployments that need a custom extension
+id at install time or `-RulesServiceAccount` grants use the intunewin path. The
+current Enterprise manifest is keyless (`manifest.enterprise.json` has no
+`key`), so a CWS-installed copy gets the store-assigned item ID (existing draft
+`ebpchenpepepljlgohbjljiiaddmhkbm`) and an unpacked keyless build gets a
+path-derived ID; pass the store-assigned ID to `build-msi.ps1` or `install.ps1`
+after upload before relying on native-messaging features from a CWS-installed
+copy. The build requires a
 signed schema v2 pack whose keyId has a staged trusted key — it fails
 closed exactly like `build-intune.ps1`. Windows Installer removes only what
 it installed: trusted keys an administrator added by hand survive an
@@ -217,10 +220,15 @@ under that name, so the two are already in step:
 .\install.ps1 -ExtensionId kbjpjdaankeccmhcpkcleimcmhlahhlk -RulesPath .\tenant-pack\company-secrets.json
 ```
 
+(`-ExtensionId` here is the legacy keyed local/development ID kept as the
+reference default; for a keyless Enterprise copy, pass the store-assigned CWS
+item ID as `-CwsExtensionId` or the unpacked build's path-derived ID.)
+
 For a Chrome Web Store-installed Enterprise copy, pass the store-assigned item
 ID with `-CwsExtensionId <CWS_ITEM_ID>` or set `PG_CWS_EXTENSION_ID`; the
 installer appends `chrome-extension://<CWS_ITEM_ID>/` to `allowed_origins` in
-addition to the local/development `kbjpjdaankeccmhcpkcleimcmhlahhlk` origin. If
+addition to the legacy keyed local/development origin
+`kbjpjdaankeccmhcpkcleimcmhlahhlk` retained for backward compatibility. If
 the item ID is not known at install time, add that origin to the installed
 `%ProgramData%\PrivacyGuardrail\com.privacyguardrail.secrets.json` and
 reinstall/repackage the host before relying on native-messaging features.
@@ -286,13 +294,16 @@ file, and the registry keys exist. This installs `CompanySecretsHost.exe` under
 messaging manifest.
 
 **Track 2 — Chrome extension force-install (Registry/ADMX Policy):** the
-Enterprise extension itself (`kbjpjdaankeccmhcpkcleimcmhlahhlk`) must be
-force-installed via Chrome Enterprise policy, not via the Win32 app. Create
-a second Intune entry (Registry or ADMX) that writes:
+Enterprise extension itself must be force-installed via Chrome Enterprise
+policy, not via the Win32 app. Use the extension ID assigned to the deployed
+copy — the store-assigned CWS item ID for a store install (existing draft
+`ebpchenpepepljlgohbjljiiaddmhkbm`) or the legacy keyed ID
+`kbjpjdaankeccmhcpkcleimcmhlahhlk` only for older keyed builds. Create a second
+Intune entry (Registry or ADMX) that writes:
 
 ```text
 HKLM\SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist
-Value: kbjpjdaankeccmhcpkcleimcmhlahhlk;https://clients2.google.com/service/update2/crx
+Value: <EXTENSION_ID>;https://clients2.google.com/service/update2/crx
 ```
 
 Without Track 2, the extension never reaches the managed devices and the

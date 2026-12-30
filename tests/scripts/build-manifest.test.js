@@ -75,6 +75,11 @@ describe('manifest variants', () => {
       expect.arrayContaining(['storage', 'offscreen', 'tabs', 'alarms', 'nativeMessaging'])
     );
     expect(manifest.storage.managed_schema).toBe('schemas/managed-policy.json');
+    expect('key' in manifest).toBe(false);
+  });
+
+  test('rejects an enterprise overlay that tries to set a manifest key', () => {
+    expect(validateOverlay({ key: 'abc' })).toContain('Enterprise overlay must not set "key".');
   });
 
   test('applies the enterprise name without changing the public manifest', () => {
