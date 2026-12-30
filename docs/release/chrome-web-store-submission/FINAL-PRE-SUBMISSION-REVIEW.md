@@ -24,22 +24,18 @@ Use this document as the single source of truth while filling the dashboard:
 
 ## 2. Critical gates before clicking Submit
 
-### GATE-1 (BLOCKER): GitHub repository is private while the listing/website claim open source and link the source repo
+### GATE-1 (RESOLVED): GitHub repository is public and the open-source/source-code claims are now verifiable
 
-Verified 2026-12-30:
+Resolved 2026-12-30 with explicit owner approval:
 
-- `https://github.com/andreasnahrgang/ai-browser-protect` returns `isPrivate: true` via GitHub CLI.
+- `andreasnahrgang/ai-browser-protect` is now **PUBLIC** (`isPrivate: false`, `visibility: PUBLIC`) via GitHub CLI.
+- `https://github.com/andreasnahrgang/ai-browser-protect` is the source/release URL used in the CWS listing.
 - The live website says **Open Source** / **Quellcode auf GitHub** and links to `https://github.com/andreasnahrgang`.
-- The CWS detailed description says **Open source** and the dashboard source/release URL points to `https://github.com/andreasnahrgang/ai-browser-protect`.
+- Secret hygiene was checked before visibility changed: `npm run check:keys` exit 0 (1373 tracked files, no private keys); common token/private-key grep found no matches.
 
-Why this is a denial risk: a reviewer or user clicking the source link gets a private/404 repository while the listing claims open source/source code availability. Chrome Web Store reviewers also assess whether the listing accurately describes the submitted item and whether linked policies/source pages work.
+Why it mattered: a private repo behind open-source/source-code claims was a misleading-claim/denial risk. A public repo is **not mandatory** for the Chrome Web Store, but it strongly favors approval because reviewers can inspect the exact source, verify local-only/no-remote-code claims, and see the license/attribution.
 
-Choose one before submitting:
-
-- **Preferred:** make `andreasnahrgang/ai-browser-protect` public with explicit owner approval, verify the repo has no secrets/private customer data, then open the URL in an incognito window and confirm it is readable. GitHub redirects for old repo names are not relevant to this visibility check.
-- **Alternative:** remove/adjust every open-source/source-code claim and remove inaccessible repository links from the listing, website, and reviewer instructions. This is a larger copy + website change and weakens reviewer trust; prefer public visibility if the repository is intended to be public open source.
-
-Do not change repository visibility silently or upload a listing that links to an inaccessible private repo.
+Pre-submit verification: open `https://github.com/andreasnahrgang/ai-browser-protect` in a private/incognito browser window and confirm it is readable before pasting the source URL.
 
 ### GATE-2 (Human signoff): screenshot redaction signoff is still pending in `capture-log.md`
 
@@ -89,7 +85,7 @@ If the ZIP or docs changed after commit `c3e7950`, rebuild from a clean committe
 
 | ID | Risk | Severity | Evidence/current state | Mitigation / action | Pre-submit status |
 |---|---|---|---|---|---|
-| R1 | Private source repo contradicts Open Source/source link | **Critical** | GitHub visibility PRIVATE; website/CWS claim Open source and link repo | Make repo public (owner approval) or remove open-source claims + links; verify incognito | **OPEN — blocker** |
+| R1 | Private source repo contradicts Open Source/source link | **Critical → resolved** | Repository made public 2026-12-30 after owner approval; GitHub `isPrivate: false`; website/CWS Open Source claims now verifiable | Open source/source links are truthful; recheck repo URL in incognito before submit | **RESOLVED** |
 | R2 | Brand/impersonation or DFKI confusion | High | Provider is Andreas Nahrgang; DFKI attribution only; no DFKI/DSA logos in Enterprise website/manifest; separate Enterprise ID/key; DFKI public item ID different | Keep factual upstream attribution + no endorsement; use `ai browser protect` everywhere; never upload to DFKI item; paste `difference-from-dfki.md` and provider block if asked | Addressed in docs; verify dashboard text |
 | R3 | Remote code / `eval` / `new Function` policy violation | High | Shipped dist has 0 `eval(`/`new Function(`; build gate `ForbidDynamicCodePlugin`; CSP blocks dynamic code; rules are signed JSON data not code | Paste `permission-justifications/remote-code-statement.md`; mention static packaging transform and no remote scripts; point reviewer to code and CSP | Addressed; verify uploaded ZIP checksum |
 | R4 | Broad permissions / `scripting` / `nativeMessaging` / `optional_host_permissions: https://*/*` | Medium-High | Manifest requests storage/offscreen/tabs/alarms/nativeMessaging/scripting; optional host permission is not granted at install; four required host permissions only | Paste exact justifications for every permission from `permission-justifications/` + `additional-permissions-policy-note.md`; explain optional admin custom hosts with per-origin user grant | Addressed in pack; paste all fields |
@@ -121,7 +117,7 @@ Verified 2026-12-30:
 - Privacy pages carry Limited Use/no-sale wording and local-processing disclosure; terms page has German binding version + English convenience translation; terms broken relative Browser-Support-Matrix link replaced with profile link and redeployed
 - Local link check: 119 internal refs, 0 broken; `node scripts/check-site-claims.js` exit 0
 
-Remaining website risk: open-source/source claims require GATE-1 repo visibility fix. Optional improvements: canonical URL/OG/Twitter metadata absent; `www.ai-browser-protect.com` serves without apex redirect; `/en/terms.html` and `/en/impressum.html` are 404 (only German terms/impressum exist; CWS links use German pages). These are quality improvements, not proven CWS blockers, but be ready if reviewer asks for English terms/impressum.
+Remaining website risk: open-source/source-code claims now match the public GitHub repository. Optional improvements: canonical URL/OG/Twitter metadata absent; `www.ai-browser-protect.com` serves without apex redirect; `/en/terms.html` and `/en/impressum.html` are 404 (only German terms/impressum exist; CWS links use German pages). These are quality improvements, not proven CWS blockers, but be ready if reviewer asks for English terms/impressum.
 
 ## 5. Screenshot inventory and redaction status
 
@@ -196,7 +192,7 @@ CWS permits up to 5 screenshots; choose reviewed frames intentionally. Recommend
 
 These cannot be truthfully closed from the repo alone:
 
-- GitHub repo visibility decision/public switch (GATE-1) and GitHub Actions billing renewal.
+- GitHub Actions billing renewal and Windows signed-host rerun. GATE-1 repository visibility is resolved: `andreasnahrgang/ai-browser-protect` is public as of 2026-12-30.
 - CWS 2FA, contact email verification, DSA declaration, Search Console verification, account hold check, visibility choice, upload/submit.
 - Human screenshot redaction signoff; frame 04 Claude test account; final screenshot selection.
 - Legal/trademark clearance for `ai browser protect` / `ai-browser-protect.com`; DPA/works-council review for customer deployments.
