@@ -76,7 +76,7 @@ Previously inspected keyed local/development artifact:
 
 Required upload artifact: build the CWS-safe ZIP from the same clean committed tree with `npm run package:cws:enterprise`:
 
-- Path: `release/ai-browser-protect-enterprise-0.7.0-cws.zip` plus `release/ai-browser-protect-enterprise-0.7.0-cws.sha256`
+- Path: `release/ai-browser-protect-enterprise-0.7.0-cws.zip` plus `release/ai-browser-protect-enterprise-0.7.0-cws.sha256` (built 2026-12-30 from clean commit `19be753`, SHA-256 `939944cf30e34ef3295cdcd0d61e5ffaf68edda1f406b96dd93148ac27149f66`, 267 entries)
 - Manifest: same fields as the keyed Enterprise ZIP except **`key` is absent**; every other file is byte-identical to the keyed ZIP.
 - Compensating identities: the keyed local/development ZIP keeps `kbjpjdaankeccmhcpkcleimcmhlahhlk`; the Chrome Web Store assigns the uploaded item its own item ID, which differs from that local key-derived ID.
 
@@ -155,7 +155,7 @@ CWS permits up to 5 screenshots; choose reviewed frames intentionally. Recommend
 
 - [ ] Close GATE-1: make GitHub repo public (preferred) or remove all open-source/source-code claims & links; verify `https://github.com/andreasnahrgang/ai-browser-protect` in incognito.
 - [ ] Review staging PNGs visually; record human redaction signoff; decide 5 upload frames (recommended 02, 03, 05, 07, 10); copy `ai-browser-protect-icon.png` path.
-- [ ] Build the CWS-safe upload ZIP with `npm run package:cws:enterprise`; verify `shasum -a 256 -c ai-browser-protect-enterprise-0.7.0-cws.sha256` and confirm `unzip -p ... manifest.json` has no `key` field. Do not upload the keyed `ai-browser-protect-enterprise-0.7.0.zip` (SHA-256 `006bd998e8e5caaf91f5cba4a230f80de119375dcd4ddb675dd54d5437586c3c`, local/development only).
+- [x] Build the CWS-safe upload ZIP with `npm run package:cws:enterprise`; verify `shasum -a 256 -c ai-browser-protect-enterprise-0.7.0-cws.sha256` and confirm `unzip -p ... manifest.json` has no `key` field. Do not upload the keyed `ai-browser-protect-enterprise-0.7.0.zip` (SHA-256 `006bd998e8e5caaf91f5cba4a230f80de119375dcd4ddb675dd54d5437586c3c`, local/development only). CWS-safe ZIP verified 2026-12-30 (commit `19be753`, SHA-256 `939944cf30e34ef3295cdcd0d61e5ffaf68edda1f406b96dd93148ac27149f66`, 267 entries, no `key`).
 - [ ] Open `docs/release/chrome-web-store-submission/CWS-REGISTRATION-1TO1.md` in a second window for copy/paste.
 - [ ] Open live site URLs in a private window: `https://ai-browser-protect.com/`, `/datenschutz.html`, `/terms.html`, `/support.html`; confirm HTTP 200 and correct provider/contact text.
 
