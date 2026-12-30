@@ -13,10 +13,10 @@
   <div class="wrap">
     <a class="brand" href="index.html"><img src="../assets/ai-browser-protect-logo.png" alt="ai browser protect">ai browser protect</a>
     <nav class="main">
-      <a href="../produkte.html">Products</a>
+      <a href="products.html">Products</a>
       <a href="privacy.html" aria-current="page">Privacy</a>
-      <a href="../support.html">Support</a>
-      <a href="../impressum.html">Legal Notice</a>
+      <a href="support.html">Support</a>
+      <a href="legal-notice.html">Legal Notice</a>
     </nav>
     <span class="lang"><a href="../datenschutz.html">DE</a> · <a href="privacy.html" aria-current="true">EN</a></span>
   </div>
@@ -32,7 +32,7 @@
     <div class="wrap prose">
       <h2>The browser extension</h2>
       <p>ai browser protect detects personal data on your own computer. Detection uses a local WASM core; text is never sent to a server of the provider. The review report stays local and contains metadata only.</p>
-      <p>The extension only accesses the four supported chat applications (ChatGPT, Claude, Gemini) plus storage, offscreen inference, tabs, and alarms – not arbitrary websites. In the managed-policy build, an administrator can list up to 20 additional HTTPS chat hosts in managed policy; each exact origin must then be granted by the user in the options page. Every permission is justified in <a href="https://github.com/andreasnahrgang">chrome-permissions.md</a>.</p>
+      <p>The extension only accesses the three supported chat applications (ChatGPT, Claude, Gemini; ChatGPT via chatgpt.com and chat.openai.com) plus storage, offscreen inference, tabs, and alarms – not arbitrary websites. In the managed-policy build, an administrator can list up to 20 additional HTTPS chat hosts in managed policy; each exact origin must then be granted by the user in the options page. Every permission is justified in the documentation on <a href="https://github.com/andreasnahrgang">GitHub</a>.</p>
 
       <h2>Managed-policy features</h2>
       <p>The managed-policy build can be controlled by administrators via managed policy. The audit log records metadata only, stays local, and is on by default. Forwarding to a SIEM happens only when an administrator explicitly enables it: it is off by default, runs in the separately installed native messaging host, and sends metadata only to a customer-configured HTTPS endpoint with bearer token or mTLS – never to the provider. On first enable, forwarding starts at the current audit head – earlier events are not forwarded retroactively. The optional native messaging host receives rules, policy and configuration, metadata status, content-free audit metadata, and the 32-byte vault data key over the local pipe; it never receives prompts, responses, detected values, vault contents, or rule patterns. The extension itself makes no network request for prompts, responses, or detected entities.</p>
@@ -45,7 +45,7 @@
 
       <h2>Responsibility</h2>
       <p>The controller under the GDPR is Andreas Nahrgang, Delugstraße 9/4/4, 1190 Wien, Austria. Privacy questions: <a href="mailto:andreas.nahrgang@gmail.com">andreas.nahrgang@gmail.com</a>.</p>
-      <p>The full product privacy policy and security information are in the repository at <a href="https://github.com/andreasnahrgang">github.com/andreasnahrgang</a>. Upstream project by DFKI: <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension">dfki-dsa/pii-guardrail-browser-extension</a> (attribution only; no DFKI publication or endorsement of this managed-policy build). The German version of this page is <a href="../datenschutz.html">here</a>.</p>
+      <p>The full product privacy policy and security information are in the repository at <a href="https://github.com/andreasnahrgang">github.com/andreasnahrgang</a>. Upstream project Privacy Guardrail by DFKI under the Apache License 2.0: <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension">dfki-dsa/pii-guardrail-browser-extension</a>. The Apache-2.0 license expressly permits use, modification, and redistribution as a basis; DFKI is the author of the upstream project, and the provider of ai browser protect is Andreas Nahrgang. The German version of this page is <a href="../datenschutz.html">here</a>.</p>
     </div>
   </section>
 </main>
@@ -56,12 +56,13 @@
       <div class="marks">
         <img src="../assets/ai-browser-protect-logo.png" alt="ai browser protect">
       </div>
-      <p class="small">© 2026 Andreas Nahrgang. ai browser protect is an independent tool – not a compliance product, no certification. DFKI is credited as the author of the open-source upstream project.</p>
+      <p class="small">© 2026 Andreas Nahrgang. ai browser protect is an independent tool – not a compliance product, no certification. DFKI is the author of the Apache-2.0 upstream project Privacy Guardrail.</p>
     </div>
     <nav>
       <a href="privacy.html">Privacy</a>
-      <a href="../impressum.html">Legal Notice</a>
-      <a href="../support.html">Support</a>
+      <a href="legal-notice.html">Legal Notice</a>
+      <a href="terms.html">Terms of Use</a>
+      <a href="support.html">Support</a>
       <a href="https://github.com/andreasnahrgang">GitHub</a>
     </nav>
   </div>

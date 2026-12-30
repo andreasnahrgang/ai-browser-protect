@@ -56,7 +56,7 @@ Operator plan from a release candidate to the submitted Enterprise item. Each st
     - item name: [public-store-listing/item-name.md](public-store-listing/item-name.md);
     - short summary: [public-store-listing/short-description.md](public-store-listing/short-description.md);
     - detailed description: [public-store-listing/detailed-description.md](public-store-listing/detailed-description.md) — final copy with live production URLs;
-    - category: Productivity.
+    - category: Privacy & Security (dashboard German: `Datenschutz & Sicherheit`; `Productivity` is only a non-selectable group heading in the current dashboard).
     - Comment: these are the exact-text files; the Enterprise manifest description now matches the exact short description.
 17. Add at least one screenshot and the required store icon from the prepared assets; check the screenshot list.
     - Comment: CWS requires images; screenshots must show the real extension UI, not mockups of unimplemented features. Frames 01/02/03/05/06/08 in `screenshots/staging/` were captured on 2026-12-30 from renamed Enterprise build commit `c3e7950`; frame 04 remains pending a throwaway Claude test account; frames 07/09/10 were recaptured from commit `98492d2`; all await operator visual signoff. Do not fabricate screenshots.

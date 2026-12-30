@@ -39,7 +39,7 @@
       <div class="trust">
         <div><strong>Lokal statt Cloud</strong><span>Erkennung auf dem eigenen Gerät mit einem WASM-Detection-Core. Kein Server der Erweiterung sieht die Inhalte.</span></div>
         <div><strong>Assistiv, nicht autoritär</strong><span>Das Werkzeug unterstützt bei der Prüfung – es ist kein Compliance- oder DLP-Produkt und keine Zertifizierung.</span></div>
-        <div><strong>Open Source</strong><span>Baut auf dem Open-Source-Projekt von DFKI auf; der Quellcode ist öffentlich auf GitHub einsehbar. DFKI ist als Upstream-Urheber genannt, nicht als Herausgeber von ai browser protect.</span></div>
+        <div><strong>Open Source</strong><span>Baut auf dem Open-Source-Projekt Privacy Guardrail von DFKI unter der Apache License 2.0 auf; die Lizenz erlaubt ausdrücklich die Nutzung und Bearbeitung als Basis. DFKI ist Urheber des Upstream-Projekts, Anbieter von ai browser protect ist Andreas Nahrgang; der Quellcode ist öffentlich auf GitHub einsehbar.</span></div>
       </div>
     </div>
   </section>
@@ -51,7 +51,7 @@
       <div class="cards">
         <!-- Generiert aus website/facts/facts.json + products.json; dort ändern, dann npm run sync:site -->
         <!-- cards:start -->
-        <div class="card"><h3>Browser-Erweiterung</h3><p>Das Leitprodukt: Paste-Review, Warnungen und sichere Weiterleitung in vier unterstützten Chat-Anwendungen; im Managed-Policy-Build zusätzlich bis zu 20 per Managed Policy freigegebene HTTPS-Chat-Hosts. Chrome und Edge ab Version 111; der Managed-Policy-Build (Managed Policy, Native Messaging, lokales Audit-Log) ist ein eigenes Chrome-Web-Store-Listing, der optionale Native-Messaging-Host wird separat per MSI/Intune installiert.</p><span class="badge" data-product="browser-extension">Public Beta</span></div>
+        <div class="card"><h3>Browser-Erweiterung</h3><p>Das Leitprodukt: Paste-Review, Warnungen und sichere Weiterleitung in drei unterstützten Chat-Anwendungen (ChatGPT, Claude, Gemini; ChatGPT unter chatgpt.com und chat.openai.com); im Managed-Policy-Build zusätzlich bis zu 20 per Managed Policy freigegebene HTTPS-Chat-Hosts. Chrome und Edge ab Version 111; der Managed-Policy-Build (Managed Policy, Native Messaging, lokales Audit-Log) ist ein eigenes Chrome-Web-Store-Listing, der optionale Native-Messaging-Host wird separat per MSI/Intune installiert.</p><span class="badge" data-product="browser-extension">Public Beta</span></div>
         <div class="card"><h3>MCP-Server</h3><p>Stellt die Detection als Werkzeuge für Agenten und Modelle über das Model Context Protocol bereit – dieselbe Prüflogik wie im Browser, nutzbar in beliebigen MCP-Clients (Kanal A).</p><span class="badge" data-product="mcp-server">Aktiv</span></div>
         <div class="card"><h3>VS Code Extension</h3><p>Prüft Code und Prompts direkt im Editor, bevor sie in einen KI-Assistenten oder in eine Datei gelangen (Kanal B). Seit Dezember 2026 als Beta verfügbar; der Editor-End-to-End-Test ist noch offen.</p><span class="badge" data-product="vscode-extension">Beta</span></div>
         <div class="card"><h3>AI-Gateway-Plugin</h3><p>Bindet den Detection-Core an AI-Gateways und Plattformen an – in Entwicklung, nicht veröffentlicht, es gibt noch kein Release.</p><span class="badge" data-product="ai-gateway-plugin">In Entwicklung</span></div>
@@ -83,6 +83,7 @@
     <nav>
       <a href="datenschutz.html">Datenschutz</a>
       <a href="impressum.html">Impressum</a>
+      <a href="terms.html">Nutzungsbedingungen</a>
       <a href="support.html">Support</a>
       <a href="https://github.com/andreasnahrgang">GitHub</a>
     </nav>

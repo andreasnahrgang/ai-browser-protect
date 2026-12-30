@@ -33,8 +33,10 @@ Local review of personal or company data before pasting into ChatGPT, Claude, or
 ### Category — PASTE-READY
 
 ```
-Productivity
+Privacy & Security
 ```
+
+Dashboard UI (German): `Datenschutz & Sicherheit`. (`Productivity` is only a non-selectable group heading in the current dashboard; the draft uses `Datenschutz & Sicherheit`.)
 
 ### Language — DASHBOARD SETTING
 
@@ -257,10 +259,10 @@ Used only in src/background/custom-sites.ts to register two bundled content scri
 Declares https://*/* only as an optional host permission so a user can grant the exact origins that an administrator lists as custom chat hosts in managed policy. It is not granted at install and Chrome does not grant a wildcard. The extension requests each exact origin individually through chrome.permissions.request from a user gesture in the Options page, registers its two bundled content scripts only for that granted origin, and accepts at most 20 policy-listed custom hosts. The user can revoke each grant. The public upstream build declares no optional host permissions; this declaration is Enterprise-only and is required because Chrome does not let managed policy grant host permissions silently.
 ```
 
-### Host permissions justification (four built-in chat sites) — PASTE-READY
+### Host permissions justification (three chat apps / four host origins) — PASTE-READY (combined with optional host in the dashboard field)
 
 ```
-The extension only acts on four supported chat sites: chatgpt.com, chat.openai.com, claude.ai, and gemini.google.com. Host access is required to inject the paste-interception content script, the local review banner, and to expose packaged WebAssembly/ONNX runtime and model assets to those pages so detection can run locally. No other websites are matched, and no broad <all_urls> access is requested. Custom chat hosts are not granted by host_permissions; they require administrator-managed policy plus an exact-origin user grant through optional_host_permissions.
+The extension only acts on three supported chat applications (ChatGPT via chatgpt.com and chat.openai.com; Claude at claude.ai; Gemini at gemini.google.com), i.e. four host origins: chatgpt.com, chat.openai.com, claude.ai, and gemini.google.com. Host access is required to inject the paste-interception content script, the local review banner, and to expose packaged WebAssembly/ONNX runtime and model assets to those pages so detection can run locally. No other websites are matched, and no broad <all_urls> access is requested. Custom chat hosts are not granted by host_permissions; they require administrator-managed policy plus an exact-origin user grant through optional_host_permissions.
 ```
 
 ### Managed policy schema — SUPPORTING (merged into the storage justification)

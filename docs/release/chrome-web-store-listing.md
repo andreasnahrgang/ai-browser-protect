@@ -17,8 +17,10 @@ Local review of personal or company data before pasting into ChatGPT, Claude, or
 ## Category
 
 ```
-Productivity
+Privacy & Security
 ```
+
+Dashboard UI (German): `Datenschutz & Sicherheit`. The generic `Productivity` label is only a non-selectable group heading in the current dashboard; the saved draft uses `Datenschutz & Sicherheit`.
 
 ## Detailed Description
 
@@ -166,10 +168,10 @@ Used only in src/background/custom-sites.ts to register two bundled content scri
 Declares https://*/* only as an optional host permission so a user can grant the exact origins that an administrator lists as custom chat hosts in managed policy. It is not granted at install and Chrome does not grant a wildcard. The extension requests each exact origin individually through chrome.permissions.request from a user gesture in the Options page, registers its two bundled content scripts only for that granted origin, and accepts at most 20 policy-listed custom hosts. The user can revoke each grant. The public upstream build declares no optional host permissions; this declaration is Enterprise-only and is required because Chrome does not let managed policy grant host permissions silently.
 ```
 
-### Host permission justification (one combined entry)
+### Host permission justification (three chat apps / four host origins; one combined dashboard field with `optional_host_permissions`)
 
 ```
-The extension only acts on four supported chat sites: chatgpt.com, chat.openai.com, claude.ai, and gemini.google.com. Host access is required to inject the paste-interception content script, the local review banner, and to expose packaged WebAssembly/ONNX runtime and model assets to those pages so detection can run locally. No other websites are matched, and no broad <all_urls> access is requested. Custom chat hosts are not granted by host_permissions; they require administrator-managed policy plus an exact-origin user grant through optional_host_permissions.
+The extension only acts on three supported chat applications (ChatGPT via chatgpt.com and chat.openai.com; Claude at claude.ai; Gemini at gemini.google.com), i.e. four host origins: chatgpt.com, chat.openai.com, claude.ai, and gemini.google.com. Host access is required to inject the paste-interception content script, the local review banner, and to expose packaged WebAssembly/ONNX runtime and model assets to those pages so detection can run locally. No other websites are matched, and no broad <all_urls> access is requested. Custom chat hosts are not granted by host_permissions; they require administrator-managed policy plus an exact-origin user grant through optional_host_permissions.
 ```
 
 ### Managed policy schema — supporting only (merged into storage)
@@ -259,11 +261,11 @@ Variant selection rules:
 Work through the full checklist in `docs/release/chrome-web-store-submission/Minimum evidence checklist before clicking Submit.md` before upload. The most listing-specific gates are:
 
 - [ ] Version `0.7.0` is consistent across `package.json` and both manifests (`npm run version:check`).
-- [ ] Reviewer test instructions are pasted from `test-instructions/reviewer-test-instructions.md` into the dashboard "Test instructions" field.
+- [ ] The short dashboard test instructions (`491` characters, section 4 of `CWS-REGISTRATION-1TO1.md`) are pasted into the dashboard "Test instructions" field; `test-instructions/reviewer-test-instructions.md` remains the supporting full guide.
 - [ ] Uploaded ZIP is the keyless upload artifact `release/STORE_UPLOAD_ONLY/AI-BROWSER-PROTECT-0.7.0-STORE-UPLOAD.zip` (manifest no `key`; SHA-256 `939944cf30e34ef3295cdcd0d61e5ffaf68edda1f406b96dd93148ac27149f66`) and matches its `.sha256` checksum. All release ZIPs are keyless by construction (`package-release.js` strips `key` in every archive and hard-fails on a packaged `key`); `release/STORE_UPLOAD_ONLY/` contains only that ZIP, its `.sha256` and `README.txt`. The old rejected keyed ZIP was moved out of the repository's `release/` tree to a local backup and must not be uploaded.
 - [ ] Listing describes the built-in sites and Enterprise custom HTTPS hosts correctly: administrator-managed policy plus a per-origin user grant, no arbitrary website access, and no site-specific support for custom hosts.
 - [ ] Listing uses "review", "replace", and "restore"; it avoids legal de-identification terminology unless that legal meaning is intended.
-- [ ] Permission justifications match the audited Enterprise manifest in `docs/release/chrome-permissions.md` (including `nativeMessaging`, `scripting`, optional host permissions, and the managed schema).
+- [ ] Permission justifications match the audited Enterprise manifest in `docs/release/chrome-permissions.md` (including condensed `nativeMessaging`, `scripting`, merged `storage` + managed schema). The current dashboard has only one `Hostberechtigung` field; paste the combined host text (`711` characters) there.
 - [ ] Enterprise build is uploaded as its own keyless item (no manifest `key`); the Chrome Web Store assigns its own item ID (existing draft `ebpchenpepepljlgohbjljiiaddmhkbm`; duplicate `hbfkppohmfengbidhkcmeehgacighcja` still to delete). The legacy keyed local/development ID `kbjpjdaankeccmhcpkcleimcmhlahhlk` is retained only in native-host reference defaults/installer backward compatibility. It is not uploaded to the public item and the public key is not reused.
 - [ ] After upload, the native messaging host allowlist includes the store-assigned CWS item origin (`install.ps1 -CwsExtensionId <CWS_ITEM_ID>` or `PG_CWS_EXTENSION_ID`; MSI: `build-msi.ps1 -CwsExtensionId <CWS_ITEM_ID>`) before relying on Enterprise native-messaging features from a CWS-installed copy; the legacy keyed local/development origin `chrome-extension://kbjpjdaankeccmhcpkcleimcmhlahhlk/` remains the reference default.
 - [ ] Enterprise privacy policy, terms and support URLs are live over HTTPS at `https://ai-browser-protect.com/datenschutz.html`, `https://ai-browser-protect.com/terms.html` and `https://ai-browser-protect.com/support.html` (verified HTTP 200 on 2026-12-30); source URL is `https://github.com/andreasnahrgang/ai-browser-protect`.

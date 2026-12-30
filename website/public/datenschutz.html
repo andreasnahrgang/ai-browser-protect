@@ -32,7 +32,7 @@
     <div class="wrap prose">
       <h2>Die Browser-Erweiterung</h2>
       <p>ai browser protect erkennt persönliche Daten auf dem eigenen Computer. Die Erkennung nutzt einen lokalen WASM-Detection-Core; Texte werden nicht an einen Server des Anbieters geschickt. Der Prüfbericht bleibt lokal und enthält nur Metadaten.</p>
-      <p>Die Erweiterung greift nur auf die vier unterstützten Chat-Anwendungen zu (ChatGPT, Claude, Gemini) sowie auf Speicher, Offscreen-Inferenz, Tabs und Alarme – nicht auf beliebige Websites. Im Managed-Policy-Build kann ein Administrator bis zu 20 zusätzliche HTTPS-Chat-Hosts in der Managed Policy hinterlegen; jede exakte Origin muss danach vom Benutzer in den Optionsseiten freigegeben werden. Die vollständige Begründung jeder Berechtigung steht in <a href="https://github.com/andreasnahrgang">chrome-permissions.md</a>.</p>
+      <p>Die Erweiterung greift nur auf die drei unterstützten Chat-Anwendungen zu (ChatGPT, Claude, Gemini; ChatGPT unter chatgpt.com und chat.openai.com) sowie auf Speicher, Offscreen-Inferenz, Tabs und Alarme – nicht auf beliebige Websites. Im Managed-Policy-Build kann ein Administrator bis zu 20 zusätzliche HTTPS-Chat-Hosts in der Managed Policy hinterlegen; jede exakte Origin muss danach vom Benutzer in den Optionsseiten freigegeben werden. Die vollständige Begründung jeder Berechtigung steht in der Dokumentation auf <a href="https://github.com/andreasnahrgang">GitHub</a>.</p>
 
       <h2>Managed-Policy-Funktionen</h2>
       <p>Der Managed-Policy-Build kann von Administratoren über Managed Policy gesteuert werden. Das Audit-Log enthält nur Metadaten, bleibt lokal und ist standardmäßig aktiv. Eine Weiterleitung an ein SIEM findet nur statt, wenn ein Administrator sie ausdrücklich aktiviert: Sie ist standardmäßig aus, läuft im separat installierten Native-Messaging-Host und überträgt ausschließlich Metadaten an einen vom Kunden konfigurierten HTTPS-Endpunkt mit Bearer-Token oder mTLS – niemals an den Anbieter. Beim erstmaligen Aktivieren beginnt die Weiterleitung am aktuellen Stand des Audit-Logs – früher protokollierte Ereignisse werden nicht rückwirkend übertragen. Der optionale Native-Messaging-Host erhält Regeln, Policy und Konfiguration, Metadatenstatus, inhaltsfreie Audit-Metadaten und den 32-Byte-Vault-Datenschlüssel über die lokale Pipe; er erhält niemals Prompts, Antworten, erkannte Werte, Vault-Inhalte oder Regel-Muster. Die Erweiterung selbst sendet keine Netzwerkanfrage für Prompts, Antworten oder erkannte Werte.</p>
@@ -45,7 +45,7 @@
 
       <h2>Verantwortlichkeit</h2>
       <p>Verantwortlich im Sinne der DSGVO ist Andreas Nahrgang, Delugstraße 9/4/4, 1190 Wien, Österreich. Fragen zum Datenschutz: <a href="mailto:andreas.nahrgang@gmail.com">andreas.nahrgang@gmail.com</a>.</p>
-      <p>Die vollständige Datenschutzerklärung des Produkts und Sicherheitsinformationen sind im Repository auf <a href="https://github.com/andreasnahrgang">github.com/andreasnahrgang</a> zu finden. Upstream-Projekt von DFKI: <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension">dfki-dsa/pii-guardrail-browser-extension</a> (Urheberangabe, keine Veröffentlichung oder Billigung dieser Fassung von ai browser protect durch DFKI).</p>
+      <p>Die vollständige Datenschutzerklärung des Produkts und Sicherheitsinformationen sind im Repository auf <a href="https://github.com/andreasnahrgang">github.com/andreasnahrgang</a> zu finden. Upstream-Projekt Privacy Guardrail von DFKI unter der Apache License 2.0: <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension">dfki-dsa/pii-guardrail-browser-extension</a>. Die Apache-2.0-Lizenz erlaubt ausdrücklich die Nutzung, Bearbeitung und Weitergabe als Basis; DFKI ist Urheber des Upstream-Projekts, Anbieter von ai browser protect ist Andreas Nahrgang.</p>
     </div>
   </section>
 </main>
@@ -61,6 +61,7 @@
     <nav>
       <a href="datenschutz.html">Datenschutz</a>
       <a href="impressum.html">Impressum</a>
+      <a href="terms.html">Nutzungsbedingungen</a>
       <a href="support.html">Support</a>
       <a href="https://github.com/andreasnahrgang">GitHub</a>
     </nav>

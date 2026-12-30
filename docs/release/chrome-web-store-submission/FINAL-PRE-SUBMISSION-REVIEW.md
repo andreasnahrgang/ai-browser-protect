@@ -168,7 +168,7 @@ CWS permits up to 5 screenshots; choose reviewed frames intentionally. Recommend
    - Item name: `ai browser protect`
    - Short description: exact line from pack (≤132 chars)
    - Detailed description: paste full exact block from pack
-   - Category: `Productivity`; Language: select `English` (listing copy is English)
+   - Category: `Privacy & Security` (dashboard German: `Datenschutz & Sicherheit`; `Productivity` is only a non-selectable group heading in the current dashboard); Language: select `English` (listing copy is English)
    - Homepage URL: `https://github.com/andreasnahrgang/ai-browser-protect`
    - Source/release URL: `https://github.com/andreasnahrgang/ai-browser-protect` (only after GATE-1)
    - Privacy policy URL: `https://ai-browser-protect.com/datenschutz.html`
@@ -178,7 +178,7 @@ CWS permits up to 5 screenshots; choose reviewed frames intentionally. Recommend
    - Single purpose: paste exact text from pack.
    - Data usage categories: select **Not collected** for each listed category per pack, and include the Enterprise native-host/SIEM metadata disclosure note; do not omit it.
    - Certify the exact Limited Use/no-sale statements and remote-code/no-remote-code answers from `privacy-practices/` and `permission-justifications/remote-code-statement.md`.
-10. **Permissions justification** tab: paste each exact justification from `permission-justifications/` for `storage` (merged with the managed-policy schema note), `offscreen`, `tabs`, `alarms`, `nativeMessaging` (condensed to fit the dashboard limit), `scripting`, optional host permissions (`https://*/*`), required host permissions (four sites), and remote code. Paste `reviewer-notes/additional-permissions-policy-note.md` if a free-text reviewer note field exists. The clipboard statement and full managed-policy schema text are supporting reviewer replies only, not separate dashboard fields.
+10. **Permissions justification** tab: paste each exact justification from `permission-justifications/` for `storage` (merged with the managed-policy schema note), `offscreen`, `tabs`, `alarms`, `nativeMessaging` (condensed to fit the dashboard limit), `scripting`, and remote code. The current dashboard has only one `Hostberechtigung` field; paste the combined host justification there (`711` characters, covering the three chat apps / four host origins plus optional custom hosts; the separate `optional-host-permissions.md` and `host-permissions.md` files remain reference copies). Paste `reviewer-notes/additional-permissions-policy-note.md` if a free-text reviewer note field exists. The clipboard statement and full managed-policy schema text are supporting reviewer replies only, not separate dashboard fields.
 11. **Test instructions** field: paste the short dashboard version from `CWS-REGISTRATION-1TO1.md` (≤500 characters). Confirm it states no account/license/native host is required, includes the synthetic sample, and links to the full reviewer guide. Leave Username/Password empty.
 12. **Distribution / visibility**: choose Public (or Unlisted/Private per decision); select all regions unless intentionally limited; pricing free; confirm no accidental beta label unless using beta naming rule; save draft.
 13. Open Preview; click every URL and screenshot; confirm no old brand/sidebar/IP/private repo link; confirm provider block and DFKI attribution/no-endorsement read correctly.

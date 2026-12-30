@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Support – ai browser protect</title>
+  <meta name="description" content="Help for ai browser protect: bug reports, security reports and contact for the independent project by Andreas Nahrgang.">
+  <link rel="icon" type="image/png" href="../assets/ai-browser-protect-icon.png">
+  <link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<header class="site">
+  <div class="wrap">
+    <a class="brand" href="index.html"><img src="../assets/ai-browser-protect-logo.png" alt="ai browser protect">ai browser protect</a>
+    <nav class="main">
+      <a href="products.html">Products</a>
+      <a href="privacy.html">Privacy</a>
+      <a href="support.html" aria-current="page">Support</a>
+      <a href="legal-notice.html">Legal Notice</a>
+    </nav>
+    <span class="lang"><a href="../support.html">DE</a> · <a href="support.html" aria-current="true">EN</a></span>
+  </div>
+</header>
+
+<main>
+  <div class="wrap hero">
+    <h1>Support</h1>
+    <p class="lead">Questions, bug reports and security reports for ai browser protect.</p>
+  </div>
+
+  <section>
+    <div class="wrap">
+      <div class="cards">
+        <div class="card"><h3>Bugs &amp; questions</h3><p>Open an issue in the GitHub repository – please do not include real personal data or internal paths in sample text.</p><a class="btn ghost" href="https://github.com/andreasnahrgang">Open GitHub profile</a></div>
+        <div class="card"><h3>Security vulnerabilities</h3><p>Please do not report publicly as an issue. The process is described in SECURITY.md; the confidential contact address is <a href="mailto:andreas.nahrgang@gmail.com">andreas.nahrgang@gmail.com</a>.</p><a class="btn ghost" href="https://github.com/andreasnahrgang">Security information on GitHub</a></div>
+        <div class="card"><h3>Direct contact</h3><p>For sensitive matters, privacy questions and press inquiries: <a href="mailto:andreas.nahrgang@gmail.com">andreas.nahrgang@gmail.com</a>.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="alt">
+    <div class="wrap prose">
+      <h2>Frequently asked questions</h2>
+      <h3>Is my data sent anywhere?</h3>
+      <p>No. Detection runs locally on the device; there is no provider server that receives content. Details under <a href="privacy.html">Privacy</a>.</p>
+      <h3>Which sites does the extension work on?</h3>
+      <p>On the three supported chat applications ChatGPT, Claude and Gemini (ChatGPT is available via chatgpt.com and chat.openai.com). In the managed-policy build, an administrator can additionally configure up to 20 HTTPS chat hosts in managed policy; each exact origin must be granted by the user. There is no generic support for arbitrary websites without a grant.</p>
+      <h3>Which browsers are supported?</h3>
+      <p>Chrome desktop in a current stable version; Edge 111+ is tested on a best-effort basis. The managed-policy build for organizations is a separate Chrome Web Store listing; the optional native messaging host is distributed separately (for example via MSI/Intune) and is not part of the store package.</p>
+      <h3>What happens if local AI is unavailable?</h3>
+      <p>The extension shows a system check and falls back to pattern-based detection (pattern-only) so protection does not fail completely.</p>
+      <h3>Who runs the project?</h3>
+      <p>The provider is Andreas Nahrgang, 1190 Wien, Austria. ai browser protect builds on the open-source Privacy Guardrail project by DFKI under the Apache License 2.0; the license expressly permits use, modification and redistribution as a basis. DFKI is the author of the upstream project; the provider and publisher of ai browser protect is Andreas Nahrgang. See <a href="legal-notice.html">Legal Notice</a>.</p>
+    </div>
+  </section>
+</main>
+
+<footer class="site">
+  <div class="wrap">
+    <div>
+      <div class="marks">
+        <img src="../assets/ai-browser-protect-logo.png" alt="ai browser protect">
+      </div>
+      <p class="small">© 2026 Andreas Nahrgang. ai browser protect is an independent product – not a compliance product, no certification. DFKI is the author of the Apache-2.0 upstream project Privacy Guardrail.</p>
+    </div>
+    <nav>
+      <a href="privacy.html">Privacy</a>
+      <a href="legal-notice.html">Legal Notice</a>
+      <a href="terms.html">Terms of Use</a>
+      <a href="support.html">Support</a>
+      <a href="https://github.com/andreasnahrgang">GitHub</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
