@@ -62,24 +62,35 @@ Still open (must be done in the dashboard/Google account):
 5. Confirm the account has no blocking rejection, policy hold, or pending enforcement.
 6. Decide item visibility: **Public**, **Unlisted**, or **Private**. Do not create a beta listing unless you follow the CWS beta naming rule (`DEVELOPMENT BUILD`/`BETA` suffix and beta-testing description prefix).
 
-### GATE-4 (Upload exact artifact): use the built clean-tree ZIP
+### GATE-4 (Upload exact artifact): use the built clean-tree CWS-safe ZIP
 
-Verified artifact:
+The Chrome Web Store rejects the keyed release ZIP with `Das Feld "key" ist im Manifest nicht zulässig.` The keyed artifact below stays for local/development installs and extension-ID checks only; it must not be uploaded.
+
+Previously inspected keyed local/development artifact:
 
 - Path: `release/ai-browser-protect-enterprise-0.7.0.zip`
 - SHA-256: `006bd998e8e5caaf91f5cba4a230f80de119375dcd4ddb675dd54d5437586c3c`
 - Size: 391 MB, 267 entries, uncompressed 490,631,332 bytes
 - Manifest: name `ai browser protect`, version `0.7.0`, description exact short description, key present, permissions `storage, offscreen, tabs, alarms, nativeMessaging, scripting`, CSP `script-src 'self' 'wasm-unsafe-eval'; object-src 'self'`, 0 files with `eval(`/`new Function(`, 0 suspicious host-key/private-key files.
-- Enterprise extension ID: `kbjpjdaankeccmhcpkcleimcmhlahhlk`; public build remains `Privacy Guardrail` and must not be uploaded to this listing.
+- Local Enterprise extension ID: `kbjpjdaankeccmhcpkcleimcmhlahhlk`; public build remains `Privacy Guardrail` and must not be uploaded to this listing.
 
-Verify locally before upload:
+Required upload artifact: build the CWS-safe ZIP from the same clean committed tree with `npm run package:cws:enterprise`:
+
+- Path: `release/ai-browser-protect-enterprise-0.7.0-cws.zip` plus `release/ai-browser-protect-enterprise-0.7.0-cws.sha256`
+- Manifest: same fields as the keyed Enterprise ZIP except **`key` is absent**; every other file is byte-identical to the keyed ZIP.
+- Compensating identities: the keyed local/development ZIP keeps `kbjpjdaankeccmhcpkcleimcmhlahhlk`; the Chrome Web Store assigns the uploaded item its own item ID, which differs from that local key-derived ID.
+
+Verify locally before upload (after the CWS-safe ZIP exists):
 
 ```bash
 cd /Users/andreasnahrgang/Github/privacy-guardrail-enterprise/release
-shasum -a 256 -c ai-browser-protect-enterprise-0.7.0.sha256
+shasum -a 256 -c ai-browser-protect-enterprise-0.7.0-cws.sha256
+unzip -p ai-browser-protect-enterprise-0.7.0-cws.zip manifest.json | grep -c '"key"'
 ```
 
-If the ZIP or docs changed after commit `c3e7950`, rebuild from a clean committed tree with `PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$PATH" npm run package:release:enterprise` and use the new checksum. Never upload an untracked/dirty-tree local build or a re-zipped copy.
+The grep count must be `0`. If the ZIP or docs changed after commit `c3e7950`, rebuild from a clean committed tree with `PATH="$HOME/.cargo/bin:/opt/homebrew/bin:$PATH" npm run package:cws:enterprise` and use the new checksum. Never upload the keyed `package:release:enterprise` ZIP, an untracked/dirty-tree local build or a re-zipped copy.
+
+Post-upload native messaging host allowlist: the uploaded CWS manifest has no `key` and the Chrome Web Store assigns a store item ID, different from the local key-derived Enterprise ID `kbjpjdaankeccmhcpkcleimcmhlahhlk`. Before Enterprise native-messaging features (signed rule packs, vault wrapping, audit anchor, SIEM export) can work for a CWS-installed copy, add the CWS origin to the host allowlist: rerun `install.ps1 -ExtensionId kbjpjdaankeccmhcpkcleimcmhlahhlk -CwsExtensionId <CWS_ITEM_ID>` (or set `PG_CWS_EXTENSION_ID`), rebuild the MSI with `build-msi.ps1 -CwsExtensionId <CWS_ITEM_ID>`, or add `chrome-extension://<CWS_ITEM_ID>/` to `allowed_origins` in the installed `com.privacyguardrail.secrets.json` and reinstall/repackage the host. Local/development installs keep `chrome-extension://kbjpjdaankeccmhcpkcleimcmhlahhlk/`.
 
 ## 3. Risk register — denial reasons and how each is addressed
 
@@ -92,7 +103,7 @@ If the ZIP or docs changed after commit `c3e7950`, rebuild from a clean committe
 | R5 | Privacy practices say Not collected while Enterprise SIEM/native host can send metadata | High | Privacy categories all Not collected; optional admin-configured native host can forward metadata to customer endpoint; local config default off | Paste `privacy-practices/siem-and-native-host-disclosure.md` and exact disclosure note; verify live privacy pages contain Limited Use wording; do not claim cloud/no egress beyond actual behavior | Addressed in pack; verify paste |
 | R6 | Missing / inconsistent / privacy-leaking screenshots | Medium | 9 clean frames staged (01,02,03,05,06,07,08,09,10); 04 blocked by Claude login; OCR clean; human redaction signoff pending | Operator visual review + log signoff; upload max 5 recommended frames; never use sidebar/IP frames; do not fabricate 04 | **OPEN — human signoff** |
 | R7 | Old brand / old repo URL / DFKI logos in website or screenshots | Medium | Live website all 8 pages use `ai browser protect`, new logo/icon, `github.com/andreasnahrgang`; 0 old brand/old slug on live pages; old DFKI/DSA website logos deleted; 07/09/10 recaptured after rename | Upload only post-rename screenshots; do not upload old assets; verify live incognito | Addressed; recheck live |
-| R8 | Manifest/name/version/ID/key mismatch or wrong build uploaded | High | Clean ZIP verified: name `ai browser protect`, version 0.7.0, Enterprise key/ID, exact description, permissions/CSP; public build separate | Upload exact `ai-browser-protect-enterprise-0.7.0.zip`; verify checksum before and after dashboard upload; do not rename zip unless dashboard requires | Addressed; verify checksum |
+| R8 | Manifest name/version/key mismatch or wrong build uploaded | High | Chrome Web Store rejects manifest `key` (`Das Feld "key" ist im Manifest nicht zulässig.`). Keyed ZIP verified: name `ai browser protect`, version 0.7.0, Enterprise key/ID, exact description, permissions/CSP; public build separate. CWS-safe `-cws.zip` removes only `key`; store assigns its own item ID, different from local `kbjpjdaankeccmhcpkcleimcmhlahhlk`. | Upload only `release/ai-browser-protect-enterprise-0.7.0-cws.zip` built with `package:cws:enterprise`; confirm manifest has no `key`; verify checksum before and after dashboard upload; keep keyed ZIP for local/dev only | Addressed by CWS-safe packaging; verify checksum and no-key manifest |
 | R9 | Broken legal/support/privacy links or placeholders | Medium | Local website 119 internal refs checked, 0 broken after terms link fix; live pages all 200; 0 `[REQUIRED]` placeholders in listing files; provider address/email present | Paste exact URLs from 1:1 pack; open each URL in private window before submit; do not invent variants | Addressed; operator private-browser check |
 | R10 | Account/DSA/2FA/Search Console/verification failure | High | Fee paid + Publisher-ID captured; 2FA/contact/DSA/Search Console not verified by this review | Complete dashboard gates truthfully; confirm no account hold; verify Search Console ownership | **OPEN — dashboard actions** |
 | R11 | Duplicate/confusing listing vs DFKI public item | High | Separate Enterprise item, separate ID/key, public build remains Privacy Guardrail; docs explain difference; DFKI public item ID separate | Use exact item name `ai browser protect`; paste difference response; never overwrite/upload to DFKI item `mcfmihbghefbeeaapopamagaalkbanmp` | Addressed; verify item |
@@ -144,7 +155,7 @@ CWS permits up to 5 screenshots; choose reviewed frames intentionally. Recommend
 
 - [ ] Close GATE-1: make GitHub repo public (preferred) or remove all open-source/source-code claims & links; verify `https://github.com/andreasnahrgang/ai-browser-protect` in incognito.
 - [ ] Review staging PNGs visually; record human redaction signoff; decide 5 upload frames (recommended 02, 03, 05, 07, 10); copy `ai-browser-protect-icon.png` path.
-- [ ] Verify `shasum -a 256 -c ai-browser-protect-enterprise-0.7.0.sha256` = `006bd998e8e5caaf91f5cba4a230f80de119375dcd4ddb675dd54d5437586c3c`.
+- [ ] Build the CWS-safe upload ZIP with `npm run package:cws:enterprise`; verify `shasum -a 256 -c ai-browser-protect-enterprise-0.7.0-cws.sha256` and confirm `unzip -p ... manifest.json` has no `key` field. Do not upload the keyed `ai-browser-protect-enterprise-0.7.0.zip` (SHA-256 `006bd998e8e5caaf91f5cba4a230f80de119375dcd4ddb675dd54d5437586c3c`, local/development only).
 - [ ] Open `docs/release/chrome-web-store-submission/CWS-REGISTRATION-1TO1.md` in a second window for copy/paste.
 - [ ] Open live site URLs in a private window: `https://ai-browser-protect.com/`, `/datenschutz.html`, `/terms.html`, `/support.html`; confirm HTTP 200 and correct provider/contact text.
 
@@ -155,7 +166,7 @@ CWS permits up to 5 screenshots; choose reviewed frames intentionally. Recommend
 3. Open Account/Settings: enable 2-step verification; verify contact email `andreas.nahrgang@gmail.com`; check no rejected/hold banner.
 4. Complete the DSA trader/non-trader declaration truthfully; save.
 5. Click **+ New item** / **Add new item**.
-6. Choose Upload file / select `release/ai-browser-protect-enterprise-0.7.0.zip`; upload; wait for processing; confirm draft item name `ai browser protect`, version `0.7.0`.
+6. Choose Upload file / select `release/ai-browser-protect-enterprise-0.7.0-cws.zip` (no manifest `key`); upload; wait for processing; confirm draft item name `ai browser protect`, version `0.7.0`. The Chrome Web Store assigns the item its own item ID, different from the local keyed ID `kbjpjdaankeccmhcpkcleimcmhlahhlk`.
 7. Open the item; go to **Store listing**. Fill fields exactly from `CWS-REGISTRATION-1TO1.md`:
    - Item name: `ai browser protect`
    - Short description: exact line from pack (≤132 chars)
@@ -174,7 +185,7 @@ CWS permits up to 5 screenshots; choose reviewed frames intentionally. Recommend
 11. **Test instructions** field: paste the short dashboard version from `CWS-REGISTRATION-1TO1.md` (≤500 characters). Confirm it states no account/license/native host is required, includes the synthetic sample, and links to the full reviewer guide. Leave Username/Password empty.
 12. **Distribution / visibility**: choose Public (or Unlisted/Private per decision); select all regions unless intentionally limited; pricing free; confirm no accidental beta label unless using beta naming rule; save draft.
 13. Open Preview; click every URL and screenshot; confirm no old brand/sidebar/IP/private repo link; confirm provider block and DFKI attribution/no-endorsement read correctly.
-14. Save all tabs; re-open draft; verify item name `ai browser protect`, version 0.7.0, Enterprise ID/key not public build; check warnings/errors on each tab are cleared; do not upload again unless replacing exact artifact.
+14. Save all tabs; re-open draft; verify item name `ai browser protect`, version 0.7.0, uploaded manifest has no `key`, and the item is not the public build; check warnings/errors on each tab are cleared; do not upload again unless replacing exact artifact.
 15. Click **Submit for review**; confirm dialog; record submission confirmation screenshot/date/time and final dashboard status. Update `docs/status/store-status.json` only from the real dashboard state (currently `unknown`).
 16. After submission: monitor email/dashboard for rejection/questions; respond using `reviewer-objections/` and `dfki-difference/` texts. Do not claim review will pass.
 
@@ -198,5 +209,6 @@ These cannot be truthfully closed from the repo alone:
 - Legal/trademark clearance for `ai browser protect` / `ai-browser-protect.com`; DPA/works-council review for customer deployments.
 - Purchase/configure Azure Artifact Signing or OV certificate + HSM and test signed MSI/host against customer Defender/WDAC/SmartScreen/Intune policies.
 - Optional Keychain custody move for `release/privacy-guardrail-enterprise-cws.pem`, Edge listing, and future family rename.
+- After upload, record the store-assigned CWS item ID and update the native messaging host allowlist with `install.ps1 -CwsExtensionId <CWS_ITEM_ID>` / `PG_CWS_EXTENSION_ID` (or rebuild MSI with `build-msi.ps1 -CwsExtensionId <CWS_ITEM_ID>`) before relying on Enterprise native-messaging features from a CWS-installed copy; local/development installs keep `kbjpjdaankeccmhcpkcleimcmhlahhlk`.
 
 Residual risk after following this checklist is primarily policy/review discretion (permissions/native messaging/optional hosts/large local model), trademark/name clearance, and Windows/KRITIS deployment trust/signing acquisition. The listing pack is internally consistent and the uploaded artifact is clean-tree, verified, and checksum-pinned; do not bypass the critical gates to save time.

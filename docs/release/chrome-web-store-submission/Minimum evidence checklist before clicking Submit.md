@@ -25,18 +25,18 @@ Legend: `[ ]` not yet evidenced · `[x]` evidenced for the final package.
 
 ## B. Manifest and package
 
-- [ ] **B1. The uploaded ZIP's `manifest.json` says `ai browser protect`, has the aligned Enterprise description, and version `0.7.0`.**
-  - Why: manifest metadata is fixed for the upload; changing it requires a new version.
-  - How: `unzip -p <zip> manifest.json` and compare with the expected Enterprise fields (name, `description` matching `short-description.md`, version and key).
-- [ ] **B2. The ZIP's manifest carries the Enterprise key and the ID is `kbjpjdaankeccmhcpkcleimcmhlahhlk`.**
-  - Why: the key fixes the ID used by managed-policy paths and the native host allowlist.
-  - How: `npm run check:extension-id` output plus the extracted `manifest.json` key.
+- [ ] **B1. The uploaded CWS-safe ZIP's `manifest.json` says `ai browser protect`, has the aligned Enterprise description, version `0.7.0`, and no `key` field.**
+  - Why: manifest metadata is fixed for the upload; the Chrome Web Store rejects a manifest `key` (`Das Feld "key" ist im Manifest nicht zulässig.`).
+  - How: build with `npm run package:cws:enterprise`, then `unzip -p release/ai-browser-protect-enterprise-0.7.0-cws.zip manifest.json` and verify name, `description` matching `short-description.md`, version `0.7.0`, and absence of `key`.
+- [ ] **B2. The keyed default Enterprise ZIP still carries the Enterprise key and derives local ID `kbjpjdaankeccmhcpkcleimcmhlahhlk`, but is not uploaded; the Chrome Web Store assigns the uploaded item its own item ID.**
+  - Why: the keyed ZIP stays the local/development artifact and proves the stable local ID used by local policy paths and the native host allowlist; the store rejects manifest `key` and assigns a different item ID to the store listing.
+  - How: `npm run check:extension-id` output plus the extracted `manifest.json` from `release/ai-browser-protect-enterprise-0.7.0.zip`; confirm the uploaded file is the `-cws.zip` and contains no `key`.
 - [ ] **B3. Manifest permissions are exactly `storage`, `offscreen`, `tabs`, `alarms`, `scripting`, `nativeMessaging`, with optional host `https://*/*`, four chat host permissions and `storage.managed_schema`.**
   - Why: any unexpected permission is a new review item and a rejection risk.
   - How: `npm run check:permissions` output and the extracted `manifest.json`.
-- [ ] **B4. The uploaded ZIP is the Enterprise artifact, not the public `package:release` ZIP or the stale `0.6.0-dev` ZIP.**
-  - Why: the public ZIP has the wrong name, ID and missing Enterprise permissions.
-  - How: package filename, build command used, SHA-256 checksum recorded, extracted manifest inspected.
+- [ ] **B4. The uploaded ZIP is the CWS-safe Enterprise artifact `release/ai-browser-protect-enterprise-0.7.0-cws.zip`, not the public `package:release` ZIP, the keyed `package:release:enterprise` ZIP or the stale `0.6.0-dev` ZIP.**
+  - Why: the public ZIP has the wrong name/description and missing Enterprise permissions; the keyed Enterprise ZIP is rejected by the Chrome Web Store for its manifest `key`.
+  - How: package filename, `package:cws:enterprise` build command used, `-cws.sha256` checksum recorded, extracted manifest inspected (same file set as the keyed ZIP, no `key`).
 - [ ] **B5. No native host binary, private key, `.pem`, dev-only or test-only files are in the ZIP.**
   - Why: the host is customer-installed separately; shipping secrets or dev artifacts is a security and policy failure.
   - How: `unzip -l <zip>` and search the contents list against the forbidden package prefixes in `scripts/release-contents.js`.
@@ -67,6 +67,9 @@ Legend: `[ ]` not yet evidenced · `[x]` evidenced for the final package.
 - [ ] **C6. No clipboard permission and no `activeTab` permission.**
   - Why: unused permissions weaken the least-privilege case.
   - How: extracted manifest permissions list.
+- [ ] **C7. The native messaging host allowlist includes the store-assigned CWS item origin before Enterprise native-messaging features are expected to work on a CWS-installed copy.**
+  - Why: the uploaded CWS manifest has no `key` and the Chrome Web Store assigns a different item ID, so the local/development allowlist `chrome-extension://kbjpjdaankeccmhcpkcleimcmhlahhlk/` does not match the CWS-installed extension; local/development installs continue to use `kbjpjdaankeccmhcpkcleimcmhlahhlk`.
+  - How: after the store assigns the item ID, install or rebuild the host with `install.ps1 -CwsExtensionId <CWS_ITEM_ID>` or `PG_CWS_EXTENSION_ID` (MSI: `build-msi.ps1 -CwsExtensionId <CWS_ITEM_ID>`), or add `chrome-extension://<CWS_ITEM_ID>/` to `allowed_origins` in the installed `com.privacyguardrail.secrets.json` and reinstall/repackage the host; verify the installed manifest `allowed_origins`.
 
 ## D. Store listing fields and assets
 
@@ -123,10 +126,10 @@ Legend: `[ ]` not yet evidenced · `[x]` evidenced for the final package.
 
 - [ ] **G1. `npm run check:extension-id`, `npm run check:permissions`, `npm run check:privacy-boundary`, `npm run version:check`, `npm run validate:ci`, `npm run check:docs` (and tests where applicable) passed on the final tree.**
   - Why: these are the repo's own evidence that the claims are not only text.
-  - How: save the command output in the release record; note the commit and date. Targeted checks (docs, site claims, permissions, extension ID, privacy boundary, version, signing tests, model-free Enterprise build, Enterprise package dry-run) pass on the current working tree; the full `validate:ci`, real `package:release:enterprise`, and final Windows host package build remain for the release operator.
+  - How: save the command output in the release record; note the commit and date. Targeted checks (docs, site claims, permissions, extension ID, privacy boundary, version, signing tests, model-free Enterprise build, Enterprise package dry-run) pass on the current working tree; the full `validate:ci`, real `package:cws:enterprise`, and final Windows host package build remain for the release operator.
 - [ ] **G2. Final package checksum and version are recorded.**
   - Why: proves what was uploaded and supports a later fix.
-  - How: SHA-256 of the ZIP and the version; store alongside the submission record.
+  - How: SHA-256 of `release/ai-browser-protect-enterprise-0.7.0-cws.zip` (from its `.sha256`) and the version; store alongside the submission record.
 - [ ] **G3. Response plan is ready.**
   - Why: no one-click CWS rollback; reviewer objections need a consistent answer.
   - How: keep `reviewer-objections/` and prepare the next version number before submitting.
@@ -136,4 +139,4 @@ Legend: `[ ]` not yet evidenced · `[x]` evidenced for the final package.
 
 ## Minimum gate to click Submit
 
-Only click Submit when **A1–A5, B1–B6, C1–C5, D1–D5, E1–E3, and F1–F6** are evidenced, and G1–G4 are recorded. Any open `[REQUIRED: ...]`, wrong ZIP identity, missing policy URL, or unverified publisher blocks submission.
+Only click Submit when **A1–A5, B1–B6, C1–C7, D1–D5, E1–E3, and F1–F6** are evidenced, and G1–G4 are recorded. Any open `[REQUIRED: ...]`, wrong ZIP identity, missing policy URL, or unverified publisher blocks submission.

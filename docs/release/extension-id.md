@@ -21,14 +21,16 @@ a release; this document does not embed secret material.
 
 ## Why the key is in the manifest
 
-Chrome derives the extension ID from the public key in the manifest. Without a
-`key`, an unpacked extension gets an ID derived from its absolute path, so the ID
-changes across machines and installations. Managed policy paths, the Chrome Web
-Store listing, the native-host allowlist, and every pilot deployment embed the
-ID, so it must be stable.
+Chrome derives the extension ID from the public key in the manifest for
+unpacked/local installs and self-hosted CRX. Without a `key`, an unpacked
+extension gets an ID derived from its absolute path, so the ID changes across
+machines and installations. Managed policy paths, the native-host allowlist,
+and every pilot deployment embed the local ID, so it must be stable.
 
-The Enterprise overlay supplies its own `key`, so the Enterprise build keeps
-`kbjpjdaankeccmhcpkcleimcmhlahhlk` regardless of the base public manifest key.
+The Enterprise overlay supplies its own `key`, so the local Enterprise build
+keeps `kbjpjdaankeccmhcpkcleimcmhlahhlk` regardless of the base public manifest
+key. The Chrome Web Store rejects a manifest `key` field; the store upload uses
+the CWS-safe archive without `key` and the store assigns its own item ID.
 
 ## Derivation
 
@@ -44,32 +46,46 @@ either manifest key or expected ID changes.
 ## Native messaging host allowlist
 
 The local native messaging host is the fixed name
-`com.privacyguardrail.secrets`. Its manifest allowlists only the Enterprise
-extension ID:
+`com.privacyguardrail.secrets`. By default its manifest allowlists the
+local/development Enterprise extension ID:
 
 ```json
 "allowed_origins": ["chrome-extension://kbjpjdaankeccmhcpkcleimcmhlahhlk/"]
 ```
 
-The reference manifest in `native-messaging-host/` carries that Enterprise
-allowlist, and the installers use the Enterprise ID as their default. Do not
+The reference manifest in `native-messaging-host/` carries that local allowlist,
+and the installers use the Enterprise ID as their default. A Chrome Web
+Store-installed Enterprise copy has no manifest `key`, gets a store-assigned
+item ID, and is not allowlisted until its origin is added: rerun `install.ps1`
+with `-CwsExtensionId <CWS_ITEM_ID>` (or set `PG_CWS_EXTENSION_ID`), build the
+MSI with `build-msi.ps1 -CwsExtensionId <CWS_ITEM_ID>`, or add
+`chrome-extension://<CWS_ITEM_ID>/` to the installed
+`com.privacyguardrail.secrets.json` and reinstall/repackage the host. Do not
 allowlist the public ID for the Enterprise host, and do not share one host
 manifest between both builds.
 
 ## Chrome Web Store implications
 
-- Each Chrome Web Store item is tied to its signing key and extension ID. The
-  Enterprise listing must use the dedicated Enterprise key and ID; the public
-  listing keeps `gpjhocajjbfabmaamiabdnnmckfapbkl`.
-- Do not upload two items with the same key. Do not upload the Enterprise build
-  to the public item: its different key would create a new ID and break existing
-  installs and policy paths.
-- The upstream DFKI live listing (item ID `mcfmihbghefbeeaapopamagaalkbanmp`)
-  is separate from this Enterprise item; do not upload over it.
-- Upload the ZIP produced by `npm run package:release:enterprise`
-  (`release/ai-browser-protect-enterprise-<version>.zip` plus `.sha256`) under
-  the Enterprise item. Use `npm run package:dry-run:enterprise` to inspect the
-  contents first.
+- The Chrome Web Store rejects a manifest `key` field (`Das Feld "key" ist im
+  Manifest nicht zulässig.`). Upload only the CWS-safe archive built with
+  `npm run package:cws:enterprise`:
+  `release/ai-browser-protect-enterprise-<version>-cws.zip` plus `.sha256`. It
+  removes `key` from `manifest.json` and leaves every other file byte-identical
+  to the keyed release archive. Use
+  `npm run package:dry-run:cws:enterprise` to inspect the contents first.
+- The keyed archive from `npm run package:release:enterprise`
+  (`release/ai-browser-protect-enterprise-<version>.zip` plus `.sha256`) stays
+  for local/development installs and extension-ID checks; do not upload it to
+  the Chrome Web Store.
+- The Chrome Web Store assigns its own item ID to the uploaded listing, so the
+  store item ID differs from the local key-derived Enterprise ID
+  `kbjpjdaankeccmhcpkcleimcmhlahhlk` and from the public ID
+  `gpjhocajjbfabmaamiabdnnmckfapbkl`. Policy paths, native-host allowlists and
+  documentation that reference the deployed listing must use the store-assigned
+  ID when it is known; local/development installs keep the key-derived IDs.
+- Do not upload the Enterprise build to the public item or the upstream DFKI
+  item (item ID `mcfmihbghefbeeaapopamagaalkbanmp`). The public listing keeps
+  `gpjhocajjbfabmaamiabdnnmckfapbkl` for local builds.
 
 ## What the private key is for
 

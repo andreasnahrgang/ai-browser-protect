@@ -106,10 +106,18 @@ function assertVersionAligned(rootDir, version) {
 function writeZip(entries, zipPath) {
   const zip = new AdmZip();
   for (const entry of entries) {
-    zip.addFile(entry.relativePath, fs.readFileSync(entry.absolutePath));
+    const content = entry.content !== undefined ? entry.content : fs.readFileSync(entry.absolutePath);
+    zip.addFile(entry.relativePath, content);
   }
   fs.mkdirSync(path.dirname(zipPath), { recursive: true });
   zip.writeZip(zipPath);
+}
+
+// Chrome Web Store rejects a manifest "key"; the store assigns its own item ID.
+function stripManifestKey(manifestPath) {
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  delete manifest.key;
+  return Buffer.from(`${JSON.stringify(manifest, null, 2)}\n`);
 }
 
 function sha256File(filePath) {
@@ -126,6 +134,7 @@ function createReleasePackage(options = {}) {
   const dryRun = Boolean(options.dryRun);
   const skipBuild = Boolean(options.skipBuild);
   const enterprise = Boolean(options.enterprise);
+  const cws = Boolean(options.cws);
 
   if (!dryRun) {
     assertCleanGitWorktree(rootDir);
@@ -156,9 +165,10 @@ function createReleasePackage(options = {}) {
 
   const { entries, excluded } = listPackageEntries(distDir);
   const artifactPrefix = enterprise ? 'ai-browser-protect-enterprise' : 'privacy-guardrail';
-  const fileName = `${artifactPrefix}-${version}.zip`;
+  const artifactSuffix = cws ? '-cws' : '';
+  const fileName = `${artifactPrefix}-${version}${artifactSuffix}.zip`;
   const zipPath = path.join(releaseDir, fileName);
-  const checksumPath = path.join(releaseDir, `${artifactPrefix}-${version}.sha256`);
+  const checksumPath = path.join(releaseDir, `${artifactPrefix}-${version}${artifactSuffix}.sha256`);
   const pgscanPath = path.join(releaseDir, pgscanArtifactName(version));
   const pgscanChecksumPath = `${pgscanPath}.SHA256SUMS`;
   const pgscan = {
@@ -178,7 +188,14 @@ function createReleasePackage(options = {}) {
     };
   }
 
-  writeZip(entries, zipPath);
+  const zipEntries = cws
+    ? entries.map((entry) =>
+        entry.relativePath === 'manifest.json'
+          ? { ...entry, content: stripManifestKey(entry.absolutePath) }
+          : entry
+      )
+    : entries;
+  writeZip(zipEntries, zipPath);
   const checksum = sha256File(zipPath);
   fs.writeFileSync(checksumPath, `${checksum}  ${fileName}\n`);
 
@@ -217,6 +234,7 @@ function parseArgs(argv) {
     dryRun: command === 'dry-run',
     skipBuild: command === 'dry-run',
     enterprise: false,
+    cws: false,
   };
 
   for (let i = 0; i < rest.length; i += 1) {
@@ -236,6 +254,10 @@ function parseArgs(argv) {
       options.enterprise = true;
       continue;
     }
+    if (arg === '--cws') {
+      options.cws = true;
+      continue;
+    }
     throw new Error(`Unknown option: ${arg}`);
   }
 
@@ -246,7 +268,7 @@ function main(argv = process.argv.slice(2)) {
   const options = parseArgs(argv);
   if (!['release', 'dry-run'].includes(options.command)) {
     throw new Error(
-      'Usage: node scripts/package-release.js <release|dry-run> [--version x.y.z] [--skip-build] [--enterprise]'
+      'Usage: node scripts/package-release.js <release|dry-run> [--version x.y.z] [--skip-build] [--enterprise] [--cws]'
     );
   }
 

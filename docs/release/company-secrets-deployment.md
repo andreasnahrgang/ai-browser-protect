@@ -111,7 +111,8 @@ The package also ships `install-pack.ps1` for later pack rotation and rollback.
 deployment systems that install software directly:
 
 ```powershell
-./build-msi.ps1 -Version 1.1.0 -StagingDir .\dist\intune\CompanySecretsSyncTool_1.1.0
+./build-msi.ps1 -Version 1.1.0 -StagingDir .\dist\intune\CompanySecretsSyncTool_1.1.0 `
+  [-ExtensionId kbjpjdaankeccmhcpkcleimcmhlahhlk] [-CwsExtensionId <CWS_ITEM_ID>]
 ```
 
 The MSI mirrors `install.ps1` for the standard case: files under
@@ -125,10 +126,15 @@ msiexec /i PrivacyGuardrailHost_1.1.0.msi /qn /norestart
 msiexec /x PrivacyGuardrailHost_1.1.0.msi /qn /norestart
 ```
 
-Scope limits, deliberate: the NMH manifest is baked at build time with one
-extension id (default for the Enterprise build: `kbjpjdaankeccmhcpkcleimcmhlahhlk`)
-and the standard ProgramData path, so deployments that need a custom extension
-id at install time or `-RulesServiceAccount` grants use the intunewin path. The build requires a
+Scope limits, deliberate: the NMH manifest is baked at build time with the
+local/development extension id (default for the Enterprise build:
+`kbjpjdaankeccmhcpkcleimcmhlahhlk`), an optional Chrome Web Store item id
+(`-CwsExtensionId` or `PG_CWS_EXTENSION_ID`) and the standard ProgramData path,
+so deployments that need a custom extension id at install time or
+`-RulesServiceAccount` grants use the intunewin path. The uploaded CWS manifest
+has no `key`, so the store assigns the item ID; pass it to `build-msi.ps1` or
+`install.ps1` after upload before relying on native-messaging features from a
+CWS-installed copy. The build requires a
 signed schema v2 pack whose keyId has a staged trusted key — it fails
 closed exactly like `build-intune.ps1`. Windows Installer removes only what
 it installed: trusted keys an administrator added by hand survive an
@@ -210,6 +216,14 @@ under that name, so the two are already in step:
 ```powershell
 .\install.ps1 -ExtensionId kbjpjdaankeccmhcpkcleimcmhlahhlk -RulesPath .\tenant-pack\company-secrets.json
 ```
+
+For a Chrome Web Store-installed Enterprise copy, pass the store-assigned item
+ID with `-CwsExtensionId <CWS_ITEM_ID>` or set `PG_CWS_EXTENSION_ID`; the
+installer appends `chrome-extension://<CWS_ITEM_ID>/` to `allowed_origins` in
+addition to the local/development `kbjpjdaankeccmhcpkcleimcmhlahhlk` origin. If
+the item ID is not known at install time, add that origin to the installed
+`%ProgramData%\PrivacyGuardrail\com.privacyguardrail.secrets.json` and
+reinstall/repackage the host before relying on native-messaging features.
 
 ## Rollback in under one hour
 

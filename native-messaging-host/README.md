@@ -6,10 +6,14 @@ keystore. It reads a local rules file, validates every rule, verifies the file
 signature, and returns the rules to the extension.
 
 The host name is fixed to `com.privacyguardrail.secrets`. The installed
-manifest allowlists only the Enterprise extension ID
+manifest allowlists the local/development Enterprise extension ID
 `kbjpjdaankeccmhcpkcleimcmhlahhlk`
 (`chrome-extension://kbjpjdaankeccmhcpkcleimcmhlahhlk/`); the public build is
-not allowlisted. The host is optional: the core extension works without it.
+not allowlisted. An Enterprise copy installed from the Chrome Web Store has no
+manifest `key` and gets a store-assigned item ID, so its origin must be added
+with `-CwsExtensionId <CWS_ITEM_ID>` or `PG_CWS_EXTENSION_ID` at install/build
+time; otherwise the host rejects the CWS copy's native-messaging connection.
+The host is optional: the core extension works without it.
 The extension and host exchange only rules/policy/configuration, metadata
 status, content-free audit metadata, and the 32-byte vault data key over the
 local pipe — never prompts, responses, detected values, vault contents, or rule
@@ -229,13 +233,21 @@ optional public key, signs the rules when a key is configured, and creates the
 ## Install and uninstall
 
 ```powershell
-./install.ps1 -ExtensionId kbjpjdaankeccmhcpkcleimcmhlahhlk [-EdgeExtensionId <id>] [-RulesPath ...] `
+./install.ps1 -ExtensionId kbjpjdaankeccmhcpkcleimcmhlahhlk [-EdgeExtensionId <id>] `
+  [-CwsExtensionId <CWS_ITEM_ID>] [-RulesPath ...] `
   [-RulesServiceAccount "DOMAIN\svc-pg-rules"] [-InstallDir ...]
 ./uninstall.ps1 [-InstallDir ...]
 ```
 
-Use the Enterprise extension ID above in production; `<id>` for
+Use the local/development Enterprise extension ID above for unpacked installs.
 `-EdgeExtensionId` is only needed when the Edge build is deployed separately.
+`-CwsExtensionId` (or the `PG_CWS_EXTENSION_ID` environment variable) adds the
+store-assigned Chrome Web Store item origin to `allowed_origins`; do not guess
+it before upload. After the CWS item ID is known, rerun `install.ps1` with
+`-CwsExtensionId`, or add `chrome-extension://<CWS_ITEM_ID>/` to
+`allowed_origins` in the installed `com.privacyguardrail.secrets.json` and
+reinstall/repackage the host. For MSI builds, pass `-CwsExtensionId` (or set
+`PG_CWS_EXTENSION_ID` when building) to `build-msi.ps1`.
 
 `install.ps1` requires elevation and:
 
@@ -277,8 +289,14 @@ runs it on `windows-latest`.
 
 - `company-secrets.json` in this directory is sample input. The installed copy
   lives under `%ProgramData%\PrivacyGuardrail`.
-- `com.privacyguardrail.secrets.json` is a reference manifest with a
-  `<EXTENSION_ID>` placeholder. The installer generates the real manifest with
-  the Enterprise extension ID (`kbjpjdaankeccmhcpkcleimcmhlahhlk`) at deployment
-  time.
+- `com.privacyguardrail.secrets.json` is the reference manifest with the
+  local/development Enterprise extension ID
+  (`kbjpjdaankeccmhcpkcleimcmhlahhlk`). Installers generate the real manifest
+  with `-ExtensionId`, optional `-EdgeExtensionId`, and optional
+  `-CwsExtensionId` / `PG_CWS_EXTENSION_ID`.
+- The Chrome Web Store item ID is assigned after upload; do not hardcode or
+  guess it. Add its origin `chrome-extension://<CWS_ITEM_ID>/` to `allowed_origins`
+  via `-CwsExtensionId` / `PG_CWS_EXTENSION_ID` (or by editing the installed
+  manifest and reinstalling/repackaging the host) before Enterprise
+  native-messaging features are expected to work on a CWS-installed copy.
 - `PG_RULES_PATH` overrides the rules path for local testing.

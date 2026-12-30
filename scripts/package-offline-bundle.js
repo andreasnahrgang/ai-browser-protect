@@ -120,7 +120,13 @@ Exit 0 prints the verified summary; exit 1 names the rejection code.
 
 install.ps1 registers the Chrome native messaging manifest with the extension
 id, installs the signed pack under packs\\ with an active.json pointer, and
-copies the trusted key. Rotation and rollback:
+copies the trusted key. For a Chrome Web Store-installed Enterprise copy, the
+uploaded manifest has no key and the store assigns a different item ID; append
+that origin with -CwsExtensionId <CWS_ITEM_ID> or PG_CWS_EXTENSION_ID (the
+local/development ID stays in -ExtensionId). If the item ID is unknown at
+install time, add chrome-extension://<CWS_ITEM_ID>/ to allowed_origins in the
+installed com.privacyguardrail.secrets.json and reinstall/repackage the host.
+Rotation and rollback:
 
     .\\install-pack.ps1 -PackPath .\\new-company-secrets.json
 

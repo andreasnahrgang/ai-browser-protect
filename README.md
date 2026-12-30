@@ -101,6 +101,20 @@ Enterprise release with `npm run package:release:enterprise` (produces
 `release/ai-browser-protect-enterprise-0.7.0.zip` and `.sha256`). See
 [docs/release/extension-id.md](docs/release/extension-id.md).
 
+The Chrome Web Store rejects a manifest `key` field. Upload only the CWS-safe
+archive built with `npm run package:cws:enterprise`
+(`release/ai-browser-protect-enterprise-0.7.0-cws.zip` and `.sha256`); it
+removes `key` from `manifest.json` and leaves every other file byte-identical
+to the keyed release archive. The keyed `package:release:enterprise` archive
+stays for local/development installs and extension-ID checks. The Chrome Web
+Store assigns its own item ID, which differs from the local key-derived
+Enterprise ID. Local/development native-messaging installs keep
+`chrome-extension://kbjpjdaankeccmhcpkcleimcmhlahhlk/`; after the store assigns
+the CWS item ID, add its origin to the host allowlist with
+`install.ps1 -CwsExtensionId <CWS_ITEM_ID>` or `PG_CWS_EXTENSION_ID` (MSI:
+`build-msi.ps1 -CwsExtensionId <CWS_ITEM_ID>`) before relying on Enterprise
+native-messaging features from a CWS-installed copy.
+
 ### Development
 
 ```bash

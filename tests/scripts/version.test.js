@@ -137,8 +137,12 @@ describe('release version tooling', () => {
     for (const fileName of [
       'privacy-guardrail-0.2.0.zip',
       'privacy-guardrail-0.2.0.sha256',
+      'privacy-guardrail-0.2.0-cws.zip',
+      'privacy-guardrail-0.2.0-cws.sha256',
       'ai-browser-protect-enterprise-0.2.0.zip',
       'ai-browser-protect-enterprise-0.2.0.sha256',
+      'ai-browser-protect-enterprise-0.2.0-cws.zip',
+      'ai-browser-protect-enterprise-0.2.0-cws.sha256',
     ]) {
       fs.writeFileSync(path.join(tempRoot, 'release', fileName), 'fixture');
     }
@@ -160,7 +164,7 @@ describe('release version tooling', () => {
       expect.arrayContaining([
         'release/ai-browser-protect-enterprise-0.1.0.sha256 carries version 0.1.0; expected 0.2.0.',
         'release/privacy-guardrail-0.1.0.zip carries version 0.1.0; expected 0.2.0.',
-        'release/privacy-guardrail-latest.sha256 must be named privacy-guardrail-0.2.0.zip or .sha256, or ai-browser-protect-enterprise-0.2.0.zip or .sha256.',
+        'release/privacy-guardrail-latest.sha256 must be named privacy-guardrail-0.2.0.zip or .sha256, ai-browser-protect-enterprise-0.2.0.zip or .sha256, or the same with a -cws suffix.',
       ])
     );
   });
@@ -174,8 +178,8 @@ describe('release version tooling', () => {
 
     expect(result.errors).toEqual(
       expect.arrayContaining([
-        'release/ai-browser-protect-enterprise-0.2.0-dev.sha256 must be named privacy-guardrail-0.2.0.zip or .sha256, or ai-browser-protect-enterprise-0.2.0.zip or .sha256.',
-        'release/privacy-guardrail-0.2.0-dev.zip must be named privacy-guardrail-0.2.0.zip or .sha256, or ai-browser-protect-enterprise-0.2.0.zip or .sha256.',
+        'release/ai-browser-protect-enterprise-0.2.0-dev.sha256 must be named privacy-guardrail-0.2.0.zip or .sha256, ai-browser-protect-enterprise-0.2.0.zip or .sha256, or the same with a -cws suffix.',
+        'release/privacy-guardrail-0.2.0-dev.zip must be named privacy-guardrail-0.2.0.zip or .sha256, ai-browser-protect-enterprise-0.2.0.zip or .sha256, or the same with a -cws suffix.',
       ])
     );
   });

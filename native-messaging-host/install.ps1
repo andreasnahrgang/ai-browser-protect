@@ -8,6 +8,12 @@ The Chrome extension ID (32 characters, a-p). Required.
 .PARAMETER EdgeExtensionId
 Optional Edge extension ID when it differs from the Chrome ID.
 
+.PARAMETER CwsExtensionId
+Optional Chrome Web Store item ID (32 characters, a-p) for a store-installed
+copy. When set (or when PG_CWS_EXTENSION_ID is set), its origin is appended to
+allowed_origins in addition to -ExtensionId. The store assigns this ID after
+upload; do not guess it.
+
 .PARAMETER RulesPath
 Path to company-secrets.json. Defaults to the file next to this script.
 When this file is a signed schema v2 pack (packId and keyId, with a .sig
@@ -32,6 +38,8 @@ param(
     [string]$ExtensionId,
 
     [string]$EdgeExtensionId = "",
+
+    [string]$CwsExtensionId = "",
 
     [string]$RulesPath = (Join-Path $PSScriptRoot "company-secrets.json"),
 
@@ -350,6 +358,13 @@ if ($EdgeExtensionId -and $EdgeExtensionId -notmatch '^[a-p]{32}$') {
     throw "EdgeExtensionId must be 32 characters a-p."
 }
 
+if (-not $CwsExtensionId -and $env:PG_CWS_EXTENSION_ID) {
+    $CwsExtensionId = $env:PG_CWS_EXTENSION_ID
+}
+if ($CwsExtensionId -and $CwsExtensionId -notmatch '^[a-p]{32}$') {
+    throw "CwsExtensionId must be 32 characters a-p."
+}
+
 $rulesServiceAccountSid = Resolve-RulesServiceAccountSid -Account $RulesServiceAccount
 
 $createdKeys = @()
@@ -407,6 +422,9 @@ try {
     $allowedOrigins = @("chrome-extension://$ExtensionId/")
     if ($EdgeExtensionId -and $EdgeExtensionId -ne $ExtensionId) {
         $allowedOrigins += "chrome-extension://$EdgeExtensionId/"
+    }
+    if ($CwsExtensionId -and $allowedOrigins -notcontains "chrome-extension://$CwsExtensionId/") {
+        $allowedOrigins += "chrome-extension://$CwsExtensionId/"
     }
 
     $manifest = [ordered]@{

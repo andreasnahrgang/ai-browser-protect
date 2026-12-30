@@ -32,12 +32,19 @@ als dauerhafte Installation gedacht.
 
 | Datei | Inhalt | Verwendung |
 | --- | --- | --- |
-| `release/ai-browser-protect-enterprise-0.7.0.zip` | Vollständiger Enterprise-Build inkl. lokalem NER-Modell; erzeugt von `npm run package:release:enterprise` (Befehl wird gerade ergänzt) | Chrome/Edge, „Entpackt laden“ |
+| `release/ai-browser-protect-enterprise-0.7.0.zip` | Vollständiger Enterprise-Build inkl. lokalem NER-Modell; erzeugt von `npm run package:release:enterprise` | Chrome/Edge, „Entpackt laden“ |
 | `release/ai-browser-protect-enterprise-0.7.0.sha256` | Prüfsumme zur ZIP-Datei; Prüfung nach dem Download | Integritätsprüfung |
 
 Weitere Varianten (z. B. ein Slim-Build oder eine CRX) sind nicht Teil der
 aktuellen Enterprise-Paketierung. Für den Entwicklermodus-Test ist das ZIP aus
 `npm run package:release:enterprise` maßgeblich.
+
+Für den Chrome-Web-Store-Upload ist dieses ZIP nicht bestimmt: Der Store lehnt
+das Manifest-Feld `key` ab. Dafür gibt es das CWS-sichere ZIP
+`release/ai-browser-protect-enterprise-0.7.0-cws.zip` aus
+`npm run package:cws:enterprise` (ohne `key` im Manifest, sonst identisch);
+der Chrome Web Store vergibt dafür eine eigene Item-ID, die von der lokalen
+key-basierten ID `kbjpjdaankeccmhcpkcleimcmhlahhlk` abweicht.
 
 Die Extension-ID des Enterprise-Builds ist
 `kbjpjdaankeccmhcpkcleimcmhlahhlk` (eigener Schlüssel im Enterprise-Overlay

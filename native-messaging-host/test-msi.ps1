@@ -14,7 +14,9 @@ param(
     [string]$MsiPath = "",
 
     [ValidatePattern('^[a-p]{32}$')]
-    [string]$ExtensionId = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    [string]$ExtensionId = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+
+    [string]$CwsExtensionId = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -88,6 +90,9 @@ try {
     Assert-Condition ($manifest.name -eq $hostName) "manifest name mismatch"
     Assert-Condition ($manifest.path -eq $hostExePath) "manifest host path mismatch"
     Assert-Condition ($manifest.allowed_origins -contains "chrome-extension://$ExtensionId/") "allowed origin missing"
+    if ($CwsExtensionId) {
+        Assert-Condition ($manifest.allowed_origins -contains "chrome-extension://$CwsExtensionId/") "CWS allowed origin missing"
+    }
 
     $key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($chromeKey)
     Assert-Condition ($null -ne $key) "Chrome registry key missing"

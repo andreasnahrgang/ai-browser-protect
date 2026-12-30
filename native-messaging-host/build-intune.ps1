@@ -12,6 +12,10 @@ PG_POLICY_PUBLIC_KEYS with the same key-ring semantics.
 Pass -RequireSigned for production packaging: the build fails unless the
 rules signing key and rules/policy verification keys are configured, the
 rules signature is produced, and the trusted key directory is present.
+
+For a Chrome Web Store-installed extension copy, set PG_CWS_EXTENSION_ID or
+pass -CwsExtensionId to install.ps1 after upload assigns the store item ID; the
+installer appends that origin to allowed_origins.
 #>
 [CmdletBinding()]
 param(
@@ -217,5 +221,5 @@ if (-not (Test-Path $outputFile)) {
 }
 
 Write-Host "Package created: $outputFile"
-Write-Host "Install command: powershell.exe -ExecutionPolicy Bypass -File install.ps1 -ExtensionId <id>"
+Write-Host "Install command: powershell.exe -ExecutionPolicy Bypass -File install.ps1 -ExtensionId <id> [-CwsExtensionId <cws-item-id>]"
 Write-Host "Upload to Intune: Apps > Windows > Add > Windows app (Win32)"

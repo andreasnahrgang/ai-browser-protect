@@ -22,6 +22,25 @@ The manual release packaging (`npm run package:release`) adds the gate CLI; deta
 | `release/privacy-guardrail-pgscan-<version>-<platform>-<arch>` | `pgscan` gate CLI binary |
 | `release/<pgscan binary>.SHA256SUMS` | SHA-256 of the pgscan binary |
 
+For the Chrome Web Store Enterprise upload, build the CWS-safe archive with
+`npm run package:cws:enterprise`:
+
+| File | Contents |
+| --- | --- |
+| `release/ai-browser-protect-enterprise-<version>-cws.zip` | Enterprise extension ZIP with `key` removed from `manifest.json`; every other file is byte-identical to the keyed release ZIP |
+| `release/ai-browser-protect-enterprise-<version>-cws.sha256` | SHA-256 of the CWS-safe ZIP |
+
+The keyed `release/ai-browser-protect-enterprise-<version>.zip` from
+`npm run package:release:enterprise` remains for local/development installs and
+extension-ID checks. Only the `-cws.zip` may be uploaded to the Chrome Web
+Store; the store rejects a manifest `key` field and assigns its own item ID,
+different from the local key-derived ID. After upload, add that store-assigned
+origin to the native messaging host allowlist with `install.ps1 -CwsExtensionId
+<CWS_ITEM_ID>` or `PG_CWS_EXTENSION_ID` (MSI: `build-msi.ps1 -CwsExtensionId
+<CWS_ITEM_ID>`) before relying on Enterprise native-messaging features from a
+CWS-installed copy; local/development installs keep
+`kbjpjdaankeccmhcpkcleimcmhlahhlk`.
+
 ## 1. Verify the checksum
 
 ```bash

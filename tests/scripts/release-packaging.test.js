@@ -18,6 +18,14 @@ const {
   ONNX_RUNTIME_ASSETS,
   REQUIRED_MODEL_ASSETS,
 } = require('../../scripts/extension-packaging');
+const {
+  EXPECTED_ENTERPRISE_EXTENSION_ID,
+  extensionIdFromKey,
+} = require('../../scripts/extension-id');
+
+const ENTERPRISE_MANIFEST_KEY = JSON.parse(
+  fs.readFileSync(path.resolve(__dirname, '../..', 'manifest.enterprise.json'), 'utf8')
+).key;
 
 function writeFile(filePath, contents = 'fixture') {
   fs.mkdirSync(path.dirname(filePath), { recursive: true });
@@ -45,7 +53,10 @@ function writePreparedAssets(root) {
 }
 
 function writeDist(root) {
-  writeFile(path.join(root, 'dist', 'manifest.json'), '{"manifest_version":3}\n');
+  writeFile(
+    path.join(root, 'dist', 'manifest.json'),
+    `${JSON.stringify({ manifest_version: 3, name: 'ai browser protect', key: ENTERPRISE_MANIFEST_KEY }, null, 2)}\n`
+  );
   for (const fileName of REQUIRED_PACKAGE_FILES) {
     writeFile(path.join(root, 'dist', fileName), `${fileName}\n`);
   }
@@ -133,7 +144,16 @@ describe('official release packaging', () => {
     expect(parseArgs(['dry-run', '--enterprise'])).toEqual(
       expect.objectContaining({ command: 'dry-run', dryRun: true, skipBuild: true, enterprise: true })
     );
-    expect(parseArgs(['release'])).toEqual(expect.objectContaining({ enterprise: false }));
+    expect(parseArgs(['release'])).toEqual(expect.objectContaining({ enterprise: false, cws: false }));
+  });
+
+  test('parseArgs accepts --cws for release and dry-run', () => {
+    expect(parseArgs(['release', '--enterprise', '--cws'])).toEqual(
+      expect.objectContaining({ command: 'release', enterprise: true, cws: true })
+    );
+    expect(parseArgs(['dry-run', '--enterprise', '--cws'])).toEqual(
+      expect.objectContaining({ command: 'dry-run', dryRun: true, skipBuild: true, enterprise: true, cws: true })
+    );
   });
 
   test('dry run validates package contents without requiring a clean Git worktree', () => {
@@ -163,6 +183,21 @@ describe('official release packaging', () => {
     expect(result.dryRun).toBe(true);
     expect(result.zipPath).toBe(path.join(tempRoot, 'release', 'ai-browser-protect-enterprise-0.2.0.zip'));
     expect(result.checksumPath).toBe(path.join(tempRoot, 'release', 'ai-browser-protect-enterprise-0.2.0.sha256'));
+    expect(fs.existsSync(result.zipPath)).toBe(false);
+  });
+
+  test('enterprise CWS dry run names the store-upload archive without writing it', () => {
+    const result = createReleasePackage({
+      rootDir: tempRoot,
+      dryRun: true,
+      skipBuild: true,
+      enterprise: true,
+      cws: true,
+    });
+
+    expect(result.dryRun).toBe(true);
+    expect(result.zipPath).toBe(path.join(tempRoot, 'release', 'ai-browser-protect-enterprise-0.2.0-cws.zip'));
+    expect(result.checksumPath).toBe(path.join(tempRoot, 'release', 'ai-browser-protect-enterprise-0.2.0-cws.sha256'));
     expect(fs.existsSync(result.zipPath)).toBe(false);
   });
 
@@ -213,6 +248,53 @@ describe('official release packaging', () => {
 
     const zip = new AdmZip(result.zipPath);
     expect(zip.getEntries().map((entry) => entry.entryName)).toContain('manifest.json');
+    const manifest = JSON.parse(zip.readFile('manifest.json').toString('utf8'));
+    expect(manifest.key).toBe(ENTERPRISE_MANIFEST_KEY);
+    expect(extensionIdFromKey(manifest.key)).toBe(EXPECTED_ENTERPRISE_EXTENSION_ID);
+    expect(EXPECTED_ENTERPRISE_EXTENSION_ID).toBe('kbjpjdaankeccmhcpkcleimcmhlahhlk');
+  });
+
+  test('enterprise CWS release drops only the manifest key and matches the default archive', () => {
+    initCleanGitRepo(tempRoot);
+
+    const release = createReleasePackage({
+      rootDir: tempRoot,
+      skipBuild: true,
+      enterprise: true,
+    });
+    childProcess.execFileSync('git', ['add', '.'], { cwd: tempRoot, stdio: 'ignore' });
+    childProcess.execFileSync('git', ['commit', '-m', 'release artifact'], { cwd: tempRoot, stdio: 'ignore' });
+    const cws = createReleasePackage({
+      rootDir: tempRoot,
+      skipBuild: true,
+      enterprise: true,
+      cws: true,
+    });
+
+    expect(path.basename(cws.zipPath)).toBe('ai-browser-protect-enterprise-0.2.0-cws.zip');
+    expect(path.basename(cws.checksumPath)).toBe('ai-browser-protect-enterprise-0.2.0-cws.sha256');
+    expect(fs.readFileSync(cws.checksumPath, 'utf8')).toBe(
+      `${sha256File(cws.zipPath)}  ai-browser-protect-enterprise-0.2.0-cws.zip\n`
+    );
+
+    const releaseZip = new AdmZip(release.zipPath);
+    const cwsZip = new AdmZip(cws.zipPath);
+    const releaseEntries = releaseZip.getEntries().map((entry) => entry.entryName).sort();
+    const cwsEntries = cwsZip.getEntries().map((entry) => entry.entryName).sort();
+    expect(cwsEntries).toEqual(releaseEntries);
+
+    for (const entryName of releaseEntries) {
+      if (entryName === 'manifest.json') continue;
+      expect(cwsZip.readFile(entryName).equals(releaseZip.readFile(entryName))).toBe(true);
+    }
+
+    const releaseManifest = JSON.parse(releaseZip.readFile('manifest.json').toString('utf8'));
+    const cwsManifest = JSON.parse(cwsZip.readFile('manifest.json').toString('utf8'));
+    expect(releaseManifest.key).toBe(ENTERPRISE_MANIFEST_KEY);
+    expect('key' in cwsManifest).toBe(false);
+    const { key: removedKey, ...expectedCwsManifest } = releaseManifest;
+    expect(removedKey).toBe(ENTERPRISE_MANIFEST_KEY);
+    expect(cwsManifest).toEqual(expectedCwsManifest);
   });
 
   test('enterprise build selects build:ext:enterprise and keeps WASM and pgscan builds', () => {

@@ -3,7 +3,7 @@ const path = require('path');
 const childProcess = require('child_process');
 
 const VERSION_PATTERN = /^\d+\.\d+\.\d+$/;
-const RELEASE_FILE_PATTERN = /^(?:privacy-guardrail|ai-browser-protect-enterprise)-(\d+\.\d+\.\d+)\.(zip|sha256)$/;
+const RELEASE_FILE_PATTERN = /^(?:privacy-guardrail|ai-browser-protect-enterprise)-(\d+\.\d+\.\d+)(?:-cws)?\.(zip|sha256)$/;
 
 function readJson(filePath) {
   return JSON.parse(fs.readFileSync(filePath, 'utf8'));
@@ -103,7 +103,7 @@ function checkVersion(options = {}) {
     const match = RELEASE_FILE_PATTERN.exec(fileName);
     if (!match) {
       errors.push(
-        `release/${fileName} must be named privacy-guardrail-${expectedVersion}.zip or .sha256, or ai-browser-protect-enterprise-${expectedVersion}.zip or .sha256.`
+        `release/${fileName} must be named privacy-guardrail-${expectedVersion}.zip or .sha256, ai-browser-protect-enterprise-${expectedVersion}.zip or .sha256, or the same with a -cws suffix.`
       );
       continue;
     }

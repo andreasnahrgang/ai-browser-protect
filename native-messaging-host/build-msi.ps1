@@ -16,6 +16,11 @@ Numeric MSI version (x.y.z).
 .PARAMETER ExtensionId
 Chrome extension id baked into the NMH manifest (32 characters, a-p).
 
+.PARAMETER CwsExtensionId
+Optional Chrome Web Store item ID (32 characters, a-p) appended to the NMH
+manifest allowed_origins. When empty, PG_CWS_EXTENSION_ID is used if set. The
+store assigns this ID after upload; do not guess it.
+
 .PARAMETER StagingDir
 The intune staging directory (CompanySecretsSyncTool_<version>) produced by
 build-intune.ps1. It must contain CompanySecretsHost.exe, the signed pack,
@@ -35,6 +40,8 @@ param(
     [ValidatePattern('^[a-p]{32}$')]
     [string]$ExtensionId = "kbjpjdaankeccmhcpkcleimcmhlahhlk",
 
+    [string]$CwsExtensionId = "",
+
     [string]$StagingDir = "",
 
     [string]$OutputDir = (Join-Path $PSScriptRoot "dist\msi")
@@ -42,6 +49,13 @@ param(
 
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
+
+if (-not $CwsExtensionId -and $env:PG_CWS_EXTENSION_ID) {
+    $CwsExtensionId = $env:PG_CWS_EXTENSION_ID
+}
+if ($CwsExtensionId -and $CwsExtensionId -notmatch '^[a-p]{32}$') {
+    throw "CwsExtensionId must be 32 characters a-p."
+}
 
 if (-not $StagingDir) {
     $StagingDir = Join-Path $PSScriptRoot "dist\intune\CompanySecretsSyncTool_$Version"
@@ -97,15 +111,20 @@ if (Test-Path $revocation) {
     Copy-Item $revocation (Join-Path $msiTrust "revoked.json") -Force
 }
 
-# The NMH manifest is static at build time: one extension id and the standard
-# ProgramData path (install.ps1 resolves it per install; MSI files cannot).
+# The NMH manifest is static at build time: the local Enterprise id, an optional
+# Chrome Web Store item id appended when supplied, and the standard ProgramData
+# path (install.ps1 resolves it per install; MSI files cannot).
 $manifestPath = Join-Path $env:ProgramData "PrivacyGuardrail\CompanySecretsHost.exe"
+$allowedOrigins = @("chrome-extension://$ExtensionId/")
+if ($CwsExtensionId -and $allowedOrigins -notcontains "chrome-extension://$CwsExtensionId/") {
+    $allowedOrigins += "chrome-extension://$CwsExtensionId/"
+}
 $manifest = [ordered]@{
     name            = "com.privacyguardrail.secrets"
     description     = "Privacy Guardrail Company Secrets Provider"
     path            = $manifestPath
     type            = "stdio"
-    allowed_origins = @("chrome-extension://$ExtensionId/")
+    allowed_origins = $allowedOrigins
 }
 $manifestJson = $manifest | ConvertTo-Json -Depth 4
 [System.IO.File]::WriteAllText((Join-Path $msiStaging "com.privacyguardrail.secrets.json"), $manifestJson, $utf8NoBom)

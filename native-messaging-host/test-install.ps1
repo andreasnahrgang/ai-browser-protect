@@ -6,7 +6,9 @@ Run on a disposable Windows machine or CI runner as administrator.
 [CmdletBinding()]
 param(
     [ValidatePattern('^[a-p]{32}$')]
-    [string]$ExtensionId = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+    [string]$ExtensionId = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+
+    [string]$CwsExtensionId = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -51,6 +53,7 @@ function Test-HasWriteRights {
 
 try {
     & (Join-Path $PSScriptRoot "install.ps1") -ExtensionId $ExtensionId `
+        -CwsExtensionId $CwsExtensionId `
         -RulesServiceAccount "NT AUTHORITY\LOCAL SERVICE"
     if ($LASTEXITCODE -ne 0) { throw "install.ps1 exited with $LASTEXITCODE" }
     Assert-Condition (Test-Path $hostExePath) "host executable missing"
@@ -59,6 +62,9 @@ try {
     $manifest = Get-Content $manifestPath -Raw | ConvertFrom-Json
     Assert-Condition ($manifest.name -eq $hostName) "manifest name mismatch"
     Assert-Condition ($manifest.allowed_origins -contains "chrome-extension://$ExtensionId/") "allowed origin missing"
+    if ($CwsExtensionId) {
+        Assert-Condition ($manifest.allowed_origins -contains "chrome-extension://$CwsExtensionId/") "CWS allowed origin missing"
+    }
     Assert-Condition ($manifest.path -eq $hostExePath) "manifest host path mismatch"
 
     $key = [Microsoft.Win32.Registry]::LocalMachine.OpenSubKey($chromeKey)
@@ -138,6 +144,7 @@ try {
 
     # Reinstall is idempotent with the same account.
     & (Join-Path $PSScriptRoot "install.ps1") -ExtensionId $ExtensionId `
+        -CwsExtensionId $CwsExtensionId `
         -RulesServiceAccount "NT AUTHORITY\LOCAL SERVICE"
     if ($LASTEXITCODE -ne 0) { throw "second install.ps1 exited with $LASTEXITCODE" }
 
@@ -148,6 +155,7 @@ try {
     $rejected = $false
     try {
         & (Join-Path $PSScriptRoot "install.ps1") -ExtensionId $ExtensionId `
+            -CwsExtensionId $CwsExtensionId `
             -RulesServiceAccount "Users"
     } catch {
         $rejected = $true

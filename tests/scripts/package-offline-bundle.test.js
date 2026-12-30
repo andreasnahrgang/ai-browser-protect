@@ -66,6 +66,8 @@ describe('offline installation bundle', () => {
     expect(readme).toContain(DEFAULT_EXTENSION_ID);
     expect(readme).toContain('ExtensionInstallForcelist');
     expect(readme).toContain('install-pack.ps1');
+    expect(readme).toContain('-CwsExtensionId');
+    expect(readme).toContain('PG_CWS_EXTENSION_ID');
     expect(readme).toContain('tenant-pack-v1');
   });
 

@@ -75,9 +75,13 @@ These resources are scoped to the four built-in beta hosts, not all websites.
 
 ## Extension ID
 
-The manifest `key` fixes each build's extension ID:
+The manifest `key` fixes each local/development build's extension ID:
 
 - Public build (`manifest.json`): `gpjhocajjbfabmaamiabdnnmckfapbkl`
 - Enterprise build (`manifest.enterprise.json`): `kbjpjdaankeccmhcpkcleimcmhlahhlk`
+
+The Chrome Web Store rejects a manifest `key` field: upload only the CWS-safe
+ZIP from `npm run package:cws:enterprise`, which removes `key`; the store
+assigns its own item ID, different from the local key-derived ID.
 
 The private keys are kept outside the repository and never packaged; see [extension-id.md](extension-id.md).
