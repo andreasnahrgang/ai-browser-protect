@@ -12,8 +12,10 @@ const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
 
-// The public Chrome extension id from the two-track deployment doc.
-const DEFAULT_EXTENSION_ID = 'gpjhocajjbfabmaamiabdnnmckfapbkl';
+// The Enterprise Chrome extension id from the two-track deployment doc. The
+// Company Secrets host only allowlists the Enterprise extension; override with
+// --extension-id for another deployment.
+const DEFAULT_EXTENSION_ID = 'kbjpjdaankeccmhcpkcleimcmhlahhlk';
 
 const REQUIRED_HOST_FILES = [
   'CompanySecretsHost.exe',

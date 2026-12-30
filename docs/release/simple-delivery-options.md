@@ -56,7 +56,7 @@ verschlüsselt (7-Zip, AES-256). Danach kann sie in jede Cloud
 **macOS (Kommandozeile):**
 ```bash
 brew install sevenzip
-7zz a -p -mhe=on privacy-guardrail-test.7z privacy-guardrail-enterprise-0.6.0-dev.zip
+7zz a -p -mhe=on privacy-guardrail-test.7z privacy-guardrail-enterprise-0.7.0.zip
 shasum -a 256 privacy-guardrail-test.7z
 ```
 `-p` fragt nach der Passphrase; `-mhe=on` verschlüsselt auch die Dateinamen.

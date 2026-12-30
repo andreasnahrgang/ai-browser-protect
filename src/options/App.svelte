@@ -3,6 +3,7 @@
 	import DFKILogo from '../popup/components/DFKILogo.svelte';
 	import PGLogo from '../popup/components/PGLogo.svelte';
 	import { createOptionsModel } from './options-model.svelte';
+	import { isEnterpriseBuild } from '../shared/build-flags';
 	import AllowlistCard from './components/AllowlistCard.svelte';
 import AuditCard from './components/AuditCard.svelte';
 	import SiemStatusCard from './components/SiemStatusCard.svelte';
@@ -26,6 +27,7 @@ import AuditCard from './components/AuditCard.svelte';
 
 	const model = createOptionsModel();
 	const managed = model.managed;
+	const enterprise = isEnterpriseBuild();
 	let allowlistCard: AllowlistCard | undefined = $state();
 
 	onMount(() => {
@@ -51,20 +53,24 @@ import AuditCard from './components/AuditCard.svelte';
 		<div class="brand-row">
 			<div class="logo-box"><PGLogo size={24} /></div>
 			<div class="brand-copy">
-				<h1>Privacy Guardrail <span class="beta-badge" title="Public beta — features may change">BETA</span></h1>
+				<h1>
+					{#if enterprise}Privacy Guardrail Enterprise{:else}Privacy Guardrail <span class="beta-badge" title="Public beta — features may change">BETA</span>{/if}
+				</h1>
 				<p>Extension Settings</p>
 			</div>
-			<a
-				class="dfki-mark"
-				href="https://www.dfki.de"
-				target="_blank"
-				rel="noopener noreferrer"
-				aria-label="by DFKI"
-				title="by DFKI"
-			>
-				<span class="dfki-by">by</span>
-				<DFKILogo height={32} />
-			</a>
+			{#if !enterprise}
+				<a
+					class="dfki-mark"
+					href="https://www.dfki.de"
+					target="_blank"
+					rel="noopener noreferrer"
+					aria-label="by DFKI"
+					title="by DFKI"
+				>
+					<span class="dfki-by">by</span>
+					<DFKILogo height={32} />
+				</a>
+			{/if}
 		</div>
 	</header>
 
@@ -178,10 +184,12 @@ import AuditCard from './components/AuditCard.svelte';
 
 		<CompanyPackCard packStatus={model.packStatus} refresh={model.refreshPackStatus} />
 
-		<CompanySecretsDevCard
-			locked={$managed.locked}
-			managedBaseline={$managed.policy.companySecrets?.baseline}
-		/>
+		{#if !enterprise}
+			<CompanySecretsDevCard
+				locked={$managed.locked}
+				managedBaseline={$managed.policy.companySecrets?.baseline}
+			/>
+		{/if}
 
 		<EnforcementCard
 			settings={model.settings}

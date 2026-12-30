@@ -175,6 +175,7 @@ async function configureNodeNerProviderFactory(dtype?: NerDtype): Promise<void> 
       provider = createTransformersNerProvider({
         modelKey,
         deviceOverride: 'cpu',
+        assetExists: async (assetPath) => fileExists(assetPath),
         ...(dtype ? { dtypeOverride: dtype } : {}),
       });
       providerCache.set(cacheKey, provider);
@@ -221,8 +222,7 @@ function defaultProviderStatus(config: DetectionOptions): NerStatus {
     };
   }
 
-  const requireFn = eval('require') as NodeRequire;
-  const { getNerStatus } = requireFn('../src/offscreen/detection') as {
+  const { getNerStatus } = require('../src/offscreen/detection') as {
     getNerStatus: (config?: DetectionOptions) => NerStatus;
   };
   return getNerStatus(config);

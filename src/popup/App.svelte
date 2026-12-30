@@ -1,5 +1,6 @@
 <script lang="ts">
   import { createAppModels, tabs } from "./popup-model.svelte";
+  import { isEnterpriseBuild } from "../shared/build-flags";
   import DetectTab from "./components/DetectTab.svelte";
   import DFKILogo from "./components/DFKILogo.svelte";
   import PGLogo from "./components/PGLogo.svelte";
@@ -8,6 +9,7 @@
   import TestTab from "./components/TestTab.svelte";
   import Toggle from "./components/Toggle.svelte";
 
+  const enterprise = isEnterpriseBuild();
   const { navigation, protection, categories, vault, test, settings, managed } = createAppModels();
   const { activeTab, setActiveTab } = navigation;
   const { enabled: protectionEnabled, version, modelLabel } = protection;
@@ -19,7 +21,9 @@
       <div class="brand-row">
         <div class="logo-box"><PGLogo size={24} /></div>
         <div class="brand-copy">
-          <h1>Privacy Guardrail <span class="beta-badge" title="Public beta — features may change">BETA</span></h1>
+          <h1>
+            {#if enterprise}Privacy Guardrail Enterprise{:else}Privacy Guardrail <span class="beta-badge" title="Public beta — features may change">BETA</span>{/if}
+          </h1>
           <p>v{$version} · {$modelLabel}</p>
         </div>
         <Toggle
@@ -28,16 +32,18 @@
           disabled={$managed.locked.includes('enabled')}
           onchange={(checked) => protection.setEnabled(checked)}
         />
-        <a
-          class="dfki-mark"
-          href="https://www.dfki.de"
-          target="_blank"
-          rel="noopener noreferrer"
-          aria-label="by DFKI"
-          title="by DFKI"
-        >
-          <DFKILogo height={32} />
-        </a>
+        {#if !enterprise}
+          <a
+            class="dfki-mark"
+            href="https://www.dfki.de"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="by DFKI"
+            title="by DFKI"
+          >
+            <DFKILogo height={32} />
+          </a>
+        {/if}
       </div>
 
       <nav class="tab-nav" aria-label="Popup sections">
@@ -63,6 +69,7 @@
           openPrivacyPolicy={settings.openPrivacyPolicy}
           openTermsOfUse={settings.openTermsOfUse}
           openImpressum={settings.openImpressum}
+          openSupport={settings.openPrivacySupport}
           locked={$managed.locked}
         />
       {:else if $activeTab === "detect"}

@@ -25,6 +25,24 @@ describe('public project links', () => {
     expect(SECURITY_SUPPORT_EMAIL).toBe('pii@dfki.de');
   });
 
+  test('uses the Enterprise provider links and contact in Enterprise builds', () => {
+    (globalThis as any).__ENTERPRISE__ = true;
+    jest.resetModules();
+    try {
+      const enterprise = require('../../src/shared/project-links');
+      expect(enterprise.PUBLIC_PROJECT_REPO_URL).toBe(
+        'https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets'
+      );
+      expect(enterprise.PUBLIC_PROJECT_LINKS.privacy).toBe(
+        'https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/blob/main/PRIVACY.md'
+      );
+      expect(enterprise.SECURITY_SUPPORT_EMAIL).toBe('andreas.nahrgang@gmail.com');
+    } finally {
+      delete (globalThis as any).__ENTERPRISE__;
+      jest.resetModules();
+    }
+  });
+
   test('resolves terms to the packaged extension file when Chrome runtime is available', () => {
     const originalChrome = globalThis.chrome;
     (globalThis as any).chrome = {

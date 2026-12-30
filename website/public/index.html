@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Privacy Guardrail – Schutz vor Datenabfluss an KI-Werkzeuge | DFKI</title>
-  <meta name="description" content="Privacy Guardrail erkennt persönliche Daten lokal auf dem Gerät, bevor sie in KI-Chats, Code oder Dokumente gelangen. Open Source, Made by DFKI.">
-  <link rel="icon" type="image/png" href="assets/icon128.png">
+  <title>ai browser protect – Schutz vor Datenabfluss an KI-Werkzeuge</title>
+  <meta name="description" content="ai browser protect erkennt persönliche Daten lokal auf dem Gerät, bevor sie in KI-Chats, Code oder Dokumente gelangen. Open Source, unabhängiges Projekt.">
+  <link rel="icon" type="image/png" href="assets/ai-browser-protect-icon.png">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <header class="site">
   <div class="wrap">
-    <a class="brand" href="index.html"><img src="assets/logo-privacy-guardrail-black.png" alt="Privacy Guardrail">Privacy Guardrail</a>
+    <a class="brand" href="index.html"><img src="assets/ai-browser-protect-logo.png" alt="ai browser protect">ai browser protect</a>
     <nav class="main">
       <a href="produkte.html">Produkte</a>
       <a href="datenschutz.html">Datenschutz</a>
@@ -25,21 +25,21 @@
 <main>
   <div class="wrap hero">
     <h1>Schutz vor Datenabfluss an KI-Werkzeuge – lokal auf dem Gerät.</h1>
-    <p class="lead">Privacy Guardrail erkennt persönliche Daten, bevor sie in Chat, Code oder Dokumente gelangen. Die Prüfung läuft auf deinem Computer – nicht in der Cloud.</p>
+    <p class="lead">ai browser protect erkennt persönliche Daten, bevor sie in Chat, Code oder Dokumente gelangen. Die Prüfung läuft auf deinem Computer – nicht in der Cloud.</p>
     <div class="buttons">
-      <a class="btn primary" href="https://github.com/dfki-dsa/pii-guardrail-browser-extension">Quellcode auf GitHub</a>
+      <a class="btn primary" href="https://github.com/andreasnahrgang">Quellcode auf GitHub</a>
       <a class="btn ghost" href="produkte.html">Produkte ansehen</a>
     </div>
   </div>
 
   <section class="alt">
     <div class="wrap">
-      <h2>Warum Privacy Guardrail</h2>
+      <h2>Warum ai browser protect</h2>
       <p class="sub">Drei Prinzipien, die das Produkt tragen.</p>
       <div class="trust">
         <div><strong>Lokal statt Cloud</strong><span>Erkennung auf dem eigenen Gerät mit einem WASM-Detection-Core. Kein Server der Erweiterung sieht die Inhalte.</span></div>
         <div><strong>Assistiv, nicht autoritär</strong><span>Das Werkzeug unterstützt bei der Prüfung – es ist kein Compliance- oder DLP-Produkt und keine Zertifizierung.</span></div>
-        <div><strong>Open Source by DFKI</strong><span>Entwickelt im DFKI-Forschungsbereich Data Science and its Applications, öffentlich einsehbar auf GitHub.</span></div>
+        <div><strong>Open Source</strong><span>Baut auf dem Open-Source-Projekt von DFKI auf; der Quellcode ist öffentlich auf GitHub einsehbar. DFKI ist als Upstream-Urheber genannt, nicht als Herausgeber von ai browser protect.</span></div>
       </div>
     </div>
   </section>
@@ -51,7 +51,7 @@
       <div class="cards">
         <!-- Generiert aus website/facts/facts.json + products.json; dort ändern, dann npm run sync:site -->
         <!-- cards:start -->
-        <div class="card"><h3>Browser-Erweiterung</h3><p>Das Leitprodukt: Paste-Review, Warnungen und sichere Weiterleitung in vier unterstützten Chat-Anwendungen. Chrome und Edge ab Version 111; der Enterprise-Build (Managed Policy, Native Messaging, SIEM) wird off-store per MSI/Intune verteilt.</p><span class="badge" data-product="browser-extension">Public Beta</span></div>
+        <div class="card"><h3>Browser-Erweiterung</h3><p>Das Leitprodukt: Paste-Review, Warnungen und sichere Weiterleitung in vier unterstützten Chat-Anwendungen; im Managed-Policy-Build zusätzlich bis zu 20 per Managed Policy freigegebene HTTPS-Chat-Hosts. Chrome und Edge ab Version 111; der Managed-Policy-Build (Managed Policy, Native Messaging, lokales Audit-Log) ist ein eigenes Chrome-Web-Store-Listing, der optionale Native-Messaging-Host wird separat per MSI/Intune installiert.</p><span class="badge" data-product="browser-extension">Public Beta</span></div>
         <div class="card"><h3>MCP-Server</h3><p>Stellt die Detection als Werkzeuge für Agenten und Modelle über das Model Context Protocol bereit – dieselbe Prüflogik wie im Browser, nutzbar in beliebigen MCP-Clients (Kanal A).</p><span class="badge" data-product="mcp-server">Aktiv</span></div>
         <div class="card"><h3>VS Code Extension</h3><p>Prüft Code und Prompts direkt im Editor, bevor sie in einen KI-Assistenten oder in eine Datei gelangen (Kanal B). Seit Dezember 2026 als Beta verfügbar; der Editor-End-to-End-Test ist noch offen.</p><span class="badge" data-product="vscode-extension">Beta</span></div>
         <div class="card"><h3>AI-Gateway-Plugin</h3><p>Bindet den Detection-Core an AI-Gateways und Plattformen an – in Entwicklung, nicht veröffentlicht, es gibt noch kein Release.</p><span class="badge" data-product="ai-gateway-plugin">In Entwicklung</span></div>
@@ -67,7 +67,7 @@
       <h2>Datenschutz in einem Absatz</h2>
       <p>Die Erweiterung erkennt persönliche Daten auf dem eigenen Computer. Texte werden nicht an einen Server der Erweiterung geschickt; der Prüfbericht bleibt lokal und enthält nur Metadaten. Diese Website setzt keine Cookies und lädt keine externen Ressourcen.</p>
       <p>The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
-      <p><a href="datenschutz.html">Mehr zum Datenschutz</a> · <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/PRIVACY.md">Vollständige Datenschutzerklärung (PRIVACY.md)</a></p>
+      <p><a href="datenschutz.html">Mehr zum Datenschutz</a> · <a href="https://github.com/andreasnahrgang">Quellcode und Dokumentation auf GitHub</a></p>
     </div>
   </section>
 </main>
@@ -76,17 +76,15 @@
   <div class="wrap">
     <div>
       <div class="marks">
-        <img src="assets/logo-privacy-guardrail-black.png" alt="Privacy Guardrail">
-        <img src="assets/dfki_Logo_digital_black.png" alt="DFKI">
-        <img src="assets/dsa-logo.png" alt="DFKI DSA">
+        <img src="assets/ai-browser-protect-logo.png" alt="ai browser protect">
       </div>
-      <p class="small">© 2026 DFKI DSA. Privacy Guardrail ist ein Public-Beta-Forschungsprototyp – kein Compliance-Produkt, keine Zertifizierung.</p>
+      <p class="small">© 2026 Andreas Nahrgang. ai browser protect ist ein unabhängiges Werkzeug – kein Compliance-Produkt, keine Zertifizierung. DFKI ist als Urheber des Open-Source-Upstream-Projekts genannt.</p>
     </div>
     <nav>
       <a href="datenschutz.html">Datenschutz</a>
       <a href="impressum.html">Impressum</a>
       <a href="support.html">Support</a>
-      <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension">GitHub</a>
+      <a href="https://github.com/andreasnahrgang">GitHub</a>
     </nav>
   </div>
 </footer>

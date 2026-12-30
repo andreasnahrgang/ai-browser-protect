@@ -1,9 +1,11 @@
 const path = require('path');
+const webpack = require('webpack');
 const CopyPlugin = require('copy-webpack-plugin');
 const MiniCssExtractPlugin = require('mini-css-extract-plugin');
 const HtmlWebpackPlugin = require('html-webpack-plugin');
 const sveltePreprocess = require('svelte-preprocess');
 const {
+  ForbidDynamicCodePlugin,
   LocalNerAssetsPlugin,
   getNerAssetCopyPatterns,
 } = require('./scripts/extension-packaging');
@@ -111,6 +113,15 @@ module.exports = (_env = {}) => {
           parser: { url: false },
         },
         {
+          test: /\.m?js$/,
+          include: [
+            path.resolve(__dirname, 'node_modules/@huggingface/transformers/dist'),
+            path.resolve(__dirname, 'node_modules/onnxruntime-web/dist'),
+          ],
+          enforce: 'pre',
+          use: [{ loader: path.resolve(__dirname, 'scripts/strip-embind-loader.js') }],
+        },
+        {
           test: /\.svelte$/,
           use: {
             loader: 'svelte-loader',
@@ -149,6 +160,10 @@ module.exports = (_env = {}) => {
     },
 
     plugins: [
+      new webpack.DefinePlugin({
+        __ENTERPRISE__: JSON.stringify(enterprise),
+      }),
+
       new MiniCssExtractPlugin({
         filename: '[name].css',
       }),
@@ -157,6 +172,8 @@ module.exports = (_env = {}) => {
         rootDir: __dirname,
         requirePreparedModel,
       }),
+
+      new ForbidDynamicCodePlugin(),
 
       new TermsHtmlPlugin({ rootDir: __dirname }),
 

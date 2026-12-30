@@ -8,6 +8,8 @@ const {
   createReleasePackage,
   isForbiddenPackageEntry,
   listPackageEntries,
+  parseArgs,
+  pgscanArtifactName,
   REQUIRED_PACKAGE_FILES,
   sha256File,
 } = require('../../scripts/package-release');
@@ -76,6 +78,7 @@ describe('official release packaging', () => {
   });
 
   afterEach(() => {
+    jest.restoreAllMocks();
     fs.rmSync(tempRoot, { recursive: true, force: true });
   });
 
@@ -123,6 +126,16 @@ describe('official release packaging', () => {
     );
   });
 
+  test('parseArgs accepts --enterprise for release and dry-run', () => {
+    expect(parseArgs(['release', '--enterprise'])).toEqual(
+      expect.objectContaining({ command: 'release', dryRun: false, skipBuild: false, enterprise: true })
+    );
+    expect(parseArgs(['dry-run', '--enterprise'])).toEqual(
+      expect.objectContaining({ command: 'dry-run', dryRun: true, skipBuild: true, enterprise: true })
+    );
+    expect(parseArgs(['release'])).toEqual(expect.objectContaining({ enterprise: false }));
+  });
+
   test('dry run validates package contents without requiring a clean Git worktree', () => {
     writeFile(path.join(tempRoot, 'untracked.txt'), 'dirty');
     fs.rmSync(path.join(tempRoot, 'generated'), { recursive: true, force: true });
@@ -136,6 +149,20 @@ describe('official release packaging', () => {
     expect(result.dryRun).toBe(true);
     expect(result.zipPath).toBe(path.join(tempRoot, 'release', 'privacy-guardrail-0.2.0.zip'));
     expect(result.entries).toContain('manifest.json');
+    expect(fs.existsSync(result.zipPath)).toBe(false);
+  });
+
+  test('enterprise dry run names the enterprise archive without writing it', () => {
+    const result = createReleasePackage({
+      rootDir: tempRoot,
+      dryRun: true,
+      skipBuild: true,
+      enterprise: true,
+    });
+
+    expect(result.dryRun).toBe(true);
+    expect(result.zipPath).toBe(path.join(tempRoot, 'release', 'privacy-guardrail-enterprise-0.2.0.zip'));
+    expect(result.checksumPath).toBe(path.join(tempRoot, 'release', 'privacy-guardrail-enterprise-0.2.0.sha256'));
     expect(fs.existsSync(result.zipPath)).toBe(false);
   });
 
@@ -166,5 +193,59 @@ describe('official release packaging', () => {
       'models/ner/bardsai-eu-pii-anonimization-multilang/config.json',
       'vendor/onnxruntime-web/ort-wasm-simd-threaded.wasm',
     ]);
+  });
+
+  test('enterprise release writes its versioned zip and matching SHA-256 checksum', () => {
+    initCleanGitRepo(tempRoot);
+
+    const result = createReleasePackage({
+      rootDir: tempRoot,
+      skipBuild: true,
+      enterprise: true,
+    });
+
+    const checksumText = fs.readFileSync(result.checksumPath, 'utf8');
+    expect(path.basename(result.zipPath)).toBe('privacy-guardrail-enterprise-0.2.0.zip');
+    expect(path.basename(result.checksumPath)).toBe('privacy-guardrail-enterprise-0.2.0.sha256');
+    expect(checksumText).toBe(
+      `${sha256File(result.zipPath)}  privacy-guardrail-enterprise-0.2.0.zip\n`
+    );
+
+    const zip = new AdmZip(result.zipPath);
+    expect(zip.getEntries().map((entry) => entry.entryName)).toContain('manifest.json');
+  });
+
+  test('enterprise build selects build:ext:enterprise and keeps WASM and pgscan builds', () => {
+    writeFile(
+      path.join(
+        tempRoot,
+        'crate',
+        'target',
+        'release',
+        process.platform === 'win32' ? 'pgscan.exe' : 'pgscan'
+      ),
+      'binary'
+    );
+    initCleanGitRepo(tempRoot);
+    const calls = [];
+    jest.spyOn(childProcess, 'spawnSync').mockImplementation((command, args) => {
+      calls.push({ command, args });
+      return { status: 0 };
+    });
+
+    const result = createReleasePackage({
+      rootDir: tempRoot,
+      enterprise: true,
+    });
+
+    const npmRuns = calls.filter((call) => call.command.startsWith('npm')).map((call) => call.args);
+    expect(npmRuns).toEqual([
+      ['run', 'build:wasm'],
+      ['run', 'build:ext:enterprise'],
+    ]);
+    expect(calls).toContainEqual(expect.objectContaining({ command: 'cargo' }));
+    expect(path.basename(result.zipPath)).toBe('privacy-guardrail-enterprise-0.2.0.zip');
+    expect(path.basename(result.pgscan.path)).toBe(pgscanArtifactName('0.2.0'));
+    expect(result.pgscan.present).toBe(true);
   });
 });

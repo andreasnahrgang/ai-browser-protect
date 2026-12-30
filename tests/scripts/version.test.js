@@ -132,9 +132,26 @@ describe('release version tooling', () => {
     );
   });
 
+  test('accepts public and enterprise release archive names for the current version', () => {
+    fs.mkdirSync(path.join(tempRoot, 'release'));
+    for (const fileName of [
+      'privacy-guardrail-0.2.0.zip',
+      'privacy-guardrail-0.2.0.sha256',
+      'privacy-guardrail-enterprise-0.2.0.zip',
+      'privacy-guardrail-enterprise-0.2.0.sha256',
+    ]) {
+      fs.writeFileSync(path.join(tempRoot, 'release', fileName), 'fixture');
+    }
+
+    const result = checkVersion({ rootDir: tempRoot, expectedVersion: '0.2.0' });
+
+    expect(result.errors).toEqual([]);
+  });
+
   test('checks release archive and checksum names when present', () => {
     fs.mkdirSync(path.join(tempRoot, 'release'));
     fs.writeFileSync(path.join(tempRoot, 'release', 'privacy-guardrail-0.1.0.zip'), 'zip');
+    fs.writeFileSync(path.join(tempRoot, 'release', 'privacy-guardrail-enterprise-0.1.0.sha256'), 'checksum');
     fs.writeFileSync(path.join(tempRoot, 'release', 'privacy-guardrail-latest.sha256'), 'checksum');
 
     const result = checkVersion({ rootDir: tempRoot, expectedVersion: '0.2.0' });
@@ -142,7 +159,23 @@ describe('release version tooling', () => {
     expect(result.errors).toEqual(
       expect.arrayContaining([
         'release/privacy-guardrail-0.1.0.zip carries version 0.1.0; expected 0.2.0.',
-        'release/privacy-guardrail-latest.sha256 must be named privacy-guardrail-0.2.0.zip or .sha256.',
+        'release/privacy-guardrail-enterprise-0.1.0.sha256 carries version 0.1.0; expected 0.2.0.',
+        'release/privacy-guardrail-latest.sha256 must be named privacy-guardrail-0.2.0.zip or .sha256, or privacy-guardrail-enterprise-0.2.0.zip or .sha256.',
+      ])
+    );
+  });
+
+  test('rejects dev-suffixed public and enterprise release files', () => {
+    fs.mkdirSync(path.join(tempRoot, 'release'));
+    fs.writeFileSync(path.join(tempRoot, 'release', 'privacy-guardrail-0.2.0-dev.zip'), 'zip');
+    fs.writeFileSync(path.join(tempRoot, 'release', 'privacy-guardrail-enterprise-0.2.0-dev.sha256'), 'checksum');
+
+    const result = checkVersion({ rootDir: tempRoot, expectedVersion: '0.2.0' });
+
+    expect(result.errors).toEqual(
+      expect.arrayContaining([
+        'release/privacy-guardrail-0.2.0-dev.zip must be named privacy-guardrail-0.2.0.zip or .sha256, or privacy-guardrail-enterprise-0.2.0.zip or .sha256.',
+        'release/privacy-guardrail-enterprise-0.2.0-dev.sha256 must be named privacy-guardrail-0.2.0.zip or .sha256, or privacy-guardrail-enterprise-0.2.0.zip or .sha256.',
       ])
     );
   });

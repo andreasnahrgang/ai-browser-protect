@@ -24,7 +24,7 @@ Local PII review for AI chat, with optional enterprise policy and company rules.
 - Keeps a local, **metadata-only audit log** with a hash chain and an HMAC checkpoint.
 
 Detection, replacement, storage, policy handling, and the audit log run in your browser. The
-extension does not send prompts, responses, detected entities, vault data, or audit events to DFKI.
+extension does not send prompts, responses, detected entities, vault data, or audit events to the provider or a server controlled by it.
 
 ## What it does not do
 
@@ -57,8 +57,8 @@ Limits by design:
 - `https://claude.ai`
 - `https://gemini.google.com`
 
-Managed policy can list up to 20 extra hosts; an administrator grants each
-origin once in the options page. See [site coverage](docs/security/site-coverage.md).
+Managed policy can list up to 20 extra hosts; a user grants each exact
+origin in the options page. See [site coverage](docs/security/site-coverage.md).
 
 The exact-origin matching rule is documented in
 [docs/security/url-matching.md](docs/security/url-matching.md).
@@ -89,8 +89,16 @@ npm run build:ext:enterprise
 
 Load `dist/` as an unpacked extension from `chrome://extensions`.
 
-The extension ID is fixed by the manifest key:
-`gpjhocajjbfabmaamiabdnnmckfapbkl`. Policy paths and enterprise deployments use that ID. See
+Extension IDs are fixed by each manifest key:
+
+- Public build (`manifest.json`, name `Privacy Guardrail`):
+  `gpjhocajjbfabmaamiabdnnmckfapbkl`
+- Enterprise build (`manifest.enterprise.json`, name `Privacy Guardrail Enterprise`):
+  `kbjpjdaankeccmhcpkcleimcmhlahhlk`
+
+Enterprise deployments and policy paths use the Enterprise ID. Build the
+Enterprise release with `npm run package:release:enterprise` (produces
+`release/privacy-guardrail-enterprise-0.7.0.zip` and `.sha256`). See
 [docs/release/extension-id.md](docs/release/extension-id.md).
 
 ### Development
@@ -124,13 +132,14 @@ a tracked issue.
 
 ### Managed policy
 
-Chrome managed storage uses the namespace:
+Chrome managed storage uses the Enterprise namespace:
 
 ```text
-3rdparty.extensions.gpjhocajjbfabmaamiabdnnmckfapbkl
+3rdparty.extensions.kbjpjdaankeccmhcpkcleimcmhlahhlk
 ```
 
-Policy values are validated against [schemas/managed-policy.json](schemas/managed-policy.json) and
+The public build (`manifest.json`) has no managed policy schema. Policy values in the Enterprise
+build are validated against [schemas/managed-policy.json](schemas/managed-policy.json) and
 locked in the UI. Supported deployment paths:
 
 - **Windows:** registry under `HKLM\SOFTWARE\Policies\Google\Chrome\3rdparty\extensions\<id>`.
@@ -235,7 +244,7 @@ public claim follows the [claim matrix](docs/status/claim-matrix.md).
 | [Enforcement modes](docs/security/operations.md) | assistive/warn/block, per-site policy, locks |
 | [Bypass resistance](docs/security/bypass-resistance.md) | Paste, drop, IME, context menu coverage and limits |
 | [Rule test console](docs/security/rule-test-console.md) | Local synthetic sample, matches, no upload |
-| [Site coverage](docs/security/site-coverage.md) | Eight bundled hosts, policy custom domains, access grants |
+| [Site coverage](docs/security/site-coverage.md) | Four built-in hosts, policy custom domains, per-origin access grants |
 | [Adapter health](docs/security/operations.md) | Local selector canaries and stale-report view |
 | [Browser/OS matrix](docs/status/browser-os-matrix.md) | Chrome/Edge/Chromium and three OS in CI, limits |
 | [Native host least privilege](docs/security/least-privilege.md) | ProgramData ACL, optional rules service account |
@@ -319,4 +328,4 @@ Third-party dependencies retain their own licenses. Keep `LICENSE`, `NOTICE`,
 ## Support
 
 - **Issues:** [GitHub Issues](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues)
-- **Security and privacy reports:** `pii@dfki.de` (see [SECURITY.md](SECURITY.md))
+- **Security and privacy reports:** `andreas.nahrgang@gmail.com` (see [SECURITY.md](SECURITY.md))

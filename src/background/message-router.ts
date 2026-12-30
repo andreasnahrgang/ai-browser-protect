@@ -32,6 +32,7 @@ import { normalizeCompanyRuleBundle } from "../shared/company-rule-schema";
 import { CompanyRuleBundleError } from "../shared/company-rule-bundle";
 import { syncCustomSites } from "./custom-sites";
 import { applyCompanyRules, rollbackCompanyRules } from "./company-secrets-sync";
+import { isEnterpriseBuild } from "../shared/build-flags";
 import { runCompanySecretsSync } from "./company-secrets-lifecycle";
 import { getSiemStatus, validateSiemConfig } from "./siem-status";
 import { touchVaultAutoLock } from "./vault-autolock";
@@ -444,6 +445,16 @@ async function handleApplyDevCompanyRules(
   message: RoutedMessage<"APPLY_DEV_COMPANY_RULES">,
   sendResponse: SendResponse,
 ): Promise<void> {
+  if (isEnterpriseBuild()) {
+    sendResponse({
+      type: "APPLY_DEV_COMPANY_RULES_RESULT",
+      payload: {
+        success: false,
+        error: "Developer rules are disabled in the enterprise build.",
+      },
+    } satisfies ApplyDevCompanyRulesResponse);
+    return;
+  }
   const settings = await loadSettings();
   if (companyRulesLocked(settings)) {
     sendResponse({

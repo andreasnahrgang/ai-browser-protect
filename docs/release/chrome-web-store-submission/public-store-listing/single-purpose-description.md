@@ -1,0 +1,1 @@
+Provide local, in-browser review of personal or sensitive data in text before it is pasted into supported large-language-model chat sites (ChatGPT, Claude, Gemini), optionally applying administrator-managed policy rules and custom sites for enterprise deployments, without sending any text off-device.

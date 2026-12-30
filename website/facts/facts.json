@@ -55,7 +55,7 @@
     },
     {
       "id": "offline-processing",
-      "statement": "Die Verarbeitung läuft lokal; Inhalte, Prompts, Antworten, Erkennungsergebnisse, Platzhalter-Zuordnungen und Vault-Daten werden nicht an DFKI oder von DFKI betriebene Server übertragen; es gibt keinen Telemetrie-Rückkanal.",
+      "statement": "Die Verarbeitung läuft lokal; Inhalte, Prompts, Antworten, Erkennungsergebnisse, Platzhalter-Zuordnungen und Vault-Daten werden nicht an den Anbieter oder von ihm betriebene Server übertragen; es gibt keinen Telemetrie-Rückkanal.",
       "source": "README.md; PRIVACY.md",
       "asOf": "2026-12-19",
       "expiresAt": "2027-03-31",

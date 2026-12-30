@@ -23,7 +23,7 @@ header.site {
 }
 header.site .wrap { display: flex; align-items: center; gap: 24px; min-height: 64px; flex-wrap: wrap; }
 .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); font-weight: 700; }
-.brand img { height: 30px; width: auto; }
+.brand img { height: 40px; width: auto; border-radius: 6px; display: block; }
 nav.main { margin-left: auto; display: flex; gap: 20px; flex-wrap: wrap; }
 nav.main a { color: var(--muted); text-decoration: none; font-size: 14.5px; }
 nav.main a:hover, nav.main a[aria-current="page"] { color: var(--ink); }
@@ -69,7 +69,7 @@ a { color: var(--accent); }
 footer.site { border-top: 1px solid var(--line); padding: 40px 0; font-size: 14px; color: var(--muted); }
 footer.site .wrap { display: flex; flex-wrap: wrap; gap: 24px; align-items: flex-start; justify-content: space-between; }
 footer .marks { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
-footer .marks img { height: 24px; width: auto; }
+footer .marks img { height: 30px; width: auto; border-radius: 5px; display: block; }
 footer nav { display: flex; gap: 16px; flex-wrap: wrap; }
 footer a { color: var(--muted); }
 .small { font-size: 13px; color: var(--muted); }

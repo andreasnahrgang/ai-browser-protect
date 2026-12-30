@@ -5,6 +5,7 @@
  * configured, the same Transformers.js provider as the gateway adds NER spans;
  * regex spans always win on overlap. Default is off: no model is bundled.
  */
+import { stat } from 'node:fs/promises';
 import { detectPii } from './engine';
 
 import { createFixtureNerProvider } from '../../src/offscreen/ner/fixtures';
@@ -36,12 +37,20 @@ function nerProvider(): NerProvider | null {
     const { createTransformersNerProvider } = require('../../src/offscreen/ner/transformers-provider') as {
       createTransformersNerProvider: (options: {
         getExtensionUrl: (assetPath: string) => string;
+        assetExists: (assetPath: string) => Promise<boolean>;
         detectWebGpu: () => Promise<boolean>;
         deviceOverride: 'cpu';
       }) => NerProvider;
     };
     cachedProvider = createTransformersNerProvider({
       getExtensionUrl: (assetPath) => `${assetBase()}${assetPath}`,
+      assetExists: async (assetPath) => {
+        try {
+          return (await stat(assetPath)).isFile();
+        } catch {
+          return false;
+        }
+      },
       detectWebGpu: async () => false,
       deviceOverride: 'cpu',
     });

@@ -8,6 +8,10 @@ PG_RULES_SIGNING_KEY (base64 Ed25519 seed) and PG_RULES_PUBLIC_KEY
 rotation key ring. The host then embeds the trusted keys and rejects
 unsigned or tampered rules. Policy bundles use PG_POLICY_PUBLIC_KEY or
 PG_POLICY_PUBLIC_KEYS with the same key-ring semantics.
+
+Pass -RequireSigned for production packaging: the build fails unless the
+rules signing key and rules/policy verification keys are configured, the
+rules signature is produced, and the trusted key directory is present.
 #>
 [CmdletBinding()]
 param(
@@ -15,11 +19,48 @@ param(
     [string]$RulesPath = (Join-Path $PSScriptRoot "company-secrets.json"),
     [string]$OutputDir = (Join-Path $PSScriptRoot "dist\intune"),
     [switch]$SkipIntunePackage,
+    [switch]$RequireSigned,
     [string]$TrustedKeysPath = (Join-Path $PSScriptRoot "trusted-keys")
 )
 
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot
+
+function Assert-Ed25519PublicKeys([string]$Name, [string]$Value) {
+    if ([string]::IsNullOrWhiteSpace($Value)) { return }
+    foreach ($raw in $Value.Split(',')) {
+        $trimmed = $raw.Trim()
+        if (-not $trimmed) { continue }
+        try {
+            $bytes = [Convert]::FromBase64String($trimmed)
+        }
+        catch {
+            throw "$Name is not valid base64."
+        }
+        if ($bytes.Length -ne 32) {
+            throw "$Name contains a $($bytes.Length)-byte key; expected 32 bytes."
+        }
+    }
+}
+
+if ($RequireSigned) {
+    if ([string]::IsNullOrWhiteSpace($env:PG_RULES_PUBLIC_KEY) -and [string]::IsNullOrWhiteSpace($env:PG_RULES_PUBLIC_KEYS)) {
+        throw "Signed builds require PG_RULES_PUBLIC_KEY or PG_RULES_PUBLIC_KEYS."
+    }
+    Assert-Ed25519PublicKeys "PG_RULES_PUBLIC_KEY" $env:PG_RULES_PUBLIC_KEY
+    Assert-Ed25519PublicKeys "PG_RULES_PUBLIC_KEYS" $env:PG_RULES_PUBLIC_KEYS
+    if ([string]::IsNullOrWhiteSpace($env:PG_POLICY_PUBLIC_KEY) -and [string]::IsNullOrWhiteSpace($env:PG_POLICY_PUBLIC_KEYS)) {
+        throw "Signed builds require PG_POLICY_PUBLIC_KEY or PG_POLICY_PUBLIC_KEYS."
+    }
+    Assert-Ed25519PublicKeys "PG_POLICY_PUBLIC_KEY" $env:PG_POLICY_PUBLIC_KEY
+    Assert-Ed25519PublicKeys "PG_POLICY_PUBLIC_KEYS" $env:PG_POLICY_PUBLIC_KEYS
+    if ([string]::IsNullOrWhiteSpace($env:PG_RULES_SIGNING_KEY)) {
+        throw "Signed builds require PG_RULES_SIGNING_KEY to produce a signed rules artifact."
+    }
+    if (-not (Test-Path $TrustedKeysPath)) {
+        throw "Signed builds require a trusted keys directory: $TrustedKeysPath"
+    }
+}
 
 if (-not (Test-Path $RulesPath)) {
     throw "Rules file not found: $RulesPath"
@@ -53,6 +94,9 @@ try {
     if ($env:PG_POLICY_PUBLIC_KEYS) {
         $ldflags = "$ldflags -X main.policyPublicKeysBase64=$env:PG_POLICY_PUBLIC_KEYS"
     }
+    if ($RequireSigned) {
+        $ldflags = "$ldflags -X main.requireSignedBuild=true"
+    }
 
     go build -ldflags $ldflags -o CompanySecretsHost.exe .
     if ($LASTEXITCODE -ne 0 -or -not (Test-Path "CompanySecretsHost.exe")) {
@@ -66,17 +110,38 @@ finally {
 }
 
 $signaturePath = "$RulesPath.sig"
+if ($RequireSigned) {
+    $signingPublicKey = ((& go run ./cmd/sign-rules -print-public-key) -join "").Trim()
+    if ($LASTEXITCODE -ne 0 -or -not $signingPublicKey) {
+        throw "Could not derive the public key from PG_RULES_SIGNING_KEY."
+    }
+    $trustedRulesKeys = @()
+    if ($env:PG_RULES_PUBLIC_KEY) { $trustedRulesKeys += $env:PG_RULES_PUBLIC_KEY.Trim() }
+    if ($env:PG_RULES_PUBLIC_KEYS) {
+        $trustedRulesKeys += @($env:PG_RULES_PUBLIC_KEYS.Split(',') | ForEach-Object { $_.Trim() } | Where-Object { $_ })
+    }
+    if ($trustedRulesKeys -notcontains $signingPublicKey) {
+        throw "PG_RULES_SIGNING_KEY does not match PG_RULES_PUBLIC_KEY/PG_RULES_PUBLIC_KEYS; signed rules would not verify."
+    }
+}
+
 if ($env:PG_RULES_SIGNING_KEY) {
     Write-Host "Signing rules..."
     go run ./cmd/sign-rules -in $RulesPath -out $signaturePath
     if ($LASTEXITCODE -ne 0) {
         throw "rules signing failed"
     }
+    if ($RequireSigned -and -not (Test-Path $signaturePath)) {
+        throw "Signed build did not produce a rules signature: $signaturePath"
+    }
 }
 elseif (Test-Path $signaturePath) {
     Write-Host "Using existing signature: $signaturePath"
 }
 else {
+    if ($RequireSigned) {
+        throw "Signed builds require PG_RULES_SIGNING_KEY."
+    }
     Write-Warning "No signing key configured. A production host with an embedded public key will reject these rules."
 }
 
@@ -112,6 +177,9 @@ if (Test-Path $TrustedKeysPath) {
     Write-Host "Staged the trusted keys from $TrustedKeysPath."
 }
 else {
+    if ($RequireSigned) {
+        throw "Signed builds require trusted keys at $TrustedKeysPath."
+    }
     Write-Warning "No trusted keys at $TrustedKeysPath. The package accepts no signed pack until an operator installs a key."
 }
 

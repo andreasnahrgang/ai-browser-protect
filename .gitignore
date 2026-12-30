@@ -103,3 +103,4 @@ native-messaging-host/installer/generated-trusted-keys.wxs
 /mcp-server/install/
 /release/
 /models
+.hostinger/

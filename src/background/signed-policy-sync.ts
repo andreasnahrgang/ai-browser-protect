@@ -14,6 +14,7 @@ import {
 } from '../shared/signed-policy';
 
 import { sendNativeMessage } from '../shared/native-messaging';
+import { isEnterpriseBuild } from '../shared/build-flags';
 const KEY_ID_PATTERN = /^[0-9a-f]{32}$/;
 
 export const SIGNED_POLICY_SYNC_ALARM = 'signed-policy-sync';
@@ -23,6 +24,13 @@ interface NativePolicyResponse {
   error?: string;
   policy?: unknown;
   policyVersion?: unknown;
+  policyIssuedAt?: unknown;
+  policyExpiresAt?: unknown;
+  policyRollbackCounter?: unknown;
+  policyKeyId?: unknown;
+  policySignatureValid?: unknown;
+  policySignatureRequired?: unknown;
+  // Legacy/alternate field names accepted from older host replies.
   issuedAt?: unknown;
   expiresAt?: unknown;
   rollbackCounter?: unknown;
@@ -83,14 +91,26 @@ export async function syncSignedPolicy(): Promise<SignedPolicySyncResult> {
     return { status: 'rejected', error: message };
   }
 
-  if (response.signatureRequired === true && response.signatureValid !== true) {
+  const issuedAt = response.policyIssuedAt ?? response.issuedAt;
+  const expiresAt = response.policyExpiresAt ?? response.expiresAt;
+  const rollbackCounter = response.policyRollbackCounter ?? response.rollbackCounter;
+  const keyId = response.policyKeyId ?? response.keyId;
+  const signatureValid = response.policySignatureValid ?? response.signatureValid;
+  const signatureRequired = response.policySignatureRequired ?? response.signatureRequired;
+  const enterprise = isEnterpriseBuild();
+
+  if (enterprise) {
+    if (signatureRequired !== true || signatureValid !== true) {
+      return { status: 'rejected', error: 'policy signature is required but not valid' };
+    }
+  } else if (signatureRequired === true && signatureValid !== true) {
     return { status: 'rejected', error: 'policy signature is required but not valid' };
   }
   if (
     !isInteger(response.policyVersion)
-    || !isInteger(response.issuedAt)
-    || !isInteger(response.expiresAt)
-    || !isInteger(response.rollbackCounter)
+    || !isInteger(issuedAt)
+    || !isInteger(expiresAt)
+    || !isInteger(rollbackCounter)
   ) {
     return { status: 'rejected', error: 'policy metadata is incomplete' };
   }
@@ -100,9 +120,9 @@ export async function syncSignedPolicy(): Promise<SignedPolicySyncResult> {
     bundle = parsePolicyBundle({
       schemaVersion: POLICY_BUNDLE_SCHEMA_VERSION,
       policyVersion: response.policyVersion,
-      issuedAt: response.issuedAt,
-      expiresAt: response.expiresAt,
-      rollbackCounter: response.rollbackCounter,
+      issuedAt,
+      expiresAt,
+      rollbackCounter,
       policy: response.policy,
     });
   } catch (error) {
@@ -119,11 +139,11 @@ export async function syncSignedPolicy(): Promise<SignedPolicySyncResult> {
 
   const verified: StoredSignedPolicy = {
     ...bundle,
-    keyId: typeof response.keyId === 'string' && KEY_ID_PATTERN.test(response.keyId)
-      ? response.keyId
+    keyId: typeof keyId === 'string' && KEY_ID_PATTERN.test(keyId)
+      ? keyId
       : null,
     verifiedAt: Date.now(),
-    signatureRequired: response.signatureRequired === true,
+    signatureRequired: enterprise || signatureRequired === true,
   };
 
   if (

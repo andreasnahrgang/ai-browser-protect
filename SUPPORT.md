@@ -1,10 +1,12 @@
 # Support
 
-Privacy Guardrail is a public beta. Support is focused on Chrome desktop stable and the supported beta sites listed below.
+Privacy Guardrail is an assistive local-review tool. Support is focused on Chrome desktop stable
+and the supported sites listed below.
 
 ## Public Support
 
-Use GitHub Issues for:
+Use GitHub Issues at
+https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues for:
 
 - bugs
 - supported-site compatibility reports
@@ -13,13 +15,14 @@ Use GitHub Issues for:
 - feature requests
 - general questions
 
-Use synthetic or sanitized examples only. Do not paste real personal data, secrets, private prompts, private responses, or private documents into public issues.
+Use synthetic or sanitized examples only. Do not paste real personal data, secrets, private
+prompts, private responses, or private documents into public issues.
 
 ## Sensitive Reports
 
-Send sensitive security or privacy reports to `pii@dfki.de`.
+Send sensitive security or privacy reports to `andreas.nahrgang@gmail.com`.
 
-## Public Beta Support Scope
+## Support Scope
 
 Supported browser:
 
@@ -33,7 +36,9 @@ Supported sites:
 - Claude at `claude.ai`
 - Gemini at `gemini.google.com`
 
-Other browsers and sites are outside the first public beta support scope.
+The Enterprise build may additionally support up to 20 custom HTTPS hosts configured by managed
+policy and granted per exact origin by the user. The optional native messaging host is installed
+separately and is not part of the browser-extension store package.
 
 ## Before Filing
 
@@ -45,4 +50,5 @@ Check whether:
 - Local AI status is visible and matches what you expected
 - pattern-based detection still runs when Local AI is unavailable or off
 
-Privacy Guardrail provides assistive local review. It does not guarantee perfect detection, prevention, or regulatory compliance.
+Privacy Guardrail provides assistive local review. It does not guarantee perfect detection,
+prevention, or regulatory compliance.

@@ -1,17 +1,17 @@
 # Chrome Web Store Listing Copy
 
-Upload-ready copy for the Chrome Web Store listing. Live status is tracked in `docs/status/store-status.json` (currently unknown — no submission yet). Permission justifications for Privacy Guardrail `0.7.0`; the Chrome Web Store upload itself remains manual — this document only prepares the text and asset references the operator pastes into the Developer Dashboard.
+Prepared copy for the Chrome Web Store listing of **Privacy Guardrail Enterprise** (`0.7.0`): the exact texts from `docs/release/chrome-web-store-submission/public-store-listing/`, with provider identity, CWS publisher account, source repository and the deployed `https://ai-browser-protect.com/` privacy/terms/support URLs filled for Andreas Nahrgang. The public repo build remains `Privacy Guardrail`; the two builds use separate signing keys and extension IDs — see [extension-id.md](extension-id.md). Permission justifications below cover the Enterprise manifest, which merges `manifest.enterprise.json` on top of `manifest.json`. Live status is tracked in `docs/status/store-status.json` (currently unknown — no submission yet). The Chrome Web Store upload itself remains manual — this document only prepares the text and asset references the operator pastes into the Developer Dashboard.
 
 ## Item Name
 
 ```
-Privacy Guardrail
+Privacy Guardrail Enterprise
 ```
 
 ## Short Description (≤132 characters)
 
 ```
-Local review of personal data in your text before pasting into ChatGPT, Claude, or Gemini. No uploads, no telemetry.
+Local review of personal or company data before pasting into ChatGPT, Claude, or Gemini. Managed policy, no prompt uploads.
 ```
 
 ## Category
@@ -23,118 +23,119 @@ Productivity
 ## Detailed Description
 
 ```
-Privacy Guardrail — catch personal data before it reaches the AI
+Privacy Guardrail Enterprise — catch personal or company data before it reaches the AI
 
-Privacy Guardrail helps you spot personal or sensitive data in text before you paste it into a supported AI chat assistant. All detection runs locally in your browser. Nothing you type, paste, review, or correct is uploaded to any server by this extension, and there is no telemetry or analytics.
+Privacy Guardrail Enterprise helps organizations review personal or sensitive data in text before it is pasted into a supported AI chat assistant. Detection and review run locally in the browser. The extension itself has no network egress for user content: prompts, responses, detected entities, vault contents, and company rule patterns are not uploaded by the extension.
 
-Developed at the German Research Center for Artificial Intelligence (DFKI), in the Data Science and its Applications research department.
+Privacy Guardrail Enterprise builds on the open-source Privacy Guardrail project developed at the German Research Center for Artificial Intelligence (DFKI), Data Science and its Applications research department (upstream commit `45fc25af4e12bb38cb2707049e5fadb743b470f3`). DFKI is credited as the upstream author under the Apache License 2.0. This Enterprise listing is separate from the DFKI public extension listing and does not claim DFKI publishing, sponsorship, or endorsement.
 
-This is a public beta.
-
-Detection is assistive: it helps you catch things, but it will not catch everything and it is not a compliance or data-loss-prevention product.
-
-
-WHAT’S NEW IN 0.7.0
-
-• Your existing settings, vault, feedback, and conversation records carry over from earlier versions; enabling vault encryption migrates every record into the encrypted envelope
-• Downgrading after enabling vault encryption is not supported: remove encryption or export plaintext before installing an older version
-• This release also ships the VS Code extension, a local MCP server for CLI agents, the pgscan CLI, and an MSI installer for the native messaging host - see the release notes on GitHub
-
+Detection is assistive. It can miss or misclassify content, and it is not a compliance product, a data loss prevention (DLP) product, or a certification of any framework. Always review the final text before sending it.
 
 WHAT IT DOES
 
 • Intercepts pastes on supported chat sites and offers a local review step.
-• Highlights potentially personal or sensitive spans such as names, emails, phone numbers, addresses, IBANs, credit card numbers, IP addresses, organizations, and locations.
+• Highlights potentially personal or sensitive spans such as names, emails, phone numbers, addresses, IBANs, credit card numbers, IP addresses, organizations, locations, and organization-defined company identifiers.
 • Lets you accept or ignore each detected span and inserts typed placeholders for the spans you accept.
 • Keeps a local identity vault so the same value gets the same placeholder across a conversation, and supports restoration where the chat surface allows it. Restored values are highlighted in the AI response, and restoration never writes into the message box or any other field you can type in.
-• Combines fast pattern recognizers with an optional local AI model that runs entirely in your browser through ONNX Runtime Web, using WebGPU when available and CPU/WASM otherwise.
+• Combines fast pattern recognizers with an optional local AI model that runs entirely in your browser through ONNX Runtime Web, using WebGPU when available and CPU/WASM otherwise. The model and runtime are packaged with the extension; there is no remote inference and no remote model fetch.
 • Falls back to a clearly degraded pattern-only mode when local AI is unavailable, instead of silently pasting unchecked text.
-• Keeps reviewing pastes when a chat site changes enough that Privacy Guardrail no longer recognizes its message box, and warns you on the page when a paste was not reviewed.
+• Keeps reviewing pastes when a chat site changes enough that the extension no longer recognizes its message box, and warns you on the page when a paste was not reviewed.
 
+WHAT ENTERPRISE ADDS
+
+• Managed policy. Administrators can deliver settings through Chrome managed storage using the included managed-policy schema: master protection, sensitivity and thresholds, detection groups, replacement mode, cross-session vault behavior, fail-closed paste handling, enforcement mode, allow/block lists, Local AI options, audit retention, kill switch, custom chat hosts, company-secrets settings, and optional SIEM forwarding. Policy is configuration, not user content, and policy-controlled settings are locked in the UI.
+• Optional native messaging host. A separately installed local helper provides signed, validated company rule bundles and signed policy bundles, can fetch a signed JSON rule bundle and its detached signature from administrator-configured HTTPS URLs, can read a signed JSON policy bundle from its local install directory, can wrap the vault data key with the operating-system keystore (DPAPI, Keychain, or libsecret), and can anchor the local audit checkpoint. The host is not included in the Chrome Web Store package and is installed and managed by the customer.
+• Company secrets detection. Administrators can define company rules for identifiers such as project codes, ticket IDs, internal references, or custom secret types. Rules can be delivered through managed policy, a local signed bundle read by the host, or a signed remote bundle fetched by the host. Production builds embed the trusted Ed25519 key and reject unsigned or tampered rule bundles.
+• Custom chat sites. Managed policy can list up to 20 additional HTTPS hostnames. Each origin must be granted by the user in the Options page through Chrome's per-origin permission prompt; the extension then registers its bundled content scripts for that exact origin. There is no automatic grant, no wildcard access, and no remote code.
+• Local audit log. Keeps a local, content-free, hash-chained audit log with an HMAC checkpoint. It records event type, counts, setting names, rule identifiers, fixed reason/error codes, timestamps, and HMAC-based pseudonymous actor/device identifiers. It never records prompt text, responses, original PII values, synthetic values, placeholder mappings, or rule patterns.
+• Optional SIEM forwarding. Off by default. When an administrator enables it in managed policy and the native host is installed, the host sends metadata-only audit events to the customer-configured HTTPS endpoint (bearer token or host-side mTLS). The extension itself does not open a network connection for SIEM export, and no event is sent to the provider. On first enable, forwarding starts at the current audit head; earlier events are not forwarded retroactively.
+• Encrypted vault. Optional vault encryption uses AES-256-GCM with a random 256-bit data key wrapped from a passphrase using PBKDF2-SHA-256 with 600,000 iterations. The unwrapped data key is held in chrome.storage.session while unlocked; OS-keystore wrapping is optional through the native host. There is no recovery key.
 
 SUPPORTED CHAT APPS
 
-• ChatGPT (chat.openai.com, chatgpt.com)
+• ChatGPT (chatgpt.com, chat.openai.com)
 • Claude (claude.ai)
 • Gemini (gemini.google.com)
 
-Generic or custom websites are not supported.
-
+Custom ChatGPT, Claude, Gemini, or generic websites are not supported by default. Enterprise administrators may define up to 20 custom HTTPS hosts in managed policy; each requires the user to grant that exact origin in the Options page. Custom hosts use a generic adapter and receive no site-specific DOM support.
 
 PRIVACY POSTURE
 
-• No telemetry. No analytics. No automatic remote feedback collection.
-• No upload of clipboard text, prompts, responses, detected entities, identity maps, vault data, or feedback logs.
+• No publisher telemetry, no analytics, no advertising, no data-broker transfer, and no use for creditworthiness or lending decisions.
+• No user account system and no paid plan or license key is required. You can use your own free consumer account on a supported chat site, or simply test paste review without signing in.
+• The extension itself has no network egress for user content. The only runtime network primitive in extension code is a local packaged-asset HEAD probe in the offscreen NER path; no prompt, response, detected entity, vault value, or rule pattern is sent.
+• No upload of clipboard text, prompts, responses, detected entities, identity maps, vault data, or feedback logs by the extension.
 • No clipboard permissions. The extension sees clipboard text only in the paste or copy you make on a supported chat site, and cannot read your clipboard in the background or on other websites.
-• Your original values are stored only in the identity vault, which you can inspect and edit in the options page. What is recorded against a conversation is the placeholders it used, never the originals.
-• With cross-session memory switched off, no original values are written to durable storage at all; restoration lasts only as long as the browser session.
-• The local AI model and runtime are packaged with the extension; there is no remote model fetch.
-• Settings, identity vault, allow/block lists, and local feedback logs are stored only in Chrome extension storage on your device.
-• Full details in the project's Privacy Policy: https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/PRIVACY.md
-
+• Your original values are stored only in the local identity vault, which you can inspect and edit in the options page. What is recorded against a conversation is the placeholders it used, never the originals. Original values you choose to keep are stored in the local identity vault.
+• With cross-session memory switched off, no original values are written to durable storage; restoration lasts only as long as the browser session.
+• Administrator-managed policy, signed rules, the optional native host, and optional SIEM forwarding do not create a data flow to the provider. The native host may fetch signed JSON rule files from administrator-configured HTTPS URLs; those requests contain no prompts, responses, detected entities, vault data, or rule patterns. Signed policy bundles are read from host-local files. SIEM export is customer-configured, metadata-only, and off by default.
+• Core paste review works without the native messaging host. Host-backed features (rules/policy sync, vault OS-keystore wrapping, fleet status, audit anchor, SIEM export) require a customer-installed host.
+• The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.
 
 SYSTEM REQUIREMENTS
 
-Privacy Guardrail runs a transformer NER model directly in your browser, which is demanding. Please review these requirements before installing:
+Privacy Guardrail runs a transformer NER model directly in your browser when Local AI is enabled, which is demanding. Please review these requirements before installing:
 
-• Browser: Google Chrome desktop, latest stable version. Other Chromium browsers and mobile Chrome are not supported in this release.
+• Browser: Google Chrome desktop 111 or newer. Chrome desktop stable is the supported target; other Chromium browsers and mobile Chrome are not officially supported in this release.
 • Recommended for Local AI: at least 16 GB of system RAM and a WebGPU-capable GPU for smooth, responsive detection.
 • Minimum for Local AI: more than 2 GB of browser-reported memory. On systems with 2 GB or less, Local AI auto-disables and the extension falls back to pattern-only detection. Between 2 GB and 4 GB, Local AI stays on but a slowdown warning may appear.
 • Without WebGPU: Local AI falls back to CPU/WASM execution — functional but noticeably slower.
 • The default Local AI model is a compact q4f16 build that typically keeps the loaded extension runtime around 1 GB of RAM in local validation.
 • Pattern-only mode (regex/checksum detection without the transformer) runs on any supported Chrome system, regardless of memory or GPU.
-
-These requirements exist because the AI model runs locally on your device instead of in the cloud. Further lowering resource use through smaller models, distillation, and more efficient inference is an active area of work.
-
+• Enterprise host-backed features require a customer-installed native messaging host and, for managed policy, Chrome enterprise policy deployment.
 
 KNOWN LIMITATIONS — PLEASE READ
 
-Privacy Guardrail is an assistive tool, not a compliance or data loss prevention (DLP) product. It is currently in public beta (version 0.7.0).
+Privacy Guardrail Enterprise is an assistive tool, not a compliance or data loss prevention (DLP) product. It holds no ISO 27001, ISO 42001, EU AI Act, KRITIS/BSI, or other certification, and it is not a replacement for a network DLP, CASB, or proxy.
 
 • Detection can miss sensitive content (false negatives) and can flag harmless text (false positives). Always review the suggestions before sending.
 • Short names, ambiguous words, code blocks, tables, and unusual formatting reduce detection quality.
 • Local AI performance depends on your browser, device memory, and WebGPU support. Pattern-only mode covers a narrower set of categories than Local AI.
 • Restoration of placeholders in model responses depends on local records and may not handle every rewrite the model produces. Placeholders the model has altered, for example by changing capitalization or dropping brackets, are not offered for restoration.
-• The extension does not protect text you type directly into the chat input — it triggers on paste events.
-• Detection quality varies by language; English and major European languages are the primary focus during the beta. Local AI's vocabulary covers Latin, Greek, and Cyrillic script only, so names and addresses written in other scripts, for example Chinese, Japanese, or Arabic, are less likely to be flagged. Pattern detection is unaffected.
+• The extension triggers on paste events; it does not protect text you type directly into the chat input. Typing review is an optional, default-off enterprise policy setting.
+• Detection quality varies by language; English and major European languages are the primary focus. Local AI's vocabulary covers Latin, Greek, and Cyrillic script only, so names and addresses written in other scripts, for example Chinese, Japanese, or Arabic, are less likely to be flagged. Pattern detection is unaffected.
+• File/image drops, autofill, dictation, file uploads, and programmatic inserts are not covered. A fail-closed policy can block paste targets the extension cannot verify, but it is not complete input interception.
+• Custom chat hosts use a generic adapter. Site markup changes can cause degraded or fail-closed behavior; custom hosts receive no site-specific adapter support.
+• Vault encryption has no recovery key. If you lose the passphrase and cannot unlock through the OS keystore, the vault cannot be decrypted.
+• If accidentally sharing personal data with an AI service would have serious legal, financial, or safety consequences, do not rely on this extension as your sole safeguard.
 
-If accidentally sharing personal data with an AI service would have serious legal, financial, or safety consequences for you, please do not rely on this extension as your sole safeguard.
+OPEN SOURCE, ATTRIBUTION & LICENSES
 
+Privacy Guardrail Enterprise builds on the upstream Privacy Guardrail project by DFKI, commit `45fc25af4e12bb38cb2707049e5fadb743b470f3`. The upstream project is licensed under the Apache License, Version 2.0. Its NOTICE file and supplementary Terms of Use (`TERMS.md`) contain attribution and additional terms; the DFKI name, DFKI logo, Privacy Guardrail name, and project logos are not licensed under Apache-2.0 except as required for reasonable and customary use in describing the origin of the work and reproducing the NOTICE file. Third-party software, runtime assets, model assets, fonts, and browser platform components remain under their own licenses as listed in THIRD_PARTY_NOTICES.md.
 
-OPEN SOURCE AND TRANSPARENT
-
-Privacy Guardrail is open source. You can inspect the code, build it yourself, and verify the SHA-256 checksum of each release against the ZIP attached to the corresponding GitHub Release. Contributions, bug reports, and feedback are welcome through the project's GitHub repository.
-
-
-ABOUT THE PROJECT
-
-Privacy Guardrail is developed in the Data Science and its Applications research department at DFKI (German Research Center for Artificial Intelligence) as part of ongoing research into privacy-preserving interaction with large language models.
-
+DFKI is an upstream attribution only. This Enterprise listing does not claim that DFKI publishes, sponsors, or endorses Privacy Guardrail Enterprise.
 
 PROVIDER & LEGAL NOTICE
 
-Published by Deutsches Forschungszentrum für Künstliche Intelligenz GmbH (DFKI).
+Legal publisher / provider for Privacy Guardrail Enterprise: Andreas Nahrgang, Delugstraße 9/4/4, 1190 Wien, Austria; contact: andreas.nahrgang@gmail.com
 
-• Impressum / Legal Notice (§ 5 DDG): https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/IMPRESSUM.md
-• Privacy Policy: https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/PRIVACY.md
-• Terms of Use: https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/TERMS.md
-• Source code & releases: https://github.com/dfki-dsa/pii-guardrail-browser-extension
+Chrome Web Store developer / publisher account: Andreas Nahrgang
+
+• Enterprise privacy policy: https://ai-browser-protect.com/datenschutz.html
+• Enterprise terms of use: https://ai-browser-protect.com/terms.html
+• Enterprise support: https://ai-browser-protect.com/support.html
+• Enterprise source code / releases: https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets
+• Upstream Privacy Guardrail by DFKI (attribution only): https://github.com/dfki-dsa/pii-guardrail-browser-extension
+• Upstream Privacy Guardrail privacy policy: https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/PRIVACY.md
+• Upstream Privacy Guardrail legal notice / Impressum: https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/IMPRESSUM.md
+• Upstream Privacy Guardrail terms of use: https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/TERMS.md
+• DFKI public Chrome Web Store listing (upstream): https://chromewebstore.google.com/detail/mcfmihbghefbeeaapopamagaalkbanmp
 ```
 
 ## Single Purpose Statement
 
 ```
-Provide local, in-browser review of personal or sensitive data in text before it is pasted into supported large-language-model chat sites (ChatGPT, Claude, Gemini), without sending any text off-device.
+Provide local, in-browser review of personal or sensitive data in text before it is pasted into supported large-language-model chat sites (ChatGPT, Claude, Gemini), optionally applying administrator-managed policy rules and custom sites for enterprise deployments, without sending any text off-device.
 ```
 
 ## Permission Justifications
 
-These match the manifest after the permission audit (`docs/release/chrome-permissions.md`). Paste each justification into the corresponding Developer Dashboard field.
+These match the Enterprise manifest (base `manifest.json` merged with `manifest.enterprise.json`) after the permission audit (`docs/release/chrome-permissions.md`). Paste each justification into the corresponding Developer Dashboard field.
 
 ### `storage`
 
 ```
-Stores user settings, the local identity vault used to keep the same placeholder for the same value across a conversation, allow/block lists, local feedback logs, and local system compatibility state in Chrome extension storage. No data leaves the device.
+Stores user settings, the local identity vault used to keep the same placeholder for the same value across a conversation, allow/block lists, local feedback logs, local audit metadata, and local system compatibility state in Chrome extension storage. The Enterprise build also declares storage.managed_schema with schemas/managed-policy.json so Chrome validates and delivers administrator policy configuration. No data leaves the device.
 ```
 
 ### `offscreen`
@@ -155,10 +156,34 @@ Used for visible extension workflows: opening Privacy/Support/Security and Optio
 The service worker registers a periodic company-secrets sync alarm at top level. Without the permission Chrome throws while loading the worker, even when the feature is disabled.
 ```
 
+### `nativeMessaging`
+
+```
+Connects to the fixed local native messaging host com.privacyguardrail.secrets, which is allowlisted only for the Enterprise extension ID. The host supplies signed company rule and policy configuration, a local metadata status snapshot, content-free audit metadata, and OS-keystore wrapping/unwrapping of the 32-byte vault data key. The host never receives prompts, responses, detected values, vault contents, or rule patterns. The host is optional; the extension works without it.
+```
+
+### `scripting`
+
+```
+Registers the extension's two bundled content scripts on custom HTTPS chat hosts that an administrator lists in managed policy (maximum 20) and that the user grants one exact origin at a time in the options page. No remote code is injected, and the public build does not declare this permission.
+```
+
+### `optional_host_permissions` (`https://*/*`)
+
+```
+Declares the ability to request a user grant for an exact custom HTTPS chat origin listed by managed policy. Chrome does not grant the wildcard at install and the extension never requests a wildcard; the user clicks one grant button per exact hostname, and no access is added without that action. The four built-in chat sites use fixed host permissions instead. The public build declares no optional host permissions.
+```
+
 ### Host permission justification (one combined entry)
 
 ```
-The extension only acts on four supported chat sites: chatgpt.com, chat.openai.com, claude.ai, and gemini.google.com. Host access is required to inject the paste-interception content script, the local review banner, and to expose packaged WebAssembly/ONNX runtime and model assets to those pages so detection can run locally. No other websites are matched, and no broad <all_urls> access is requested.
+The extension's required host access is limited to four supported chat sites: chatgpt.com, chat.openai.com, claude.ai, and gemini.google.com. Host access is required to inject the paste-interception content script, the local review banner, and to expose packaged WebAssembly/ONNX runtime and model assets to those pages so detection can run locally. In the Enterprise build, additional custom HTTPS hosts are declared only as optional host permissions and require administrator-managed policy plus a per-origin user grant. No other websites are matched, and no broad <all_urls> access is requested.
+```
+
+### Managed policy schema
+
+```
+The Enterprise build ships schemas/managed-policy.json as its storage.managed_schema. Administrators deploy configuration keys (protection, sensitivity, allow/block lists, company rules, customSites, audit) through Chrome managed storage at 3rdparty.extensions.kbjpjdaankeccmhcpkcleimcmhlahhlk. Policy contains configuration, not user content.
 ```
 
 ### Remote code use
@@ -177,9 +202,11 @@ For the Developer Dashboard "Privacy practices" section.
 - Authentication information: **Not collected.** Detected passwords or tokens are flagged locally only.
 - Personal communications: **Not collected.** Pasted prompt text is processed locally and not transmitted.
 - Location: **Not collected.**
-- Web history: **Not collected.**
-- User activity: **Not collected.**
+- Web history: **Not collected.** The extension reads the active tab URL for toolbar state; no history is collected.
+- User activity: **Not collected.** The local audit log holds content-free metadata and stays on the device unless an administrator explicitly enables the host-side SIEM export.
 - Website content: **Not collected.** The extension reads paste events on supported sites only for local review and never transmits the content.
+
+Enterprise note for reviewers: the native messaging host and SIEM export are separate local/host-side components. The host receives only configuration, metadata, content-free audit metadata, and the 32-byte vault data key over the local pipe; the optional SIEM export is off by default and sends metadata only to a customer-configured HTTPS endpoint (bearer token or mTLS). Nothing is sent to the provider.
 
 Certify all three required statements:
 
@@ -189,17 +216,20 @@ Certify all three required statements:
 
 ## Support And Privacy Links
 
+Provider identity, publisher account, source repository and the production `https://ai-browser-protect.com/` privacy/terms/support URLs are filled and deployed over HTTPS. Upstream DFKI links are attribution only and are not the Enterprise support or privacy URLs.
+
 | Field | URL |
 |---|---|
-| Homepage URL | `https://github.com/dfki-dsa/pii-guardrail-browser-extension` |
-| Support URL | `https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/SUPPORT.md` |
-| Privacy policy URL | `https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/PRIVACY.md` |
-| Security reporting | `https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/SECURITY.md` |
-| Sensitive contact | `pii@dfki.de` |
+| Homepage / source or releases URL | `https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets` |
+| Support URL | `https://ai-browser-protect.com/support.html` |
+| Privacy policy URL | `https://ai-browser-protect.com/datenschutz.html` |
+| Terms of use URL | `https://ai-browser-protect.com/terms.html` |
+| Legal publisher / provider | Andreas Nahrgang, Delugstraße 9/4/4, 1190 Wien, Austria; andreas.nahrgang@gmail.com |
+| Upstream project (attribution only) | `https://github.com/dfki-dsa/pii-guardrail-browser-extension` |
 
 ## Screenshots And Promo Tiles
 
-Screenshots are produced under slice 14 using the operator capture workflow in `docs/release/screenshot-script.md`, the prompts in `docs/release/synthetic-prompts.md`, and the frame list in `docs/release/screenshot-shot-list.md`. The first public beta captures on real supported sites with synthetic prompts only and strict redaction. Do not upload screenshots that show real user accounts, real prompts, real responses, real personal data, browser profile names, or internal project paths.
+Screenshots are produced using the operator capture workflow in `docs/release/screenshot-script.md`, the prompts in `docs/release/synthetic-prompts.md`, and the frame list in `docs/release/screenshot-shot-list.md`. Capture the Enterprise `0.7.0` build on supported sites with synthetic prompts only and strict redaction. Do not upload screenshots that show real user accounts, real prompts, real responses, real personal data, browser profile names, or internal project paths.
 
 Required visuals before submission:
 
@@ -208,31 +238,32 @@ Required visuals before submission:
 
 ### Logo asset-to-slot mapping
 
-Brand asset sources live under `docs/assets/`. The Developer Dashboard does not theme uploaded images, so all store assets use the **dark-on-light** variants (`*-black.png`). The product logo and the DFKI logo must read as **separate marks**, never visually merged.
+Brand asset sources live under `docs/assets/`. The Developer Dashboard does not theme uploaded images, so all store assets use the **dark-on-light** variants (`*-black.png`). This Enterprise listing credits DFKI as upstream author in text only; use the product mark without the DFKI logo, the "by DFKI" combined logo, or the DSA badge unless the legal owner has written permission to use those marks.
 
 | Store slot | Asset(s) | Notes |
 |---|---|---|
-| 128×128 store icon | `dist/assets/icons/icon128.png` (shield only) | wordmark would be unreadable at this size; do not use the combined logo here. |
-| Small promo tile (440×280) | `docs/assets/logo-privacy-guardrail-by-dfki-black.png` on a light background | the "by DFKI" variant exists precisely for this slot — there is no room to place two separate marks. |
-| Large promo tile (920×680) and marquee (1400×560) | `docs/assets/logo-privacy-guardrail-black.png` aligned left; `docs/assets/dfki_Logo_digital_black.png` aligned right | match the README hero treatment: separate marks, no connecting glyph or shared frame. |
-| Screenshots (1280×800) | DSA badge (`docs/assets/dsa-logo.png`) + DFKI mark in a small footer strip, **only on the "credits/about" screenshot** | do not stamp affiliation logos on every screenshot — reviewers and users read it as noise. |
+| 128×128 store icon | `dist/assets/icons/icon128.png` (shield only) | wordmark would be unreadable at this size; do not use a combined logo here. |
+| Small promo tile (440×280) | `docs/assets/logo-privacy-guardrail-black.png` on a light background | reuse only the plain product mark; do not use the "by DFKI" combined variant. |
+| Large promo tile (920×680) and marquee (1400×560) | `docs/assets/logo-privacy-guardrail-black.png` aligned left, product text/UI detail on the right | no DFKI/DSA marks unless written permission is recorded. |
+| Screenshots (1280×800) | Product UI and synthetic review overlay; plain product mark allowed in the title/credits frame | no DFKI/DSA affiliation logos unless written permission is recorded. |
 
 Variant selection rules:
 
-- Use `logo-privacy-guardrail-by-dfki-*.png` **only** where the DFKI logo cannot also appear independently (e.g. the small promo tile, favicons, anywhere ≤ ~500 px wide).
-- Use `logo-privacy-guardrail-*.png` (without "by DFKI") whenever the DFKI logo is shown separately on the same surface.
-- DSA logo is dark-only and is treated as a badge; keep it small (≤ 40 px tall) and only in attribution contexts.
+- Do not use `logo-privacy-guardrail-by-dfki-*.png`, `dfki_Logo_digital_black.png`, or `dsa-logo.png` for the Enterprise listing without written permission; keep DFKI attribution factual in the listing text.
+- Use the plain product logo (`logo-privacy-guardrail-black.png`) and shield icon.
+- If permission for marks is later recorded, keep the product mark and DFKI mark as separate marks, never visually merged, and never imply endorsement.
 
 ## Pre-Submission Checklist
 
-- [ ] `manifest.json` version equals the released `0.7.0` artifact (`npm run version:check -- 0.7.0 --require-tag`).
-- [ ] Reviewer test notes prepared from `docs/release/reviewer-test-guide.md` and pasted into the dashboard "Test instructions" field (Partner Center: "Notes for certification").
-- [ ] Uploaded ZIP is the exact artifact built by `npm run package:release` and matches the published SHA-256 checksum.
-- [ ] Listing only references the four supported sites and does not advertise generic or custom site support.
-- [ ] Listing uses "review", "replace", and "restore"; it avoids legal de-identification
-      terminology unless that legal meaning is intended.
-- [ ] Permission justifications match the audited manifest in `docs/release/chrome-permissions.md`.
-- [ ] Privacy policy and Support URLs resolve on the public GitHub repo.
-- [ ] Screenshots are from the synthetic set only (slice 14).
-- [ ] Sensitive-report email is `pii@dfki.de`.
-- [ ] CI-Run auf Origin mit grünem Build-and-sign-Job geprüft (Quota/Artefakt-Speicher frei)
+Work through the full checklist in `docs/release/chrome-web-store-submission/Minimum evidence checklist before clicking Submit.md` before upload. The most listing-specific gates are:
+
+- [ ] Version `0.7.0` is consistent across `package.json` and both manifests (`npm run version:check`).
+- [ ] Reviewer test instructions are pasted from `test-instructions/reviewer-test-instructions.md` into the dashboard "Test instructions" field.
+- [ ] Uploaded ZIP is the exact `release/privacy-guardrail-enterprise-0.7.0.zip` artifact built by `npm run package:release:enterprise` and matches the accompanying `.sha256` checksum.
+- [ ] Listing describes the built-in sites and Enterprise custom HTTPS hosts correctly: administrator-managed policy plus a per-origin user grant, no arbitrary website access, and no site-specific support for custom hosts.
+- [ ] Listing uses "review", "replace", and "restore"; it avoids legal de-identification terminology unless that legal meaning is intended.
+- [ ] Permission justifications match the audited Enterprise manifest in `docs/release/chrome-permissions.md` (including `nativeMessaging`, `scripting`, optional host permissions, and the managed schema).
+- [ ] Enterprise build is uploaded as its own item with its dedicated key/ID; it is not uploaded to the public item and the public key is not reused.
+- [ ] Enterprise privacy policy, terms and support URLs are live over HTTPS at `https://ai-browser-protect.com/datenschutz.html`, `https://ai-browser-protect.com/terms.html` and `https://ai-browser-protect.com/support.html` (verified HTTP 200 on 2026-12-30); source URL is `https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets`.
+- [ ] Screenshots are from the synthetic set only, captured from the Enterprise build; review recaptured frames 07/09/10 (Enterprise build, 2026-12-30) and capture required real-site frames 01–06 and 08.
+- [ ] Legal publisher (`Andreas Nahrgang`) and CWS publisher account match, DFKI attribution stays factual and non-endorsing without DFKI/DSA marks, and the DSA declaration is complete.

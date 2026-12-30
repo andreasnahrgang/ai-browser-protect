@@ -25,10 +25,122 @@ const VIEWPORT = { width: 1280, height: 800 };
 // Shots reachable without a chat account; paths from the dist manifest.
 // scrollToText pins the shot to the card the frame must show.
 const AUTO_SHOTS = {
-  '07': { path: 'popup/popup.html' },
-  '09': { path: 'options/options.html' },
-  '10': { path: 'options/options.html', scrollToText: 'Report issue' },
+  '07': {
+    path: 'popup/popup.html',
+    centerPopup: true,
+    waitForText: 'Ready:',
+    waitForTextTimeout: 45000,
+    settleMs: 1200,
+  },
+  '09': {
+    path: 'options/options.html',
+    waitForFunction: () => {
+      const title = document.querySelector('#system-compatibility-section .summary-title');
+      return Boolean(title && !/Checking compatibility/i.test(title.textContent || ''));
+    },
+    waitForTimeout: 45000,
+    scrollToSelector: '#system-compatibility-section',
+    scrollBlock: 'start',
+    settleMs: 800,
+  },
+  '10': {
+    path: 'options/options.html',
+    hideSelectors: ['#debug-system-check-section'],
+    extraBottomPaddingPx: 900,
+    scrollToSelector: '#support-section',
+    scrollBlock: 'start',
+    scrollTopMarginPx: 24,
+    settleMs: 400,
+  },
 };
+
+const CENTER_POPUP_CSS = [
+  'html, body, #app { width: 100vw !important; height: 100vh !important; }',
+  '.page-frame { width: 100vw !important; min-height: 100vh !important; place-items: start center !important; }',
+  '.popup-shell { height: 900px !important; transform: scale(0.88); transform-origin: top center; }',
+  '.shell-body { overflow: visible !important; max-height: none !important; flex: 1 !important; }',
+].join('\n');
+
+async function prepareAutoShot(page, autoConfig) {
+  if (autoConfig.centerPopup) {
+    await page.addStyleTag({ content: CENTER_POPUP_CSS });
+  }
+  if (autoConfig.hideSelectors && autoConfig.hideSelectors.length > 0) {
+    await page.addStyleTag({
+      content: autoConfig.hideSelectors.map((selector) => selector + ' { display: none !important; }').join('\n'),
+    });
+  }
+  if (autoConfig.extraBottomPaddingPx) {
+    await page.addStyleTag({
+      content: 'body { padding-bottom: ' + autoConfig.extraBottomPaddingPx + 'px !important; }',
+    });
+  }
+  if (autoConfig.waitForFunction) {
+    await page
+      .waitForFunction(autoConfig.waitForFunction, null, {
+        timeout: autoConfig.waitForTimeout || 30000,
+      })
+      .catch(() => {
+        console.error('  warning: timed-out waiting for page state on ' + autoConfig.path);
+      });
+  }
+  if (autoConfig.waitForText) {
+    await page
+      .waitForFunction(
+        (text) => document.body.innerText.includes(text),
+        autoConfig.waitForText,
+        { timeout: autoConfig.waitForTextTimeout || 30000 }
+      )
+      .catch(() => {
+        console.error('  warning: "' + autoConfig.waitForText + '" not ready on ' + autoConfig.path);
+      });
+  }
+  await page.waitForTimeout(autoConfig.settleMs || 500);
+  if (autoConfig.scrollToSelector) {
+    const found = await page.evaluate(
+      ({ selector, block, topMargin }) => {
+        const target = document.querySelector(selector);
+        if (!target) return false;
+        target.scrollIntoView({ block: block || 'start', inline: 'nearest' });
+        if (topMargin) window.scrollBy(0, -topMargin);
+        return true;
+      },
+      {
+        selector: autoConfig.scrollToSelector,
+        block: autoConfig.scrollBlock,
+        topMargin: autoConfig.scrollTopMarginPx || 0,
+      }
+    );
+    if (found) await page.waitForTimeout(300);
+    else console.error('  warning: "' + autoConfig.scrollToSelector + '" not found on ' + autoConfig.path);
+  }
+}
+
+async function readAutoLocalAiState(page, autoConfig) {
+  if (autoConfig.path.startsWith('popup/')) {
+    const label = await page.evaluate(() => {
+      for (const pill of document.querySelectorAll('.pill')) {
+        const key = pill.querySelector('.key')?.textContent?.trim();
+        if (key === 'local ai') return pill.querySelector('.value')?.textContent?.trim() || '';
+      }
+      return '';
+    });
+    if (label) return 'auto: ' + label;
+  }
+  if (autoConfig.scrollToSelector === '#system-compatibility-section') {
+    const rows = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('#system-compatibility-section .grid > div'))
+        .map((row) => {
+          const label = row.querySelector('.label')?.textContent?.trim();
+          const value = row.querySelector('strong')?.textContent?.trim();
+          return label && value ? `${label}: ${value}` : '';
+        })
+        .filter(Boolean)
+    );
+    if (rows.length) return 'auto: ' + rows.join('; ');
+  }
+  return 'not applicable (support links frame)';
+}
 
 // Chrome derives the extension id from the first 128 bits of the SHA-256
 // of the DER public key in the manifest key field (hex mapped to a-p).
@@ -192,16 +304,8 @@ async function main() {
       let localAiState = 'not recorded (auto draft)';
       let redactions = 'operator review pending';
       if (auto) {
-        await page.waitForTimeout(800);
-        if (autoConfig.scrollToText) {
-          const target = page.getByText(autoConfig.scrollToText).first();
-          if (await target.count()) {
-            await target.scrollIntoViewIfNeeded();
-            await page.waitForTimeout(300);
-          } else {
-            console.error('  warning: "' + autoConfig.scrollToText + '" not found on ' + autoConfig.path);
-          }
-        }
+        await prepareAutoShot(page, autoConfig);
+        localAiState = await readAutoLocalAiState(page, autoConfig);
       } else {
         console.log('');
         console.log('[shot ' + shot.id + '] ' + shot.title);

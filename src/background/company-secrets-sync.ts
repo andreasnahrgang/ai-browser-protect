@@ -15,6 +15,7 @@ import { CompanyRuleBundleError, validateCompanyRuleBundle } from '../shared/com
 import { COMPANY_RULE_SCHEMA_VERSION, normalizeCompanyRuleBundle } from '../shared/company-rule-schema';
 
 import { sendNativeMessage } from '../shared/native-messaging';
+import { isEnterpriseBuild } from '../shared/build-flags';
 
 /** Chrome alarm name for the periodic rule sync. */
 export const COMPANY_SECRETS_SYNC_ALARM = 'company-secrets-sync';
@@ -66,6 +67,25 @@ function packMetaFromResponse(response: Record<string, unknown> | null | undefin
       ? { minExtensionVersion: response.packMinExtensionVersion }
       : {}),
   };
+}
+
+/** Enterprise builds accept host rules only when the host verified a signature. */
+function assertSignedHostRules(response: Record<string, unknown>): void {
+  if (!isEnterpriseBuild()) return;
+  if (response.signatureRequired === true && response.signatureValid === true) return;
+  throw new Error('PACK_SIGNATURE_INVALID: host returned unsigned or unverified company rules');
+}
+
+/**
+ * Enterprise builds purge caches written without the verified-source marker.
+ * Legacy caches predate the marker and may contain unsigned rules.
+ */
+async function purgeUntrustedEnterpriseCache(cache: unknown): Promise<boolean> {
+  if (!isEnterpriseBuild() || cache == null) return false;
+  if ((cache as { enterpriseVerified?: unknown }).enterpriseVerified === true) return false;
+  await chrome.storage.local.remove(COMPANY_SECRET_STORAGE_KEYS.CACHE);
+  console.warn('[CompanySecrets] Purged unsigned or legacy cache in Enterprise build');
+  return true;
 }
 
 /** Pull the stable failure code out of a host error message. */
@@ -170,6 +190,9 @@ export async function applyCompanyRules(
 export async function rollbackCompanyRules(): Promise<{ applied: number; skipped: number }> {
   const stored = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.CACHE);
   const cache = stored[COMPANY_SECRET_STORAGE_KEYS.CACHE];
+  if (await purgeUntrustedEnterpriseCache(cache)) {
+    throw new Error('No verified cached rules available for rollback');
+  }
   if (!cache?.rules?.length) throw new Error('No cached rules available for rollback');
   let cachedRules;
   try {
@@ -202,6 +225,7 @@ export async function reapplyCachedCompanyRules(): Promise<number> {
 
     const stored = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.CACHE);
     const cache = stored[COMPANY_SECRET_STORAGE_KEYS.CACHE];
+    if (await purgeUntrustedEnterpriseCache(cache)) return 0;
     if (!cache?.rules?.length) return 0;
 
     const cachedRules = normalizeCompanyRuleBundle({
@@ -239,6 +263,11 @@ export class CompanySecretsSync {
 
   async initialize(): Promise<void> {
     if (this.initialized) return;
+
+    if (isEnterpriseBuild()) {
+      const stored = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.CACHE);
+      await purgeUntrustedEnterpriseCache(stored[COMPANY_SECRET_STORAGE_KEYS.CACHE]);
+    }
 
     this.config = await loadCompanySecretsConfig();
     if (!this.config.enabled) {
@@ -296,7 +325,11 @@ export class CompanySecretsSync {
         // known good bundle; it keeps its timestamp and expires on the normal
         // cache schedule.
         const cached = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.CACHE);
-        if (!cached[COMPANY_SECRET_STORAGE_KEYS.CACHE]?.rules?.length) {
+        const existingCache = cached[COMPANY_SECRET_STORAGE_KEYS.CACHE];
+        if (
+          (await purgeUntrustedEnterpriseCache(existingCache)) ||
+          !existingCache?.rules?.length
+        ) {
           await this.cacheRules([]);
         }
         packStatus = fetched.pack ? this.statusFromPack(fetched.pack, 0, 0) : null;
@@ -512,20 +545,25 @@ export class CompanySecretsSync {
 
   private async fetchRules(): Promise<FetchedRules | null> {
     // Developer-mode bundle from the options page. It is local and unsigned,
-    // so it deliberately wins over managed policy for a test profile.
-    const devStored = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.DEV_RULES);
-    const devBundle = devStored[COMPANY_SECRET_STORAGE_KEYS.DEV_RULES];
-    const devRules = devBundle?.rules;
-    if (Array.isArray(devRules) && devRules.length > 0) {
-      return {
-        source: 'intune',
-        rules: normalizeCompanyRuleBundle({
-          schemaVersion: devBundle?.schemaVersion,
-          rules: devRules,
-        }).rules,
-      };
+    // so it deliberately wins over managed policy for a test profile. The
+    // enterprise build has no unsigned local override path.
+    if (!isEnterpriseBuild()) {
+      const devStored = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.DEV_RULES);
+      const devBundle = devStored[COMPANY_SECRET_STORAGE_KEYS.DEV_RULES];
+      const devRules = devBundle?.rules;
+      if (Array.isArray(devRules) && devRules.length > 0) {
+        return {
+          source: 'intune',
+          rules: normalizeCompanyRuleBundle({
+            schemaVersion: devBundle?.schemaVersion,
+            rules: devRules,
+          }).rules,
+        };
+      }
     }
 
+    // Chrome managed storage is the trusted admin policy channel; its inline
+    // rules are administrator-authored config, not unsigned network data.
     const managedArea = chrome.storage?.managed;
     const managed = managedArea?.get
       ? await managedArea.get(COMPANY_SECRET_STORAGE_KEYS.MANAGED)
@@ -554,6 +592,7 @@ export class CompanySecretsSync {
         }
         const response = result.response;
         if (response.success && Array.isArray(response.rules)) {
+          assertSignedHostRules(response);
           return {
             source: 'https',
             rules: normalizeCompanyRuleBundle({
@@ -568,6 +607,7 @@ export class CompanySecretsSync {
         }
       } catch (error) {
         console.warn('[CompanySecrets] HTTPS rule fetch failed:', error);
+        if (rejectionCodeFromError(error)) throw error;
       }
     }
 
@@ -578,6 +618,7 @@ export class CompanySecretsSync {
       }
       const response = result.response;
       if (response.success && Array.isArray(response.rules)) {
+        assertSignedHostRules(response);
         return {
           source: 'intune',
           rules: normalizeCompanyRuleBundle({
@@ -603,6 +644,9 @@ export class CompanySecretsSync {
   private async applyCachedRules(): Promise<{ applied: number; skipped: number }> {
     const stored = await chrome.storage.local.get(COMPANY_SECRET_STORAGE_KEYS.CACHE);
     const cache = stored[COMPANY_SECRET_STORAGE_KEYS.CACHE];
+    if (await purgeUntrustedEnterpriseCache(cache)) {
+      throw new Error('No cached rules available');
+    }
     if (!cache?.rules?.length) {
       throw new Error('No cached rules available');
     }
@@ -628,6 +672,7 @@ export class CompanySecretsSync {
       rules,
       lastSuccessfulSync: Date.now(),
       configVersion: this.hashConfig(this.config),
+      ...(isEnterpriseBuild() ? { enterpriseVerified: true } : {}),
     };
     await chrome.storage.local.set({ [COMPANY_SECRET_STORAGE_KEYS.CACHE]: cache });
   }

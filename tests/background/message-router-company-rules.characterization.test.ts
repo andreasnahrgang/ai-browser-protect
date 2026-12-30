@@ -166,6 +166,24 @@ describe('APPLY_DEV_COMPANY_RULES', () => {
     }
   });
 
+  test('refuses dev rules in the enterprise build', async () => {
+    (globalThis as any).__ENTERPRISE__ = true;
+    try {
+      const h = await setupHarness();
+      const response = await h.send(applyMessage());
+      expect(response).toEqual({
+        type: 'APPLY_DEV_COMPANY_RULES_RESULT',
+        payload: { success: false, error: 'Developer rules are disabled in the enterprise build.' },
+      });
+      expect(h.setMock).not.toHaveBeenCalled();
+      expect(h.ensureOffscreen).not.toHaveBeenCalled();
+      expect(h.applyCompanyRules).not.toHaveBeenCalled();
+      expect(h.appendAudit).not.toHaveBeenCalled();
+    } finally {
+      delete (globalThis as any).__ENTERPRISE__;
+    }
+  });
+
   test('normalizes and stores the bundle, ensures offscreen, applies and audits in order', async () => {
     const h = await setupHarness();
     const normalized = { schemaVersion: 2, rules: [rule()] };

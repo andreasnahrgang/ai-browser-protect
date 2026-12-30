@@ -13,6 +13,7 @@
 		openPrivacyPolicy,
 		openTermsOfUse,
 		openImpressum,
+		openSupport,
 		locked = []
 	}: {
 		protection: ProtectionModel;
@@ -21,6 +22,7 @@
 		openPrivacyPolicy: () => void;
 		openTermsOfUse: () => void;
 		openImpressum: () => void;
+		openSupport?: () => void;
 		locked?: readonly string[];
 	} = $props();
 </script>
@@ -56,7 +58,7 @@
 		clearMappings={vault.clearMappings}
 		restoreDefaultsDisabled={locked.includes('groupsEnabled')}
 	/>
-	<LegalCard {openPrivacyPolicy} {openTermsOfUse} {openImpressum} />
+	<LegalCard {openPrivacyPolicy} {openTermsOfUse} {openImpressum} {openSupport} />
 </div>
 
 <style>

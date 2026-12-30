@@ -29,16 +29,6 @@ export const REQUIRED_RUNTIME_ASSETS = [
  * pins this exact file.
  */
 export async function defaultAssetExists(url: string): Promise<boolean> {
-  if (!/^https?:|^chrome-extension:|^moz-extension:/i.test(url)) {
-    try {
-      const requireFn = eval('require') as NodeRequire;
-      const fs = requireFn('fs') as typeof import('fs');
-      return fs.existsSync(url) && fs.statSync(url).isFile();
-    } catch {
-      return false;
-    }
-  }
-
   try {
     const response = await fetch(url, { method: 'HEAD' });
     return response.ok;

@@ -112,7 +112,7 @@ Für Chromium: `/etc/chromium/policies/managed/privacy-guardrail-test.json`
 {
   "3rdparty": {
     "extensions": {
-      "<EXTENSION_ID>": {
+      "kbjpjdaankeccmhcpkcleimcmhlahhlk": {
         "enabled": false,
         "minConfidence": 0.9,
         "sensitivityMode": "global",
@@ -150,11 +150,11 @@ Für Chromium: `/etc/chromium/policies/managed/privacy-guardrail-test.json`
 Datei: `/Library/Managed Preferences/<login>/com.google.Chrome.plist` (root bzw. MDM erforderlich)
 
 ```xml
-<key>3rdparty.extensions.<EXTENSION_ID>.enabled</key>
+<key>3rdparty.extensions.kbjpjdaankeccmhcpkcleimcmhlahhlk.enabled</key>
 <false/>
-<key>3rdparty.extensions.<EXTENSION_ID>.minConfidence</key>
+<key>3rdparty.extensions.kbjpjdaankeccmhcpkcleimcmhlahhlk.minConfidence</key>
 <real>0.9</real>
-<key>3rdparty.extensions.<EXTENSION_ID>.localAiUnloadTimeoutMs</key>
+<key>3rdparty.extensions.kbjpjdaankeccmhcpkcleimcmhlahhlk.localAiUnloadTimeoutMs</key>
 <integer>600000</integer>
 ```
 
@@ -162,10 +162,10 @@ Für `null` und verschachtelte Objekte ist die plist-Darstellung tückisch. Wenn
 
 ### Windows
 
-Registry: `HKLM\SOFTWARE\Policies\Google\Chrome\3rdparty\extensions\<EXTENSION_ID>`
+Registry: `HKLM\SOFTWARE\Policies\Google\Chrome\3rdparty\extensions\kbjpjdaankeccmhcpkcleimcmhlahhlk`
 
 ```powershell
-$id = "<EXTENSION_ID>"
+$id = "kbjpjdaankeccmhcpkcleimcmhlahhlk"
 $base = "HKLM:\SOFTWARE\Policies\Google\Chrome\3rdparty\extensions\$id"
 New-Item -Path $base -Force | Out-Null
 

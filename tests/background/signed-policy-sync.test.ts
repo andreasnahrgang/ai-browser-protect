@@ -64,6 +64,9 @@ function installChrome(options: {
 
 describe('signed policy sync', () => {
   beforeEach(() => jest.clearAllMocks());
+  afterEach(() => {
+    delete (globalThis as any).__ENTERPRISE__;
+  });
 
   test('stores a verified bundle and reports the metadata', async () => {
     const { store } = installChrome({ native: response() });
@@ -154,5 +157,66 @@ describe('signed policy sync', () => {
     const result = await syncSignedPolicy();
     expect(result.status).toBe('rejected');
     expect(result.error).toMatch(/incomplete/);
+  });
+
+  test('enterprise rejects an unsigned policy reply', async () => {
+    (globalThis as any).__ENTERPRISE__ = true;
+    const { store } = installChrome({
+      native: response({
+        policySignatureRequired: undefined,
+        policySignatureValid: undefined,
+        signatureRequired: undefined,
+        signatureValid: undefined,
+      }),
+    });
+
+    const result = await syncSignedPolicy();
+    expect(result.status).toBe('rejected');
+    expect(result.error).toMatch(/signature is required/);
+    expect(store[SIGNED_POLICY_STORAGE_KEY]).toBeUndefined();
+  });
+
+  test('enterprise accepts a signed policy reply with host wire field names', async () => {
+    (globalThis as any).__ENTERPRISE__ = true;
+    const { store } = installChrome({
+      native: response({
+        policyIssuedAt: NOW - 1000,
+        policyExpiresAt: NOW + 86_400_000,
+        policyRollbackCounter: 4,
+        policyKeyId: '00112233445566778899aabbccddeeff',
+        policySignatureValid: true,
+        policySignatureRequired: true,
+        issuedAt: undefined,
+        expiresAt: undefined,
+        rollbackCounter: undefined,
+        keyId: undefined,
+        signatureValid: undefined,
+        signatureRequired: undefined,
+      }),
+    });
+
+    const result = await syncSignedPolicy();
+    expect(result.status).toBe('applied');
+    expect(store[SIGNED_POLICY_STORAGE_KEY]).toMatchObject({
+      policyVersion: 4,
+      rollbackCounter: 4,
+      keyId: '00112233445566778899aabbccddeeff',
+      signatureRequired: true,
+    });
+  });
+
+  test('public build accepts an unsigned policy reply when the host does not require a signature', async () => {
+    const { store } = installChrome({
+      native: response({
+        policySignatureRequired: false,
+        policySignatureValid: false,
+        signatureRequired: false,
+        signatureValid: false,
+      }),
+    });
+
+    const result = await syncSignedPolicy();
+    expect(result.status).toBe('applied');
+    expect(store[SIGNED_POLICY_STORAGE_KEY]).toMatchObject({ signatureRequired: false });
   });
 });

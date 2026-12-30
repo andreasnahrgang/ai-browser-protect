@@ -1,0 +1,1 @@
+The service worker registers a periodic company-secrets sync alarm at top level. Without the permission Chrome throws while loading the worker, even when the feature is disabled. The permission also schedules local periodic enterprise work: company-secrets sync, signed-policy sync, and vault auto-lock. It does not grant access to web content or network requests by the extension.

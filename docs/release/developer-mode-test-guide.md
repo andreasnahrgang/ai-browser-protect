@@ -32,32 +32,31 @@ als dauerhafte Installation gedacht.
 
 | Datei | Inhalt | Verwendung |
 | --- | --- | --- |
-| `privacy-guardrail-enterprise-0.6.0-dev.zip` | Vollständiger Build inkl. lokalem NER-Modell (~470 MB entpackt) | Chrome/Edge, „Entpackt laden“ |
-| `privacy-guardrail-enterprise-0.6.0-dev-slim.zip` | Build ohne NER-Modell (~60 MB) | Nur Company-Secrets-/Regex-Tests; lokale KI-Erkennung steht nicht zur Verfügung |
-| `privacy-guardrail-enterprise-0.6.0-dev.crx` | Gepackte Erweiterung | Nur für Umgebungen, die selbst signierte CRX zulassen (z. B. Enterprise-Policy, Edge-Sideload) |
-| `privacy-guardrail-enterprise-0.6.0-dev.pem` | Pack-Schlüssel | Aufbewahren, falls später eine aktualisierte CRX mit derselben ID gepackt werden soll |
-| `privacy-guardrail-enterprise-0.6.0-dev.sha256` | Prüfsummen | Integritätsprüfung nach dem Download |
+| `release/privacy-guardrail-enterprise-0.7.0.zip` | Vollständiger Enterprise-Build inkl. lokalem NER-Modell; erzeugt von `npm run package:release:enterprise` (Befehl wird gerade ergänzt) | Chrome/Edge, „Entpackt laden“ |
+| `release/privacy-guardrail-enterprise-0.7.0.sha256` | Prüfsumme zur ZIP-Datei; Prüfung nach dem Download | Integritätsprüfung |
 
-Die Extension-ID des entpackten Builds ist
-`gpjhocajjbfabmaamiabdnnmckfapbkl` (fest im Manifest hinterlegt). Die
-Optionsseite erreichen Sie damit unter
-`chrome-extension://gpjhocajjbfabmaamiabdnnmckfapbkl/options/options.html`
+Weitere Varianten (z. B. ein Slim-Build oder eine CRX) sind nicht Teil der
+aktuellen Enterprise-Paketierung. Für den Entwicklermodus-Test ist das ZIP aus
+`npm run package:release:enterprise` maßgeblich.
+
+Die Extension-ID des Enterprise-Builds ist
+`kbjpjdaankeccmhcpkcleimcmhlahhlk` (eigener Schlüssel im Enterprise-Overlay
+`manifest.enterprise.json`). Die Optionsseite erreichen Sie damit unter
+`chrome-extension://kbjpjdaankeccmhcpkcleimcmhlahhlk/options/options.html`
 bzw. über **Details → Erweiterungsoptionen**.
 
-Die beiliegende CRX wurde mit einem separaten Pack-Schlüssel erzeugt und hat
-die ID `mjacniflnijmblgfdjdmamlidmoibjdf`. Falls Sie die CRX tatsächlich
-installieren (z. B. per Enterprise-Policy oder Edge-Sideload), ist das eine
-andere Extension-Instanz als der entpackte Build – Dev-Regeln und Einstellungen
-werden nicht zwischen beiden geteilt. Für den Test ist der entpackte Build
-maßgeblich.
+Der öffentliche Build behält die ID
+`gpjhocajjbfabmaamiabdnnmckfapbkl` und den Namen **Privacy Guardrail**.
+Enterprise-Build und öffentlicher Build sind getrennte Erweiterungsinstanzen;
+Einstellungen und Regeln werden nicht zwischen ihnen geteilt.
 
 ### CRX im Entwicklermodus – was heute geht
 
 Chrome akzeptiert seit Jahren keine selbst signierten CRX mehr per
 Drag-and-drop; typische Fehlermeldung: `CRX_REQUIRED_PROOF_MISSING`. Das ist
 kein Fehler des Builds. Der zuverlässige Weg für Tests ist **Entpackt laden**.
-Edge kann CRX je nach Version und Plattform ebenfalls ablehnen. Die CRX ist
-deshalb als Zusatz gedacht, nicht als primärer Installationsweg.
+Edge kann CRX je nach Version und Plattform ebenfalls ablehnen. Die aktuelle
+Enterprise-Paketierung liefert kein CRX; für Tests ist das ZIP maßgeblich.
 
 Der Versand an Partner erfolgt über die gehostete Send-Instanz
 `send.vis.ee`. Download, Prüfsummen-Kontrolle und die getrennten Kanäle für
@@ -72,12 +71,15 @@ Link und Passwort sind in `docs/release/partner-delivery.md` beschrieben.
 - Dev-Regeln werden ausschließlich lokal in `chrome.storage.local` dieses
   Browserprofils gespeichert. Sie werden nicht signiert und nicht an einen
   Server übertragen.
-- Die Erweiterung arbeitet lokal. Es gibt in diesem Test keinen Zwang zu
-  Netzwerkdiensten; der Enterprise-Build kann optional Unternehmensrichtlinien
-  und einen Native-Messaging-Host nutzen, beides ist für diesen Test nicht
-  erforderlich.
-- Die CRX/PEM nur aus einer vertrauenswürdigen Quelle beziehen. Eine CRX kann
-  beliebigen Code enthalten.
+- Die Erweiterung arbeitet lokal. Der Kern (lokale Erkennung, Review, lokales
+  Audit-Log, Managed Policy, Custom-Site-Freigabe) funktioniert ohne
+  Native-Messaging-Host. Host-gestützte Funktionen (signierte Regel-Packs,
+  signierte Policy, OS-Keystore für den Vault-Schlüssel, Flottenstatus und
+  SIEM-Export) sind optional und nur aktiv, wenn der Host separat installiert
+  wurde. Die Erweiterung selbst sendet keine Prompts, Antworten oder erkannten
+  Werte über das Netzwerk.
+- Das ZIP nur aus einer vertrauenswürdigen Quelle beziehen und die
+  SHA-256-Prüfsumme vor dem Entpacken vergleichen.
 - Nach dem Test das Browserprofil bzw. die Erweiterung wieder entfernen.
 
 ---
@@ -110,7 +112,7 @@ In Edge:
    Der Ordner muss direkt `manifest.json` enthalten.
 2. `chrome://extensions` → **Entpackt laden**.
 3. Den entpackten Ordner auswählen.
-4. Die Erweiterung erscheint als **Privacy Guardrail** (Version 0.6.0).
+4. Die Erweiterung erscheint als **Privacy Guardrail Enterprise** (Version 0.7.0).
    Chrome kann auf zusätzliche Berechtigungen hinweisen
    (`nativeMessaging`, `scripting`, optionaler Zugriff auf `https://*/*`).
    Für den Company-Secrets-Test genügt es, die Erweiterung zu laden; die
@@ -265,7 +267,7 @@ Produktivweg und wird in einem separaten Dokument beschrieben
 | „pattern is missing, oversized, or unsafe“ | Regex verwenden, die RE2 unterstützt (siehe Anhang B) |
 | „priority must be between 100 and 200“ | Priorität im Formular auf 100–200 setzen |
 | Regeln wirken nicht | Regeln anwenden, Regel aktiv (Checkbox), Text enthält das Muster, Seite ist unterstützt |
-| Lokale KI nicht verfügbar | Slim-Bundle enthält kein NER-Modell; volles Bundle verwenden und Systemkarte prüfen |
+| Lokale KI nicht verfügbar | Systemkarte prüfen; das ZIP enthält das NER-Modell. Bei zu wenig Speicher oder fehlendem WebGPU greift der dokumentierte Pattern-Fallback |
 | Nach Reload sind Regeln weg | Regeln erneut anwenden; Dev-Regeln sind an das Browserprofil gebunden |
 
 Bei Problemen mit dem Hintergrunddienst: `chrome://extensions` → **Details →

@@ -705,4 +705,180 @@ describe('company secrets sync', () => {
       expect(store[COMPANY_SECRET_STORAGE_KEYS.STATUS]).toBeUndefined();
     });
   });
+
+  describe('enterprise fail-closed rules', () => {
+    afterEach(() => {
+      delete (globalThis as any).__ENTERPRISE__;
+    });
+
+    function lastUpdateRules(): unknown[] | undefined {
+      const calls = sendMessage.mock.calls.filter(
+        ([message]) => message?.type === 'UPDATE_COMPANY_RULES',
+      );
+      return calls.length > 0 ? calls[calls.length - 1][0].payload.rules : undefined;
+    }
+
+    test('rejects unsigned host rules instead of applying them', async () => {
+      (globalThis as any).__ENTERPRISE__ = true;
+      sendNativeMessage.mockResolvedValue({ success: true, schemaVersion: 2, rules: [rule()] });
+
+      await new CompanySecretsSync().initialize();
+
+      expect(sendMessage).not.toHaveBeenCalled();
+      expect((store[LOG_KEY] as Array<{ success: boolean; errors: string[] }>)[0]).toEqual(
+        expect.objectContaining({
+          success: false,
+          errors: [expect.stringContaining('PACK_SIGNATURE_INVALID')],
+        }),
+      );
+      expect(store[COMPANY_SECRET_STORAGE_KEYS.STATUS]).toEqual(
+        expect.objectContaining({ rejectionCode: 'PACK_SIGNATURE_INVALID' }),
+      );
+    });
+
+    test('rejects unsigned HTTPS rules from the host', async () => {
+      (globalThis as any).__ENTERPRISE__ = true;
+      managed[MANAGED_KEY] = {
+        enabled: true,
+        rulesUrl: 'https://rules.example.com/company-secrets.json',
+        rulesSignatureUrl: 'https://rules.example.com/company-secrets.json.sig',
+      };
+      sendNativeMessage.mockImplementation(async (_host: string, message: { type?: string }) => {
+        if (message.type === 'FETCH_RULES') {
+          return { success: true, schemaVersion: 2, rules: [rule()] };
+        }
+        throw new Error('GET_RULES should not run after a signature rejection');
+      });
+
+      await new CompanySecretsSync().initialize();
+
+      expect(sendMessage).not.toHaveBeenCalled();
+      expect((store[LOG_KEY] as Array<{ success: boolean }>)[0]).toEqual(
+        expect.objectContaining({ success: false }),
+      );
+    });
+
+    test('applies host rules when the host reports a verified signature', async () => {
+      (globalThis as any).__ENTERPRISE__ = true;
+      sendNativeMessage.mockResolvedValue({
+        success: true,
+        schemaVersion: 2,
+        rules: [rule()],
+        signatureRequired: true,
+        signatureValid: true,
+      });
+
+      await new CompanySecretsSync().initialize();
+
+      expect(lastUpdateRules()).toHaveLength(1);
+      expect(store[CACHE_KEY]).toEqual(expect.objectContaining({ enterpriseVerified: true }));
+      expect((store[LOG_KEY] as Array<{ success: boolean; rulesApplied: number }>)[0]).toEqual(
+        expect.objectContaining({ success: true, rulesApplied: 1 }),
+      );
+    });
+
+    test('purges a legacy cache without the enterprise verification marker', async () => {
+      (globalThis as any).__ENTERPRISE__ = true;
+      store[CACHE_KEY] = {
+        rules: [cachedRule()],
+        lastSuccessfulSync: Date.now(),
+        configVersion: 0,
+      };
+      managed[MANAGED_KEY] = { enabled: true, fallbackToCache: true, maxCacheAgeHours: 168 };
+
+      await expect(reapplyCachedCompanyRules()).resolves.toBe(0);
+
+      expect(sendMessage).not.toHaveBeenCalled();
+      expect(store[CACHE_KEY]).toBeUndefined();
+    });
+
+    test('does not fall back to a legacy cache in Enterprise', async () => {
+      (globalThis as any).__ENTERPRISE__ = true;
+      store[CACHE_KEY] = {
+        rules: [cachedRule()],
+        lastSuccessfulSync: Date.now(),
+        configVersion: 0,
+      };
+      managed[MANAGED_KEY] = { enabled: true, fallbackToCache: true, maxCacheAgeHours: 168 };
+
+      await new CompanySecretsSync().initialize();
+
+      expect(sendMessage).not.toHaveBeenCalled();
+      expect(store[CACHE_KEY]).toBeUndefined();
+    });
+
+    test('purges a legacy cache even when the policy is disabled', async () => {
+      (globalThis as any).__ENTERPRISE__ = true;
+      store[CACHE_KEY] = {
+        rules: [cachedRule()],
+        lastSuccessfulSync: Date.now(),
+        configVersion: 0,
+      };
+      managed[MANAGED_KEY] = { enabled: false };
+
+      await new CompanySecretsSync().initialize();
+
+      expect(store[CACHE_KEY]).toBeUndefined();
+    });
+
+    test('refuses rollback to a legacy cache in Enterprise', async () => {
+      (globalThis as any).__ENTERPRISE__ = true;
+      store[CACHE_KEY] = {
+        rules: [cachedRule()],
+        lastSuccessfulSync: Date.now(),
+        configVersion: 0,
+      };
+
+      await expect(rollbackCompanyRules()).rejects.toThrow(/No verified cached rules/);
+      expect(store[CACHE_KEY]).toBeUndefined();
+    });
+
+    test('reapplies a verified Enterprise cache', async () => {
+      (globalThis as any).__ENTERPRISE__ = true;
+      store[CACHE_KEY] = {
+        rules: [cachedRule()],
+        lastSuccessfulSync: Date.now(),
+        configVersion: 0,
+        enterpriseVerified: true,
+      };
+      managed[MANAGED_KEY] = { enabled: true, fallbackToCache: true, maxCacheAgeHours: 168 };
+
+      await expect(reapplyCachedCompanyRules()).resolves.toBe(1);
+    });
+
+    test('ignores local dev rules in the enterprise build', async () => {
+      (globalThis as any).__ENTERPRISE__ = true;
+      store[COMPANY_SECRET_STORAGE_KEYS.DEV_RULES] = {
+        schemaVersion: 2,
+        rules: [rule({ id: 'dev-rule', pattern: 'DEV-[A-Z]{3}' })],
+      };
+      managed[MANAGED_KEY] = {
+        enabled: true,
+        rules: [rule({ id: 'corp-rule', pattern: 'CORP-[A-Z]{3}' })],
+      };
+
+      await new CompanySecretsSync().initialize();
+
+      expect(lastUpdateRules()).toEqual([
+        expect.objectContaining({ id: 'corp-rule', pattern: 'CORP-[A-Z]{3}' }),
+      ]);
+    });
+
+    test('keeps dev rules precedence outside the enterprise build', async () => {
+      store[COMPANY_SECRET_STORAGE_KEYS.DEV_RULES] = {
+        schemaVersion: 2,
+        rules: [rule({ id: 'dev-rule', pattern: 'DEV-[A-Z]{3}' })],
+      };
+      managed[MANAGED_KEY] = {
+        enabled: true,
+        rules: [rule({ id: 'corp-rule', pattern: 'CORP-[A-Z]{3}' })],
+      };
+
+      await new CompanySecretsSync().initialize();
+
+      expect(lastUpdateRules()).toEqual([
+        expect.objectContaining({ id: 'dev-rule', pattern: 'DEV-[A-Z]{3}' }),
+      ]);
+    });
+  });
 });

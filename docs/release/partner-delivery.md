@@ -16,9 +16,12 @@ Chiffrat.
   (WhatsApp, Signal oder Telefon), nicht in derselben E-Mail.
 - Eine **SHA-256-Prüfsumme** zur Integritätskontrolle.
 - Die **Bedienungsanleitung** als PDF oder Markdown.
-- Optional die CRX-Datei. **Für den Chrome-Entwicklermodus ist das ZIP
-  maßgeblich**; selbst signierte CRX werden dort abgelehnt
-  (`CRX_REQUIRED_PROOF_MISSING`).
+- Das Enterprise-Testpaket als `privacy-guardrail-enterprise-0.7.0.zip`
+  (erzeugt mit dem vorgesehenen Befehl `npm run package:release:enterprise`,
+  der gerade ergänzt wird) sowie die zugehörige `.sha256`-Datei. **Für den
+  Chrome-Entwicklermodus ist das ZIP maßgeblich**; selbst signierte CRX werden
+  dort abgelehnt (`CRX_REQUIRED_PROOF_MISSING`). Die aktuelle Paketierung
+  liefert kein CRX.
 
 ## 2. Download
 
@@ -34,21 +37,21 @@ Chiffrat.
 ## 3. Integrität prüfen
 
 Vor der Installation die SHA-256-Prüfsumme mit der Angabe in der E-Mail oder
-der Datei `privacy-guardrail-enterprise-0.6.0-dev.sha256` vergleichen.
+der Datei `privacy-guardrail-enterprise-0.7.0.sha256` vergleichen.
 
 **Windows (PowerShell):**
 ```powershell
-Get-FileHash .\privacy-guardrail-enterprise-0.6.0-dev.zip -Algorithm SHA256
+Get-FileHash .\privacy-guardrail-enterprise-0.7.0.zip -Algorithm SHA256
 ```
 
 **macOS:**
 ```bash
-shasum -a 256 privacy-guardrail-enterprise-0.6.0-dev.zip
+shasum -a 256 privacy-guardrail-enterprise-0.7.0.zip
 ```
 
 **Linux:**
 ```bash
-sha256sum privacy-guardrail-enterprise-0.6.0-dev.zip
+sha256sum privacy-guardrail-enterprise-0.7.0.zip
 ```
 
 Bei Abweichung: **nicht installieren**, Datei löschen und Kontakt aufnehmen.
@@ -127,7 +130,7 @@ Mockup) und DPIA/Betriebsvereinbarung. Separat prüfbar mit
 
 ## Anhang A: E-Mail-Vorlage
 
-**Betreff:** Privacy Guardrail Enterprise 0.6.0 – Testpaket und Zugangsdaten
+**Betreff:** Privacy Guardrail Enterprise 0.7.0 – Testpaket und Zugangsdaten
 
 ```text
 Hallo [Name],

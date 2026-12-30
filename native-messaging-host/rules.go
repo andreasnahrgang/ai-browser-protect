@@ -36,6 +36,15 @@ var rulesPublicKeyBase64 = ""
 // Key IDs are derived from the public keys, so the build only carries keys.
 var rulesPublicKeysBase64 = ""
 
+// requireSignedBuild is set to "true" via -ldflags for production builds.
+// When set, the host fails closed instead of accepting unsigned rules or
+// policy bundles without an embedded verification key.
+var requireSignedBuild = ""
+
+func signingRequiredByBuild() bool {
+	return strings.EqualFold(strings.TrimSpace(requireSignedBuild), "true")
+}
+
 // rulesFileOverride lets tests and the CLI point at a temporary file.
 var rulesFileOverride = ""
 
@@ -81,6 +90,9 @@ func configuredPublicKeys() (map[string]ed25519.PublicKey, bool, error) {
 		}
 	}
 	if len(rawKeys) == 0 {
+		if signingRequiredByBuild() {
+			return nil, true, errors.New("rules public key is required in signed builds")
+		}
 		return nil, false, nil
 	}
 

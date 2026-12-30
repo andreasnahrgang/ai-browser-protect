@@ -1,12 +1,16 @@
 const crypto = require('crypto');
 const fs = require('fs');
 const path = require('path');
+const { loadManifest } = require('./build-manifest');
 
 /**
- * The stable extension ID derived from the RSA public key in manifest.json.
- * Rotating the key changes this ID and breaks every deployed policy path.
+ * Stable extension IDs derived from the RSA public keys in the public and
+ * enterprise manifests. Rotating a key changes its ID and breaks every
+ * deployed policy path.
  */
-const EXPECTED_EXTENSION_ID = 'gpjhocajjbfabmaamiabdnnmckfapbkl';
+const EXPECTED_PUBLIC_EXTENSION_ID = 'gpjhocajjbfabmaamiabdnnmckfapbkl';
+const EXPECTED_ENTERPRISE_EXTENSION_ID = 'kbjpjdaankeccmhcpkcleimcmhlahhlk';
+const EXPECTED_EXTENSION_ID = EXPECTED_PUBLIC_EXTENSION_ID;
 
 function extensionIdFromKey(keyBase64) {
   const der = Buffer.from(keyBase64, 'base64');
@@ -30,31 +34,61 @@ function readManifest(rootDir = process.cwd()) {
   return JSON.parse(fs.readFileSync(path.join(rootDir, 'manifest.json'), 'utf8'));
 }
 
-function main() {
-  const manifest = readManifest();
+function verifyManifest(label, manifest, expectedId) {
   if (!manifest.key) {
-    console.error('manifest.json has no "key"; the extension ID is not stable.');
-    process.exitCode = 1;
-    return;
+    return `${label} has no "key"; the extension ID is not stable.`;
   }
 
   let id;
   try {
     id = extensionIdFromKey(manifest.key);
   } catch (error) {
-    console.error(`manifest.json key is invalid: ${error.message}`);
-    process.exitCode = 1;
-    return;
+    return `${label} key is invalid: ${error.message}`;
   }
 
-  if (id !== EXPECTED_EXTENSION_ID) {
-    console.error(`Extension ID ${id} does not match the expected ${EXPECTED_EXTENSION_ID}.`);
-    console.error('Rotating the key changes the ID and breaks deployed policy paths.');
-    process.exitCode = 1;
-    return;
+  if (id !== expectedId) {
+    return [
+      `${label} extension ID ${id} does not match the expected ${expectedId}.`,
+      'Rotating the key changes the ID and breaks deployed policy paths.',
+    ].join('\n');
   }
 
-  console.log(`Extension ID: ${id}`);
+  console.log(`${label} extension ID: ${id}`);
+  return null;
+}
+
+function main() {
+  const rootDir = process.cwd();
+  const checks = [
+    ['manifest.json', () => readManifest(rootDir), EXPECTED_PUBLIC_EXTENSION_ID],
+    [
+      'manifest.enterprise.json',
+      () => loadManifest({ rootDir, enterprise: true }),
+      EXPECTED_ENTERPRISE_EXTENSION_ID,
+    ],
+  ];
+  let failed = false;
+
+  for (const [label, load, expectedId] of checks) {
+    let manifest;
+    try {
+      manifest = load();
+    } catch (error) {
+      console.error(`${label} is invalid: ${error.message}`);
+      failed = true;
+      continue;
+    }
+
+    const error = verifyManifest(label, manifest, expectedId);
+    if (error) {
+      console.error(error);
+      failed = true;
+    }
+  }
+
+  if (failed) {
+    process.exitCode = 1;
+  }
 }
 
 if (require.main === module) {
@@ -62,6 +96,8 @@ if (require.main === module) {
 }
 
 module.exports = {
+  EXPECTED_PUBLIC_EXTENSION_ID,
+  EXPECTED_ENTERPRISE_EXTENSION_ID,
   EXPECTED_EXTENSION_ID,
   extensionIdFromKey,
   readManifest,

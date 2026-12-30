@@ -35,8 +35,8 @@ function pgscanSourcePath(rootDir) {
 
 /**
  * Release name for the pgscan binary. The checksum suffix is not `.sha256`
- * because `scripts/version.js` only accepts `privacy-guardrail-<x.y.z>.sha256`
- * for `.sha256` files in `release/`.
+ * because `scripts/version.js` only accepts the public or enterprise release
+ * archive names for `.sha256` files in `release/`.
  */
 function pgscanArtifactName(version) {
   const extension = process.platform === 'win32' ? '.exe' : '';
@@ -125,6 +125,7 @@ function createReleasePackage(options = {}) {
   const releaseDir = options.releaseDir || path.join(rootDir, RELEASE_DIR);
   const dryRun = Boolean(options.dryRun);
   const skipBuild = Boolean(options.skipBuild);
+  const enterprise = Boolean(options.enterprise);
 
   if (!dryRun) {
     assertCleanGitWorktree(rootDir);
@@ -136,10 +137,15 @@ function createReleasePackage(options = {}) {
 
   if (!skipBuild) {
     runStep('WASM release build', npmCommand(), ['run', 'build:wasm'], { cwd: rootDir });
-    runStep('Extension build with required BardsAI assets', npmCommand(), ['run', 'build:ext'], {
-      cwd: rootDir,
-      env: { NER_MODEL_ASSETS_REQUIRED: '1' },
-    });
+    runStep(
+      enterprise ? 'Enterprise extension build with required BardsAI assets' : 'Extension build with required BardsAI assets',
+      npmCommand(),
+      ['run', enterprise ? 'build:ext:enterprise' : 'build:ext'],
+      {
+        cwd: rootDir,
+        env: { NER_MODEL_ASSETS_REQUIRED: '1' },
+      }
+    );
     runStep(
       'pgscan gate CLI release build',
       'cargo',
@@ -149,9 +155,10 @@ function createReleasePackage(options = {}) {
   }
 
   const { entries, excluded } = listPackageEntries(distDir);
-  const fileName = `privacy-guardrail-${version}.zip`;
+  const artifactPrefix = enterprise ? 'privacy-guardrail-enterprise' : 'privacy-guardrail';
+  const fileName = `${artifactPrefix}-${version}.zip`;
   const zipPath = path.join(releaseDir, fileName);
-  const checksumPath = path.join(releaseDir, `privacy-guardrail-${version}.sha256`);
+  const checksumPath = path.join(releaseDir, `${artifactPrefix}-${version}.sha256`);
   const pgscanPath = path.join(releaseDir, pgscanArtifactName(version));
   const pgscanChecksumPath = `${pgscanPath}.SHA256SUMS`;
   const pgscan = {
@@ -209,6 +216,7 @@ function parseArgs(argv) {
     version: DEFAULT_VERSION,
     dryRun: command === 'dry-run',
     skipBuild: command === 'dry-run',
+    enterprise: false,
   };
 
   for (let i = 0; i < rest.length; i += 1) {
@@ -224,6 +232,10 @@ function parseArgs(argv) {
       options.skipBuild = true;
       continue;
     }
+    if (arg === '--enterprise') {
+      options.enterprise = true;
+      continue;
+    }
     throw new Error(`Unknown option: ${arg}`);
   }
 
@@ -233,7 +245,9 @@ function parseArgs(argv) {
 function main(argv = process.argv.slice(2)) {
   const options = parseArgs(argv);
   if (!['release', 'dry-run'].includes(options.command)) {
-    throw new Error('Usage: node scripts/package-release.js <release|dry-run> [--version x.y.z] [--skip-build]');
+    throw new Error(
+      'Usage: node scripts/package-release.js <release|dry-run> [--version x.y.z] [--skip-build] [--enterprise]'
+    );
   }
 
   const result = createReleasePackage(options);

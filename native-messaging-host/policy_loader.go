@@ -57,6 +57,9 @@ func configuredPolicyKeys() (map[string]ed25519.PublicKey, bool, error) {
 		}
 	}
 	if len(rawKeys) == 0 {
+		if signingRequiredByBuild() {
+			return nil, true, errors.New("policy public key is required in signed builds")
+		}
 		return nil, false, nil
 	}
 

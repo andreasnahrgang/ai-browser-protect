@@ -1,4 +1,6 @@
 {
+  "name": "Privacy Guardrail Enterprise",
+  "description": "Local review of personal or company data before pasting into ChatGPT, Claude, or Gemini. Managed policy, no prompt uploads.",
   "permissions": [
     "nativeMessaging",
     "scripting"
@@ -8,5 +10,6 @@
   ],
   "storage": {
     "managed_schema": "schemas/managed-policy.json"
-  }
+  },
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA3gvhWJfyy+rsm1zFq8RviYmFmedWmw2QuZj57uTY8kaf71sDi96AbLRTp+aR8fuSVOSgTVt6QMqmOxNec+VHMPBRCNL9AftySVM/tLCZ62lKVGJ3GjE9vkuGaLlIexM73ht9uw469hYL4xhiEOZU8bj969kHIRd5ob0/+UPjkvHu/PYGe/2uP/wp7z/7UWCIVctaH+i4HXYHU/R92GAf7+ywbOuE00udTaahZDI/s/kAlheNciTRzaVcwuB59xPkAJh8yxZL7inYc5VhbB/zZ+GpP22+UOnim3hKfjjjJU2urU4FofaoHy7TC7ckHPaK2p9F7hBrweFNG3Pt1viebwIDAQAB"
 }

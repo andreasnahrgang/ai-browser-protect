@@ -7,7 +7,7 @@ const MANAGED_SCHEMA_FILE = 'schemas/managed-policy.json';
 
 // Only these keys may be added or changed by the enterprise overlay. Anything
 // else would silently fork the product surface between both builds.
-const ENTERPRISE_OVERLAY_KEYS = new Set(['permissions', 'optional_host_permissions', 'storage', 'key']);
+const ENTERPRISE_OVERLAY_KEYS = new Set(['name', 'description', 'permissions', 'optional_host_permissions', 'storage', 'key']);
 
 // Arrays that are merged instead of replaced.
 const UNION_KEYS = new Set(['permissions', 'host_permissions']);
@@ -49,10 +49,22 @@ function validateOverlay(overlay) {
       errors.push(`Enterprise overlay must not set "${key}".`);
     }
   }
-  if ('manifest_version' in overlay || 'version' in overlay || 'name' in overlay) {
-    errors.push('Enterprise overlay must not change identity fields.');
+  if ('manifest_version' in overlay || 'version' in overlay) {
+    errors.push('Enterprise overlay must not change "manifest_version" or "version".');
   }
-  if (!Array.isArray(overlay.permissions) && !isPlainObject(overlay.storage) && !('key' in overlay)) {
+  if ('name' in overlay && (typeof overlay.name !== 'string' || overlay.name.trim().length === 0)) {
+    errors.push('Enterprise overlay "name" must be a non-empty string.');
+  }
+  if ('description' in overlay && (typeof overlay.description !== 'string' || overlay.description.trim().length === 0)) {
+    errors.push('Enterprise overlay "description" must be a non-empty string.');
+  }
+  if (
+    !Array.isArray(overlay.permissions)
+    && !isPlainObject(overlay.storage)
+    && !('key' in overlay)
+    && !('name' in overlay)
+    && !('description' in overlay)
+  ) {
     errors.push('Enterprise overlay adds nothing.');
   }
   return errors;

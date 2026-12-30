@@ -135,4 +135,15 @@ describe('offline installation bundle', () => {
     expect(options.version).toBe('2.0.0');
     expect(options.extensionId).toBe(DEFAULT_EXTENSION_ID);
   });
+
+  test('defaults to the Enterprise extension id and accepts --extension-id override', () => {
+    expect(DEFAULT_EXTENSION_ID).toBe('kbjpjdaankeccmhcpkcleimcmhlahhlk');
+    const options = parseArgs([
+      '--out', 'o',
+      '--nmh-dir', 'n',
+      '--extension-zip', 'z',
+      '--extension-id', 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
+    ]);
+    expect(options.extensionId).toBe('aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa');
+  });
 });

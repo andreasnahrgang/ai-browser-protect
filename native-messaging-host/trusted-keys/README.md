@@ -21,6 +21,10 @@ the network.
   `crypto.createHash('sha256')` over the raw key before replacing it). Its
   private key is **not** in the repository; release custody is documented in
   [the pack lifecycle doc](../../docs/developer/company-secrets-packs.md).
+  The release rules key `6d3a6b9cef96244a4b8abd812727aefb.pub` is also present
+  for packs and flat rules signed by the release custodian; its private key is
+  not in the repository either — see
+  [signing-key-custody.md](../../docs/release/signing-key-custody.md).
 - **`revoked.json`** is optional. A missing file means nothing is revoked. Its
   shape is `{"keyIds": [], "packIds": []}`. A malformed file fails closed rather
   than being ignored.
@@ -36,12 +40,13 @@ list exists. `build-intune.ps1` needs a `-TrustedKeysPath` parameter to select
 the directory that is staged into the package. The host rejects a `.pub` file
 whose name is not the key's fingerprint, so a renamed key cannot be used.
 
-**Implementation status:** this branch adds the trust-root directory, the default
-key, the revocation list, and this contract. The `install.ps1` and
-`build-intune.ps1` wiring described above belongs to the host packaging
-workstream and is not yet present; see
-[the deployment doc](../../docs/release/company-secrets-deployment.md) for the
-manual steps until it lands.
+**Implementation status:** the trust-root directory, default key, revocation
+list, and `install.ps1` / `build-intune.ps1` wiring are present. On a signed
+build (`build-intune.ps1 -RequireSigned`), the packaging job requires
+`-TrustedKeysPath`, embeds the configured public keys, and fails closed when
+the required keys are missing. See
+[the deployment doc](../../docs/release/company-secrets-deployment.md) for
+operator commands.
 
 ## Rotation and revocation
 

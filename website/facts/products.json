@@ -4,8 +4,8 @@
       "id": "browser-extension",
       "title": { "de": "Browser-Erweiterung", "en": "Browser extension" },
       "summary": {
-        "de": "Das Leitprodukt: Paste-Review, Warnungen und sichere Weiterleitung in vier unterstützten Chat-Anwendungen. Chrome und Edge ab Version 111; der Enterprise-Build (Managed Policy, Native Messaging, SIEM) wird off-store per MSI/Intune verteilt.",
-        "en": "The lead product: paste review, warnings and safe forwarding in four supported chat apps. Chrome and Edge 111+; the enterprise build (managed policy, native messaging, SIEM) ships off-store via MSI/Intune."
+        "de": "Das Leitprodukt: Paste-Review, Warnungen und sichere Weiterleitung in vier unterstützten Chat-Anwendungen; im Managed-Policy-Build zusätzlich bis zu 20 per Managed Policy freigegebene HTTPS-Chat-Hosts. Chrome und Edge ab Version 111; der Managed-Policy-Build (Managed Policy, Native Messaging, lokales Audit-Log) ist ein eigenes Chrome-Web-Store-Listing, der optionale Native-Messaging-Host wird separat per MSI/Intune installiert.",
+        "en": "The lead product: paste review, warnings and safe forwarding in four supported chat apps; the managed-policy build also supports up to 20 managed-policy HTTPS chat hosts granted per origin. Chrome and Edge 111+; the managed-policy build (managed policy, native messaging, local audit log) is a separate Chrome Web Store listing, and the optional native messaging host is installed separately via MSI/Intune."
       }
     },
     {

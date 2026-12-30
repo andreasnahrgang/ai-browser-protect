@@ -6,8 +6,8 @@ staging directory.
 .DESCRIPTION
 Fail-closed like build-intune.ps1: the MSI requires a signed schema v2 pack
 whose keyId has a staged trusted key. It generates the Chrome native
-messaging manifest for one extension id (default: the public extension), the
-packs\ staging with the active.json pointer, a WiX fragment for the trusted
+messaging manifest for one extension id (default: the Enterprise extension),
+the packs\ staging with the active.json pointer, a WiX fragment for the trusted
 keys, and runs `wix build`. Unsigned local builds stay on the intunewin path.
 
 .PARAMETER Version
@@ -33,7 +33,7 @@ param(
     [string]$Version,
 
     [ValidatePattern('^[a-p]{32}$')]
-    [string]$ExtensionId = "gpjhocajjbfabmaamiabdnnmckfapbkl",
+    [string]$ExtensionId = "kbjpjdaankeccmhcpkcleimcmhlahhlk",
 
     [string]$StagingDir = "",
 

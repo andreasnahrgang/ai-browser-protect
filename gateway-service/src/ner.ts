@@ -2,6 +2,7 @@
  * NER wiring for the gateway: provider selection and the detection seam that
  * merges regex/company-rule spans with optional NER spans.
  */
+import { stat } from 'node:fs/promises';
 import { detectPii } from '../../mcp-server/src/engine';
 import { createFixtureNerProvider } from '../../src/offscreen/ner/fixtures';
 import { createTransformersNerProvider } from '../../src/offscreen/ner/transformers-provider';
@@ -42,6 +43,13 @@ export function resolveNerProvider(option: NerOption | undefined): NerProvider |
     return createTransformersNerProvider({
       // Extension URLs are filesystem paths in Node; no remote models.
       getExtensionUrl: (assetPath) => `${base}${assetPath}`,
+      assetExists: async (assetPath) => {
+        try {
+          return (await stat(assetPath)).isFile();
+        } catch {
+          return false;
+        }
+      },
       detectWebGpu: async () => false,
       // The Node build of transformers.js has no "wasm" device (cpu/coreml/webgpu);
       // onnxruntime-node is used instead of the browser WASM backend.

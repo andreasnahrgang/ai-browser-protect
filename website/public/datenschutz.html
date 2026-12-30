@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Datenschutz – Privacy Guardrail | DFKI</title>
-  <meta name="description" content="Wie Privacy Guardrail Daten verarbeitet: lokal auf dem Gerät, ohne Server der Erweiterung. Diese Website setzt keine Cookies.">
-  <link rel="icon" type="image/png" href="assets/icon128.png">
+  <title>Datenschutz – ai browser protect</title>
+  <meta name="description" content="Wie ai browser protect Daten verarbeitet: lokal auf dem Gerät, ohne Server des Anbieters. Diese Website setzt keine Cookies.">
+  <link rel="icon" type="image/png" href="assets/ai-browser-protect-icon.png">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <header class="site">
   <div class="wrap">
-    <a class="brand" href="index.html"><img src="assets/logo-privacy-guardrail-black.png" alt="Privacy Guardrail">Privacy Guardrail</a>
+    <a class="brand" href="index.html"><img src="assets/ai-browser-protect-logo.png" alt="ai browser protect">ai browser protect</a>
     <nav class="main">
       <a href="produkte.html">Produkte</a>
       <a href="datenschutz.html" aria-current="page">Datenschutz</a>
@@ -31,11 +31,11 @@
   <section>
     <div class="wrap prose">
       <h2>Die Browser-Erweiterung</h2>
-      <p>Privacy Guardrail erkennt persönliche Daten auf dem eigenen Computer. Die Erkennung nutzt einen lokalen WASM-Detection-Core; Texte werden nicht an einen Server der Erweiterung geschickt. Der Prüfbericht bleibt lokal und enthält nur Metadaten.</p>
-      <p>Die Erweiterung greift nur auf die vier unterstützten Chat-Anwendungen zu (ChatGPT, Claude, Gemini) sowie auf Speicher, Offscreen-Inferenz, Tabs und Alarme – nicht auf beliebige Websites. Die vollständige Begründung jeder Berechtigung steht in <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/docs/release/chrome-permissions.md">chrome-permissions.md</a>.</p>
+      <p>ai browser protect erkennt persönliche Daten auf dem eigenen Computer. Die Erkennung nutzt einen lokalen WASM-Detection-Core; Texte werden nicht an einen Server des Anbieters geschickt. Der Prüfbericht bleibt lokal und enthält nur Metadaten.</p>
+      <p>Die Erweiterung greift nur auf die vier unterstützten Chat-Anwendungen zu (ChatGPT, Claude, Gemini) sowie auf Speicher, Offscreen-Inferenz, Tabs und Alarme – nicht auf beliebige Websites. Im Managed-Policy-Build kann ein Administrator bis zu 20 zusätzliche HTTPS-Chat-Hosts in der Managed Policy hinterlegen; jede exakte Origin muss danach vom Benutzer in den Optionsseiten freigegeben werden. Die vollständige Begründung jeder Berechtigung steht in <a href="https://github.com/andreasnahrgang">chrome-permissions.md</a>.</p>
 
-      <h2>Enterprise-Funktionen</h2>
-      <p>Der Enterprise-Build kann von Administratoren über Managed Policy gesteuert werden. Das Audit-Log bleibt lokal; eine Weiterleitung an ein SIEM findet nur statt, wenn ein Administrator sie ausdrücklich aktiviert. Beim erstmaligen Aktivieren beginnt die Weiterleitung am aktuellen Stand des Audit-Logs – früher protokollierte Ereignisse werden nicht rückwirkend übertragen.</p>
+      <h2>Managed-Policy-Funktionen</h2>
+      <p>Der Managed-Policy-Build kann von Administratoren über Managed Policy gesteuert werden. Das Audit-Log enthält nur Metadaten, bleibt lokal und ist standardmäßig aktiv. Eine Weiterleitung an ein SIEM findet nur statt, wenn ein Administrator sie ausdrücklich aktiviert: Sie ist standardmäßig aus, läuft im separat installierten Native-Messaging-Host und überträgt ausschließlich Metadaten an einen vom Kunden konfigurierten HTTPS-Endpunkt mit Bearer-Token oder mTLS – niemals an den Anbieter. Beim erstmaligen Aktivieren beginnt die Weiterleitung am aktuellen Stand des Audit-Logs – früher protokollierte Ereignisse werden nicht rückwirkend übertragen. Der optionale Native-Messaging-Host erhält Regeln, Policy und Konfiguration, Metadatenstatus, inhaltsfreie Audit-Metadaten und den 32-Byte-Vault-Datenschlüssel über die lokale Pipe; er erhält niemals Prompts, Antworten, erkannte Werte, Vault-Inhalte oder Regel-Muster. Die Erweiterung selbst sendet keine Netzwerkanfrage für Prompts, Antworten oder erkannte Werte.</p>
 
       <h2>Diese Website</h2>
       <p>Diese Website ist statisch: keine Cookies, kein Tracking, keine Analyse-Skripte, keine externen Fonts oder Widgets. Es werden nur die technisch notwendigen Server-Logdaten beim Hoster verarbeitet.</p>
@@ -44,8 +44,8 @@
       <p>The use of information received from Google APIs will adhere to the Chrome Web Store User Data Policy, including the Limited Use requirements.</p>
 
       <h2>Verantwortlichkeit</h2>
-      <p>Verantwortlich ist das Deutsche Forschungszentrum für Künstliche Intelligenz GmbH (DFKI), Trippstadter Str. 122, 67663 Kaiserslautern. Fragen zum Datenschutz: <a href="mailto:datenschutz@dfki.de">datenschutz@dfki.de</a> (Datenschutzbeauftragter) oder <a href="mailto:pii@dfki.de">pii@dfki.de</a> (Projekt).</p>
-      <p>Die vollständige Datenschutzerklärung des Produkts steht in <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/PRIVACY.md">PRIVACY.md</a>, Sicherheitsinformationen in <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/SECURITY.md">SECURITY.md</a>.</p>
+      <p>Verantwortlich im Sinne der DSGVO ist Andreas Nahrgang, Delugstraße 9/4/4, 1190 Wien, Österreich. Fragen zum Datenschutz: <a href="mailto:andreas.nahrgang@gmail.com">andreas.nahrgang@gmail.com</a>.</p>
+      <p>Die vollständige Datenschutzerklärung des Produkts und Sicherheitsinformationen sind im Repository auf <a href="https://github.com/andreasnahrgang">github.com/andreasnahrgang</a> zu finden. Upstream-Projekt von DFKI: <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension">dfki-dsa/pii-guardrail-browser-extension</a> (Urheberangabe, keine Veröffentlichung oder Billigung dieser Fassung von ai browser protect durch DFKI).</p>
     </div>
   </section>
 </main>
@@ -54,17 +54,15 @@
   <div class="wrap">
     <div>
       <div class="marks">
-        <img src="assets/logo-privacy-guardrail-black.png" alt="Privacy Guardrail">
-        <img src="assets/dfki_Logo_digital_black.png" alt="DFKI">
-        <img src="assets/dsa-logo.png" alt="DFKI DSA">
+        <img src="assets/ai-browser-protect-logo.png" alt="ai browser protect">
       </div>
-      <p class="small">© 2026 DFKI DSA. Privacy Guardrail ist ein Public-Beta-Forschungsprototyp – kein Compliance-Produkt, keine Zertifizierung.</p>
+      <p class="small">© 2026 Andreas Nahrgang. ai browser protect ist ein unabhängiges Werkzeug – kein Compliance-Produkt, keine Zertifizierung. DFKI ist als Urheber des Open-Source-Upstream-Projekts genannt.</p>
     </div>
     <nav>
       <a href="datenschutz.html">Datenschutz</a>
       <a href="impressum.html">Impressum</a>
       <a href="support.html">Support</a>
-      <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension">GitHub</a>
+      <a href="https://github.com/andreasnahrgang">GitHub</a>
     </nav>
   </div>
 </footer>

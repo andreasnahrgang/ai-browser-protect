@@ -1,12 +1,15 @@
 <!-- doc-face: evidence -->
-# Signing key custody — Company Secrets rules key
+# Signing key custody — Company Secrets rules and policy keys
 
-Operational custody for the Ed25519 signing key behind `PG_RULES_SIGNING_KEY`
-and `PG_RULES_PUBLIC_KEY`. It signs Company Secrets pack and rule bytes in the
-`PG-SIG-1` format described in [rule-signing.md](../security/rule-signing.md).
-It is **not** the CI release key: the extension ZIP and SBOM use keyless
-Sigstore ([verifying-artifacts.md](verifying-artifacts.md)), and
-`npm run check:keys` enforces that release and rule signing never share a key.
+Operational custody for the Ed25519 signing keys behind `PG_RULES_SIGNING_KEY` /
+`PG_RULES_PUBLIC_KEY` and `PG_POLICY_SIGNING_KEY` / `PG_POLICY_PUBLIC_KEY`.
+The rules key signs Company Secrets pack and rule bytes in the `PG-SIG-1`
+format described in [rule-signing.md](../security/rule-signing.md). The policy
+key signs Enterprise policy bundles in the same detached format described in
+[signed-policy.md](../security/signed-policy.md). Neither is the CI release
+key: the extension ZIP and SBOM use keyless Sigstore
+([verifying-artifacts.md](verifying-artifacts.md)), and `npm run check:keys`
+enforces that release and rule signing never share a key.
 
 ## Key
 
@@ -42,13 +45,43 @@ export PG_RULES_PUBLIC_KEY="xjkgtCZB97WdIFz7ILx2Mhgo4bZ+MWvByhyMrwhzIGE="
 go run ./cmd/sign-rules -key "$PG_RULES_SIGNING_KEY" -print-key-id   # 6d3a6b9cef96244a4b8abd812727aefb
 ```
 
-Remaining operator steps (owner actions, not done by this document):
-install `release/pg-rules-public-key.pem` as
+Deployment state: `release/pg-rules-public-key.pem` is installed as
 `native-messaging-host/trusted-keys/6d3a6b9cef96244a4b8abd812727aefb.pub` for
-endpoints that must trust it (the shipped default key stays unchanged), and set
-the `PG_RULES_SIGNING_KEY` / `PG_RULES_PUBLIC_KEY` GitHub Actions secrets
-(`.github/workflows/build-company-secrets.yml`) on a trusted machine. The key
-is usable now; it is not yet deployed to a trust root or CI secret.
+endpoints that must trust release-signed packs (the shipped default starter
+key remains unchanged), and the `PG_RULES_SIGNING_KEY` / `PG_RULES_PUBLIC_KEY`
+GitHub Actions secrets are configured on
+`andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets` for
+`.github/workflows/build-company-secrets.yml`.
+
+## Policy bundle key
+
+| Field | Value |
+|---|---|
+| Generated | 2026-12-30 (`openssl genpkey -algorithm ed25519`) |
+| Algorithm | Ed25519 (RFC 8032), 32-byte seed / 32-byte raw public key |
+| Private key | `release/pg-policy-signing-key.pem` (PKCS#8 PEM, mode `0600`, gitignored via `.gitignore:102` `/release/`) |
+| Public key | `release/pg-policy-public-key.pem` (SPKI PEM, gitignored) |
+| Key ID (`PG-SIG-1` selector) | `8b86d88fc09b689942c089fcf5aa6a9a` (first 16 bytes of SHA-256 over the raw public key, hex) |
+| Public key (base64, raw 32 bytes) | `hVEU8KNAnpkJMl93Ior6Z3i+bavL+Z86FKI5vtiaCcM=` |
+| SHA-256 of raw public key | `8b86d88fc09b689942c089fcf5aa6a9a2319838606598ac377889450dde47584` |
+| SHA-256 of public key PEM file | `3a5e1959f51e1aa1c88347be4ff5ff5fc16b1f92f1519ebec1bd2dcdbdef148b` |
+
+Use the seed base64 for the admin CLI (never commit or print the seed):
+
+```bash
+export PG_POLICY_SIGNING_KEY="$(openssl pkey -in release/pg-policy-signing-key.pem -outform DER | tail -c 32 | base64)"
+export PG_POLICY_PUBLIC_KEY="hVEU8KNAnpkJMl93Ior6Z3i+bavL+Z86FKI5vtiaCcM="
+npm run admin -- verify-bundle <bundle-path>.json --last-counter <last-counter>
+```
+
+Deployment state: `PG_POLICY_PUBLIC_KEY` is configured as a GitHub Actions
+secret on `andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets` so the
+production host package embeds the key and fails closed on unsigned policy.
+`PG_POLICY_SIGNING_KEY` stays offline on the custodian's workstation; policy
+bundles are signed as an operator release step, not in the extension package.
+The policy public key is embedded through `-X main.policyPublicKeyBase64` /
+`main.policyPublicKeysBase64`; trusted policy key files live in the packaged
+host build, not the Chrome Web Store ZIP.
 
 ## Proof: sign and verify one test artifact
 

@@ -1,6 +1,6 @@
 # Synthetic Screenshot Workflow
 
-Public beta screenshots for `git@github.com:dfki-dsa/pii-guardrail-browser-extension.git` are captured manually by the release operator. They must use only synthetic prompts and must not reveal real personal data, real prompts, real responses, account identity, browser profile state, or internal project paths.
+Enterprise listing screenshots for `https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets` are captured by the release operator. They must use only synthetic prompts and must not reveal real personal data, real prompts, real responses, account identity, browser profile state, or internal project paths.
 
 This document defines the capture workflow, the redaction rules for real-site capture, and the final review checklist. The synthetic prompts to paste live in [`synthetic-prompts.md`](./synthetic-prompts.md). The required shots live in [`screenshot-shot-list.md`](./screenshot-shot-list.md).
 
@@ -17,8 +17,9 @@ The popup, options page, and supported-page status chip are captured against the
 3. Set the system clock and any visible OS chrome to neutral values. Hide menu bar items that show real names, calendars, notifications, networks, or VPNs.
 4. Set Chrome zoom to 100%. Use a window size of 1280×800 or 1920×1280 to match Chrome Web Store screenshot sizing (typically 1280×800).
 5. Disable other extensions in the screenshot profile so their badges and overlays cannot leak into shots.
-6. Build the release-candidate extension with `npm run build` and load the unpacked `dist/` via `chrome://extensions` → Load unpacked. Record the build commit and version.
+6. Build the Enterprise release-candidate extension with `npm run build:enterprise` and load the unpacked `dist/` via `chrome://extensions` → Load unpacked. Record the build commit and version.
 7. Run `npm run version:check -- 0.7.0` and `npm run check:privacy-boundary` against the build to confirm the captured artifact matches the release candidate.
+8. The automated helper `scripts/capture-store-screenshots.js` captures the popup/options frames 07, 09, and 10 against the current `dist/` build. Frames `07`, `09`, and `10` in `screenshots/staging/` were recaptured on 2026-12-30 from the Enterprise build and remain pending operator visual review before upload.
 
 ## Capture Procedure
 
@@ -49,7 +50,7 @@ If a frame cannot meet these rules through cropping alone, redo the capture inst
 
 ## Local AI States
 
-The shot list covers the Local AI states that must be visible in the Chrome Web Store listing. Use the Debug System Check controls under the options page to force the failure and CPU-fallback states deterministically. The states to capture are:
+The shot list covers the Local AI states that must be visible in the Chrome Web Store listing. Use the Debug System Check controls under the options page to force the failure and CPU-fallback states deterministically (if the installed Enterprise build exposes them; otherwise record the real state and keep the listing claims accurate). The states to capture are:
 
 - Local AI ready (quiet OK).
 - Local AI running on CPU (warning).

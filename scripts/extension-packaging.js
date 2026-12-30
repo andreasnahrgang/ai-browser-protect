@@ -1,5 +1,6 @@
 const fs = require('fs');
 const path = require('path');
+const { stripEmbindNewFunction } = require('./strip-embind-new-function');
 
 const PREPARED_MODEL_SOURCE_DIR = path.join('generated', 'models', 'ner', 'ai4privacy');
 const PREPARED_BARDSAI_MODEL_SOURCE_DIR = path.join(
@@ -93,8 +94,39 @@ function getNerAssetCopyPatterns(rootDir = process.cwd()) {
     ...ONNX_RUNTIME_ASSETS.map((fileName) => ({
       from: resolveFromRoot(rootDir, path.join('node_modules', 'onnxruntime-web', 'dist', fileName)),
       to: `${PACKAGED_ONNX_RUNTIME_DIR}/[name][ext]`,
+      ...(fileName === 'ort-wasm-simd-threaded.asyncify.mjs'
+        ? {
+            transform(content) {
+              return stripEmbindNewFunction(content.toString('utf8'), fileName);
+            },
+          }
+        : {}),
     })),
   ];
+}
+
+class ForbidDynamicCodePlugin {
+  apply(compiler) {
+    compiler.hooks.thisCompilation.tap('ForbidDynamicCodePlugin', (compilation) => {
+      compilation.hooks.processAssets.tap(
+        {
+          name: 'ForbidDynamicCodePlugin',
+          stage: compiler.webpack.Compilation.PROCESS_ASSETS_STAGE_REPORT,
+        },
+        () => {
+          for (const [name, source] of Object.entries(compilation.assets)) {
+            if (!/\.(?:m?js)$/.test(name)) continue;
+            const text = source.source().toString();
+            if (/\bnew\s+Function\s*\(|\beval\s*\(/.test(text)) {
+              throw new Error(
+                `Forbidden dynamic code found in packaged asset ${name}: new Function(...) or eval(...)`
+              );
+            }
+          }
+        }
+      );
+    });
+  }
 }
 
 class LocalNerAssetsPlugin {
@@ -139,6 +171,7 @@ module.exports = {
   ACTIVE_PACKAGED_MODEL_DIR,
   ACTIVE_PREPARED_MODEL_SOURCE_DIR,
   EXCLUDED_MODEL_ASSET_GLOBS,
+  ForbidDynamicCodePlugin,
   LocalNerAssetsPlugin,
   ONNX_RUNTIME_ASSETS,
   PACKAGED_BARDSAI_MODEL_DIR,

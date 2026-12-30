@@ -1,4 +1,8 @@
-export const PUBLIC_PROJECT_REPO_URL = 'https://github.com/dfki-dsa/pii-guardrail-browser-extension';
+import { isEnterpriseBuild } from './build-flags';
+
+export const PUBLIC_PROJECT_REPO_URL = isEnterpriseBuild()
+  ? 'https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets'
+  : 'https://github.com/dfki-dsa/pii-guardrail-browser-extension';
 
 export const PUBLIC_PROJECT_LINKS = {
   repo: PUBLIC_PROJECT_REPO_URL,
@@ -22,7 +26,9 @@ export function packagedTermsUrl(): string {
   return PUBLIC_PROJECT_LINKS.terms;
 }
 
-export const SECURITY_SUPPORT_EMAIL = 'pii@dfki.de';
+export const SECURITY_SUPPORT_EMAIL = isEnterpriseBuild()
+  ? 'andreas.nahrgang@gmail.com'
+  : 'pii@dfki.de';
 
 /**
  * Single source of truth for the assistive/limits-of-detection disclaimer.

@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Produkte – Privacy Guardrail | DFKI</title>
-  <meta name="description" content="Die Privacy-Guardrail-Produktfamilie: Browser-Erweiterung, MCP-Server, VS Code Extension, AI-Gateway-Plugin, KI Blocker und Management-Reporting.">
-  <link rel="icon" type="image/png" href="assets/icon128.png">
+  <title>Produkte – ai browser protect</title>
+  <meta name="description" content="Die Produktfamilie von ai browser protect: Browser-Erweiterung, MCP-Server, VS Code Extension, AI-Gateway-Plugin, KI Blocker und Management-Reporting.">
+  <link rel="icon" type="image/png" href="assets/ai-browser-protect-icon.png">
   <link rel="stylesheet" href="assets/style.css">
 </head>
 <body>
 <header class="site">
   <div class="wrap">
-    <a class="brand" href="index.html"><img src="assets/logo-privacy-guardrail-black.png" alt="Privacy Guardrail">Privacy Guardrail</a>
+    <a class="brand" href="index.html"><img src="assets/ai-browser-protect-logo.png" alt="ai browser protect">ai browser protect</a>
     <nav class="main">
       <a href="produkte.html" aria-current="page">Produkte</a>
       <a href="datenschutz.html">Datenschutz</a>
@@ -33,7 +33,7 @@
       <div class="cards">
         <!-- Generiert aus website/facts/facts.json + products.json; dort ändern, dann npm run sync:site -->
         <!-- cards:start -->
-        <div class="card"><h3>Browser-Erweiterung</h3><p>Das Leitprodukt: Paste-Review, Warnungen und sichere Weiterleitung in vier unterstützten Chat-Anwendungen. Chrome und Edge ab Version 111; der Enterprise-Build (Managed Policy, Native Messaging, SIEM) wird off-store per MSI/Intune verteilt.</p><span class="badge" data-product="browser-extension">Public Beta</span></div>
+        <div class="card"><h3>Browser-Erweiterung</h3><p>Das Leitprodukt: Paste-Review, Warnungen und sichere Weiterleitung in vier unterstützten Chat-Anwendungen; im Managed-Policy-Build zusätzlich bis zu 20 per Managed Policy freigegebene HTTPS-Chat-Hosts. Chrome und Edge ab Version 111; der Managed-Policy-Build (Managed Policy, Native Messaging, lokales Audit-Log) ist ein eigenes Chrome-Web-Store-Listing, der optionale Native-Messaging-Host wird separat per MSI/Intune installiert.</p><span class="badge" data-product="browser-extension">Public Beta</span></div>
         <div class="card"><h3>MCP-Server</h3><p>Stellt die Detection als Werkzeuge für Agenten und Modelle über das Model Context Protocol bereit – dieselbe Prüflogik wie im Browser, nutzbar in beliebigen MCP-Clients (Kanal A).</p><span class="badge" data-product="mcp-server">Aktiv</span></div>
         <div class="card"><h3>VS Code Extension</h3><p>Prüft Code und Prompts direkt im Editor, bevor sie in einen KI-Assistenten oder in eine Datei gelangen (Kanal B). Seit Dezember 2026 als Beta verfügbar; der Editor-End-to-End-Test ist noch offen.</p><span class="badge" data-product="vscode-extension">Beta</span></div>
         <div class="card"><h3>AI-Gateway-Plugin</h3><p>Bindet den Detection-Core an AI-Gateways und Plattformen an – in Entwicklung, nicht veröffentlicht, es gibt noch kein Release.</p><span class="badge" data-product="ai-gateway-plugin">In Entwicklung</span></div>
@@ -48,7 +48,7 @@
     <div class="wrap prose">
       <h2>Gemeinsame Grundlage</h2>
       <p>Alle Produkte teilen denselben WASM-Detection-Core. Die Erkennung läuft lokal auf dem Gerät – es gibt keinen zentralen Dienst, der Inhalte zu sehen bekommt. Für Unternehmen kommt optional eine Managed-Policy-Verwaltung (Intune/GPO) und ein Audit-Log mit SIEM-Export hinzu, das ausschließlich von Administratoren aktiviert werden kann.</p>
-      <p class="lead-note">Details und den aktuellen Reifegrad je Kanal findest du im Repository: <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension">github.com/dfki-dsa/pii-guardrail-browser-extension</a>.</p>
+      <p class="lead-note">Details und den aktuellen Reifegrad je Kanal findest du im Repository: <a href="https://github.com/andreasnahrgang">github.com/andreasnahrgang</a>.</p>
     </div>
   </section>
 </main>
@@ -57,17 +57,15 @@
   <div class="wrap">
     <div>
       <div class="marks">
-        <img src="assets/logo-privacy-guardrail-black.png" alt="Privacy Guardrail">
-        <img src="assets/dfki_Logo_digital_black.png" alt="DFKI">
-        <img src="assets/dsa-logo.png" alt="DFKI DSA">
+        <img src="assets/ai-browser-protect-logo.png" alt="ai browser protect">
       </div>
-      <p class="small">© 2026 DFKI DSA. Privacy Guardrail ist ein Public-Beta-Forschungsprototyp – kein Compliance-Produkt, keine Zertifizierung.</p>
+      <p class="small">© 2026 Andreas Nahrgang. ai browser protect ist ein unabhängiges Produkt – kein Compliance-Produkt, keine Zertifizierung. DFKI ist Upstream-Autor (Apache-2.0), ohne Veröffentlichung oder Empfehlung.</p>
     </div>
     <nav>
       <a href="datenschutz.html">Datenschutz</a>
       <a href="impressum.html">Impressum</a>
       <a href="support.html">Support</a>
-      <a href="https://github.com/dfki-dsa/pii-guardrail-browser-extension">GitHub</a>
+      <a href="https://github.com/andreasnahrgang">GitHub</a>
     </nav>
   </div>
 </footer>

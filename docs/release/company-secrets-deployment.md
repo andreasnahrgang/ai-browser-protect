@@ -126,9 +126,9 @@ msiexec /x PrivacyGuardrailHost_1.1.0.msi /qn /norestart
 ```
 
 Scope limits, deliberate: the NMH manifest is baked at build time with one
-extension id (default: the public extension) and the standard ProgramData
-path, so deployments that need a custom extension id at install time or
-`-RulesServiceAccount` grants use the intunewin path. The build requires a
+extension id (default for the Enterprise build: `kbjpjdaankeccmhcpkcleimcmhlahhlk`)
+and the standard ProgramData path, so deployments that need a custom extension
+id at install time or `-RulesServiceAccount` grants use the intunewin path. The build requires a
 signed schema v2 pack whose keyId has a staged trusted key — it fails
 closed exactly like `build-intune.ps1`. Windows Installer removes only what
 it installed: trusted keys an administrator added by hand survive an
@@ -208,7 +208,7 @@ host opens `<rulesPath>.sig`. The signer writes the signature next to the pack
 under that name, so the two are already in step:
 
 ```powershell
-.\install.ps1 -ExtensionId <32-character-extension-id> -RulesPath .\tenant-pack\company-secrets.json
+.\install.ps1 -ExtensionId kbjpjdaankeccmhcpkcleimcmhlahhlk -RulesPath .\tenant-pack\company-secrets.json
 ```
 
 ## Rollback in under one hour
@@ -263,22 +263,22 @@ The Chrome extension and the native messaging host deploy through **two
 separate Intune entries**. Uploading only the `.intunewin` gives
 endpoints a host that no extension contacts.
 
-**Track 1 — Native messaging host (Win32 App):** upload
-`CompanySecretsSyncTool_0.6.0.intunewin` from the GitHub release. The
+**Track 1 — Native messaging host (Win32 App):** upload the
+`CompanySecretsSyncTool_<version>.intunewin` built with `build-intune.ps1`
+(see `native-messaging-host/README.md`) from the GitHub release. The
 detection script reports the app as installed when the host, the rules
-file, and the
-registry keys exist. This installs `CompanySecretsHost.exe` under
+file, and the registry keys exist. This installs `CompanySecretsHost.exe` under
 `%ProgramData%\PrivacyGuardrail\` and registers the Chrome native
 messaging manifest.
 
 **Track 2 — Chrome extension force-install (Registry/ADMX Policy):** the
-extension itself (`gpjhocajjbfabmaamiabdnnmckfapbkl`) must be
+Enterprise extension itself (`kbjpjdaankeccmhcpkcleimcmhlahhlk`) must be
 force-installed via Chrome Enterprise policy, not via the Win32 app. Create
 a second Intune entry (Registry or ADMX) that writes:
 
 ```text
 HKLM\SOFTWARE\Policies\Google\Chrome\ExtensionInstallForcelist
-Value: gpjhocajjbfabmaamiabdnnmckfapbkl;https://clients2.google.com/service/update2/crx
+Value: kbjpjdaankeccmhcpkcleimcmhlahhlk;https://clients2.google.com/service/update2/crx
 ```
 
 Without Track 2, the extension never reaches the managed devices and the

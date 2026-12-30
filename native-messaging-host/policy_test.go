@@ -199,6 +199,37 @@ func TestHandleRequestAcceptsUnsignedPolicyInDevelopment(t *testing.T) {
 	}
 }
 
+func TestHandleRequestRejectsUnsignedPolicyWhenProductionRequiresSignature(t *testing.T) {
+	withPolicyKeys(t)
+	withRequireSignedBuild(t, true)
+	path := filepath.Join(t.TempDir(), "policy.json")
+	withPolicyPath(t, path)
+	writePolicyBundle(t, path, 1)
+
+	response := handleRequest(Request{Type: "GET_POLICY"}, testLogger())
+	if response.Success || !strings.Contains(response.Error, "policy public key is required in signed builds") {
+		t.Fatalf("unexpected response: %+v", response)
+	}
+}
+
+func TestHandleRequestAcceptsSignedPolicyWhenProductionRequiresSignature(t *testing.T) {
+	publicKey, privateKey, _ := ed25519.GenerateKey(rand.Reader)
+	withPolicyKeys(t, publicKey)
+	withRequireSignedBuild(t, true)
+	path := filepath.Join(t.TempDir(), "policy.json")
+	withPolicyPath(t, path)
+	writePolicyBundle(t, path, 1)
+	signPolicyBundle(t, path, privateKey)
+
+	response := handleRequest(Request{Type: "GET_POLICY"}, testLogger())
+	if !response.Success {
+		t.Fatalf("unexpected failure: %+v", response)
+	}
+	if !response.PolicySignatureValid || !response.PolicySignatureRequired {
+		t.Fatalf("signature state: %+v", response)
+	}
+}
+
 func mustRead(t *testing.T, path string) []byte {
 	t.Helper()
 	data, err := os.ReadFile(path)

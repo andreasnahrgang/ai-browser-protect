@@ -49,6 +49,17 @@ func withPublicKey(t *testing.T, publicKey ed25519.PublicKey) {
 	t.Cleanup(func() { rulesPublicKeyBase64 = previous })
 }
 
+func withRequireSignedBuild(t *testing.T, enabled bool) {
+	t.Helper()
+	previous := requireSignedBuild
+	if enabled {
+		requireSignedBuild = "true"
+	} else {
+		requireSignedBuild = ""
+	}
+	t.Cleanup(func() { requireSignedBuild = previous })
+}
+
 func signRules(t *testing.T, path string, privateKey ed25519.PrivateKey) {
 	t.Helper()
 	data, err := os.ReadFile(path)
@@ -120,6 +131,36 @@ func TestLoadRulesAllowsUnsignedDevelopmentBuilds(t *testing.T) {
 	}
 	if loaded.RulesHash == "" {
 		t.Fatal("rules hash is empty")
+	}
+}
+
+func TestLoadRulesRejectsUnsignedRulesWhenProductionRequiresSignature(t *testing.T) {
+	withPublicKeys(t)
+	withRequireSignedBuild(t, true)
+	path := withRulesFile(t, validRulesJSON)
+
+	_, err := loadRules(path)
+	if err == nil || !strings.Contains(err.Error(), "rules public key is required in signed builds") {
+		t.Fatalf("err = %v, want production signing key error", err)
+	}
+}
+
+func TestLoadRulesAcceptsSignedRulesWhenProductionRequiresSignature(t *testing.T) {
+	publicKey, privateKey, err := ed25519.GenerateKey(rand.Reader)
+	if err != nil {
+		t.Fatalf("generate key: %v", err)
+	}
+	withPublicKeys(t, publicKey)
+	withRequireSignedBuild(t, true)
+	path := withRulesFile(t, validRulesJSON)
+	signRulesKeyAware(t, path, privateKey)
+
+	loaded, err := loadRules(path)
+	if err != nil {
+		t.Fatalf("loadRules: %v", err)
+	}
+	if !loaded.SignatureRequired || !loaded.SignatureValid {
+		t.Fatalf("required=%v valid=%v, want true/true", loaded.SignatureRequired, loaded.SignatureValid)
 	}
 }
 

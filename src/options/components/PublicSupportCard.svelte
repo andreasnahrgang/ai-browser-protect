@@ -1,12 +1,12 @@
 <script lang="ts">
-	import { packagedTermsUrl, PUBLIC_PROJECT_LINKS, SECURITY_SUPPORT_EMAIL, TERMS_PUBLISHED } from '../../shared/project-links';
+	import { packagedTermsUrl, PUBLIC_PROJECT_LINKS, PUBLIC_PROJECT_REPO_URL, SECURITY_SUPPORT_EMAIL, TERMS_PUBLISHED } from '../../shared/project-links';
 	import CardHeading from '../../popup/components/CardHeading.svelte';
 
 	const termsUrl = packagedTermsUrl();
 </script>
 
 <article class="card" id="support-section">
-	<CardHeading title="Privacy and support" hint="Public beta links" />
+	<CardHeading title="Privacy and support" hint="Support and legal links" />
 	<div class="links">
 		<a href={PUBLIC_PROJECT_LINKS.newIssue} target="_blank" rel="noopener noreferrer">Report issue</a>
 		<a href={PUBLIC_PROJECT_LINKS.security} target="_blank" rel="noopener noreferrer">Report security/privacy issue</a>
@@ -22,6 +22,10 @@
 			<span class="link-pending" aria-disabled="true" title="Terms of Use will be published soon.">Terms of Use (soon)</span>
 		{/if}
 	</div>
+	<p class="source">
+		Provider documentation and source:
+		<a class="source-link" href={PUBLIC_PROJECT_REPO_URL} target="_blank" rel="noopener noreferrer">{PUBLIC_PROJECT_REPO_URL.replace(/^https:\/\//, '')}</a>
+	</p>
 	<p class="hint">
 		For sensitive reports, use the private instructions in SECURITY.md. The contact is
 		<code>{SECURITY_SUPPORT_EMAIL}</code>.
@@ -58,6 +62,17 @@
 		cursor: default;
 	}
 	.hint { margin: 0; padding: 0 14px 14px; color: var(--color-muted); font-size: 12px; line-height: 1.5; }
+	.source { margin: 0; padding: 0 14px 8px; color: var(--color-muted); font-size: 12px; line-height: 1.5; }
+	.source-link {
+		display: inline;
+		min-height: 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		font-size: inherit;
+		font-weight: 600;
+		text-decoration: underline;
+	}
 	code {
 		padding: 1px 5px;
 		border-radius: 3px;

@@ -1,9 +1,19 @@
 # Company Secrets and Vault Key Native Messaging Host
 
-The host serves tenant-specific regex rules to the extension over Chrome's
-native messaging protocol and can wrap the vault data key with the OS keystore.
-It reads a local rules file, validates every rule, verifies the file signature,
-and returns the rules to the extension.
+The host serves tenant-specific regex rules to the Enterprise extension over
+Chrome's native messaging protocol and can wrap the vault data key with the OS
+keystore. It reads a local rules file, validates every rule, verifies the file
+signature, and returns the rules to the extension.
+
+The host name is fixed to `com.privacyguardrail.secrets`. The installed
+manifest allowlists only the Enterprise extension ID
+`kbjpjdaankeccmhcpkcleimcmhlahhlk`
+(`chrome-extension://kbjpjdaankeccmhcpkcleimcmhlahhlk/`); the public build is
+not allowlisted. The host is optional: the core extension works without it.
+The extension and host exchange only rules/policy/configuration, metadata
+status, content-free audit metadata, and the 32-byte vault data key over the
+local pipe — never prompts, responses, detected values, vault contents, or rule
+patterns.
 
 ## Protocol
 
@@ -219,10 +229,13 @@ optional public key, signs the rules when a key is configured, and creates the
 ## Install and uninstall
 
 ```powershell
-./install.ps1 -ExtensionId <32 chars a-p> [-EdgeExtensionId <id>] [-RulesPath ...] `
+./install.ps1 -ExtensionId kbjpjdaankeccmhcpkcleimcmhlahhlk [-EdgeExtensionId <id>] [-RulesPath ...] `
   [-RulesServiceAccount "DOMAIN\svc-pg-rules"] [-InstallDir ...]
 ./uninstall.ps1 [-InstallDir ...]
 ```
+
+Use the Enterprise extension ID above in production; `<id>` for
+`-EdgeExtensionId` is only needed when the Edge build is deployed separately.
 
 `install.ps1` requires elevation and:
 
@@ -264,6 +277,8 @@ runs it on `windows-latest`.
 
 - `company-secrets.json` in this directory is sample input. The installed copy
   lives under `%ProgramData%\PrivacyGuardrail`.
-- `com.privacyguardrail.secrets.json` is a reference manifest. The installer
-  generates the real manifest with the extension ID at deployment time.
+- `com.privacyguardrail.secrets.json` is a reference manifest with a
+  `<EXTENSION_ID>` placeholder. The installer generates the real manifest with
+  the Enterprise extension ID (`kbjpjdaankeccmhcpkcleimcmhlahhlk`) at deployment
+  time.
 - `PG_RULES_PATH` overrides the rules path for local testing.
