@@ -58,7 +58,7 @@ Operator plan from a release candidate to the submitted Enterprise item. Each st
     - category: Productivity.
     - Comment: these are the exact-text files; the Enterprise manifest description now matches the exact short description.
 17. Add at least one screenshot and the required store icon from the prepared assets; check the screenshot list.
-    - Comment: CWS requires images; screenshots must show the real extension UI, not mockups of unimplemented features. Frames 07/09/10 currently in `screenshots/staging/` still show the pre-rename brand/manifest; recapture them from the new Enterprise build and get operator visual signoff. Capture frames 01–06 and 08 manually with synthetic prompts only. Do not fabricate screenshots.
+    - Comment: CWS requires images; screenshots must show the real extension UI, not mockups of unimplemented features. Frames 07/09/10 in `screenshots/staging/` were recaptured from the renamed Enterprise build (commit `98492d2`) and need operator visual signoff. Capture frames 01–06 and 08 manually with synthetic prompts only. Do not fabricate screenshots.
 18. Paste the production privacy policy, terms, support and source/release URLs now that the domain and pages are live.
     - Comment: dead or mismatched URLs block review. The site was deployed on 2026-12-30 at `https://ai-browser-protect.com/`; the three URL placeholders are replaced with `https://ai-browser-protect.com/datenschutz.html`, `https://ai-browser-protect.com/terms.html` and `https://ai-browser-protect.com/support.html`, all verified HTTP 200.
 

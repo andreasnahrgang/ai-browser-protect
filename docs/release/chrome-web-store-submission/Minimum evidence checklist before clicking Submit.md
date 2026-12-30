@@ -81,7 +81,7 @@ Legend: `[ ]` not yet evidenced · `[x]` evidenced for the final package.
   - How: compare with [single-purpose-description.md](public-store-listing/single-purpose-description.md).
 - [ ] **D4. Category, language, icon and screenshots are provided.**
   - Why: listing requirements; screenshots must show the real UI.
-  - How: dashboard preview and the screenshot shot list; frames 07/09/10 currently in `screenshots/staging/` show the pre-rename brand/manifest and must be recaptured from the new Enterprise build with operator visual signoff; capture required real-site frames 01–06 and 08 manually with synthetic prompts. Do not fabricate screenshots.
+  - How: dashboard preview and the screenshot shot list; frames 07/09/10 in `screenshots/staging/` were recaptured from the renamed Enterprise build (commit `98492d2`) and need operator visual signoff; capture required real-site frames 01–06 and 08 manually with synthetic prompts. Do not fabricate screenshots.
 - [ ] **D5. The listing visibly differs from the DFKI listing.**
   - Why: duplicate-content spam policy risk.
   - How: difference text in detailed description and [difference-from-dfki.md](dfki-difference/difference-from-dfki.md); side-by-side review with the DFKI item.

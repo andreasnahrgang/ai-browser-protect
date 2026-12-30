@@ -29,7 +29,7 @@ All screenshots use real supported sites with synthetic prompts only. The redact
 ## Current Capture Status (2026-12-30)
 
 - Frames 01–06 and 08 are manual captures and remain pending.
-- Frames 07, 09 and 10 currently in `screenshots/staging/` still show the pre-rename brand/manifest; recapture them from the new Enterprise build after the rename. All three remain pending operator visual signoff.
+- Frames 07, 09 and 10 in `screenshots/staging/` were recaptured on 2026-12-30 from the renamed Enterprise build (build commit `98492d2`). All three remain pending operator visual signoff.
 - No screenshot is fabricated; no screenshot is committed by default.
 
 ## Optional Frames

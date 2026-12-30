@@ -395,10 +395,10 @@ No screenshot is approved or fabricated by this pack. Required minimum before su
 | 04 | Review overlay on Claude | Manual capture pending |
 | 05 | Review overlay on Gemini | Manual capture pending |
 | 06 | Degraded / pattern-only mode | Manual capture pending |
-| 07 | Popup — Local AI ready | Current staging frame shows pre-rename brand/manifest; recapture from new Enterprise build and get operator visual signoff |
+| 07 | Popup — Local AI ready | Recaptured 2026-12-30 from renamed Enterprise build (commit `98492d2`); pending operator visual signoff |
 | 08 | Popup — Local AI failed with retry | Manual capture pending |
-| 09 | Options page — system compatibility | Current staging frame shows pre-rename brand/manifest; recapture from new Enterprise build and get operator visual signoff |
-| 10 | Support links | Current staging frame shows pre-rename brand/manifest; recapture from new Enterprise build and get operator visual signoff |
+| 09 | Options page — system compatibility | Recaptured 2026-12-30 from renamed Enterprise build (commit `98492d2`); pending operator visual signoff |
+| 10 | Support links | Recaptured 2026-12-30 from renamed Enterprise build (commit `98492d2`); pending operator visual signoff |
 
 Optional frames O1–O3 are skipped unless needed by the listing; do not fabricate them. Reject any frame that fails redaction or synthetic-data rules and recapture instead of editing the image.
 
@@ -442,7 +442,7 @@ The Enterprise artifact produced by the rename wave is `release/ai-browser-prote
 
 1. **URL placeholders:** older review/reuse tables still said privacy/terms/support URLs were pending. Reconciled here and in the source docs to the live, HTTP-200 pages `https://ai-browser-protect.com/datenschutz.html`, `https://ai-browser-protect.com/terms.html`, and `https://ai-browser-protect.com/support.html` (verified 2026-12-30). The remaining operator check is to verify them in a private browser window and Search Console.
 2. **Source repository URL:** CWS source/release links now use `https://github.com/andreasnahrgang/ai-browser-protect`. The live website's GitHub links intentionally point to `https://github.com/andreasnahrgang` (profile); that website fact is not changed or misdescribed here.
-3. **Screenshot status:** older text said frames 07/09/10 had been recaptured from the Enterprise build. Those current staging frames still show the pre-rename brand/manifest, so the truthful status is **recapture from the new Enterprise build** plus operator signoff; frames 01–06 and 08 remain manual.
+3. **Screenshot status:** frames 07/09/10 in `screenshots/staging/` were recaptured from the renamed Enterprise build (commit `98492d2`) on 2026-12-30 and await operator visual signoff; frames 01–06 and 08 remain manual.
 4. **Permission justification copies:** `docs/release/chrome-web-store-listing.md` previously contained shorter/paraphrased permission justifications. The exact-text source is `permission-justifications/*.md`; the listing doc and this pack now use those exact texts.
 5. **Privacy practices wording:** the data-category answers say "Not collected", while `privacy-practices/` warns not to make an unqualified "nothing leaves the device" claim. Reconciled by including the Enterprise host/SIEM disclosure note with the data-usage answers; do not omit that note in the dashboard.
 6. **Manifest brand:** the current working tree's `manifest.enterprise.json` declares the Enterprise name `ai browser protect` (verified on 2026-12-30); the public `manifest.json` remains `Privacy Guardrail`. Verify the built ZIP's `manifest.json` before upload; this remains an unchecked gate until the final build is inspected.
