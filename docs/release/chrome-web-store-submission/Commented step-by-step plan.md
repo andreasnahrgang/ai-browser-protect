@@ -41,7 +41,7 @@ Operator plan from a release candidate to the submitted Enterprise item. Each st
 ## 3. Prepare the store account
 
 12. Sign in to the Chrome Web Store Developer Dashboard with the publisher account; pay the one-time registration fee and enable 2-step verification.
-    - Comment: publishing is blocked without these.
+    - Comment: operator reports the one-time developer fee is paid (Publisher-ID `c7f4a47e-9a1b-4e97-93b4-8c5ba2960692`); 2-step verification and remaining account checks are still required before publishing.
 13. Verify the publisher email and publisher name; complete the DSA trader or non-trader declaration.
     - Comment: these display on the listing and are required declarations; the legal provider must match the chosen publisher identity.
 14. Confirm the developer account has no rejected-item hold that blocks a new submission.
@@ -58,7 +58,7 @@ Operator plan from a release candidate to the submitted Enterprise item. Each st
     - category: Productivity.
     - Comment: these are the exact-text files; the Enterprise manifest description now matches the exact short description.
 17. Add at least one screenshot and the required store icon from the prepared assets; check the screenshot list.
-    - Comment: CWS requires images; screenshots must show the real extension UI, not mockups of unimplemented features. Frames 07/09/10 in `screenshots/staging/` were recaptured from the renamed Enterprise build (commit `98492d2`) and need operator visual signoff. Capture frames 01–06 and 08 manually with synthetic prompts only. Do not fabricate screenshots.
+    - Comment: CWS requires images; screenshots must show the real extension UI, not mockups of unimplemented features. Frames 01/02/03/05/06/08 in `screenshots/staging/` were captured on 2026-12-30 from renamed Enterprise build commit `c3e7950`; frame 04 remains pending a throwaway Claude test account; frames 07/09/10 were recaptured from commit `98492d2`; all await operator visual signoff. Do not fabricate screenshots.
 18. Paste the production privacy policy, terms, support and source/release URLs now that the domain and pages are live.
     - Comment: dead or mismatched URLs block review. The site was deployed on 2026-12-30 at `https://ai-browser-protect.com/`; the three URL placeholders are replaced with `https://ai-browser-protect.com/datenschutz.html`, `https://ai-browser-protect.com/terms.html` and `https://ai-browser-protect.com/support.html`, all verified HTTP 200.
 

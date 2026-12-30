@@ -81,7 +81,7 @@ Legend: `[ ]` not yet evidenced · `[x]` evidenced for the final package.
   - How: compare with [single-purpose-description.md](public-store-listing/single-purpose-description.md).
 - [ ] **D4. Category, language, icon and screenshots are provided.**
   - Why: listing requirements; screenshots must show the real UI.
-  - How: dashboard preview and the screenshot shot list; frames 07/09/10 in `screenshots/staging/` were recaptured from the renamed Enterprise build (commit `98492d2`) and need operator visual signoff; capture required real-site frames 01–06 and 08 manually with synthetic prompts. Do not fabricate screenshots.
+  - How: dashboard preview and the screenshot shot list; Frames 01, 02, 03, 05, 06 and 08 in `screenshots/staging/` were captured on 2026-12-30 from the renamed Enterprise build (commit `c3e7950`) and OCR-checked for sidebar/account/IP redactions; frame 04 remains pending a throwaway Claude test account (logged-out `claude.ai/new` redirects to login/Cloudflare); frames 07, 09 and 10 were recaptured from commit `98492d2`; all nine frames await operator visual signoff. Do not fabricate screenshots.
 - [ ] **D5. The listing visibly differs from the DFKI listing.**
   - Why: duplicate-content spam policy risk.
   - How: difference text in detailed description and [difference-from-dfki.md](dfki-difference/difference-from-dfki.md); side-by-side review with the DFKI item.

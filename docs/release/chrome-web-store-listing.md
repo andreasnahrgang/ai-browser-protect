@@ -254,7 +254,7 @@ New brand assets live under `website/public/assets/` (`ai-browser-protect-logo.p
 
 | Store slot | Asset(s) | Notes |
 |---|---|---|
-| 128×128 store icon | `dist/assets/icons/icon128.png` (shield only) | wordmark would be unreadable at this size; do not use a combined logo here. |
+| 128×128 store icon | `website/public/assets/ai-browser-protect-icon.png` (new shield only, 128×128) | wordmark would be unreadable at this size; do not use a combined logo or the legacy `dist/assets/icons/icon128.png` here. |
 | Small promo tile (440×280) | `website/public/assets/ai-browser-protect-logo.png` on a light background | reuse only the plain `ai browser protect` product mark; do not use the "by DFKI" combined variant. Verify the asset matches the new brand before upload. |
 | Large promo tile (920×680) and marquee (1400×560) | `website/public/assets/ai-browser-protect-logo.png` aligned left, product text/UI detail on the right | no DFKI/DSA marks unless written permission is recorded. |
 | Screenshots (1280×800) | Product UI and synthetic review overlay; plain product mark allowed in the title/credits frame | no DFKI/DSA affiliation logos unless written permission is recorded. |
@@ -277,5 +277,5 @@ Work through the full checklist in `docs/release/chrome-web-store-submission/Min
 - [ ] Permission justifications match the audited Enterprise manifest in `docs/release/chrome-permissions.md` (including `nativeMessaging`, `scripting`, optional host permissions, and the managed schema).
 - [ ] Enterprise build is uploaded as its own item with its dedicated key/ID; it is not uploaded to the public item and the public key is not reused.
 - [ ] Enterprise privacy policy, terms and support URLs are live over HTTPS at `https://ai-browser-protect.com/datenschutz.html`, `https://ai-browser-protect.com/terms.html` and `https://ai-browser-protect.com/support.html` (verified HTTP 200 on 2026-12-30); source URL is `https://github.com/andreasnahrgang/ai-browser-protect`.
-- [ ] Screenshots are from the synthetic set only, captured from the renamed Enterprise build; frames 07/09/10 in `screenshots/staging/` were recaptured from commit `98492d2` on 2026-12-30 and await operator visual signoff; capture required real-site frames 01–06 and 08 manually. No screenshot is fabricated.
+- [ ] Screenshots are from the synthetic set only, captured from the renamed Enterprise build; Frames 01, 02, 03, 05, 06 and 08 in `screenshots/staging/` were captured on 2026-12-30 from the renamed Enterprise build (commit `c3e7950`) and OCR-checked for sidebar/account/IP redactions; frame 04 remains pending a throwaway Claude test account (logged-out `claude.ai/new` redirects to login/Cloudflare); frames 07, 09 and 10 were recaptured from commit `98492d2`; all nine frames await operator visual signoff. No screenshot is fabricated.
 - [ ] Legal publisher (`Andreas Nahrgang`) and CWS publisher account match, DFKI attribution stays factual and non-endorsing without DFKI/DSA marks, and the DSA declaration is complete.

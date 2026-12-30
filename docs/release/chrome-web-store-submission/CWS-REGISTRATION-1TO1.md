@@ -389,14 +389,14 @@ No screenshot is approved or fabricated by this pack. Required minimum before su
 
 | Frame | Title | Status |
 | --- | --- | --- |
-| 01 | Extension active on ChatGPT | Manual capture pending |
-| 02 | Review overlay with synthetic spans | Manual capture pending |
-| 03 | Placeholder insertion | Manual capture pending |
-| 04 | Review overlay on Claude | Manual capture pending |
-| 05 | Review overlay on Gemini | Manual capture pending |
-| 06 | Degraded / pattern-only mode | Manual capture pending |
+| 01 | Extension active on ChatGPT | Captured 2026-12-30 from renamed Enterprise build (commit `c3e7950`); pending operator visual signoff |
+| 02 | Review overlay with synthetic spans | Captured 2026-12-30 from renamed Enterprise build (commit `c3e7950`); pending operator visual signoff |
+| 03 | Placeholder insertion | Captured 2026-12-30 from renamed Enterprise build (commit `c3e7950`); pending operator visual signoff |
+| 04 | Review overlay on Claude | Pending throwaway Claude test account (`claude.ai/new` redirects logged-out Chromium to login/Cloudflare) |
+| 05 | Review overlay on Gemini | Captured 2026-12-30 from renamed Enterprise build (commit `c3e7950`); pending operator visual signoff |
+| 06 | Degraded / pattern-only mode | Captured 2026-12-30 from renamed Enterprise build (commit `c3e7950`); pending operator visual signoff |
 | 07 | Popup — Local AI ready | Recaptured 2026-12-30 from renamed Enterprise build (commit `98492d2`); pending operator visual signoff |
-| 08 | Popup — Local AI failed with retry | Manual capture pending |
+| 08 | Popup — Local AI failed with retry | Captured 2026-12-30 from renamed Enterprise build (commit `c3e7950`); pending operator visual signoff |
 | 09 | Options page — system compatibility | Recaptured 2026-12-30 from renamed Enterprise build (commit `98492d2`); pending operator visual signoff |
 | 10 | Support links | Recaptured 2026-12-30 from renamed Enterprise build (commit `98492d2`); pending operator visual signoff |
 
@@ -408,7 +408,7 @@ New brand assets live under `website/public/assets/` (`ai-browser-protect-logo.p
 
 | Store slot | Asset | Notes |
 | --- | --- | --- |
-| 128×128 store icon | `dist/assets/icons/icon128.png` (shield only) | Wordmark would be unreadable at this size; do not use a combined logo here. |
+| 128×128 store icon | `website/public/assets/ai-browser-protect-icon.png` (new shield only, 128×128) | Wordmark would be unreadable at this size; do not use a combined logo or the legacy `dist/assets/icons/icon128.png` here. |
 | Small promo tile (440×280) | `website/public/assets/ai-browser-protect-logo.png` on a light background | Reuse only the plain `ai browser protect` product mark; do not use the "by DFKI" combined variant. Verify the asset matches the new brand before upload. |
 | Large promo tile (920×680) and marquee (1400×560) | `website/public/assets/ai-browser-protect-logo.png` aligned left, product text/UI detail on the right | No DFKI/DSA marks unless written permission is recorded. |
 | Screenshots (1280×800) | Product UI and synthetic review overlay; plain product mark allowed in the title/credits frame | No DFKI/DSA affiliation logos unless written permission is recorded. |
@@ -419,32 +419,33 @@ Do not use `logo-privacy-guardrail-by-dfki-*.png`, `dfki_Logo_digital_black.png`
 
 ## 7. Account, DSA and submission gates — HUMAN / DASHBOARD ONLY
 
-None of the following is confirmed by this pack; `docs/status/store-status.json` remains `unknown`:
+Operator-reported 2026-12-30: the Chrome Web Store one-time developer registration fee is paid and Publisher-ID `c7f4a47e-9a1b-4e97-93b4-8c5ba2960692` is assigned. `docs/status/store-status.json` remains `unknown`; the following are still dashboard/legal-owner gates:
 
-- [ ] Pay the Chrome Web Store one-time developer registration fee.
+- [x] Pay the Chrome Web Store one-time developer registration fee (operator-reported paid 2026-12-30; Publisher-ID `c7f4a47e-9a1b-4e97-93b4-8c5ba2960692`).
 - [ ] Enable 2-step verification on the publisher account.
 - [ ] Verify the publisher contact email and publisher name (`Andreas Nahrgang`).
+- [ ] Resolve source-repository visibility before submission: either make `https://github.com/andreasnahrgang/ai-browser-protect` public (preferred, requires explicit owner approval) or remove/adjust every "open source" / source-code claim and inaccessible repository link in the listing and website. The repository was private when checked on 2026-12-30.
 - [ ] Complete the DSA trader / non-trader declaration.
 - [ ] Verify the publisher website URL in Google Search Console.
 - [ ] Confirm the account has no blocking rejection/hold.
 - [ ] Complete the private-browser verification of the live privacy, terms and support URLs.
-- [ ] Build the final Enterprise ZIP from a clean committed tree and inspect its manifest, permissions, contents and SHA-256.
+- [ ] Inspect the built Enterprise ZIP `release/ai-browser-protect-enterprise-0.7.0.zip` (SHA-256 `006bd998e8e5caaf91f5cba4a230f80de119375dcd4ddb675dd54d5437586c3c`) and confirm its manifest, permissions, contents and checksum before upload.
 - [ ] Confirm the final uploaded manifest name is `ai browser protect`, version `0.7.0`, with the Enterprise key and description matching the short description.
 - [ ] Decide visibility: Public, Unlisted or Private. If a parallel beta/test listing is created, apply the CWS beta naming rule (`DEVELOPMENT BUILD`/`BETA` suffix and `THIS EXTENSION IS FOR BETA TESTING` description prefix as required by CWS).
 - [ ] Paste all fields above into the dashboard, upload the final ZIP, review the preview, and click Submit.
 - [ ] Update `docs/status/store-status.json` only after a real dashboard status exists.
 
-The Enterprise artifact produced by the rename wave is `release/ai-browser-protect-enterprise-0.7.0.zip` plus `.sha256`; verify the actual artifact built from the clean committed tree before upload. No artifact upload or dashboard submission is performed by this document.
+The clean-tree Enterprise artifact is `release/ai-browser-protect-enterprise-0.7.0.zip` plus `.sha256` (SHA-256 `006bd998e8e5caaf91f5cba4a230f80de119375dcd4ddb675dd54d5437586c3c`, built from commit `c3e7950`). Verify the exact upload file and checksum in the dashboard before submitting. No artifact upload or dashboard submission is performed by this document.
 
 ---
 
 ## 8. Inconsistencies reconciled or flagged
 
 1. **URL placeholders:** older review/reuse tables still said privacy/terms/support URLs were pending. Reconciled here and in the source docs to the live, HTTP-200 pages `https://ai-browser-protect.com/datenschutz.html`, `https://ai-browser-protect.com/terms.html`, and `https://ai-browser-protect.com/support.html` (verified 2026-12-30). The remaining operator check is to verify them in a private browser window and Search Console.
-2. **Source repository URL:** CWS source/release links now use `https://github.com/andreasnahrgang/ai-browser-protect`. The live website's GitHub links intentionally point to `https://github.com/andreasnahrgang` (profile); that website fact is not changed or misdescribed here.
-3. **Screenshot status:** frames 07/09/10 in `screenshots/staging/` were recaptured from the renamed Enterprise build (commit `98492d2`) on 2026-12-30 and await operator visual signoff; frames 01–06 and 08 remain manual.
+2. **Source repository URL:** CWS source/release links now use `https://github.com/andreasnahrgang/ai-browser-protect`. The live website's GitHub links intentionally point to `https://github.com/andreasnahrgang` (profile); that website fact is not changed or misdescribed here. **Pre-submission blocker (verified 2026-12-30):** the GitHub repository is currently **private**, while the listing and website describe the product as open source and expose source-code links. Public reviewers and users cannot verify those claims while the repository is private. Before submitting, either make the repository public (preferred; requires explicit owner approval of the exposure) or remove/replace the open-source/source-code claims and repository links in the listing and website.
+3. **Screenshot status:** Frames 01, 02, 03, 05, 06 and 08 in `screenshots/staging/` were captured on 2026-12-30 from the renamed Enterprise build (commit `c3e7950`) and OCR-checked for sidebar/account/IP redactions; frame 04 remains pending a throwaway Claude test account (logged-out `claude.ai/new` redirects to login/Cloudflare); frames 07, 09 and 10 were recaptured from commit `98492d2`; all nine frames await operator visual signoff.
 4. **Permission justification copies:** `docs/release/chrome-web-store-listing.md` previously contained shorter/paraphrased permission justifications. The exact-text source is `permission-justifications/*.md`; the listing doc and this pack now use those exact texts.
 5. **Privacy practices wording:** the data-category answers say "Not collected", while `privacy-practices/` warns not to make an unqualified "nothing leaves the device" claim. Reconciled by including the Enterprise host/SIEM disclosure note with the data-usage answers; do not omit that note in the dashboard.
-6. **Manifest brand:** the current working tree's `manifest.enterprise.json` declares the Enterprise name `ai browser protect` (verified on 2026-12-30); the public `manifest.json` remains `Privacy Guardrail`. Verify the built ZIP's `manifest.json` before upload; this remains an unchecked gate until the final build is inspected.
+6. **Manifest brand:** the built Enterprise ZIP `release/ai-browser-protect-enterprise-0.7.0.zip` (commit `c3e7950`) was inspected on 2026-12-30: `manifest.json` name is `ai browser protect`, version `0.7.0`, with the Enterprise key, description, permissions, CSP and zero dynamic-code/host-key files. The public `manifest.json` remains `Privacy Guardrail`; re-check the uploaded file's manifest before clicking Submit.
 7. **Language:** the existing pack does not record a locale value; the listing copy is English and the English locale must be selected/confirmed in the dashboard.
 8. **Public vs Enterprise distinction:** this registration is for the separate Enterprise listing `ai browser protect` (`0.7.0`, Enterprise key/ID `kbjpjdaankeccmhcpkcleimcmhlahhlk`). The public/upstream `Privacy Guardrail` build and the DFKI public listing remain separate. DFKI is credited factually as the upstream author under Apache-2.0 and is not claimed as publisher, sponsor, or endorser.

@@ -19,7 +19,7 @@ The popup, options page, and supported-page status chip are captured against the
 5. Disable other extensions in the screenshot profile so their badges and overlays cannot leak into shots.
 6. Build the Enterprise release-candidate extension with `npm run build:enterprise` and load the unpacked `dist/` via `chrome://extensions` → Load unpacked. Record the build commit and version.
 7. Run `npm run version:check -- 0.7.0` and `npm run check:privacy-boundary` against the build to confirm the captured artifact matches the release candidate.
-8. The automated helper `scripts/capture-store-screenshots.js` captures the popup/options frames 07, 09, and 10 against the current `dist/` build. Frames `07`, `09`, and `10` in `screenshots/staging/` were recaptured from the renamed Enterprise build (build commit `98492d2`) on 2026-12-30 and remain pending operator visual signoff before upload. Frames `01`–`06` and `08` remain manual captures with synthetic prompts only. No screenshot is fabricated or committed.
+8. The automated helper `scripts/capture-store-screenshots.js` captures the popup/options frames 07, 09, and 10 against the current `dist/` build. Frames `01`, `02`, `03`, `05`, `06` and `08` in `screenshots/staging/` were captured on 2026-12-30 from renamed Enterprise build commit `c3e7950`; frame `04` remains pending a throwaway Claude test account because logged-out `claude.ai/new` redirects to login/Cloudflare; frames `07`, `09` and `10` were recaptured from commit `98492d2`. All nine frames remain pending operator visual signoff before upload. No screenshot is fabricated or committed.
 
 ## Capture Procedure
 

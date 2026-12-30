@@ -28,8 +28,8 @@ All screenshots use real supported sites with synthetic prompts only. The redact
 
 ## Current Capture Status (2026-12-30)
 
-- Frames 01–06 and 08 are manual captures and remain pending.
-- Frames 07, 09 and 10 in `screenshots/staging/` were recaptured on 2026-12-30 from the renamed Enterprise build (build commit `98492d2`). All three remain pending operator visual signoff.
+- Frames 01, 02, 03, 05, 06 and 08 in `screenshots/staging/` were captured on 2026-12-30 from the renamed Enterprise build (commit `c3e7950`) and OCR-checked for sidebar/account/IP redactions; frame 04 remains pending a throwaway Claude test account (logged-out `claude.ai/new` redirects to login/Cloudflare); frames 07, 09 and 10 were recaptured from commit `98492d2`; all nine frames await operator visual signoff.
+- Manual real-site frames 01/02/03/05/06/08 were OCR-checked for sidebar/account/IP redaction; operator must still inspect each image and update the capture-log signoff.
 - No screenshot is fabricated; no screenshot is committed by default.
 
 ## Optional Frames

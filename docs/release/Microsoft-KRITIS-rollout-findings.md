@@ -36,7 +36,7 @@ practical research, not legal advice.
 
 | Area | What is required for this product | Not required / not applicable |
 | --- | --- | --- |
-| Chrome Web Store | Google developer account, one-time US$5 fee, 2FA, MV3, review, private/enterprise publishing if offered by Google Workspace admin | Microsoft certificate, Edge Add-ons account |
+| Chrome Web Store | Google developer account, one-time US$5 fee (paid 2026-12-30; Publisher-ID `c7f4a47e-9a1b-4e97-93b4-8c5ba2960692`), 2FA, MV3, review, private/enterprise publishing if offered by Google Workspace admin | Microsoft certificate, Edge Add-ons account |
 | Edge Add-ons | Free Partner Center registration with MSA Primary Owner, company verification, separate Edge extension ID, review | Microsoft Authenticode certificate for the extension package |
 | Windows host/MSI/scripts | Authenticode signing with a publicly trusted certificate and RFC 3161 timestamp; sign every shipped binary/script and verify before release | EV certificate for SmartScreen, Windows Hardware Dev Center/HLK (not a driver) |
 | Intune Win32 LOB | Latest IntuneWinAppUtil, silent install/uninstall, detection rule, System context, HKLM native-messaging registration, signed PowerShell scripts | Partner Center, Store listing, `.intunewin` Authenticode signature |
@@ -191,7 +191,7 @@ signtool verify /pa /v <artifact>
 | OV code-signing certificate | ~US$150–300/year | HSM/token or cloud HSM handling; validation can take days |
 | EV certificate | ~US$400+/year | Not needed for SmartScreen; only driver/Store scenarios may require it |
 | Edge Add-ons | Free registration | MSA account; company verification days–weeks; certification up to 7 business days |
-| Chrome Web Store | US$5 one-time | Google account, 2FA, review; private enterprise options depend on Workspace setup |
+| Chrome Web Store | US$5 one-time (reported paid 2026-12-30) | Google account with Publisher-ID, 2FA, review; private enterprise options depend on Workspace setup |
 | ISO 27001 / SOC 2 / TISAX / pen test | Quote-based | Months; only pursue where customer demand justifies it |
 
 ## Open questions for the owner

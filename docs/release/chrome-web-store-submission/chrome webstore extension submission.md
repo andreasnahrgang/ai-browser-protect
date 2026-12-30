@@ -57,7 +57,7 @@ The exact-text pack is complete for every dashboard field after the production s
 | 9 | Manifest description and listing copy mismatch | Resolved in repo: overlay sets the exact Enterprise short description as manifest `description`; `chrome-web-store-listing.md` matches the exact-text pack. | Repo/doc — DONE |
 | 10 | Enterprise ID documentation stale | Resolved in repo: `extension-id.md` and `chrome-permissions.md` now describe the separate Enterprise key/ID, allowlist and packaging command. | Docs — DONE |
 | 11 | No one-click CWS rollback | A bad release can only be fixed by uploading a higher version. Prepare a next-version fix path and keep prior ZIPs/checksums. | Operator — plan needed |
-| 12 | Trader/DSA and account prerequisites | Publishing needs a paid, 2FA-protected, email-verified publisher account, a trader/non-trader declaration, and a Search Console-verified publisher URL. | Operator — OPEN |
+| 12 | Trader/DSA and account prerequisites | Publishing needs a paid, 2FA-protected, email-verified publisher account, a trader/non-trader declaration, and a Search Console-verified publisher URL. | Operator reported fee paid 2026-12-30, Publisher-ID `c7f4a47e-9a1b-4e97-93b4-8c5ba2960692`; 2FA/DSA/email/Search Console OPEN |
 | 13 | Beta parallel listing naming rule | A second beta/test listing must carry the required name suffix and description prefix; otherwise it is indistinguishable from the real item. | Operator decision |
 | 14 | Store status unknown | No store-side confirmation exists; `store-status.json` remains `unknown` until the operator updates it. | Operator — OPEN |
 
