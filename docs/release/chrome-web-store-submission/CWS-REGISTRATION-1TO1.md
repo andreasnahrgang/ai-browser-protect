@@ -224,11 +224,7 @@ The extension itself makes no network request for rules, policy, audit, or SIEM 
 Paste each justification into the corresponding Developer Dashboard field. These match the audited Enterprise manifest (base `manifest.json` merged with `manifest.enterprise.json`).
 
 ### `storage`
-
-```
-Stores user settings, the local identity vault used to keep the same placeholder for the same value across a conversation, allow/block lists, local feedback logs, and local system compatibility state in Chrome extension storage. In Enterprise deployments it also reads administrator-managed policy values delivered through Chrome managed storage and stores local placeholder and conversation records, the encrypted vault envelope and its key metadata, and the local content-free audit log (events, hash-chain checkpoint, HMAC key, and pseudonymous local seeds). The vault data key is held in chrome.storage.session while the vault is unlocked. This data stays on the device; the extension does not transmit it.
-```
-
+Stores user settings, the local identity vault used to keep the same placeholder for the same value across a conversation, allow/block lists, local feedback logs, and local system compatibility state in Chrome extension storage. In Enterprise deployments it also reads administrator-managed policy values delivered through Chrome managed storage and stores local placeholder and conversation records, the encrypted vault envelope and its key metadata, and the local content-free audit log (events, hash-chain checkpoint, HMAC key, and pseudonymous local seeds). The vault data key is held in chrome.storage.session while the vault is unlocked. This data stays on the device; the extension does not transmit it. The storage.managed_schema overlay ships schemas/managed-policy.json, which validates administrator-deployed configuration (protection, sensitivity, custom hosts, company secrets, SIEM); policy is configuration only, never user content, and policy-controlled fields are locked in the UI.
 ### `offscreen`
 
 ```
@@ -248,15 +244,7 @@ The service worker registers a periodic company-secrets sync alarm at top level.
 ```
 
 ### `nativeMessaging`
-
-```
-Connects the Enterprise extension to one fixed, customer-installed local helper named com.privacyguardrail.secrets over Chrome native messaging. The host manifest allowlists only the Enterprise extension origin chrome-extension://kbjpjdaankeccmhcpkcleimcmhlahhlk/. The extension uses chrome.runtime.sendNativeMessage only; it does not use connectNative, and the helper is not included in the Chrome Web Store package.
-
-The local helper is optional and supports enterprise deployments: signing and validating company rule bundles, delivering a verified signed policy bundle, wrapping the 32-byte vault data key with the operating-system keystore, anchoring the local audit checkpoint, publishing a redacted fleet status snapshot, and reporting SIEM status. Messages use Chrome native messaging framing with a 4-byte length prefix and a 1 MiB frame cap. Payloads are limited to rules, policy, and configuration; status and fleet metadata; content-free audit metadata; and, only for OS-keystore wrapping, the 32-byte vault data key over the local pipe. The host never receives prompts, responses, detected entities, original or synthetic values, vault contents, or company rule patterns.
-
-The host may fetch signed JSON rule bundles from administrator-configured HTTPS URLs and read a signed JSON policy bundle from its local install directory, verifying Ed25519 signatures; production builds embed the trusted public key and reject unsigned or tampered bundles. If an administrator enables the optional SIEM export, the host may send metadata-only audit events to a customer-configured HTTPS endpoint using bearer authentication or host-side mTLS; SIEM forwarding is off by default. Core paste review works without the host; host-backed features are inert when no host is installed. The extension itself makes no network request for rules or audit export.
-```
-
+Connects to one fixed, customer-installed local helper (com.privacyguardrail.secrets) via chrome.runtime.sendNativeMessage only; its manifest allowlists only this extension's origin, and the host is not in the Chrome Web Store package. The helper is optional: core paste review works without it; host-backed features are inert when absent. It delivers signed, Ed25519-validated rule and policy bundles, wraps the 32-byte vault data key with the OS keystore, and anchors the audit checkpoint. It receives only rules, policy and configuration; status metadata; content-free audit metadata; and the 32-byte vault data key; never prompts, responses, detected entities, original or synthetic values, vault contents, or rule patterns. SIEM export is off by default; when enabled, the host sends metadata-only audit events to a customer-configured HTTPS endpoint. The extension itself makes no network request for rules or audit export.
 ### `scripting`
 
 ```
@@ -275,7 +263,7 @@ Declares https://*/* only as an optional host permission so a user can grant the
 The extension only acts on four supported chat sites: chatgpt.com, chat.openai.com, claude.ai, and gemini.google.com. Host access is required to inject the paste-interception content script, the local review banner, and to expose packaged WebAssembly/ONNX runtime and model assets to those pages so detection can run locally. No other websites are matched, and no broad <all_urls> access is requested. Custom chat hosts are not granted by host_permissions; they require administrator-managed policy plus an exact-origin user grant through optional_host_permissions.
 ```
 
-### Managed policy schema — PASTE-READY
+### Managed policy schema — SUPPORTING (merged into the storage justification)
 
 ```
 Declares storage.managed_schema to ship schemas/managed-policy.json, which validates administrator-deployed configuration delivered through Chrome managed storage. Managed policy fields cover protection toggles, sensitivity, detection groups, replacement mode, vault behavior, fail-closed paste handling, enforcement, allow/block lists, Local AI options, audit retention, kill switch, custom chat hosts, company-secrets settings, and optional SIEM forwarding. Policy contains configuration only, never user content or prompts. The extension reads these settings locally; policy-controlled fields are locked in the UI. The schema is an Enterprise-only manifest overlay and is not needed for core paste review.
@@ -287,7 +275,7 @@ Declares storage.managed_schema to ship schemas/managed-policy.json, which valid
 None. The extension does not load remote code. The local AI model and ONNX Runtime Web assets are packaged inside the extension. Content Security Policy is "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'". The development-only eval/require fallback is removed, and the final production build contains no `eval(`, `new Function(` or Node `require` fallback: the packaged ONNX Runtime embind helper is rewritten at build time into an equivalent closure without dynamic code compilation, and the build fails if any emitted `.js`/`.mjs` asset contains `eval(` or `new Function(`. The Enterprise build scan found no `eval(` or `new Function(` in shipped dist JS/MJS. Administrator-delivered company rules and signed policy bundles are JSON data, not executable code; they are handled by the separate native messaging host rather than by the extension and are verified with Ed25519 signatures in production builds.
 ```
 
-### Clipboard statement — PASTE-READY / SUPPORTING
+### Clipboard statement — SUPPORTING ONLY (no dashboard field)
 
 ```
 The extension requests neither the clipboardRead nor the clipboardWrite permission. It sees clipboard text only as part of a paste or copy event that the user performs on a supported chat site (or on a custom host the user explicitly granted), using the event's clipboard data and the current page selection. It does not poll, monitor, or read the clipboard in the background, on a schedule, or on arbitrary websites.
@@ -298,60 +286,9 @@ On paste into a supported chat composer, pasted text is processed locally for re
 ---
 
 ## 4. Test instructions — PASTE-READY
+No account, license, or native host needed. Chrome 111+: open chatgpt.com, claude.ai or gemini.google.com and paste: "Please draft a note for Alex Rivera at alex.rivera@example.test. Call +1 415 555 0134 and reference card 4111 1111 1111 1111 only as a fake test value." Accept one span, ignore one; cancel works. Pattern-only fallback is expected. Leave Username/Password empty. Full guide: https://github.com/andreasnahrgang/ai-browser-protect/blob/main/docs/release/reviewer-test-guide.md
 
-```
-Reviewer test instructions for ai browser protect
-
-Prerequisites
-• Chrome desktop 111 or newer. No product license, paid plan, purchase, or product account is required. No account system is operated by the publisher and there is no publisher telemetry.
-• A standard free consumer account on a supported chat site is sufficient if you want to test sending a message and response restoration. You can test paste review without signing in: the composer's paste handling works behind a login wall on the supported sites.
-• The native messaging host is not included in this Chrome Web Store package. Core paste review works without it. Host-backed features (signed rules/policy sync, OS-keystore vault wrapping, fleet status, audit anchor, SIEM export) are inert when the host is absent and are not required for this test.
-• Local AI may run the packaged model on systems with sufficient memory; on smaller systems or without WebGPU it may fall back to pattern-only detection or CPU/WASM. That is expected documented behavior, not a failure.
-
-Synthetic sample
-Use only synthetic values. Paste this exact sample:
-Please draft a note for Alex Rivera at alex.rivera@example.test. Call +1 415 555 0134 and reference card 4111 1111 1111 1111 only as a fake test value.
-
-Install and permission check
-1. Install the submitted Enterprise build in Chrome desktop 111+ and pin the toolbar icon.
-2. Open the extension's Options page. Confirm the extension does not require a product license or paid account.
-3. Confirm at install that Chrome does not request the optional broad host capability. The install prompt should show only the declared required permissions for this build; the optional_host_permissions https://*/* is not granted at install.
-4. With no managed policy configured and no native host installed, confirm the extension works for core paste review. Host-backed settings may show unavailable/inactive; that is expected.
-5. If you want to inspect the custom-site flow without an administrator policy: confirm no custom host is listed and no origin grant is requested. Custom hosts require a managed policy listing (up to 20 hosts), and then an exact-origin grant via a user-clicked button in the Options page; this is not required for the core test.
-
-Per-site paste review
-Repeat on each supported site:
-• https://chatgpt.com
-• https://chat.openai.com
-• https://claude.ai
-• https://gemini.google.com
-
-1. Open the site in Chrome. Confirm the toolbar icon reflects that the tab is a supported site.
-2. Refresh the page after installing or reloading the extension.
-3. Paste the synthetic sample into the chat composer.
-4. Confirm detection starts and the local review overlay appears instead of silently inserting unchecked text.
-5. Confirm detected spans are highlighted and you can accept or ignore spans. Accept at least one and ignore at least one where multiple spans are available. Confirm accepted spans are replaced with typed placeholders in the composer and ignored spans remain as synthetic text.
-6. Cancel a paste and confirm the cancel path returns control without sending text.
-7. If you use a free account to send a message, send only the synthetic sample and confirm where supported that placeholders in the response can be restored from the local map. Restored values must not be written into the message box or another typeable field. If you do not sign in, restoration in a response cannot be tested.
-8. Open DevTools, Network tab, clear the log, and repeat paste/review. Confirm no request is initiated by the extension for detection, telemetry, analytics, feedback, or content upload. The chat site's own requests will still appear; filter by initiator or look for extension-originated requests. Confirm no extension request sends the synthetic sample.
-9. Check the page console and the extension service worker console for new extension errors during paste, review, insertion, cancellation, and restoration.
-
-Enterprise behavior checks
-• Managed policy: if you test with managed policy, policy values are configuration and policy-controlled fields are locked in the UI. A policy can enable fail-closed behavior, custom hosts, company-secrets settings, and audit options. No prompts or responses are placed in policy.
-• Custom sites: with a managed policy listing a custom host, open Options, click the per-origin grant button for that exact host, and reload the chat page. Confirm the grant prompt is for that exact origin, not a wildcard. Removing the host from policy deregisters its scripts on the next sync. You do not need this flow to verify the core extension.
-• Native host: if a test host is installed separately, confirm host-backed settings become available only when the host is present. Without the host, confirm core paste review still works.
-• SIEM export: off by default. It can only be enabled by managed policy plus an installed host and customer-configured endpoint. If not configured, confirm no SIEM network traffic occurs. If configured, confirm only metadata-only audit events are sent by the host; no prompts, responses, detected values, vault contents, or rule patterns.
-
-Expected limitations
-• Detection is assistive and can miss or misclassify content; it is not a compliance or DLP certification.
-• The extension triggers on paste events and does not protect text typed directly into the chat input unless an administrator enables the optional typing-review policy setting (default off).
-• File/image drops, uploads, dictation, autofill, and programmatic inserts are not covered.
-• Custom hosts use a generic adapter and may degrade to fail-closed behavior if site markup changes.
-• No clipboardRead or clipboardWrite permission is requested; clipboard text is seen only through user paste/copy events on supported sites. No activeTab permission and no required <all_urls> permission are requested.
-```
-
----
-
+Full reviewer guide (supporting, not pasted into the 500-character dashboard field): `docs/release/reviewer-test-guide.md` and `test-instructions/reviewer-test-instructions.md`.
 ## 5. Legal, provider, support and source links
 
 ### Provider identity — PASTE-READY
@@ -385,7 +322,7 @@ DFKI is upstream attribution only and is not the Enterprise provider, publisher,
 
 ### Screenshot status — HUMAN / OPERATOR GATE
 
-No screenshot is approved or fabricated by this pack. Required minimum before submission: at least three `1280×800` or `640×400` screenshots from the synthetic set. Capture on supported sites with synthetic prompts only; apply the redaction rules in `docs/release/screenshot-script.md`.
+No screenshot is approved or fabricated by this pack. Chrome Web Store requires at least 1 screenshot (maximum 5); this pack requires at least three operator-signed `1280×800` or `640×400` screenshots from the synthetic set before submission. Capture on supported sites with synthetic prompts only; apply the redaction rules in `docs/release/screenshot-script.md`.
 
 | Frame | Title | Status |
 | --- | --- | --- |
@@ -410,7 +347,8 @@ New brand assets live under `website/public/assets/` (`ai-browser-protect-logo.p
 | --- | --- | --- |
 | 128×128 store icon | `website/public/assets/ai-browser-protect-icon.png` (new shield only, 128×128) | Wordmark would be unreadable at this size; do not use a combined logo or the legacy `dist/assets/icons/icon128.png` here. |
 | Small promo tile (440×280) | `website/public/assets/ai-browser-protect-logo.png` on a light background | Reuse only the plain `ai browser protect` product mark; do not use the "by DFKI" combined variant. Verify the asset matches the new brand before upload. |
-| Large promo tile (920×680) and marquee (1400×560) | `website/public/assets/ai-browser-protect-logo.png` aligned left, product text/UI detail on the right | No DFKI/DSA marks unless written permission is recorded. |
+| Small promo tile (440×280) | `website/public/assets/ai-browser-protect-logo.png` on a light background | Optional; do not use DFKI/DSA marks unless written permission is recorded. |
+| Marquee (1400×560) | `website/public/assets/ai-browser-protect-logo.png` aligned left, product text/UI detail on the right | Optional; do not use DFKI/DSA marks unless written permission is recorded. |
 | Screenshots (1280×800) | Product UI and synthetic review overlay; plain product mark allowed in the title/credits frame | No DFKI/DSA affiliation logos unless written permission is recorded. |
 
 Do not use `logo-privacy-guardrail-by-dfki-*.png`, `dfki_Logo_digital_black.png`, or `dsa-logo.png` for this listing without written permission; keep DFKI attribution factual in the listing text. If written permission for marks is later recorded, keep the product mark and DFKI mark as separate marks, never visually merged, and never imply endorsement.

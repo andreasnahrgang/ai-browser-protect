@@ -66,11 +66,11 @@ Operator plan from a release candidate to the submitted Enterprise item. Each st
 
 19. Paste the single-purpose description from [public-store-listing/single-purpose-description.md](public-store-listing/single-purpose-description.md).
     - Comment: the reviewer compares it with the permissions; it must match actual behavior.
-20. Paste the permission justifications from `permission-justifications/` for `storage`, `offscreen`, `tabs`, `host-permissions`, `alarms`, `nativeMessaging`, `scripting`, `optional-host-permissions`, `storage-managed-schema`, plus the remote-code and clipboard statements.
+20. Paste the permission justifications from `permission-justifications/` for `storage` (merged with the managed-policy schema note), `offscreen`, `tabs`, `host-permissions`, `alarms`, `nativeMessaging` (condensed to fit the dashboard limit), `scripting`, `optional-host-permissions`, plus the remote-code statement. The clipboard statement and full managed-policy schema text are supporting reviewer replies only, not separate dashboard fields.
     - Comment: every declared permission needs a justification; the two Enterprise-only extra permissions (`nativeMessaging`, `scripting`) are the main review risk.
 21. Fill the data-use questions using `privacy-practices/` files (local processing, host/SIEM disclosure, Limited Use and no-sale). Do not use an unqualified "no data leaves the device" claim.
     - Comment: optional host/SIEM features exist in Enterprise deployments and must be disclosed accurately.
-22. Paste [test-instructions/reviewer-test-instructions.md](test-instructions/reviewer-test-instructions.md) into Test instructions.
+22. Paste the short dashboard test-instruction version from `CWS-REGISTRATION-1TO1.md` into Test instructions (≤500 characters); keep [test-instructions/reviewer-test-instructions.md](test-instructions/reviewer-test-instructions.md) as the supporting full guide.
     - Comment: reviewers cannot install the native host; the instructions must explain that core review works without it and include a no-account test path and synthetic sample.
 23. Attach the DFKI difference note ([dfki-difference/difference-from-dfki.md](dfki-difference/difference-from-dfki.md)) if the dashboard provides an additional notes field, and put the same points in the detailed description.
     - Comment: duplicate-content review against the DFKI listing is a real rejection risk; the difference must be visible without hunting.
