@@ -7,6 +7,7 @@ import type { SiteAdapter } from './site-adapters/adapter-interface';
 import { ScanningIndicator } from '../ui/scanning-indicator/scanning-indicator';
 import { showIndicator } from './page-indicator';
 import { NO_PII_INDICATOR_MS } from '../shared/constants';
+import { PRODUCT_NAME } from '../shared/build-flags';
 import type { CellScanResult, PiiSpan, Settings } from '../shared/message-types';
 import type { ParsedTable } from './structured/table-parser';
 
@@ -75,7 +76,7 @@ export function createPasteFlow(deps: PasteFlowDeps): PasteFlow {
     onError: (error) => {
       scanningIndicator?.stop();
       scanningIndicator = null;
-      showIndicator(`\u26A0 Privacy Guardrail error: ${error}`, 3000);
+      showIndicator(`\u26A0 ${PRODUCT_NAME} error: ${error}`, 3000);
     },
 
     onCanceled: (explicitUserCancel) => {

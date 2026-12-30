@@ -1,11 +1,11 @@
 <!-- doc-face: internal -->
 # Reviewer Test Guide
 
-Notes for Chrome Web Store and Edge Add-ons reviewers for the **Enterprise** item (manifests name `Privacy Guardrail Enterprise`). Paste the short version into the dashboard "Test instructions" field or the Partner Center "Notes for certification" box.
+Notes for Chrome Web Store and Edge Add-ons reviewers for the **Enterprise** item (manifests name `ai browser protect`). Paste the short version into the dashboard "Test instructions" field or the Partner Center "Notes for certification" box.
 
 ## What the extension does
 
-Privacy Guardrail Enterprise reviews text you paste into the four built-in chat sites (ChatGPT, Claude, Gemini) and highlights personal data and company-secret rules locally before you send it. Enterprise builds also accept managed policy, custom HTTPS chat hosts listed by an administrator, and a local metadata-only audit log. All detection runs in the browser; the extension itself transmits no prompts, responses, or detected entities anywhere and loads no remote code. Full policy: link to PRIVACY.md.
+ai browser protect reviews text you paste into the four built-in chat sites (ChatGPT, Claude, Gemini) and highlights personal data and company-secret rules locally before you send it. Enterprise builds also accept managed policy, custom HTTPS chat hosts listed by an administrator, and a local metadata-only audit log. All detection runs in the browser; the extension itself transmits no prompts, responses, or detected entities anywhere and loads no remote code. Full policy: link to PRIVACY.md.
 
 ## Prerequisites
 
@@ -39,4 +39,4 @@ Sending a message and restoring placeholders in the AI response. The code path i
 
 ## Contact
 
-For sensitive reports: andreas.nahrgang@gmail.com. Public issues: https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets.
+For sensitive reports: andreas.nahrgang@gmail.com. Public issues: https://github.com/andreasnahrgang/ai-browser-protect.

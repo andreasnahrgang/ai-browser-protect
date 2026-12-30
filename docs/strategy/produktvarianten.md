@@ -1,6 +1,6 @@
 <!-- doc-face: internal -->
 
-# Produktvarianten von Privacy Guardrail Enterprise
+# Produktvarianten von ai browser protect
 
 Stand: 2026-12-17. Internes Arbeitsdokument. Kanonische Übersicht der PGE-Produktfamilie.
 Ergänzt `docs/strategy/ai-gateway-plugin-evaluierung.md`,
@@ -10,7 +10,7 @@ Ergänzt `docs/strategy/ai-gateway-plugin-evaluierung.md`,
 
 ## 1. Grundsatz
 
-Privacy Guardrail Enterprise ist eine Produktfamilie mit gemeinsamem Erkennungskern. Keine
+ai browser protect ist eine Produktfamilie mit gemeinsamem Erkennungskern. Keine
 einzelne Auslieferungsform ist „das Produkt". Das AI-Gateway-Plugin ist eine Variante für
 Kunden, die LLM-Traffic zentral über ein Gateway routen – nicht die Produktdefinition.
 

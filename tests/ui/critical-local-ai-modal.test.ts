@@ -50,6 +50,26 @@ describe('CriticalLocalAiModal', () => {
     expect(onDismiss).toHaveBeenCalledTimes(1);
     expect(modal.isMounted()).toBe(false);
   });
+  test('uses the Enterprise display name in the modal copy', () => {
+    (globalThis as any).__ENTERPRISE__ = true;
+    jest.resetModules();
+    try {
+      const { CriticalLocalAiModal: EnterpriseModal } = require('../../src/ui/critical-local-ai-modal/critical-local-ai-modal');
+      const modal = new EnterpriseModal('dark', {
+        onDismiss: jest.fn(),
+        onOpenSettings: jest.fn(),
+      });
+      modal.show();
+      const text = document.getElementById('pg-critical-local-ai-modal-host')?.shadowRoot?.textContent;
+      expect(text).toContain('ai browser protect detected critical browser-reported memory');
+      expect(text).not.toContain('Privacy Guardrail');
+    } finally {
+      delete (globalThis as any).__ENTERPRISE__;
+      jest.resetModules();
+      document.body.innerHTML = '';
+    }
+  });
+
   test('treats a markup payload as a theme value, never as markup', () => {
     const payload = '<img src=x onerror="alert(1)">';
     const modal = new CriticalLocalAiModal(payload as 'dark', {

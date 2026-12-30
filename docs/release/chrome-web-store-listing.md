@@ -1,11 +1,11 @@
 # Chrome Web Store Listing Copy
 
-Prepared copy for the Chrome Web Store listing of **Privacy Guardrail Enterprise** (`0.7.0`): the exact texts from `docs/release/chrome-web-store-submission/public-store-listing/`, with provider identity, CWS publisher account, source repository and the deployed `https://ai-browser-protect.com/` privacy/terms/support URLs filled for Andreas Nahrgang. The public repo build remains `Privacy Guardrail`; the two builds use separate signing keys and extension IDs — see [extension-id.md](extension-id.md). Permission justifications below cover the Enterprise manifest, which merges `manifest.enterprise.json` on top of `manifest.json`. Live status is tracked in `docs/status/store-status.json` (currently unknown — no submission yet). The Chrome Web Store upload itself remains manual — this document only prepares the text and asset references the operator pastes into the Developer Dashboard.
+Prepared copy for the Chrome Web Store listing of **ai browser protect** (`0.7.0`): the exact texts from `docs/release/chrome-web-store-submission/public-store-listing/`, with provider identity, CWS publisher account, source repository and the deployed `https://ai-browser-protect.com/` privacy/terms/support URLs filled for Andreas Nahrgang. The public repo build remains `Privacy Guardrail`; the two builds use separate signing keys and extension IDs — see [extension-id.md](extension-id.md). Permission justifications below cover the Enterprise manifest, which merges `manifest.enterprise.json` on top of `manifest.json`. Live status is tracked in `docs/status/store-status.json` (currently unknown — no submission yet). The Chrome Web Store upload itself remains manual — this document only prepares the text and asset references the operator pastes into the Developer Dashboard.
 
 ## Item Name
 
 ```
-Privacy Guardrail Enterprise
+ai browser protect
 ```
 
 ## Short Description (≤132 characters)
@@ -23,11 +23,11 @@ Productivity
 ## Detailed Description
 
 ```
-Privacy Guardrail Enterprise — catch personal or company data before it reaches the AI
+ai browser protect — catch personal or company data before it reaches the AI
 
-Privacy Guardrail Enterprise helps organizations review personal or sensitive data in text before it is pasted into a supported AI chat assistant. Detection and review run locally in the browser. The extension itself has no network egress for user content: prompts, responses, detected entities, vault contents, and company rule patterns are not uploaded by the extension.
+ai browser protect helps organizations review personal or sensitive data in text before it is pasted into a supported AI chat assistant. Detection and review run locally in the browser. The extension itself has no network egress for user content: prompts, responses, detected entities, vault contents, and company rule patterns are not uploaded by the extension.
 
-Privacy Guardrail Enterprise builds on the open-source Privacy Guardrail project developed at the German Research Center for Artificial Intelligence (DFKI), Data Science and its Applications research department (upstream commit `45fc25af4e12bb38cb2707049e5fadb743b470f3`). DFKI is credited as the upstream author under the Apache License 2.0. This Enterprise listing is separate from the DFKI public extension listing and does not claim DFKI publishing, sponsorship, or endorsement.
+ai browser protect builds on the open-source Privacy Guardrail project developed at the German Research Center for Artificial Intelligence (DFKI), Data Science and its Applications research department (upstream commit `45fc25af4e12bb38cb2707049e5fadb743b470f3`). DFKI is credited as the upstream author under the Apache License 2.0. This Enterprise listing is separate from the DFKI public extension listing and does not claim DFKI publishing, sponsorship, or endorsement.
 
 Detection is assistive. It can miss or misclassify content, and it is not a compliance product, a data loss prevention (DLP) product, or a certification of any framework. Always review the final text before sending it.
 
@@ -74,7 +74,7 @@ PRIVACY POSTURE
 
 SYSTEM REQUIREMENTS
 
-Privacy Guardrail runs a transformer NER model directly in your browser when Local AI is enabled, which is demanding. Please review these requirements before installing:
+ai browser protect runs a transformer NER model directly in your browser when Local AI is enabled, which is demanding. Please review these requirements before installing:
 
 • Browser: Google Chrome desktop 111 or newer. Chrome desktop stable is the supported target; other Chromium browsers and mobile Chrome are not officially supported in this release.
 • Recommended for Local AI: at least 16 GB of system RAM and a WebGPU-capable GPU for smooth, responsive detection.
@@ -86,7 +86,7 @@ Privacy Guardrail runs a transformer NER model directly in your browser when Loc
 
 KNOWN LIMITATIONS — PLEASE READ
 
-Privacy Guardrail Enterprise is an assistive tool, not a compliance or data loss prevention (DLP) product. It holds no ISO 27001, ISO 42001, EU AI Act, KRITIS/BSI, or other certification, and it is not a replacement for a network DLP, CASB, or proxy.
+ai browser protect is an assistive tool, not a compliance or data loss prevention (DLP) product. It holds no ISO 27001, ISO 42001, EU AI Act, KRITIS/BSI, or other certification, and it is not a replacement for a network DLP, CASB, or proxy.
 
 • Detection can miss sensitive content (false negatives) and can flag harmless text (false positives). Always review the suggestions before sending.
 • Short names, ambiguous words, code blocks, tables, and unusual formatting reduce detection quality.
@@ -101,20 +101,20 @@ Privacy Guardrail Enterprise is an assistive tool, not a compliance or data loss
 
 OPEN SOURCE, ATTRIBUTION & LICENSES
 
-Privacy Guardrail Enterprise builds on the upstream Privacy Guardrail project by DFKI, commit `45fc25af4e12bb38cb2707049e5fadb743b470f3`. The upstream project is licensed under the Apache License, Version 2.0. Its NOTICE file and supplementary Terms of Use (`TERMS.md`) contain attribution and additional terms; the DFKI name, DFKI logo, Privacy Guardrail name, and project logos are not licensed under Apache-2.0 except as required for reasonable and customary use in describing the origin of the work and reproducing the NOTICE file. Third-party software, runtime assets, model assets, fonts, and browser platform components remain under their own licenses as listed in THIRD_PARTY_NOTICES.md.
+ai browser protect builds on the upstream Privacy Guardrail project by DFKI, commit `45fc25af4e12bb38cb2707049e5fadb743b470f3`. The upstream project is licensed under the Apache License, Version 2.0. Its NOTICE file and supplementary Terms of Use (`TERMS.md`) contain attribution and additional terms; the DFKI name, DFKI logo, Privacy Guardrail name, and project logos are not licensed under Apache-2.0 except as required for reasonable and customary use in describing the origin of the work and reproducing the NOTICE file. Third-party software, runtime assets, model assets, fonts, and browser platform components remain under their own licenses as listed in THIRD_PARTY_NOTICES.md.
 
-DFKI is an upstream attribution only. This Enterprise listing does not claim that DFKI publishes, sponsors, or endorses Privacy Guardrail Enterprise.
+DFKI is an upstream attribution only. This Enterprise listing does not claim that DFKI publishes, sponsors, or endorses ai browser protect.
 
 PROVIDER & LEGAL NOTICE
 
-Legal publisher / provider for Privacy Guardrail Enterprise: Andreas Nahrgang, Delugstraße 9/4/4, 1190 Wien, Austria; contact: andreas.nahrgang@gmail.com
+Legal publisher / provider for ai browser protect: Andreas Nahrgang, Delugstraße 9/4/4, 1190 Wien, Austria; contact: andreas.nahrgang@gmail.com
 
 Chrome Web Store developer / publisher account: Andreas Nahrgang
 
 • Enterprise privacy policy: https://ai-browser-protect.com/datenschutz.html
 • Enterprise terms of use: https://ai-browser-protect.com/terms.html
 • Enterprise support: https://ai-browser-protect.com/support.html
-• Enterprise source code / releases: https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets
+• Enterprise source code / releases: https://github.com/andreasnahrgang/ai-browser-protect
 • Upstream Privacy Guardrail by DFKI (attribution only): https://github.com/dfki-dsa/pii-guardrail-browser-extension
 • Upstream Privacy Guardrail privacy policy: https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/PRIVACY.md
 • Upstream Privacy Guardrail legal notice / Impressum: https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/IMPRESSUM.md
@@ -135,61 +135,73 @@ These match the Enterprise manifest (base `manifest.json` merged with `manifest.
 ### `storage`
 
 ```
-Stores user settings, the local identity vault used to keep the same placeholder for the same value across a conversation, allow/block lists, local feedback logs, local audit metadata, and local system compatibility state in Chrome extension storage. The Enterprise build also declares storage.managed_schema with schemas/managed-policy.json so Chrome validates and delivers administrator policy configuration. No data leaves the device.
+Stores user settings, the local identity vault used to keep the same placeholder for the same value across a conversation, allow/block lists, local feedback logs, and local system compatibility state in Chrome extension storage. In Enterprise deployments it also reads administrator-managed policy values delivered through Chrome managed storage and stores local placeholder and conversation records, the encrypted vault envelope and its key metadata, and the local content-free audit log (events, hash-chain checkpoint, HMAC key, and pseudonymous local seeds). The vault data key is held in chrome.storage.session while the vault is unlocked. This data stays on the device; the extension does not transmit it.
 ```
 
 ### `offscreen`
 
 ```
-Runs the local PII detection model in an offscreen extension document. Manifest V3 service workers cannot host the long-lived WebAssembly/ONNX runtime needed for in-browser inference, so an offscreen document is required to keep all detection on-device.
+Runs the local PII detection model in an offscreen extension document. Manifest V3 service workers cannot host the long-lived WebAssembly/ONNX runtime needed for in-browser inference, so an offscreen document is required to keep all detection on-device. The model and runtime are packaged with the extension; no remote inference is used. The only network primitive in this path is a HEAD probe for packaged local extension assets.
 ```
 
 ### `tabs`
 
 ```
-Used for visible extension workflows: opening Privacy/Support/Security and Options pages from the popup, broadcasting settings changes to open supported chat tabs so review behavior stays consistent, and updating the toolbar icon to reflect whether the current tab is a supported site.
+Used for visible extension workflows: opening Privacy, Support, Security, and Options pages from the popup, broadcasting settings changes to open supported chat tabs so review behavior stays consistent, and updating the toolbar icon to reflect whether the current tab is a supported site. The extension reads the active tab URL only for supported-site icon state and does not use tabs to read page content outside the supported sites.
 ```
 
 ### `alarms`
 
 ```
-The service worker registers a periodic company-secrets sync alarm at top level. Without the permission Chrome throws while loading the worker, even when the feature is disabled.
+The service worker registers a periodic company-secrets sync alarm at top level. Without the permission Chrome throws while loading the worker, even when the feature is disabled. The permission also schedules local periodic enterprise work: company-secrets sync, signed-policy sync, and vault auto-lock. It does not grant access to web content or network requests by the extension.
 ```
 
 ### `nativeMessaging`
 
 ```
-Connects to the fixed local native messaging host com.privacyguardrail.secrets, which is allowlisted only for the Enterprise extension ID. The host supplies signed company rule and policy configuration, a local metadata status snapshot, content-free audit metadata, and OS-keystore wrapping/unwrapping of the 32-byte vault data key. The host never receives prompts, responses, detected values, vault contents, or rule patterns. The host is optional; the extension works without it.
+Connects the Enterprise extension to one fixed, customer-installed local helper named com.privacyguardrail.secrets over Chrome native messaging. The host manifest allowlists only the Enterprise extension origin chrome-extension://kbjpjdaankeccmhcpkcleimcmhlahhlk/. The extension uses chrome.runtime.sendNativeMessage only; it does not use connectNative, and the helper is not included in the Chrome Web Store package.
+
+The local helper is optional and supports enterprise deployments: signing and validating company rule bundles, delivering a verified signed policy bundle, wrapping the 32-byte vault data key with the operating-system keystore, anchoring the local audit checkpoint, publishing a redacted fleet status snapshot, and reporting SIEM status. Messages use Chrome native messaging framing with a 4-byte length prefix and a 1 MiB frame cap. Payloads are limited to rules, policy, and configuration; status and fleet metadata; content-free audit metadata; and, only for OS-keystore wrapping, the 32-byte vault data key over the local pipe. The host never receives prompts, responses, detected entities, original or synthetic values, vault contents, or company rule patterns.
+
+The host may fetch signed JSON rule bundles from administrator-configured HTTPS URLs and read a signed JSON policy bundle from its local install directory, verifying Ed25519 signatures; production builds embed the trusted public key and reject unsigned or tampered bundles. If an administrator enables the optional SIEM export, the host may send metadata-only audit events to a customer-configured HTTPS endpoint using bearer authentication or host-side mTLS; SIEM forwarding is off by default. Core paste review works without the host; host-backed features are inert when no host is installed. The extension itself makes no network request for rules or audit export.
 ```
 
 ### `scripting`
 
 ```
-Registers the extension's two bundled content scripts on custom HTTPS chat hosts that an administrator lists in managed policy (maximum 20) and that the user grants one exact origin at a time in the options page. No remote code is injected, and the public build does not declare this permission.
+Used only in src/background/custom-sites.ts to register two bundled content scripts (the isolated-world review content script and the page-world clipboard interceptor) on custom chat hosts that an administrator has listed in managed policy. The extension requests permission for one exact origin at a time through chrome.permissions.request from a user gesture in the Options page. Managed policy can list at most 20 custom hosts, there is no automatic grant, no wildcard grant, and no remote code is injected or loaded. The user can revoke the granted host permission at any time, and removing a host from policy deregisters its scripts on the next sync. Without a managed policy listing custom hosts, no dynamic script registration occurs.
 ```
 
 ### `optional_host_permissions` (`https://*/*`)
 
 ```
-Declares the ability to request a user grant for an exact custom HTTPS chat origin listed by managed policy. Chrome does not grant the wildcard at install and the extension never requests a wildcard; the user clicks one grant button per exact hostname, and no access is added without that action. The four built-in chat sites use fixed host permissions instead. The public build declares no optional host permissions.
+Declares https://*/* only as an optional host permission so a user can grant the exact origins that an administrator lists as custom chat hosts in managed policy. It is not granted at install and Chrome does not grant a wildcard. The extension requests each exact origin individually through chrome.permissions.request from a user gesture in the Options page, registers its two bundled content scripts only for that granted origin, and accepts at most 20 policy-listed custom hosts. The user can revoke each grant. The public upstream build declares no optional host permissions; this declaration is Enterprise-only and is required because Chrome does not let managed policy grant host permissions silently.
 ```
 
 ### Host permission justification (one combined entry)
 
 ```
-The extension's required host access is limited to four supported chat sites: chatgpt.com, chat.openai.com, claude.ai, and gemini.google.com. Host access is required to inject the paste-interception content script, the local review banner, and to expose packaged WebAssembly/ONNX runtime and model assets to those pages so detection can run locally. In the Enterprise build, additional custom HTTPS hosts are declared only as optional host permissions and require administrator-managed policy plus a per-origin user grant. No other websites are matched, and no broad <all_urls> access is requested.
+The extension only acts on four supported chat sites: chatgpt.com, chat.openai.com, claude.ai, and gemini.google.com. Host access is required to inject the paste-interception content script, the local review banner, and to expose packaged WebAssembly/ONNX runtime and model assets to those pages so detection can run locally. No other websites are matched, and no broad <all_urls> access is requested. Custom chat hosts are not granted by host_permissions; they require administrator-managed policy plus an exact-origin user grant through optional_host_permissions.
 ```
 
 ### Managed policy schema
 
 ```
-The Enterprise build ships schemas/managed-policy.json as its storage.managed_schema. Administrators deploy configuration keys (protection, sensitivity, allow/block lists, company rules, customSites, audit) through Chrome managed storage at 3rdparty.extensions.kbjpjdaankeccmhcpkcleimcmhlahhlk. Policy contains configuration, not user content.
+Declares storage.managed_schema to ship schemas/managed-policy.json, which validates administrator-deployed configuration delivered through Chrome managed storage. Managed policy fields cover protection toggles, sensitivity, detection groups, replacement mode, vault behavior, fail-closed paste handling, enforcement, allow/block lists, Local AI options, audit retention, kill switch, custom chat hosts, company-secrets settings, and optional SIEM forwarding. Policy contains configuration only, never user content or prompts. The extension reads these settings locally; policy-controlled fields are locked in the UI. The schema is an Enterprise-only manifest overlay and is not needed for core paste review.
 ```
 
 ### Remote code use
 
 ```
-None. The extension does not load remote code. The local AI model and ONNX Runtime Web assets are packaged inside the extension. Content Security Policy is "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'".
+None. The extension does not load remote code. The local AI model and ONNX Runtime Web assets are packaged inside the extension. Content Security Policy is "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'". The development-only eval/require fallback is removed, and the final production build contains no `eval(`, `new Function(` or Node `require` fallback: the packaged ONNX Runtime embind helper is rewritten at build time into an equivalent closure without dynamic code compilation, and the build fails if any emitted `.js`/`.mjs` asset contains `eval(` or `new Function(`. The Enterprise build scan found no `eval(` or `new Function(` in shipped dist JS/MJS. Administrator-delivered company rules and signed policy bundles are JSON data, not executable code; they are handled by the separate native messaging host rather than by the extension and are verified with Ed25519 signatures in production builds.
+```
+
+### Clipboard
+
+```
+The extension requests neither the clipboardRead nor the clipboardWrite permission. It sees clipboard text only as part of a paste or copy event that the user performs on a supported chat site (or on a custom host the user explicitly granted), using the event's clipboard data and the current page selection. It does not poll, monitor, or read the clipboard in the background, on a schedule, or on arbitrary websites.
+
+On paste into a supported chat composer, pasted text is processed locally for review. On copy, if the user enables the optional intercept-copy setting, the extension inspects the copied text for placeholders it inserted earlier so it can offer restoration. Clipboard writes happen only when the user clicks an extension button on the page, such as a restore/replace-with-originals action or a copy button above a response with restored values. No clipboard content is transmitted off-device by the extension.
 ```
 
 ## Privacy Practices Disclosures
@@ -220,7 +232,7 @@ Provider identity, publisher account, source repository and the production `http
 
 | Field | URL |
 |---|---|
-| Homepage / source or releases URL | `https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets` |
+| Homepage / source or releases URL | `https://github.com/andreasnahrgang/ai-browser-protect` |
 | Support URL | `https://ai-browser-protect.com/support.html` |
 | Privacy policy URL | `https://ai-browser-protect.com/datenschutz.html` |
 | Terms of use URL | `https://ai-browser-protect.com/terms.html` |
@@ -229,7 +241,7 @@ Provider identity, publisher account, source repository and the production `http
 
 ## Screenshots And Promo Tiles
 
-Screenshots are produced using the operator capture workflow in `docs/release/screenshot-script.md`, the prompts in `docs/release/synthetic-prompts.md`, and the frame list in `docs/release/screenshot-shot-list.md`. Capture the Enterprise `0.7.0` build on supported sites with synthetic prompts only and strict redaction. Do not upload screenshots that show real user accounts, real prompts, real responses, real personal data, browser profile names, or internal project paths.
+Screenshots are produced using the operator capture workflow in `docs/release/screenshot-script.md`, the prompts in `docs/release/synthetic-prompts.md`, and the frame list in `docs/release/screenshot-shot-list.md`. Capture the new `ai browser protect` Enterprise `0.7.0` build on supported sites with synthetic prompts only and strict redaction. Do not upload screenshots that show real user accounts, real prompts, real responses, real personal data, browser profile names, or internal project paths.
 
 Required visuals before submission:
 
@@ -238,19 +250,19 @@ Required visuals before submission:
 
 ### Logo asset-to-slot mapping
 
-Brand asset sources live under `docs/assets/`. The Developer Dashboard does not theme uploaded images, so all store assets use the **dark-on-light** variants (`*-black.png`). This Enterprise listing credits DFKI as upstream author in text only; use the product mark without the DFKI logo, the "by DFKI" combined logo, or the DSA badge unless the legal owner has written permission to use those marks.
+New brand assets live under `website/public/assets/` (`ai-browser-protect-logo.png`, `ai-browser-protect-icon.png`); legacy DFKI and pre-rename assets remain under `docs/assets/` and must not be used for this listing without written permission. The Developer Dashboard does not theme uploaded images, so use the dark-on-light brand assets on a light background. This Enterprise listing credits DFKI as upstream author in text only; use the product mark without the DFKI logo, the "by DFKI" combined logo, or the DSA badge unless the legal owner has written permission to use those marks.
 
 | Store slot | Asset(s) | Notes |
 |---|---|---|
 | 128×128 store icon | `dist/assets/icons/icon128.png` (shield only) | wordmark would be unreadable at this size; do not use a combined logo here. |
-| Small promo tile (440×280) | `docs/assets/logo-privacy-guardrail-black.png` on a light background | reuse only the plain product mark; do not use the "by DFKI" combined variant. |
-| Large promo tile (920×680) and marquee (1400×560) | `docs/assets/logo-privacy-guardrail-black.png` aligned left, product text/UI detail on the right | no DFKI/DSA marks unless written permission is recorded. |
+| Small promo tile (440×280) | `website/public/assets/ai-browser-protect-logo.png` on a light background | reuse only the plain `ai browser protect` product mark; do not use the "by DFKI" combined variant. Verify the asset matches the new brand before upload. |
+| Large promo tile (920×680) and marquee (1400×560) | `website/public/assets/ai-browser-protect-logo.png` aligned left, product text/UI detail on the right | no DFKI/DSA marks unless written permission is recorded. |
 | Screenshots (1280×800) | Product UI and synthetic review overlay; plain product mark allowed in the title/credits frame | no DFKI/DSA affiliation logos unless written permission is recorded. |
 
 Variant selection rules:
 
 - Do not use `logo-privacy-guardrail-by-dfki-*.png`, `dfki_Logo_digital_black.png`, or `dsa-logo.png` for the Enterprise listing without written permission; keep DFKI attribution factual in the listing text.
-- Use the plain product logo (`logo-privacy-guardrail-black.png`) and shield icon.
+- Use the plain `ai browser protect` product logo (`website/public/assets/ai-browser-protect-logo.png`) and shield icon.
 - If permission for marks is later recorded, keep the product mark and DFKI mark as separate marks, never visually merged, and never imply endorsement.
 
 ## Pre-Submission Checklist
@@ -259,11 +271,11 @@ Work through the full checklist in `docs/release/chrome-web-store-submission/Min
 
 - [ ] Version `0.7.0` is consistent across `package.json` and both manifests (`npm run version:check`).
 - [ ] Reviewer test instructions are pasted from `test-instructions/reviewer-test-instructions.md` into the dashboard "Test instructions" field.
-- [ ] Uploaded ZIP is the exact `release/privacy-guardrail-enterprise-0.7.0.zip` artifact built by `npm run package:release:enterprise` and matches the accompanying `.sha256` checksum.
+- [ ] Uploaded ZIP is the exact `release/ai-browser-protect-enterprise-0.7.0.zip` artifact built by `npm run package:release:enterprise` and matches the accompanying `.sha256` checksum.
 - [ ] Listing describes the built-in sites and Enterprise custom HTTPS hosts correctly: administrator-managed policy plus a per-origin user grant, no arbitrary website access, and no site-specific support for custom hosts.
 - [ ] Listing uses "review", "replace", and "restore"; it avoids legal de-identification terminology unless that legal meaning is intended.
 - [ ] Permission justifications match the audited Enterprise manifest in `docs/release/chrome-permissions.md` (including `nativeMessaging`, `scripting`, optional host permissions, and the managed schema).
 - [ ] Enterprise build is uploaded as its own item with its dedicated key/ID; it is not uploaded to the public item and the public key is not reused.
-- [ ] Enterprise privacy policy, terms and support URLs are live over HTTPS at `https://ai-browser-protect.com/datenschutz.html`, `https://ai-browser-protect.com/terms.html` and `https://ai-browser-protect.com/support.html` (verified HTTP 200 on 2026-12-30); source URL is `https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets`.
-- [ ] Screenshots are from the synthetic set only, captured from the Enterprise build; review recaptured frames 07/09/10 (Enterprise build, 2026-12-30) and capture required real-site frames 01–06 and 08.
+- [ ] Enterprise privacy policy, terms and support URLs are live over HTTPS at `https://ai-browser-protect.com/datenschutz.html`, `https://ai-browser-protect.com/terms.html` and `https://ai-browser-protect.com/support.html` (verified HTTP 200 on 2026-12-30); source URL is `https://github.com/andreasnahrgang/ai-browser-protect`.
+- [ ] Screenshots are from the synthetic set only, captured from the new Enterprise build; recapture frames 07/09/10 (current staging frames show the pre-rename brand/manifest) and capture required real-site frames 01–06 and 08 manually. No screenshot is fabricated.
 - [ ] Legal publisher (`Andreas Nahrgang`) and CWS publisher account match, DFKI attribution stays factual and non-endorsing without DFKI/DSA marks, and the DSA declaration is complete.

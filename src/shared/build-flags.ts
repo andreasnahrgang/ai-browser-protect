@@ -5,3 +5,7 @@
 export function isEnterpriseBuild(): boolean {
   return typeof __ENTERPRISE__ !== 'undefined' && __ENTERPRISE__ === true;
 }
+
+export const PRODUCT_NAME = isEnterpriseBuild() ? 'ai browser protect' : 'Privacy Guardrail';
+
+export const PRODUCT_SLUG = isEnterpriseBuild() ? 'ai-browser-protect' : 'privacy-guardrail';

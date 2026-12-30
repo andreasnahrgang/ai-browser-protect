@@ -6,7 +6,7 @@
 |---|---|
 | Stand | 17. Dezember 2026 |
 | Status | Verbindlich (Katalog V1.0) |
-| Geltungsbereich | Privacy Guardrail Enterprise Produktfamilie: Browser-Extension, MCP Server, VS Code Extension, AI Gateway Plugin, KI Blocker |
+| Geltungsbereich | ai browser protect Produktfamilie: Browser-Extension, MCP Server, VS Code Extension, AI Gateway Plugin, KI Blocker |
 | Zielgruppe | Geschäftsführung, Datenschutzbeauftragte, Produktmanagement, Engineering |
 | Charakter | Definition der Metriken, Anonymitätsregeln und Dashboard-Oberfläche; Umsetzungsstand in Abschnitt 8. |
 | Verwandte Dokumente | [Audit-Log](../security/audit-log.md), [Privacy Boundary](../release/privacy-boundary.md), [Erkannte Kategorien und Grenzen](../user/detected-categories-and-limitations.md) |

@@ -1,4 +1,5 @@
 import { writable, type Writable } from 'svelte/store';
+import { PRODUCT_SLUG } from '../shared/build-flags';
 import type { Settings } from '../shared/message-types';
 import type {
   AuditExportResponse,
@@ -65,7 +66,7 @@ export function createAuditModel(deps: {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `privacy-guardrail-audit-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `${PRODUCT_SLUG}-audit-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
       void emitAuditEvent({ type: 'audit.exported', recordCount: response.payload.events.length });

@@ -9,6 +9,7 @@ import type {
   SystemCompatibilityStatusResponse,
   ThemeSetting,
 } from '../shared/message-types';
+import { PRODUCT_NAME } from '../shared/build-flags';
 import { shouldShowCriticalLocalAiModal } from './critical-local-ai-modal-status';
 import { showIndicator, INIT_FAILURE_INDICATOR_MS } from './page-indicator';
 import type { ComposerMatch } from './paste-interceptor';
@@ -93,7 +94,7 @@ export function createStatusChipController(
       // that failed before building one.
       if (!chip) {
         showIndicator(
-          '⚠ Privacy Guardrail could not find this page’s message box',
+          `⚠ ${PRODUCT_NAME} could not find this page’s message box`,
           INIT_FAILURE_INDICATOR_MS,
           deps.getSettings()?.theme,
         );

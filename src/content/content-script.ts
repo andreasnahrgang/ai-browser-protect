@@ -71,6 +71,7 @@ import { emitAuditEvent } from '../shared/audit/client';
 import { touchVaultActivity } from '../shared/crypto/vault-activity';
 import { CONVERSATION_URL_POLL_MS, NO_PII_INDICATOR_MS, RESPONSE_DEBOUNCE_MS } from '../shared/constants';
 import { detectionOptionsFromSettings } from '../shared/detection-config';
+import { PRODUCT_NAME } from '../shared/build-flags';
 import type { Settings, CancelDetectionBehavior, PiiResultResponse } from '../shared/message-types';
 
 // --- State ---
@@ -636,7 +637,7 @@ const { interceptor } = createPasteFlow({
   onTableFallback: (message) => showIndicator(message, NO_PII_INDICATOR_MS),
   onFileDropWarning: (fileCount) =>
     showIndicator(
-      `⚠ File drop not checked (${fileCount} file${fileCount === 1 ? '' : 's'}) — dropped files stay outside Privacy Guardrail`,
+      `⚠ File drop not checked (${fileCount} file${fileCount === 1 ? '' : 's'}) — dropped files stay outside ${PRODUCT_NAME}`,
       NO_PII_INDICATOR_MS,
     ),
   onComposerLookup: statusChip.reportComposerLookup,
@@ -663,7 +664,7 @@ const { interceptor } = createPasteFlow({
       overrideCount: 1,
     });
     if (kind === 'ime') {
-      showIndicator('⚠ IME input is not reviewed by Privacy Guardrail', NO_PII_INDICATOR_MS);
+      showIndicator(`⚠ IME input is not reviewed by ${PRODUCT_NAME}`, NO_PII_INDICATOR_MS);
     }
   },
   onFailClosedBlocked: () => {
@@ -953,7 +954,7 @@ async function init(): Promise<void> {
 
   if (settings.debug) {
     // eslint-disable-next-line no-console -- reviewed metadata-only debug log
-    console.log(`[PG:content] Privacy Guardrail active on ${adapter.name} (${window.location.hostname})`);
+    console.log(`[PG:content] ${PRODUCT_NAME} active on ${adapter.name} (${window.location.hostname})`);
     // eslint-disable-next-line no-console -- reviewed metadata-only debug log
     console.log(`[PG:content] Adaptive thresholds:`, adaptiveThresholds);
     // eslint-disable-next-line no-console -- reviewed metadata-only debug log
@@ -987,7 +988,7 @@ void init().catch((error) => {
 
   void waitForDocumentBody().then(() => {
     showIndicator(
-      '\u26A0 Privacy Guardrail is off for this page \u2014 reload to retry',
+      `\u26A0 ${PRODUCT_NAME} is off for this page \u2014 reload to retry`,
       INIT_FAILURE_INDICATOR_MS,
     );
   });

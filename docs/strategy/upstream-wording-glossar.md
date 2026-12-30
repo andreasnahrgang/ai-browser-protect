@@ -204,7 +204,7 @@ Scope). Zulässig sind die in der rechten Spalte genannten belegten Varianten.
 8. **P08 Geltung von TERMS.md:** Die Nutzungsbedingungen sind DFKI-Bedingungen für die Open-Source-
    Software; ob und wie sie für die Enterprise-Schicht gelten, ist offen (vgl. ADR 0009:49-50).
 9. **P09 Repository-URLs:** README.md:316 nennt
-   `https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues`, TERMS.md:25
+   `https://github.com/andreasnahrgang/ai-browser-protect/issues`, TERMS.md:25
    und TERMS.md:158 nennen `https://github.com/dfki-dsa/pii-guardrail-browser-extension`. Welche URL
    ist kanonisch für Attribution und Support?
 10. **P10 Eigene Enterprise-Datenschutzerklärung:** PRIVACY.md beschreibt die Chrome-Extension; ob

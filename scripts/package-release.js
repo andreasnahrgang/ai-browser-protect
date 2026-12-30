@@ -155,7 +155,7 @@ function createReleasePackage(options = {}) {
   }
 
   const { entries, excluded } = listPackageEntries(distDir);
-  const artifactPrefix = enterprise ? 'privacy-guardrail-enterprise' : 'privacy-guardrail';
+  const artifactPrefix = enterprise ? 'ai-browser-protect-enterprise' : 'privacy-guardrail';
   const fileName = `${artifactPrefix}-${version}.zip`;
   const zipPath = path.join(releaseDir, fileName);
   const checksumPath = path.join(releaseDir, `${artifactPrefix}-${version}.sha256`);

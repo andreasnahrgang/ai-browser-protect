@@ -1,9 +1,9 @@
 <!-- doc-face: internal -->
-# Executive Summary Privacy Guardrail Enterprise
+# Executive Summary ai browser protect
 
 ## In Kürze
 
-Privacy Guardrail Enterprise ist ein Schutzprogramm für Firmen. Es passt auf, wenn Mitarbeitende KI benutzen – im Browser, beim Programmieren, über eine zentrale Gateway-Zentrale oder beim Besuch von KI-Seiten. Es erkennt persönliche Daten und Firmengeheimnisse, ersetzt sie durch harmlose Platzhalter und versteckt sie so vor der KI. Die Firma kann eigene Regeln vorgeben und bekommt Berichte, die nur Zahlen enthalten – niemals die Inhalte. Alles läuft auf dem eigenen Computer. Die Produkte heißen: Browser-Erweiterung, MCP Server, VS Code Extension, AI Gateway Plugin und KI Blocker.
+ai browser protect ist ein Schutzprogramm für Firmen. Es passt auf, wenn Mitarbeitende KI benutzen – im Browser, beim Programmieren, über eine zentrale Gateway-Zentrale oder beim Besuch von KI-Seiten. Es erkennt persönliche Daten und Firmengeheimnisse, ersetzt sie durch harmlose Platzhalter und versteckt sie so vor der KI. Die Firma kann eigene Regeln vorgeben und bekommt Berichte, die nur Zahlen enthalten – niemals die Inhalte. Alles läuft auf dem eigenen Computer. Die Produkte heißen: Browser-Erweiterung, MCP Server, VS Code Extension, AI Gateway Plugin und KI Blocker.
 
 ## Was ist Privacy Guardrail?
 
@@ -42,9 +42,9 @@ Der gemeinsame Kern ist offen. Die Zusatzteile für große Firmen – zum Beispi
 
 **Der Vorteil:** Man kann KI benutzen, ohne echte Namen, Adressen oder Kundennummern an sie weiterzugeben. Die echten Daten bleiben dort, wo sie hingehören: auf dem eigenen Rechner.
 
-## Privacy Guardrail Enterprise
+## ai browser protect
 
-Privacy Guardrail Enterprise ist dieselbe Idee für eine ganze Firma. Die Grundversion schützt Texte im Browser. Die Enterprise-Version bringt zusätzlich:
+ai browser protect ist dieselbe Idee für eine ganze Firma. Die Grundversion schützt Texte im Browser. Die Enterprise-Version bringt zusätzlich:
 
 - **Company Secrets** – eigene Regeln für Firmengeheimnisse,
 - **zentrale Verwaltung** – die Firma gibt Einstellungen vor, statt jede Person einzeln,
@@ -74,7 +74,7 @@ Kurz gesagt: Company Secrets schützt das, was eine Firma nur sich selbst anvert
 
 ## Die Produktvarianten
 
-![Privacy Guardrail Enterprise und seine Produktvarianten](executive-summary-produktfamilie.svg)
+![ai browser protect und seine Produktvarianten](executive-summary-produktfamilie.svg)
 
 ### 1. Die Browser-Erweiterung (die Grundversion)
 

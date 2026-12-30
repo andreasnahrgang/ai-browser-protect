@@ -1,5 +1,5 @@
 <!-- doc-face: internal -->
-# Plan Register — Privacy Guardrail Enterprise
+# Plan Register — ai browser protect
 
 Stand: 2026-12-22. Konventionen: 1 Eintrag je Plandokument (Status aktiv/archiviert/superseded + Datum + Quelle); genau eine Zeitachse (Masterplan-Wellen), andere Pläne = Fach-Backlogs ohne Kalender; Commit-Klassen-Etikett: CI-/Code-Wiring künftig `fix:`, reine Doku `docs:`; superseded Pläne tragen Banner.
 

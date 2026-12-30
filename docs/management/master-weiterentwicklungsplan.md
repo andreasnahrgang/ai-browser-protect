@@ -1,6 +1,6 @@
 <!-- doc-face: internal -->
 <!-- Intern: nicht Teil der kuratierten öffentlichen Repo-Veröffentlichung. -->
-# Masterdokument Weiterentwicklung — Privacy Guardrail Enterprise
+# Masterdokument Weiterentwicklung — ai browser protect
 
 | Feld | Wert |
 |---|---|

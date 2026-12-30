@@ -1,7 +1,7 @@
 # Privacy Policy
 
-This privacy policy describes how **Privacy Guardrail** and **Privacy Guardrail Enterprise**
-(the “Software”) process personal data, in accordance with Articles 13 and 14 of the EU General
+This privacy policy describes how **Privacy Guardrail** and **ai browser protect** (formerly
+Privacy Guardrail Enterprise) (the “Software”) process personal data, in accordance with Articles 13 and 14 of the EU General
 Data Protection Regulation (GDPR).
 
 Privacy Guardrail is a browser extension that helps you **detect, review, mark, replace, and
@@ -405,7 +405,7 @@ screenshots containing real data, secrets, or other sensitive content in GitHub 
 examples **synthetic or sanitized**.
 
 The public source repository is
-https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets.
+https://github.com/andreasnahrgang/ai-browser-protect.
 
 ## 15. Confidential Reporting
 
@@ -421,7 +421,7 @@ miss content or mis-flag content. Always review text yourself before sending it 
 
 ## 17. Attribution and Upstream Project
 
-Privacy Guardrail Enterprise builds on the open-source Privacy Guardrail project developed at
+ai browser protect builds on the open-source Privacy Guardrail project developed at
 the German Research Center for Artificial Intelligence (DFKI), Data Science and its
 Applications research department, under the Apache License 2.0. DFKI is credited as the upstream
 author only. This Enterprise project is independent and does not claim that DFKI publishes,

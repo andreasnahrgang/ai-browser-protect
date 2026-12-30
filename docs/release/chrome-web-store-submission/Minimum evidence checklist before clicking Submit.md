@@ -1,7 +1,7 @@
 <!-- doc-face: internal -->
 # Minimum evidence checklist before clicking Submit
 
-Date: 2026-12-30. Item: **Privacy Guardrail Enterprise** `0.7.0`. Each line has: the check, why it matters, and how to evidence it. A box is only ticked when the evidence exists for the final uploaded package, not for the repo draft. Repo-side fixes completed on 2026-12-30 include the Enterprise key/ID overlay and docs, manifest description override, Enterprise packaging/version/CI support, signing fail-closed, and the listing reconciliation; boxes remain unticked until the final package/account evidence exists.
+Date: 2026-12-30. Item: **ai browser protect** `0.7.0`. Each line has: the check, why it matters, and how to evidence it. A box is only ticked when the evidence exists for the final uploaded package, not for the repo draft. Repo-side fixes completed on 2026-12-30 include the Enterprise key/ID overlay and docs, manifest description override, Enterprise packaging/version/CI support, signing fail-closed, and the listing reconciliation; boxes remain unticked until the final package/account evidence exists.
 
 Legend: `[ ]` not yet evidenced · `[x]` evidenced for the final package.
 
@@ -18,14 +18,14 @@ Legend: `[ ]` not yet evidenced · `[x]` evidenced for the final package.
   - How: DFKI is credited as upstream author only in [detailed-description.md](public-store-listing/detailed-description.md) and [difference-from-dfki.md](dfki-difference/difference-from-dfki.md); DFKI/DSA logos and "by DFKI" lockups were removed from the website/listing assets. Written permission is required only if DFKI marks are later used.
 - [ ] **A4. Enterprise privacy policy, terms, support and source/release URLs exist and resolve over HTTPS.**
   - Why: CWS requires an accessible privacy policy and working support link; dead URLs fail review.
-  - How: source/release URL is `https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets`; the public pages are live at `https://ai-browser-protect.com/datenschutz.html` (also `/en/privacy.html`), `https://ai-browser-protect.com/terms.html` and `https://ai-browser-protect.com/support.html`, all verified HTTP 200 on 2026-12-30. Still open in a private browser window and record the URL/status before submitting.
+  - How: source/release URL is `https://github.com/andreasnahrgang/ai-browser-protect`; the public pages are live at `https://ai-browser-protect.com/datenschutz.html` (also `/en/privacy.html`), `https://ai-browser-protect.com/terms.html` and `https://ai-browser-protect.com/support.html`, all verified HTTP 200 on 2026-12-30. Still open in a private browser window and record the URL/status before submitting.
 - [ ] **A5. The published privacy policy contains the required Limited Use statement.**
   - Why: User Data policy disclosure must be present on the policy URL.
   - How: search the live policy page for the sentence present in `[PRIVACY.md](../../../PRIVACY.md)` and `website/public/datenschutz.html` / `en/privacy.html`. Verified 2026-12-30: the verbatim Limited Use sentence is present on live `https://ai-browser-protect.com/datenschutz.html` and `https://ai-browser-protect.com/en/privacy.html`.
 
 ## B. Manifest and package
 
-- [ ] **B1. The uploaded ZIP's `manifest.json` says `Privacy Guardrail Enterprise`, has the aligned Enterprise description, and version `0.7.0`.**
+- [ ] **B1. The uploaded ZIP's `manifest.json` says `ai browser protect`, has the aligned Enterprise description, and version `0.7.0`.**
   - Why: manifest metadata is fixed for the upload; changing it requires a new version.
   - How: `unzip -p <zip> manifest.json` and compare with the expected Enterprise fields (name, `description` matching `short-description.md`, version and key).
 - [ ] **B2. The ZIP's manifest carries the Enterprise key and the ID is `kbjpjdaankeccmhcpkcleimcmhlahhlk`.**
@@ -81,7 +81,7 @@ Legend: `[ ]` not yet evidenced · `[x]` evidenced for the final package.
   - How: compare with [single-purpose-description.md](public-store-listing/single-purpose-description.md).
 - [ ] **D4. Category, language, icon and screenshots are provided.**
   - Why: listing requirements; screenshots must show the real UI.
-  - How: dashboard preview and the screenshot shot list; frames 07/09/10 were recaptured from the Enterprise build on 2026-12-30 in `screenshots/staging/` and remain pending operator visual review/signoff; capture required real-site frames 01–06 and 08 with synthetic prompts.
+  - How: dashboard preview and the screenshot shot list; frames 07/09/10 currently in `screenshots/staging/` show the pre-rename brand/manifest and must be recaptured from the new Enterprise build with operator visual signoff; capture required real-site frames 01–06 and 08 manually with synthetic prompts. Do not fabricate screenshots.
 - [ ] **D5. The listing visibly differs from the DFKI listing.**
   - Why: duplicate-content spam policy risk.
   - How: difference text in detailed description and [difference-from-dfki.md](dfki-difference/difference-from-dfki.md); side-by-side review with the DFKI item.

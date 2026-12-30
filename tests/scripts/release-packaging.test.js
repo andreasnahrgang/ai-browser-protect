@@ -161,8 +161,8 @@ describe('official release packaging', () => {
     });
 
     expect(result.dryRun).toBe(true);
-    expect(result.zipPath).toBe(path.join(tempRoot, 'release', 'privacy-guardrail-enterprise-0.2.0.zip'));
-    expect(result.checksumPath).toBe(path.join(tempRoot, 'release', 'privacy-guardrail-enterprise-0.2.0.sha256'));
+    expect(result.zipPath).toBe(path.join(tempRoot, 'release', 'ai-browser-protect-enterprise-0.2.0.zip'));
+    expect(result.checksumPath).toBe(path.join(tempRoot, 'release', 'ai-browser-protect-enterprise-0.2.0.sha256'));
     expect(fs.existsSync(result.zipPath)).toBe(false);
   });
 
@@ -205,10 +205,10 @@ describe('official release packaging', () => {
     });
 
     const checksumText = fs.readFileSync(result.checksumPath, 'utf8');
-    expect(path.basename(result.zipPath)).toBe('privacy-guardrail-enterprise-0.2.0.zip');
-    expect(path.basename(result.checksumPath)).toBe('privacy-guardrail-enterprise-0.2.0.sha256');
+    expect(path.basename(result.zipPath)).toBe('ai-browser-protect-enterprise-0.2.0.zip');
+    expect(path.basename(result.checksumPath)).toBe('ai-browser-protect-enterprise-0.2.0.sha256');
     expect(checksumText).toBe(
-      `${sha256File(result.zipPath)}  privacy-guardrail-enterprise-0.2.0.zip\n`
+      `${sha256File(result.zipPath)}  ai-browser-protect-enterprise-0.2.0.zip\n`
     );
 
     const zip = new AdmZip(result.zipPath);
@@ -244,7 +244,7 @@ describe('official release packaging', () => {
       ['run', 'build:ext:enterprise'],
     ]);
     expect(calls).toContainEqual(expect.objectContaining({ command: 'cargo' }));
-    expect(path.basename(result.zipPath)).toBe('privacy-guardrail-enterprise-0.2.0.zip');
+    expect(path.basename(result.zipPath)).toBe('ai-browser-protect-enterprise-0.2.0.zip');
     expect(path.basename(result.pgscan.path)).toBe(pgscanArtifactName('0.2.0'));
     expect(result.pgscan.present).toBe(true);
   });

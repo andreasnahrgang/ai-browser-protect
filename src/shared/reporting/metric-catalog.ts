@@ -1,4 +1,4 @@
-/** Management reporting metrics for the Privacy Guardrail Enterprise family. */
+/** Management reporting metrics for the ai browser protect family. */
 
 export const PRODUCT_VARIANTS = ['browser', 'mcp', 'vscode', 'gateway', 'ai-blocker'] as const;
 

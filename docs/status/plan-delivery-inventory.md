@@ -1,5 +1,5 @@
 <!-- doc-face: evidence -->
-# Delivery Inventory — Privacy Guardrail Enterprise (measured 2026-12-22)
+# Delivery Inventory — ai browser protect (measured 2026-12-22)
 
 Gebaut-aber-nicht-ausgeliefert wird VOR neuen Feature-Wellen abgearbeitet (P5).
 Messbasis: Commit `5b1a9e8` (Basis W1); Upstream ist `b2b/main` (Remote `b2b`), nicht `origin`.

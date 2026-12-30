@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Readable, Writable } from 'svelte/store';
+	import { PRODUCT_NAME } from '../../shared/build-flags';
 	import type { FeedbackCounts } from '../popup-model.svelte';
 	import type { NerModelKey, Settings } from '../../shared/message-types';
 	import type { NerModelChoice } from '../../shared/constants';
@@ -114,7 +115,7 @@
 	</article>
 
 	<LegalCard {openPrivacyPolicy} {openTermsOfUse} {openImpressum} />
-	<div class="version-note">Privacy Guardrail · {$nerModel}</div>
+	<div class="version-note">{PRODUCT_NAME} · {$nerModel}</div>
 </div>
 
 <style>

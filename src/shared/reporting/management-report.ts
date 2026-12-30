@@ -1,5 +1,6 @@
 /** Builds anonymized management reports from aggregate counters only. */
 
+import { PRODUCT_NAME } from '../build-flags';
 import { findManagementMetric, type ProductVariant } from './metric-catalog';
 import { composeEpsilon, laplaceSample, roundToBucket, type RandomSource } from './privacy';
 import { applyComplementarySuppression, carryForwardSuppression } from './suppression';
@@ -105,7 +106,7 @@ export function renderManagementReport(report: ManagementReport): string {
     .join('');
   return [
     '<section class="management-report">',
-    `<header><h2>Privacy Guardrail Enterprise</h2>`,
+    `<header><h2>${PRODUCT_NAME}</h2>`,
     `<p>Privacy-Budget: ε ${report.epsilonSpent.toFixed(2)} · k = ${report.minCellSize} · unterdrückte Zellen: ${report.suppressedCells}</p>`,
     '</header>',
     '<table><thead><tr><th>Metrik</th><th>Variante</th><th>Wert</th></tr></thead>',

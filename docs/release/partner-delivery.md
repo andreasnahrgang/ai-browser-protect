@@ -1,6 +1,6 @@
 # Partner-Lieferung: Download über Send, Prüfung, Installation
 
-Diese Unterlage begleitet den Versand der Privacy Guardrail Enterprise
+Diese Unterlage begleitet den Versand der ai browser protect
 Testpakete an Geschäftspartner und Testkunden. Sie ergänzt die ausführliche
 Bedienungsanleitung `docs/release/developer-mode-test-guide.md`.
 
@@ -16,7 +16,7 @@ Chiffrat.
   (WhatsApp, Signal oder Telefon), nicht in derselben E-Mail.
 - Eine **SHA-256-Prüfsumme** zur Integritätskontrolle.
 - Die **Bedienungsanleitung** als PDF oder Markdown.
-- Das Enterprise-Testpaket als `privacy-guardrail-enterprise-0.7.0.zip`
+- Das Enterprise-Testpaket als `ai-browser-protect-enterprise-0.7.0.zip`
   (erzeugt mit dem vorgesehenen Befehl `npm run package:release:enterprise`,
   der gerade ergänzt wird) sowie die zugehörige `.sha256`-Datei. **Für den
   Chrome-Entwicklermodus ist das ZIP maßgeblich**; selbst signierte CRX werden
@@ -37,21 +37,21 @@ Chiffrat.
 ## 3. Integrität prüfen
 
 Vor der Installation die SHA-256-Prüfsumme mit der Angabe in der E-Mail oder
-der Datei `privacy-guardrail-enterprise-0.7.0.sha256` vergleichen.
+der Datei `ai-browser-protect-enterprise-0.7.0.sha256` vergleichen.
 
 **Windows (PowerShell):**
 ```powershell
-Get-FileHash .\privacy-guardrail-enterprise-0.7.0.zip -Algorithm SHA256
+Get-FileHash .\ai-browser-protect-enterprise-0.7.0.zip -Algorithm SHA256
 ```
 
 **macOS:**
 ```bash
-shasum -a 256 privacy-guardrail-enterprise-0.7.0.zip
+shasum -a 256 ai-browser-protect-enterprise-0.7.0.zip
 ```
 
 **Linux:**
 ```bash
-sha256sum privacy-guardrail-enterprise-0.7.0.zip
+sha256sum ai-browser-protect-enterprise-0.7.0.zip
 ```
 
 Bei Abweichung: **nicht installieren**, Datei löschen und Kontakt aufnehmen.
@@ -103,7 +103,7 @@ vereinbarten Kontakt senden. Nur synthetische Beispiele beilegen.
 
 ## 8. Produktfamilie und KI Blocker
 
-Privacy Guardrail Enterprise ist eine Produktfamilie: Browser-Erweiterung
+ai browser protect ist eine Produktfamilie: Browser-Erweiterung
 (Leitvariante, Public Beta), Company Secrets (signierte Regel-Packs, Managed
 Policy, Native Messaging Host), MCP-Server (Pilot), VS-Code-Extension
 (Pre-Release 0.1.0) und AI-Gateway-Plugin (Spike, keine Release-Zusage).
@@ -130,12 +130,12 @@ Mockup) und DPIA/Betriebsvereinbarung. Separat prüfbar mit
 
 ## Anhang A: E-Mail-Vorlage
 
-**Betreff:** Privacy Guardrail Enterprise 0.7.0 – Testpaket und Zugangsdaten
+**Betreff:** ai browser protect 0.7.0 – Testpaket und Zugangsdaten
 
 ```text
 Hallo [Name],
 
-hier ist der Download-Link für das Privacy Guardrail Enterprise Testpaket:
+hier ist der Download-Link für das ai browser protect Testpaket:
 
   [Link von send.vis.ee]
 

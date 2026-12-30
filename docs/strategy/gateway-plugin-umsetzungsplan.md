@@ -15,7 +15,7 @@ Entscheidung in ADR 0017.
 
 ## 1. Zielbild
 
-Privacy Guardrail Enterprise (PGE) wird am AI-Gateway als Guardrail-Engine eingesetzt, damit
+ai browser protect (PGE) wird am AI-Gateway als Guardrail-Engine eingesetzt, damit
 LLM- und Agenten-Traffic zentral auf PII geprüft, redigiert und – nur wo nötig – reversibel
 pseudonymisiert wird. Das Gateway-Plugin ist dabei **eine Produktvariante neben Extension,
 MCP-Server und VS-Code-Extension**, nicht das Gesamtprodukt. Das Gateway ist der erste echte
@@ -713,7 +713,7 @@ Fazit der Matrix: Der Gateway-Kanal schließt die größte bislang ungedeckte L�
 > Variantenbezug: Diese Analyse betrifft die Gateway-Variante (V4) der PGE-Produktfamilie, nicht das Gesamtprodukt (siehe `docs/strategy/produktvarianten.md`, ADR 0017).
 
 **Stand:** 2026-12-04
-**Geprüft:** Bifrost `1b9b36d` (2026-12-04) gegen Privacy Guardrail Enterprise (PGE) `3ba1187` / v0.6.0
+**Geprüft:** Bifrost `1b9b36d` (2026-12-04) gegen ai browser protect (PGE) `3ba1187` / v0.6.0
 **Ziel:** Bewertung, wie PGE in Bifrost integriert werden kann, inklusive Varianten, Vor-/Nachteilen und Herausforderungen.
 
 ### Kurzfazit

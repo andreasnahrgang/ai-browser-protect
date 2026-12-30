@@ -4,14 +4,14 @@ The CI `package` job runs on `main` and produces:
 
 | File | Contents |
 |---|---|
-| `privacy-guardrail-build-<sha>.zip` | The `dist/` extension build |
-| `privacy-guardrail-build-<sha>.zip.sha256` | SHA-256 of the ZIP |
-| `privacy-guardrail-build-<sha>.zip.sigstore.json` | Sigstore bundle for the ZIP |
+| `ai-browser-protect-build-<sha>.zip` | The `dist/` extension build |
+| `ai-browser-protect-build-<sha>.zip.sha256` | SHA-256 of the ZIP |
+| `ai-browser-protect-build-<sha>.zip.sigstore.json` | Sigstore bundle for the ZIP |
 | `sbom.cyclonedx.json` | Repository-wide CycloneDX SBOM (Syft) |
 | `sbom.cyclonedx.json.sha256` | SHA-256 of the SBOM |
 | `sbom.cyclonedx.json.sigstore.json` | Sigstore bundle for the SBOM |
 
-All files are uploaded as the `privacy-guardrail-build` and `privacy-guardrail-sbom` workflow
+All files are uploaded as the `ai-browser-protect-build` and `ai-browser-protect-sbom` workflow
 artifacts.
 
 The manual release packaging (`npm run package:release`) adds the gate CLI; details in
@@ -25,7 +25,7 @@ The manual release packaging (`npm run package:release`) adds the gate CLI; deta
 ## 1. Verify the checksum
 
 ```bash
-sha256sum -c privacy-guardrail-build-<sha>.zip.sha256
+sha256sum -c ai-browser-protect-build-<sha>.zip.sha256
 sha256sum -c sbom.cyclonedx.json.sha256
 ```
 
@@ -36,13 +36,13 @@ On macOS: `shasum -a 256 -c <file>.sha256`.
 Install [cosign](https://docs.sigstore.dev/cosign/installation/) and run:
 
 ```bash
-IDENTITY="https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/.github/workflows/ci.yml@refs/heads/main"
+IDENTITY="https://github.com/andreasnahrgang/ai-browser-protect/.github/workflows/ci.yml@refs/heads/main"
 
 cosign verify-blob \
-  --bundle privacy-guardrail-build-<sha>.zip.sigstore.json \
+  --bundle ai-browser-protect-build-<sha>.zip.sigstore.json \
   --certificate-identity "$IDENTITY" \
   --certificate-oidc-issuer https://token.actions.githubusercontent.com \
-  privacy-guardrail-build-<sha>.zip
+  ai-browser-protect-build-<sha>.zip
 
 cosign verify-blob \
   --bundle sbom.cyclonedx.json.sigstore.json \

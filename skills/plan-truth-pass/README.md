@@ -10,7 +10,7 @@ family sheets, and documents solo operations honestly.
 
 A template without measured data is a form, not a pass. Every example in
 `examples/` carries real commands, dates and file:line evidence measured in this
-repository (`privacy-guardrail-enterprise`, 2026-12-22): the plan register seed
+repository (`ai-browser-protect`, 2026-12-22): the plan register seed
 with 50 measured entries, the capacity feeder with real git-history numbers, the
 gate witness table with self-declarations marked as such, the delivery inventory
 with the actual commit-ahead count, and the family sheet quoting

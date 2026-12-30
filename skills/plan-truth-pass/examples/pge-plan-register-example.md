@@ -1,5 +1,5 @@
 <!-- doc-face: evidence -->
-# Plan Register — Privacy Guardrail Enterprise (measured 2026-12-22)
+# Plan Register — ai browser protect (measured 2026-12-22)
 
 Seed for `docs/plan-register.md`. 50 documents inventoried from `docs/plans`,
 `docs/strategy`, `docs/management`, plan-class `docs/status` and `docs/archive`;

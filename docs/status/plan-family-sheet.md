@@ -1,5 +1,5 @@
 <!-- doc-face: evidence -->
-# Familienblatt — Privacy Guardrail Enterprise (measured 2026-12-28)
+# Familienblatt — ai browser protect (measured 2026-12-28)
 
 Generiert aus `docs/status/capability-matrix.md` (P0-Interlock, Zeilen 9–30) und
 den Strategie-Dokumenten für Kill-Bedingungen. Statuszeilen sind zitiert, nicht

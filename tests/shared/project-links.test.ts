@@ -25,18 +25,29 @@ describe('public project links', () => {
     expect(SECURITY_SUPPORT_EMAIL).toBe('pii@dfki.de');
   });
 
+  test('keeps the public product name in the limits disclaimer', () => {
+    expect(
+      require('../../src/shared/project-links').LIMITS_DISCLAIMER
+    ).toBe(
+      'Privacy Guardrail is assistive only and can miss or mis-flag sensitive content. Always review text before you send it.'
+    );
+  });
+
   test('uses the Enterprise provider links and contact in Enterprise builds', () => {
     (globalThis as any).__ENTERPRISE__ = true;
     jest.resetModules();
     try {
       const enterprise = require('../../src/shared/project-links');
       expect(enterprise.PUBLIC_PROJECT_REPO_URL).toBe(
-        'https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets'
+        'https://github.com/andreasnahrgang/ai-browser-protect'
       );
       expect(enterprise.PUBLIC_PROJECT_LINKS.privacy).toBe(
-        'https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/blob/main/PRIVACY.md'
+        'https://github.com/andreasnahrgang/ai-browser-protect/blob/main/PRIVACY.md'
       );
       expect(enterprise.SECURITY_SUPPORT_EMAIL).toBe('andreas.nahrgang@gmail.com');
+      expect(enterprise.LIMITS_DISCLAIMER).toBe(
+        'ai browser protect is assistive only and can miss or mis-flag sensitive content. Always review text before you send it.'
+      );
     } finally {
       delete (globalThis as any).__ENTERPRISE__;
       jest.resetModules();

@@ -45,3 +45,9 @@ Gateway als das eigentliche Produkt behandeln.
   würde die bestehende Extension-Kundenbasis und das device-local-Modell aufgeben.
 - **Gateway nur als internes Projekt ohne Produktstatus:** verworfen – die Marktanalyse zeigt
   eine eigenständige Betreiber-Persona und eigene Claims; das braucht Variantenstatus.
+
+---
+
+> **Naming note (2026-12-30):** Product formerly Privacy Guardrail Enterprise is now ai browser
+> protect; repository is `andreasnahrgang/ai-browser-protect`. Historical decision text is kept
+> unchanged.

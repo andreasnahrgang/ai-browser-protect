@@ -41,7 +41,7 @@ describe('manifest variants', () => {
   });
 
   test('accepts a non-empty enterprise name', () => {
-    expect(validateOverlay({ name: 'Privacy Guardrail Enterprise' })).toEqual([]);
+    expect(validateOverlay({ name: 'ai browser protect' })).toEqual([]);
   });
 
   test('accepts a non-empty enterprise description and rejects an empty one', () => {
@@ -81,7 +81,7 @@ describe('manifest variants', () => {
     const rootDir = path.resolve(__dirname, '../..');
 
     expect(loadManifest({ rootDir }).name).toBe('Privacy Guardrail');
-    expect(loadManifest({ rootDir, enterprise: true }).name).toBe('Privacy Guardrail Enterprise');
+    expect(loadManifest({ rootDir, enterprise: true }).name).toBe('ai browser protect');
   });
 
   test('applies the enterprise description without changing the public manifest', () => {

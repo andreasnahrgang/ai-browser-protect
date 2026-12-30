@@ -27,10 +27,10 @@ Operator plan from a release candidate to the submitted Enterprise item. Each st
 
 8. Inspect the Enterprise package contents with `npm run package:dry-run:enterprise`.
    - Comment: this applies `manifest.enterprise.json` (Enterprise name, description, key, permissions, optional hosts, managed schema); the public build would upload the wrong identity.
-9. Build and package the Enterprise ZIP for `0.7.0` with `npm run package:release:enterprise` (runs `build:wasm`, `build:ext:enterprise` and pgscan, then emits `release/privacy-guardrail-enterprise-0.7.0.zip` and `.sha256`).
+9. Build and package the Enterprise ZIP for `0.7.0` with `npm run package:release:enterprise` (runs `build:wasm`, `build:ext:enterprise` and pgscan, then emits `release/ai-browser-protect-enterprise-0.7.0.zip` and `.sha256`).
    - Comment: use the dedicated Enterprise command; do not reuse the public `privacy-guardrail-0.7.0.zip` or the archived stale `0.6.0-dev` artifacts.
 10. Unzip and inspect the final package:
-    - `manifest.json` shows `Privacy Guardrail Enterprise`, version `0.7.0`, the Enterprise `key`, `scripting`, `nativeMessaging`, optional host `https://*/*`, managed schema;
+    - `manifest.json` shows `ai browser protect`, version `0.7.0`, the Enterprise `key`, `scripting`, `nativeMessaging`, optional host `https://*/*`, managed schema;
     - no native-host binary, no `release/` keys, no `.pem`, no test/benchmark-only files;
     - no `eval(`, `new Function(` or Node `require` fallback in shipped JS/MJS;
     - the model, ONNX runtime, WASM and content scripts are present.
@@ -50,7 +50,7 @@ Operator plan from a release candidate to the submitted Enterprise item. Each st
 ## 4. Fill the store listing
 
 15. Start a new item and upload the Enterprise `0.7.0` ZIP.
-    - Comment: for a new item the manifest identity must already be final; the extension name in the package is `Privacy Guardrail Enterprise`.
+    - Comment: for a new item the manifest identity must already be final; the extension name in the package is `ai browser protect`.
 16. Paste the listing fields:
     - item name: [public-store-listing/item-name.md](public-store-listing/item-name.md);
     - short summary: [public-store-listing/short-description.md](public-store-listing/short-description.md);
@@ -58,7 +58,7 @@ Operator plan from a release candidate to the submitted Enterprise item. Each st
     - category: Productivity.
     - Comment: these are the exact-text files; the Enterprise manifest description now matches the exact short description.
 17. Add at least one screenshot and the required store icon from the prepared assets; check the screenshot list.
-    - Comment: CWS requires images; screenshots must show the real extension UI, not mockups of unimplemented features. `screenshots/staging/` now has 07/09/10 frames recaptured from the Enterprise build on 2026-12-30 (pending operator visual signoff); capture frames 01–06 and 08 manually with synthetic prompts only.
+    - Comment: CWS requires images; screenshots must show the real extension UI, not mockups of unimplemented features. Frames 07/09/10 currently in `screenshots/staging/` still show the pre-rename brand/manifest; recapture them from the new Enterprise build and get operator visual signoff. Capture frames 01–06 and 08 manually with synthetic prompts only. Do not fabricate screenshots.
 18. Paste the production privacy policy, terms, support and source/release URLs now that the domain and pages are live.
     - Comment: dead or mismatched URLs block review. The site was deployed on 2026-12-30 at `https://ai-browser-protect.com/`; the three URL placeholders are replaced with `https://ai-browser-protect.com/datenschutz.html`, `https://ai-browser-protect.com/terms.html` and `https://ai-browser-protect.com/support.html`, all verified HTTP 200.
 

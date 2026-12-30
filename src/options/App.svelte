@@ -3,7 +3,7 @@
 	import DFKILogo from '../popup/components/DFKILogo.svelte';
 	import PGLogo from '../popup/components/PGLogo.svelte';
 	import { createOptionsModel } from './options-model.svelte';
-	import { isEnterpriseBuild } from '../shared/build-flags';
+	import { isEnterpriseBuild, PRODUCT_NAME } from '../shared/build-flags';
 	import AllowlistCard from './components/AllowlistCard.svelte';
 import AuditCard from './components/AuditCard.svelte';
 	import SiemStatusCard from './components/SiemStatusCard.svelte';
@@ -54,7 +54,7 @@ import AuditCard from './components/AuditCard.svelte';
 			<div class="logo-box"><PGLogo size={24} /></div>
 			<div class="brand-copy">
 				<h1>
-					{#if enterprise}Privacy Guardrail Enterprise{:else}Privacy Guardrail <span class="beta-badge" title="Public beta — features may change">BETA</span>{/if}
+					{#if enterprise}{PRODUCT_NAME}{:else}Privacy Guardrail <span class="beta-badge" title="Public beta — features may change">BETA</span>{/if}
 				</h1>
 				<p>Extension Settings</p>
 			</div>

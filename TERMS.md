@@ -1,4 +1,4 @@
-# Nutzungsbedingungen Privacy Guardrail (Terms of Use)
+# Nutzungsbedingungen ai browser protect (Terms of Use)
 
 ## Sprachhinweis / Language Notice
 
@@ -14,13 +14,13 @@ Abweichungen, Unklarheiten oder Widersprüchen zwischen der deutschen Fassung un
 
 ## Deutsche Fassung (verbindlich)
 
-Ergänzende Nutzungsbedingungen von Andreas Nahrgang für die Software „Privacy Guardrail“ und
-„Privacy Guardrail Enterprise“ (Browser-Erweiterung). Stand: 30.12.2026. Version der Software:
+Ergänzende Nutzungsbedingungen von Andreas Nahrgang für die Software „ai browser protect“ (früher
+„Privacy Guardrail Enterprise“) (Browser-Erweiterung). Stand: 30.12.2026. Version der Software:
 0.7.
 
 ### Präambel
 
-Privacy Guardrail (nachfolgend „Software“) ist eine Browser-Erweiterung zur lokalen Überprüfung
+ai browser protect (nachfolgend „Software“) ist eine Browser-Erweiterung zur lokalen Überprüfung
 personenbezogener Daten vor dem Einfügen in unterstützte KI-Chat-Anwendungen. Die Software baut
 auf dem quelloffenen Projekt Privacy Guardrail der Deutsches Forschungszentrum für Künstliche
 Intelligenz GmbH (DFKI) auf und wird unter der Apache License, Version 2.0, bereitgestellt. Sie
@@ -30,8 +30,8 @@ Diese Nutzungsbedingungen treten neben die Apache License, Version 2.0 (nachfolg
 „Apache-2.0-Lizenz“). Sie konkretisieren die Bereitstellung durch Andreas Nahrgang (nachfolgend
 „Anbieter“) und ergänzen die Apache-2.0-Lizenz im Verhältnis zum Nutzer nach österreichischem
 Recht; die lizenzrechtliche Einräumung der Nutzungsrechte richtet sich unverändert nach der
-Apache-2.0-Lizenz. DFKI ist Urheber des Upstream-Projekts, nicht Anbieter dieser Enterprise-
-Fassung; eine Veröffentlichung, Förderung oder Billigung durch DFKI wird nicht behauptet.
+Apache-2.0-Lizenz. DFKI ist Urheber des Upstream-Projekts, nicht Anbieter von ai browser protect;
+eine Veröffentlichung, Förderung oder Billigung durch DFKI wird nicht behauptet.
 
 ### § 1 Geltungsbereich und Verhältnis zur Apache-2.0-Lizenz
 
@@ -41,7 +41,7 @@ Software herunterlädt, installiert oder verwendet.
 
 (2) Die Software wird unter der Apache-2.0-Lizenz lizenziert. Der vollständige Lizenztext ist
 dem Quellcode-Repository beigefügt und unter
-https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets abrufbar. Die
+https://github.com/andreasnahrgang/ai-browser-protect abrufbar. Die
 Nutzungsrechte an der Software ergeben sich ausschließlich aus der Apache-2.0-Lizenz.
 
 (3) Diese Nutzungsbedingungen lassen die Rechte des Nutzers aus der Apache-2.0-Lizenz unberührt.
@@ -54,7 +54,7 @@ Vertragsbestandteil.
 
 ### § 2 Gegenstand und Funktionsumfang der Software
 
-(1) Privacy Guardrail überprüft eingegebenen Text lokal auf personenbezogene Daten (PII), wenn
+(1) ai browser protect überprüft eingegebenen Text lokal auf personenbezogene Daten (PII), wenn
 dieser in eine unterstützte KI-Chat-Anwendung eingefügt wird, und ermöglicht es dem Nutzer,
 sensible Textbereiche vor dem Absenden durch stabile Platzhalter zu ersetzen. Die Erkennung
 erfolgt ausschließlich lokal auf dem Gerät des Nutzers; eingefügter Text wird von der Erweiterung
@@ -67,14 +67,14 @@ die lokale Speicherung der Platzhalterzuordnung zur Wiederherstellung in Modella
 
 (3) Die Software ist ein unterstützendes Werkzeug. Sie ist kein Compliance-Werkzeug und kein
 Data-Loss-Prevention-Produkt und ersetzt keine organisatorischen oder rechtlichen
-Schutzmaßnahmen des Nutzers. Die Enterprise-Funktionen (Managed Policy, optionaler Native-
+Schutzmaßnahmen des Nutzers. Die Managed-Policy-Funktionen (Managed Policy, optionaler Native-
 Messaging-Host, lokales Audit-Log, optionale SIEM-Exportfunktion) werden zusätzlich beschrieben
 und sind ohne separat installierte Komponenten nicht verfügbar.
 
 ### § 3 Unterstützte Anwendungen und Systemvoraussetzungen
 
 (1) Die Software unterstützt die KI-Chat-Anwendungen ChatGPT (`chat.openai.com`, `chatgpt.com`),
-Claude (`claude.ai`) und Gemini (`gemini.google.com`). Im Enterprise-Build können
+Claude (`claude.ai`) und Gemini (`gemini.google.com`). Im Managed-Policy-Build können
 Administratoren bis zu 20 weitere HTTPS-Chat-Hosts in der Managed Policy definieren; jeder
 einzelne Origin muss vom Nutzer in den Optionen freigegeben werden. Ein Anspruch auf
 Unterstützung bestimmter Anwendungen, deren Fortbestand oder Kompatibilität mit künftigen
@@ -103,7 +103,7 @@ hängt von Browser, Gerätespeicher und WebGPU-Unterstützung ab.
 
 (3) Die Software wird ausschließlich durch Einfügevorgänge ausgelöst und schützt keinen
 unmittelbar in das Eingabefeld getippten Text, sofern die optionale, standardmäßig
-deaktivierte Enterprise-Einstellung zur Tipp-Überprüfung nicht aktiviert ist.
+deaktivierte Managed-Policy-Einstellung zur Tipp-Überprüfung nicht aktiviert ist.
 Datei-/Bild-Drops, Autofill, Diktat und programmatisches Einfügen sind nicht abgedeckt. Die
 Wiederherstellung von Platzhaltern in Modellantworten beruht auf lokalen Aufzeichnungen und kann
 nicht jeden vom Modell vorgenommenen Umschreibvorgang vollständig abbilden.
@@ -183,7 +183,7 @@ Rechten findet nicht statt.
 
 (2) Marken, Logos und Kennzeichen von DFKI werden durch die Apache-2.0-Lizenz nicht lizenziert
 (vgl. Abschnitt 6 der Apache-2.0-Lizenz). Der Anbieter verwendet DFKI-/DSA-Marken nicht als
-Produkt- oder Herausgeberkennzeichnung der Enterprise-Fassung; die Nennung von DFKI erfolgt
+Produkt- oder Herausgeberkennzeichnung von ai browser protect; die Nennung von DFKI erfolgt
 ausschließlich als sachliche Urheber- und Herkunftsangabe. Eine Nutzung von DFKI-Marken durch
 den Nutzer bedarf der Zustimmung des jeweiligen Rechteinhabers.
 
@@ -192,7 +192,7 @@ den Nutzer bedarf der Zustimmung des jeweiligen Rechteinhabers.
 (1) Die Software ist quelloffen. Der Nutzer kann den Quellcode einsehen, die Erweiterung selbst
 erstellen und die SHA-256-Prüfsumme jedes Releases anhand der dem jeweiligen GitHub-Release
 beigefügten ZIP-Datei verifizieren. Beiträge, Fehlermeldungen und Rückmeldungen sind über
-https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets willkommen.
+https://github.com/andreasnahrgang/ai-browser-protect willkommen.
 
 (2) Stellt der Nutzer auf Grundlage der Apache-2.0-Lizenz eine eigene, abgewandelte oder
 weiterverbreitete Fassung der Software her oder bereit, geschieht dies in seiner eigenen
@@ -215,7 +215,7 @@ Kein eingefügter Text wird durch die Erweiterung an einen Server des Anbieters 
 Transformer-Modell und die Platzhalterzuordnung werden ausschließlich im lokalen Browser-Speicher
 abgelegt. Es findet keine Telemetrie, keine Datenerfassung, kein Benutzerkonto und kein Tracking
 statt. Einzelheiten ergeben sich aus der Datenschutzerklärung:
-https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/blob/main/PRIVACY.md.
+https://github.com/andreasnahrgang/ai-browser-protect/blob/main/PRIVACY.md.
 
 (2) Setzt der Nutzer die Software im Rahmen eigener Verarbeitungsvorgänge ein, ist er hierfür
 datenschutzrechtlich Verantwortlicher im Sinne der DSGVO.
@@ -251,21 +251,21 @@ Delugstraße 9/4/4
 1190 Wien, Österreich
 E-Mail: andreas.nahrgang@gmail.com
 
-Impressum (§ 5 DDG): https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/blob/main/IMPRESSUM.md
+Impressum (§ 5 DDG): https://github.com/andreasnahrgang/ai-browser-protect/blob/main/IMPRESSUM.md
 
-Datenschutzerklärung: https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/blob/main/PRIVACY.md
+Datenschutzerklärung: https://github.com/andreasnahrgang/ai-browser-protect/blob/main/PRIVACY.md
 
-Quellcode & Releases: https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets
+Quellcode & Releases: https://github.com/andreasnahrgang/ai-browser-protect
 
 ## English Translation (For Convenience Only)
 
-Supplementary Terms of Use of Andreas Nahrgang for the software “Privacy Guardrail” and
-“Privacy Guardrail Enterprise” (browser extension). Date: 30 December 2026. Software version:
+Supplementary Terms of Use of Andreas Nahrgang for the software “ai browser protect” (formerly
+“Privacy Guardrail Enterprise”) (browser extension). Date: 30 December 2026. Software version:
 0.7.
 
 ### Preamble
 
-Privacy Guardrail (hereinafter “Software”) is a browser extension for local review of personal
+ai browser protect (hereinafter “Software”) is a browser extension for local review of personal
 data before pasting into supported AI chat applications. The Software builds on the open-source
 Privacy Guardrail project of Deutsches Forschungszentrum für Künstliche Intelligenz GmbH (DFKI)
 and is provided under the Apache License, Version 2.0. It is an assistive tool and not a
@@ -275,7 +275,7 @@ These Terms of Use apply in addition to the Apache License, Version 2.0 (hereina
 License”). They specify provision by Andreas Nahrgang (hereinafter “Provider”) and supplement the
 Apache 2.0 License in the relationship with the user under Austrian law; the licensing of usage
 rights remains governed exclusively by the Apache 2.0 License. DFKI is the author of the upstream
-project, not the provider of this Enterprise version; no publication, sponsorship, or endorsement
+project, not the provider of ai browser protect; no publication, sponsorship, or endorsement
 by DFKI is claimed.
 
 ### § 1 Scope and Relationship to the Apache 2.0 License
@@ -285,7 +285,7 @@ the user. A user is any natural or legal person who downloads, installs, or uses
 
 (2) The Software is licensed under the Apache 2.0 License. The complete license text is included
 in the source code repository and is available at
-https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets. The usage rights
+https://github.com/andreasnahrgang/ai-browser-protect. The usage rights
 to the Software arise exclusively from the Apache 2.0 License.
 
 (3) These Terms of Use do not affect the user's rights under the Apache 2.0 License. If any
@@ -298,7 +298,7 @@ contract.
 
 ### § 2 Subject Matter and Functional Scope of the Software
 
-(1) Privacy Guardrail locally checks text for personal data (PII) when it is pasted into a
+(1) ai browser protect locally checks text for personal data (PII) when it is pasted into a
 supported AI chat application and enables the user to replace sensitive text sections with stable
 placeholders before sending. Detection takes place exclusively locally on the user's device;
 pasted text is not transmitted by the extension to a Provider server.
@@ -309,14 +309,14 @@ with stable placeholders, and locally storing the placeholder mapping for restor
 responses.
 
 (3) The Software is an assistive tool. It is not a compliance tool and not a data loss prevention
-product, and it does not replace organizational or legal safeguards of the user. Enterprise
+product, and it does not replace organizational or legal safeguards of the user. Managed Policy
 features (managed policy, optional native messaging host, local audit log, optional SIEM export)
 are described separately and require separately installed components where applicable.
 
 ### § 3 Supported Applications and System Requirements
 
 (1) The Software supports the AI chat applications ChatGPT (`chat.openai.com`, `chatgpt.com`),
-Claude (`claude.ai`), and Gemini (`gemini.google.com`). In the Enterprise build, administrators
+Claude (`claude.ai`), and Gemini (`gemini.google.com`). In the Managed Policy build, administrators
 may define up to 20 additional HTTPS chat hosts in managed policy; each exact origin must be
 granted by the user in the options page. There is no entitlement to support for specific
 applications, their continued availability, or compatibility with future changes to these
@@ -341,7 +341,7 @@ quality. Detection quality varies by language and depends on browser, device mem
 support.
 
 (3) The Software is triggered by paste operations and does not protect text typed directly into
-the input field unless the optional, default-off Enterprise typing-review setting is enabled.
+the input field unless the optional, default-off Managed Policy typing-review setting is enabled.
 File/image drops, autofill, dictation, and programmatic inserts are not covered. Placeholder
 restoration in model responses relies on local records and cannot fully represent every
 rewording performed by the model.
@@ -419,7 +419,7 @@ extent of the Apache 2.0 License; no further transfer of rights takes place.
 
 (2) Trademarks, logos, and identifiers of DFKI are not licensed under the Apache 2.0 License (see
 Section 6 of the Apache 2.0 License). The Provider does not use DFKI/DSA marks as product or
-publisher branding for the Enterprise version; DFKI is named solely as factual attribution of
+publisher branding for ai browser protect; DFKI is named solely as factual attribution of
 origin. Use of DFKI marks by the user requires the consent of the respective rights holder.
 
 ### § 10 Open Source Availability and Transparency
@@ -427,7 +427,7 @@ origin. Use of DFKI marks by the user requires the consent of the respective rig
 (1) The Software is open source. The user can view the source code, build the extension
 independently, and verify the SHA-256 checksum of each release using the ZIP file attached to the
 respective GitHub Release. Contributions, bug reports, and feedback are welcome via
-https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets.
+https://github.com/andreasnahrgang/ai-browser-protect.
 
 (2) If the user creates or provides a modified or redistributed version of the Software on the
 basis of the Apache 2.0 License, this is done on the user's own responsibility.
@@ -448,7 +448,7 @@ to the user, to the extent the user is responsible for this.
 text is transmitted by the extension to a Provider server. The transformer model and placeholder
 mapping are stored exclusively in local browser storage. There is no telemetry, no data
 collection, no user account, and no tracking. Details are set out in the privacy policy:
-https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/blob/main/PRIVACY.md.
+https://github.com/andreasnahrgang/ai-browser-protect/blob/main/PRIVACY.md.
 
 (2) If the user uses the Software as part of the user's own processing operations, the user is the
 controller within the meaning of the GDPR.
@@ -484,8 +484,8 @@ Delugstraße 9/4/4
 1190 Wien, Austria
 Email: andreas.nahrgang@gmail.com
 
-Impressum / Legal notice (§ 5 DDG): https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/blob/main/IMPRESSUM.md
+Impressum / Legal notice (§ 5 DDG): https://github.com/andreasnahrgang/ai-browser-protect/blob/main/IMPRESSUM.md
 
-Privacy policy: https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/blob/main/PRIVACY.md
+Privacy policy: https://github.com/andreasnahrgang/ai-browser-protect/blob/main/PRIVACY.md
 
-Source code & releases: https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets
+Source code & releases: https://github.com/andreasnahrgang/ai-browser-protect

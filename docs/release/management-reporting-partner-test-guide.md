@@ -2,10 +2,10 @@
 
 # Management-Reporting – Testanleitung für Geschäftspartner
 
-Stand: 17. Dezember 2026 · Privacy Guardrail Enterprise Produktfamilie
+Stand: 17. Dezember 2026 · ai browser protect Produktfamilie
 
 Diese Anleitung zeigt Geschäftspartnern, wie sie das anonymisierte Management-Reporting
-der Privacy Guardrail Enterprise Produktfamilie prüfen können – ausschließlich mit
+der ai browser protect Produktfamilie prüfen können – ausschließlich mit
 synthetischen Fixtures, ohne echte Kunden- oder Personendaten. Die verbindlichen
 Metrik-Definitionen stehen im
 [Management-Reporting-Katalog](../management/management-reporting-katalog.md); der aktuelle
@@ -14,7 +14,7 @@ Umsetzungsstand der Engine in dessen Abschnitt 8. Die Anzeige-Regeln zeigt das
 
 ## 1. Voraussetzungen
 
-- Repository-Checkout von `privacy-guardrail-enterprise`.
+- Repository-Checkout von `ai-browser-protect`.
 - Node.js ≥ 20 und npm.
 - Installierte Abhängigkeiten: im Repo-Root einmalig `npm install`.
 - Ein Terminal im Repo-Root.

@@ -301,7 +301,7 @@ jobs:
 
       - name: Create artifact and checksums
         run: |
-          ARTIFACT="privacy-guardrail-build-${GITHUB_SHA}.zip"
+          ARTIFACT="ai-browser-protect-build-${GITHUB_SHA}.zip"
           zip -r "$ARTIFACT" dist
           sha256sum "$ARTIFACT" > "$ARTIFACT.sha256"
           sha256sum sbom.cyclonedx.json > sbom.cyclonedx.json.sha256
@@ -311,13 +311,13 @@ jobs:
 
       - name: Sign artifact and SBOM (keyless Sigstore)
         run: |
-          ARTIFACT="privacy-guardrail-build-${GITHUB_SHA}.zip"
+          ARTIFACT="ai-browser-protect-build-${GITHUB_SHA}.zip"
           cosign sign-blob --yes --bundle "$ARTIFACT.sigstore.json" "$ARTIFACT"
           cosign sign-blob --yes --bundle "sbom.cyclonedx.json.sigstore.json" sbom.cyclonedx.json
 
       - name: Verify signatures
         run: |
-          ARTIFACT="privacy-guardrail-build-${GITHUB_SHA}.zip"
+          ARTIFACT="ai-browser-protect-build-${GITHUB_SHA}.zip"
           IDENTITY="https://github.com/${GITHUB_REPOSITORY}/.github/workflows/ci.yml@refs/heads/${GITHUB_REF_NAME}"
           cosign verify-blob --bundle "$ARTIFACT.sigstore.json" \
             --certificate-identity "$IDENTITY" \
@@ -331,17 +331,17 @@ jobs:
       - name: Upload build artifact
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: privacy-guardrail-build
+          name: ai-browser-protect-build
           path: |
-            privacy-guardrail-build-*.zip
-            privacy-guardrail-build-*.zip.sha256
-            privacy-guardrail-build-*.zip.sigstore.json
+            ai-browser-protect-build-*.zip
+            ai-browser-protect-build-*.zip.sha256
+            ai-browser-protect-build-*.zip.sigstore.json
           retention-days: 14
 
       - name: Upload SBOM
         uses: actions/upload-artifact@v7.0.2
         with:
-          name: privacy-guardrail-sbom
+          name: ai-browser-protect-sbom
           path: |
             sbom.cyclonedx.json
             sbom.cyclonedx.json.sha256

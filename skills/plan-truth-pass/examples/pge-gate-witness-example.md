@@ -1,5 +1,5 @@
 <!-- doc-face: evidence -->
-# Gate Witness Table — Privacy Guardrail Enterprise (measured 2026-12-22)
+# Gate Witness Table — ai browser protect (measured 2026-12-22)
 
 Ein Gate gilt nur mit externem Zeugen (LOI/NDA/Konversion/CI-Lauf). Eine
 Eigentümerdeklaration ist `SELBSTDEKLARIERT` und kein externer Zeuge.

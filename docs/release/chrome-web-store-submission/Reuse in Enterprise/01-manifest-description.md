@@ -9,7 +9,7 @@
 
 ## Reuse and modification guidance
 
-- The upstream product name `Privacy Guardrail` identifies the DFKI project and public listing. The Enterprise item must use `Privacy Guardrail Enterprise` so the two items stay distinguishable.
+- The upstream product name `Privacy Guardrail` identifies the DFKI project and public listing. The separate Enterprise item must use `ai browser protect` so the two items stay distinguishable.
 - The factual sentence about local detection/review and the assistive-only caveat may be adapted with attribution under Apache-2.0 and the upstream `NOTICE`/`TERMS.md`.
 - Do not keep a DFKI publisher claim in the manifest or listing; attribution belongs in the description/legal block, not the name.
 - Resolved: `manifest.enterprise.json` sets `name`, `description` and `key`, and `scripts/build-manifest.js` allows and validates `description` in the overlay. The Enterprise manifest description is the exact short description, aligned with the dashboard summary.

@@ -1,5 +1,5 @@
 {
-  "name": "Privacy Guardrail Enterprise",
+  "name": "ai browser protect",
   "description": "Local review of personal or company data before pasting into ChatGPT, Claude, or Gemini. Managed policy, no prompt uploads.",
   "permissions": [
     "nativeMessaging",

@@ -1,6 +1,6 @@
-Note for Chrome Web Store review: additional permissions in Privacy Guardrail Enterprise
+Note for Chrome Web Store review: additional permissions in ai browser protect
 
-Privacy Guardrail Enterprise is a separate listing built on the upstream Privacy Guardrail project by DFKI (commit 45fc25af4e12bb38cb2707049e5fadb743b470f3, Apache-2.0). The upstream consumer build uses the required permissions storage, offscreen, tabs, and alarms plus host permissions for four chat sites. The Enterprise build keeps those and adds only the manifest surface needed for customer-managed enterprise deployment:
+ai browser protect is a separate listing built on the upstream Privacy Guardrail project by DFKI (commit 45fc25af4e12bb38cb2707049e5fadb743b470f3, Apache-2.0). The upstream consumer build uses the required permissions storage, offscreen, tabs, and alarms plus host permissions for four chat sites. The Enterprise build keeps those and adds only the manifest surface needed for customer-managed enterprise deployment:
 
 • nativeMessaging (required, Enterprise only): talks to one fixed, customer-installed local helper named com.privacyguardrail.secrets. The helper is not in the Chrome Web Store package, its manifest allowlists only chrome-extension://kbjpjdaankeccmhcpkcleimcmhlahhlk/, and the extension uses chrome.runtime.sendNativeMessage only over the local pipe with Chrome native messaging framing (4-byte length prefix, 1 MiB cap).
 • scripting (required, Enterprise only): used only in src/background/custom-sites.ts to register the extension's two bundled content scripts on custom chat hosts that an administrator lists in managed policy. It is never used for remote code and is never exercised without a policy-listed host and a user grant.

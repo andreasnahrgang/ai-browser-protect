@@ -1,4 +1,4 @@
-Reviewer test instructions for Privacy Guardrail Enterprise
+Reviewer test instructions for ai browser protect
 
 Prerequisites
 • Chrome desktop 111 or newer. No product license, paid plan, purchase, or product account is required. No account system is operated by the publisher and there is no publisher telemetry.

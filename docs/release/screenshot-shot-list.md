@@ -1,6 +1,6 @@
 # Chrome Web Store Screenshot Shot List
 
-Authoritative list of frames to capture for the Privacy Guardrail Enterprise listing. Pair with [`screenshot-script.md`](./screenshot-script.md) (operator workflow and redaction rules) and [`synthetic-prompts.md`](./synthetic-prompts.md) (the synthetic prompt text).
+Authoritative list of frames to capture for the ai browser protect Enterprise listing. Pair with [`screenshot-script.md`](./screenshot-script.md) (operator workflow and redaction rules) and [`synthetic-prompts.md`](./synthetic-prompts.md) (the synthetic prompt text).
 
 All screenshots use real supported sites with synthetic prompts only. The redaction rules in `screenshot-script.md` apply to every frame.
 
@@ -24,7 +24,13 @@ All screenshots use real supported sites with synthetic prompts only. The redact
 | 07 | Popup — Local AI ready | Extension popup against any supported site or blank tab | None | Popup with Local AI ready state, settings entry points, support links. | Hide profile name in popup if shown. |
 | 08 | Popup — Local AI failed with retry | Extension popup (forced via Debug System Check) | None | Popup showing "Local AI failed to load" with retry CTA. | None beyond default redactions. |
 | 09 | Options page — system compatibility | Extension options page | None | System compatibility card showing Local AI status, retry, and degraded states explanation. | None beyond default redactions. |
-| 10 | Support links | Extension popup / options support card | None | Visible "Report issue", "Report security/privacy issue", "Privacy/support" links to the provider's GitHub-hosted docs (`andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets`). Confirms transparency posture. | None beyond default redactions. |
+| 10 | Support links | Extension popup / options support card | None | Visible "Report issue", "Report security/privacy issue", "Privacy/support" links to the provider's GitHub-hosted docs (`andreasnahrgang/ai-browser-protect`; live website links may point to the `andreasnahrgang` profile). Confirms transparency posture. | None beyond default redactions. |
+
+## Current Capture Status (2026-12-30)
+
+- Frames 01–06 and 08 are manual captures and remain pending.
+- Frames 07, 09 and 10 currently in `screenshots/staging/` still show the pre-rename brand/manifest; recapture them from the new Enterprise build after the rename. All three remain pending operator visual signoff.
+- No screenshot is fabricated; no screenshot is committed by default.
 
 ## Optional Frames
 

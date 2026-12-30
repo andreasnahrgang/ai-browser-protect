@@ -1,6 +1,6 @@
 <script lang="ts">
   import { createAppModels, tabs } from "./popup-model.svelte";
-  import { isEnterpriseBuild } from "../shared/build-flags";
+  import { isEnterpriseBuild, PRODUCT_NAME } from "../shared/build-flags";
   import DetectTab from "./components/DetectTab.svelte";
   import DFKILogo from "./components/DFKILogo.svelte";
   import PGLogo from "./components/PGLogo.svelte";
@@ -16,13 +16,13 @@
 </script>
 
 <div class="page-frame">
-  <main class="popup-shell" aria-label="Privacy Guardrail popup">
+  <main class="popup-shell" aria-label={`${PRODUCT_NAME} popup`}>
     <header class="shell-header">
       <div class="brand-row">
         <div class="logo-box"><PGLogo size={24} /></div>
         <div class="brand-copy">
           <h1>
-            {#if enterprise}Privacy Guardrail Enterprise{:else}Privacy Guardrail <span class="beta-badge" title="Public beta — features may change">BETA</span>{/if}
+            {#if enterprise}{PRODUCT_NAME}{:else}Privacy Guardrail <span class="beta-badge" title="Public beta — features may change">BETA</span>{/if}
           </h1>
           <p>v{$version} · {$modelLabel}</p>
         </div>

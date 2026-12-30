@@ -69,6 +69,7 @@ module.exports = (_env = {}) => {
   const requirePreparedModel =
     process.env.NER_MODEL_ASSETS_REQUIRED === '1' || _env.requireNerModelAssets === true;
   const enterprise = _env.enterprise === true || _env.enterprise === 'true';
+  const productName = enterprise ? 'ai browser protect' : 'Privacy Guardrail';
 
   return {
     entry: {
@@ -213,6 +214,7 @@ module.exports = (_env = {}) => {
         template: 'src/popup/popup.html',
         filename: 'popup/popup.html',
         chunks: ['popup/popup'],
+        title: productName,
       }),
 
       // Options page HTML
@@ -220,6 +222,7 @@ module.exports = (_env = {}) => {
         template: 'src/options/options.html',
         filename: 'options/options.html',
         chunks: ['options/options'],
+        title: productName,
       }),
 
       // Offscreen HTML
@@ -227,6 +230,7 @@ module.exports = (_env = {}) => {
         template: 'src/offscreen/offscreen.html',
         filename: 'offscreen/offscreen.html',
         chunks: ['offscreen/offscreen'],
+        title: productName,
       }),
 
       // Lightweight passive system-check offscreen HTML

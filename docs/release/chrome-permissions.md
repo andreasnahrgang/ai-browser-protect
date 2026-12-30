@@ -17,7 +17,7 @@ The check fails if the manifest adds unsupported host permissions, restores the 
 The extension ships in two variants:
 
 - **Public build** (`npm run build:ext`) — `manifest.json`, name `Privacy Guardrail`, extension ID `gpjhocajjbfabmaamiabdnnmckfapbkl`. Permissions: `storage`, `offscreen`, `tabs`, `alarms`; fixed host permissions for the four built-in chat sites. No native messaging, no `scripting`, no optional host permissions, and no managed policy schema.
-- **Enterprise build** (`npm run build:ext:enterprise`) — merges `manifest.enterprise.json` on top of `manifest.json`, name `Privacy Guardrail Enterprise`, extension ID `kbjpjdaankeccmhcpkcleimcmhlahhlk`. Adds `nativeMessaging`, `scripting`, optional host permissions `https://*/*`, and the managed policy schema.
+- **Enterprise build** (`npm run build:ext:enterprise`) — merges `manifest.enterprise.json` on top of `manifest.json`, name `ai browser protect`, extension ID `kbjpjdaankeccmhcpkcleimcmhlahhlk`. Adds `nativeMessaging`, `scripting`, optional host permissions `https://*/*`, and the managed policy schema.
 
 | Permission | Variant | Justification |
 |---|---|---|

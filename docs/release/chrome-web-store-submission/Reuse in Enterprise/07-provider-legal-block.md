@@ -23,7 +23,7 @@
 
 - Legal publisher/provider: `Andreas Nahrgang, Delugstraße 9/4/4, 1190 Wien, Austria`, contact `andreas.nahrgang@gmail.com`;
 - Chrome Web Store publisher account: `Andreas Nahrgang`;
-- Enterprise source repository/releases: `https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets`;
+- Enterprise source repository/releases: `https://github.com/andreasnahrgang/ai-browser-protect`;
 - Enterprise privacy policy, terms and support public HTTPS URLs were filled on 2026-12-30 and verified HTTP 200: `https://ai-browser-protect.com/datenschutz.html`, `https://ai-browser-protect.com/terms.html` and `https://ai-browser-protect.com/support.html`. They appear in [detailed-description.md](../public-store-listing/detailed-description.md). The local preview remains at `http://localhost:8080/`.
 
 Where they appear: [detailed-description.md](../public-store-listing/detailed-description.md) and [difference-from-dfki.md](../dfki-difference/difference-from-dfki.md). The published policy must also keep the Limited Use sentence already present in `PRIVACY.md`.
@@ -36,5 +36,5 @@ Where they appear: [detailed-description.md](../public-store-listing/detailed-de
 
 ## Review notes
 
-- Repo-side provider identity and wording are complete; the remaining blocker is publishing the policy/terms/support pages at public HTTPS URLs on the purchased domain.
+- Repo-side provider identity and wording are complete; the public HTTPS pages are live at `https://ai-browser-protect.com/datenschutz.html`, `https://ai-browser-protect.com/terms.html` and `https://ai-browser-protect.com/support.html` (HTTP 200, 2026-12-30). Remaining operator check: verify the links in a private browser window and in Search Console before submitting.
 - No claim in this pack asserts DFKI authorization; only factual upstream attribution under Apache-2.0 is used.

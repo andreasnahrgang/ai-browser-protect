@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from '../../shared/build-flags';
 import type { ThemeSetting } from '../../shared/message-types';
 import { MODAL_STYLES } from './critical-local-ai-modal-styles';
 
@@ -25,7 +26,7 @@ export class CriticalLocalAiModal {
         <section class="pg-critical-modal" role="dialog" aria-modal="true" aria-labelledby="pg-critical-modal-title">
           <h2 class="pg-critical-modal-title" id="pg-critical-modal-title">Local AI detection is off to protect this browser</h2>
           <p class="pg-critical-modal-body">
-            Privacy Guardrail detected critical browser-reported memory and turned off Local AI detection once to reduce the risk of browser slowdowns or freezes.
+            ${PRODUCT_NAME} detected critical browser-reported memory and turned off Local AI detection once to reduce the risk of browser slowdowns or freezes.
           </p>
           <ul class="pg-critical-modal-list">
             <li>Pattern detection remains active for structured personal data.</li>

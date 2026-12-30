@@ -1,5 +1,6 @@
 <script lang="ts">
 	import type { Writable } from 'svelte/store';
+	import { PRODUCT_NAME } from '../../shared/build-flags';
 	import type { CancelDetectionBehavior, Settings } from '../../shared/message-types';
 	import CardHeading from '../../popup/components/CardHeading.svelte';
 
@@ -22,7 +23,7 @@
 		<div class="info">
 			<span class="row-label">When canceling a scan</span>
 			<p class="hint">
-				Choose what Privacy Guardrail does with the pending paste after you explicitly cancel a running scan.
+				Choose what {PRODUCT_NAME} does with the pending paste after you explicitly cancel a running scan.
 				“Paste without checking” bypasses personal-data detection for that paste.
 			</p>
 		</div>

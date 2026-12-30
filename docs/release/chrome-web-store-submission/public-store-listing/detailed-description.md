@@ -1,8 +1,8 @@
-Privacy Guardrail Enterprise — catch personal or company data before it reaches the AI
+ai browser protect — catch personal or company data before it reaches the AI
 
-Privacy Guardrail Enterprise helps organizations review personal or sensitive data in text before it is pasted into a supported AI chat assistant. Detection and review run locally in the browser. The extension itself has no network egress for user content: prompts, responses, detected entities, vault contents, and company rule patterns are not uploaded by the extension.
+ai browser protect helps organizations review personal or sensitive data in text before it is pasted into a supported AI chat assistant. Detection and review run locally in the browser. The extension itself has no network egress for user content: prompts, responses, detected entities, vault contents, and company rule patterns are not uploaded by the extension.
 
-Privacy Guardrail Enterprise builds on the open-source Privacy Guardrail project developed at the German Research Center for Artificial Intelligence (DFKI), Data Science and its Applications research department (upstream commit `45fc25af4e12bb38cb2707049e5fadb743b470f3`). DFKI is credited as the upstream author under the Apache License 2.0. This Enterprise listing is separate from the DFKI public extension listing and does not claim DFKI publishing, sponsorship, or endorsement.
+ai browser protect builds on the open-source Privacy Guardrail project developed at the German Research Center for Artificial Intelligence (DFKI), Data Science and its Applications research department (upstream commit `45fc25af4e12bb38cb2707049e5fadb743b470f3`). DFKI is credited as the upstream author under the Apache License 2.0. This Enterprise listing is separate from the DFKI public extension listing and does not claim DFKI publishing, sponsorship, or endorsement.
 
 Detection is assistive. It can miss or misclassify content, and it is not a compliance product, a data loss prevention (DLP) product, or a certification of any framework. Always review the final text before sending it.
 
@@ -49,7 +49,7 @@ PRIVACY POSTURE
 
 SYSTEM REQUIREMENTS
 
-Privacy Guardrail runs a transformer NER model directly in your browser when Local AI is enabled, which is demanding. Please review these requirements before installing:
+ai browser protect runs a transformer NER model directly in your browser when Local AI is enabled, which is demanding. Please review these requirements before installing:
 
 • Browser: Google Chrome desktop 111 or newer. Chrome desktop stable is the supported target; other Chromium browsers and mobile Chrome are not officially supported in this release.
 • Recommended for Local AI: at least 16 GB of system RAM and a WebGPU-capable GPU for smooth, responsive detection.
@@ -61,7 +61,7 @@ Privacy Guardrail runs a transformer NER model directly in your browser when Loc
 
 KNOWN LIMITATIONS — PLEASE READ
 
-Privacy Guardrail Enterprise is an assistive tool, not a compliance or data loss prevention (DLP) product. It holds no ISO 27001, ISO 42001, EU AI Act, KRITIS/BSI, or other certification, and it is not a replacement for a network DLP, CASB, or proxy.
+ai browser protect is an assistive tool, not a compliance or data loss prevention (DLP) product. It holds no ISO 27001, ISO 42001, EU AI Act, KRITIS/BSI, or other certification, and it is not a replacement for a network DLP, CASB, or proxy.
 
 • Detection can miss sensitive content (false negatives) and can flag harmless text (false positives). Always review the suggestions before sending.
 • Short names, ambiguous words, code blocks, tables, and unusual formatting reduce detection quality.
@@ -76,20 +76,20 @@ Privacy Guardrail Enterprise is an assistive tool, not a compliance or data loss
 
 OPEN SOURCE, ATTRIBUTION & LICENSES
 
-Privacy Guardrail Enterprise builds on the upstream Privacy Guardrail project by DFKI, commit `45fc25af4e12bb38cb2707049e5fadb743b470f3`. The upstream project is licensed under the Apache License, Version 2.0. Its NOTICE file and supplementary Terms of Use (`TERMS.md`) contain attribution and additional terms; the DFKI name, DFKI logo, Privacy Guardrail name, and project logos are not licensed under Apache-2.0 except as required for reasonable and customary use in describing the origin of the work and reproducing the NOTICE file. Third-party software, runtime assets, model assets, fonts, and browser platform components remain under their own licenses as listed in THIRD_PARTY_NOTICES.md.
+ai browser protect builds on the upstream Privacy Guardrail project by DFKI, commit `45fc25af4e12bb38cb2707049e5fadb743b470f3`. The upstream project is licensed under the Apache License, Version 2.0. Its NOTICE file and supplementary Terms of Use (`TERMS.md`) contain attribution and additional terms; the DFKI name, DFKI logo, Privacy Guardrail name, and project logos are not licensed under Apache-2.0 except as required for reasonable and customary use in describing the origin of the work and reproducing the NOTICE file. Third-party software, runtime assets, model assets, fonts, and browser platform components remain under their own licenses as listed in THIRD_PARTY_NOTICES.md.
 
-DFKI is an upstream attribution only. This Enterprise listing does not claim that DFKI publishes, sponsors, or endorses Privacy Guardrail Enterprise.
+DFKI is an upstream attribution only. This Enterprise listing does not claim that DFKI publishes, sponsors, or endorses ai browser protect.
 
 PROVIDER & LEGAL NOTICE
 
-Legal publisher / provider for Privacy Guardrail Enterprise: Andreas Nahrgang, Delugstraße 9/4/4, 1190 Wien, Austria; contact: andreas.nahrgang@gmail.com
+Legal publisher / provider for ai browser protect: Andreas Nahrgang, Delugstraße 9/4/4, 1190 Wien, Austria; contact: andreas.nahrgang@gmail.com
 
 Chrome Web Store developer / publisher account: Andreas Nahrgang
 
 • Enterprise privacy policy: https://ai-browser-protect.com/datenschutz.html
 • Enterprise terms of use: https://ai-browser-protect.com/terms.html
 • Enterprise support: https://ai-browser-protect.com/support.html
-• Enterprise source code / releases: https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets
+• Enterprise source code / releases: https://github.com/andreasnahrgang/ai-browser-protect
 • Upstream Privacy Guardrail by DFKI (attribution only): https://github.com/dfki-dsa/pii-guardrail-browser-extension
 • Upstream Privacy Guardrail privacy policy: https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/PRIVACY.md
 • Upstream Privacy Guardrail legal notice / Impressum: https://github.com/dfki-dsa/pii-guardrail-browser-extension/blob/main/IMPRESSUM.md

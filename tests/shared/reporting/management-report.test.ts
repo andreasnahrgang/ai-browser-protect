@@ -102,5 +102,22 @@ describe('management report', () => {
     expect(html).toContain('ε 0.10');
     expect(html).toContain('k = 20');
     expect(html).toContain('Aktive Installationen');
+    expect(html).toContain('<h2>Privacy Guardrail</h2>');
+  });
+
+  test('uses the Enterprise display name in the report heading', () => {
+    (globalThis as any).__ENTERPRISE__ = true;
+    jest.resetModules();
+    try {
+      const enterprise = require('../../../src/shared/reporting/management-report');
+      const report = enterprise.buildManagementReport(
+        [{ metricId: 'installations_active', variant: 'browser', value: 3 }],
+        { random: fixed(0.5) },
+      );
+      expect(enterprise.renderManagementReport(report)).toContain('<h2>ai browser protect</h2>');
+    } finally {
+      delete (globalThis as any).__ENTERPRISE__;
+      jest.resetModules();
+    }
   });
 });

@@ -13,3 +13,13 @@ The DFKI name, DFKI logo, Privacy Guardrail name, and project logos are not
 licensed under the Apache License, Version 2.0, except as required for
 reasonable and customary use in describing the origin of the work and
 reproducing this NOTICE file.
+
+## Modifications
+
+This distribution is a modified version of the Privacy Guardrail project,
+prepared by Andreas Nahrgang and distributed as ai browser protect (formerly
+Privacy Guardrail Enterprise). It is not the original Privacy Guardrail
+project. Changes were made. In accordance with section 4(b) of the Apache
+License, Version 2.0, this distribution and the modified files carry notices
+that the files were changed. DFKI is credited as the upstream author only and
+does not publish, sponsor, or endorse this modified version.

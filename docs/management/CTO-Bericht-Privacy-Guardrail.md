@@ -212,7 +212,7 @@ Der USP ist nicht „wir haben Custom Regexes" – das bieten Cloud-DLP-Suiten a
 
 ## 5. Produktdefizite und Schwächen gegenüber dem Wettbewerb
 
-### 5.1 Privacy Guardrail Enterprise
+### 5.1 ai browser protect
 
 - **Erkennungsqualität:** ein NER-Modell, kleine Modellgröße, nicht zertifizierter Recall; drei parallele Threshold-Systeme mit widersprüchlichen Defaults (`feedback.ts`, `sensitivity-resolver.ts`, `labels.ts`).
 - **Abdeckung:** vier gebündelte Sites; Tippen nur über die optionale Typing-Review (Standard: aus; ADR 0020), Datei-/Bild-Drag&Drop und programmatische Inserts offen; Paste, Text-Drag&Drop und strukturierte Tabellen im Paste-/Drop-Pfad geprüft ([bypass-resistance.md](../security/bypass-resistance.md), [capability-matrix.md](../status/capability-matrix.md)).

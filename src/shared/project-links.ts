@@ -1,7 +1,7 @@
-import { isEnterpriseBuild } from './build-flags';
+import { isEnterpriseBuild, PRODUCT_NAME } from './build-flags';
 
 export const PUBLIC_PROJECT_REPO_URL = isEnterpriseBuild()
-  ? 'https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets'
+  ? 'https://github.com/andreasnahrgang/ai-browser-protect'
   : 'https://github.com/dfki-dsa/pii-guardrail-browser-extension';
 
 export const PUBLIC_PROJECT_LINKS = {
@@ -35,7 +35,7 @@ export const SECURITY_SUPPORT_EMAIL = isEnterpriseBuild()
  * Kept in sync with PRIVACY.md §15, the store listing, and the README.
  */
 export const LIMITS_DISCLAIMER =
-  'Privacy Guardrail is assistive only and can miss or mis-flag sensitive content. Always review text before you send it.';
+  `${PRODUCT_NAME} is assistive only and can miss or mis-flag sensitive content. Always review text before you send it.`;
 
 /**
  * EU AI Act Art. 50 transparency notice. Surfaced wherever Local AI is

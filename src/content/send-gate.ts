@@ -1,5 +1,6 @@
 import type { ComposerSnapshot } from './composer-observer';
 import type { PiiSpan, TypingReviewMode } from '../shared/message-types';
+import { PRODUCT_NAME } from '../shared/build-flags';
 import { composedTarget, isPlausibleComposerTarget } from './paste-target';
 
 /**
@@ -519,7 +520,7 @@ export class SendGate {
     const now = this.now();
     if (now - this.lastUnprotectedHintAt < UNPROTECTED_HINT_INTERVAL_MS) return;
     this.lastUnprotectedHintAt = now;
-    this.deps.hint?.('Privacy Guardrail could not find this message box \u2014 not protected');
+    this.deps.hint?.(`${PRODUCT_NAME} could not find this message box \u2014 not protected`);
   }
 }
 

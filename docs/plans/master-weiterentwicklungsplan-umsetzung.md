@@ -540,3 +540,9 @@ Ich bestätige, dass ich die Befunde (Abschnitt 3/4), die Wellenlogik (Abschnitt
 **Freigabe:** ____________________ · **Datum:** ____________ · **Auflagen/Anmerkungen:** ____________________
 
 **Formalsignatur Eigentümer:** Name: ______, Datum: ______ (nachzutragen; operative Freigabe per Mandat 28.12. wirksam)
+
+---
+
+> **Naming note (2026-12-30):** Repository renamed to `andreasnahrgang/ai-browser-protect`; product
+> formerly Privacy Guardrail Enterprise is now ai browser protect. Historical plan text is kept
+> unchanged.

@@ -1,4 +1,6 @@
 <script lang="ts">
+	import { PRODUCT_NAME } from '../../shared/build-flags';
+
 	let { size = 26, gradId = 'pg-logo' } = $props<{
 		size?: number;
 		gradId?: string;
@@ -14,7 +16,7 @@
 	viewBox="0 0 432 549.837"
 	class="pg-logo"
 	role="img"
-	aria-label="Privacy Guardrail"
+	aria-label={PRODUCT_NAME}
 >
 	<defs>
 		<linearGradient

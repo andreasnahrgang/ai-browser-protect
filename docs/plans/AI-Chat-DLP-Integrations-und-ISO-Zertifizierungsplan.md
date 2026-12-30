@@ -1062,7 +1062,7 @@ Die Spannweite ist bewusst breit: Sie hängt davon ab, wie viel Dokumentation un
 
 ### A.1 Angelegte Issues
 
-Alle 46 Arbeitspakete sind im privaten Repo `andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets` angelegt (Stand 2026-11-26). Maschinenlesbare Zuordnung: `~/.opencode/plan/workpackage-map.json`.
+Alle 46 Arbeitspakete sind im privaten Repo `andreasnahrgang/ai-browser-protect` angelegt (Stand 2026-11-26). Maschinenlesbare Zuordnung: `~/.opencode/plan/workpackage-map.json`.
 
 | Track | Issues | Anzahl |
 |---|---|---|
@@ -1193,3 +1193,9 @@ Der Backlog ist nur dann belastbar, wenn Issues und Plan nicht auseinanderlaufen
 - NIS2 — Risikomanagement- und Meldepflichten.
 
 **Hinweis:** Normtexte sind kostenpflichtig und nicht im Repository enthalten. Die Zertifizierungsstelle prüft die tatsächliche Umsetzung, nicht die Existenz dieses Plans.
+
+---
+
+> **Naming note (2026-12-30):** Repository renamed to `andreasnahrgang/ai-browser-protect`; product
+> formerly Privacy Guardrail Enterprise is now ai browser protect. Historical plan text is kept
+> unchanged.

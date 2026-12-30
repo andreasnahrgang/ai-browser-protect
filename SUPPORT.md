@@ -6,7 +6,7 @@ and the supported sites listed below.
 ## Public Support
 
 Use GitHub Issues at
-https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues for:
+https://github.com/andreasnahrgang/ai-browser-protect/issues for:
 
 - bugs
 - supported-site compatibility reports

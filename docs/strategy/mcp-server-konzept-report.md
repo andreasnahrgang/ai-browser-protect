@@ -1,5 +1,5 @@
 <!-- doc-face: internal -->
-# MCP-Server für Privacy Guardrail Enterprise — Konzept-Report
+# MCP-Server für ai browser protect — Konzept-Report
 
 | Field | Value |
 |---|---|

@@ -1,6 +1,6 @@
-# Privacy Guardrail
+# ai browser protect
 
-Local PII review for AI chat, with optional enterprise policy and company rules.
+Local PII review for AI chat, with optional enterprise policy and company rules. ai browser protect is the enterprise build (formerly Privacy Guardrail Enterprise); the public build and the upstream project by DFKI remain named Privacy Guardrail.
 
 > **Status: public beta, assistive tool.** Privacy Guardrail helps you find, review, and replace
 > personal data before you paste it into a supported AI chat. It is **not a compliance product**
@@ -93,12 +93,12 @@ Extension IDs are fixed by each manifest key:
 
 - Public build (`manifest.json`, name `Privacy Guardrail`):
   `gpjhocajjbfabmaamiabdnnmckfapbkl`
-- Enterprise build (`manifest.enterprise.json`, name `Privacy Guardrail Enterprise`):
+- Enterprise build (`manifest.enterprise.json`, name `ai browser protect`):
   `kbjpjdaankeccmhcpkcleimcmhlahhlk`
 
 Enterprise deployments and policy paths use the Enterprise ID. Build the
 Enterprise release with `npm run package:release:enterprise` (produces
-`release/privacy-guardrail-enterprise-0.7.0.zip` and `.sha256`). See
+`release/ai-browser-protect-enterprise-0.7.0.zip` and `.sha256`). See
 [docs/release/extension-id.md](docs/release/extension-id.md).
 
 ### Development
@@ -316,7 +316,7 @@ summarizes the current state. The claim matrix is authoritative.
 ## License
 
 The repository is licensed under the **Apache License, Version 2.0**. See [LICENSE](LICENSE) and
-[NOTICE](NOTICE).
+[NOTICE](NOTICE). ai browser protect is a modified version of the Privacy Guardrail project by DFKI; changes were made, and DFKI does not publish, sponsor, or endorse this modified version.
 
 The public core is open source under Apache-2.0. Separately delivered enterprise-only modules and
 services may be offered under commercial terms behind a clear build boundary. The decision is
@@ -327,5 +327,5 @@ Third-party dependencies retain their own licenses. Keep `LICENSE`, `NOTICE`,
 
 ## Support
 
-- **Issues:** [GitHub Issues](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues)
+- **Issues:** [GitHub Issues](https://github.com/andreasnahrgang/ai-browser-protect/issues)
 - **Security and privacy reports:** `andreas.nahrgang@gmail.com` (see [SECURITY.md](SECURITY.md))

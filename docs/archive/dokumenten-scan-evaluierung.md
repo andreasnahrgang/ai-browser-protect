@@ -203,3 +203,8 @@ gekennzeichneter Pre-Scan; Datei-Interceptor nur als separates Produkt.
   (Redaktion muss das Ausgabeformat erhalten)
 - Pilot-Smoke auf echten Accounts, kuratierter Public-Push, DPO-Entscheid
   (#23) — Anwender-Lane, nicht Gegenstand dieser Evaluierung
+
+---
+
+> **Naming note (2026-12-30):** Product formerly Privacy Guardrail Enterprise is now ai browser
+> protect; repository is `andreasnahrgang/ai-browser-protect`. Archive text is kept unchanged.

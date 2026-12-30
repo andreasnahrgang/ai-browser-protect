@@ -2,7 +2,7 @@
 
 | Field | Public build | Enterprise build |
 |---|---|---|
-| Extension name | `Privacy Guardrail` | `Privacy Guardrail Enterprise` |
+| Extension name | `Privacy Guardrail` | `ai browser protect` |
 | Extension ID | `gpjhocajjbfabmaamiabdnnmckfapbkl` | `kbjpjdaankeccmhcpkcleimcmhlahhlk` |
 | Manifest field | `"key"` in `manifest.json` (base64 DER SubjectPublicKeyInfo) | `"key"` in `manifest.enterprise.json` (dedicated key; base64 DER SubjectPublicKeyInfo) |
 | Key type | RSA 2048 | RSA 2048 |
@@ -67,7 +67,7 @@ manifest between both builds.
 - The upstream DFKI live listing (item ID `mcfmihbghefbeeaapopamagaalkbanmp`)
   is separate from this Enterprise item; do not upload over it.
 - Upload the ZIP produced by `npm run package:release:enterprise`
-  (`release/privacy-guardrail-enterprise-<version>.zip` plus `.sha256`) under
+  (`release/ai-browser-protect-enterprise-<version>.zip` plus `.sha256`) under
   the Enterprise item. Use `npm run package:dry-run:enterprise` to inspect the
   contents first.
 

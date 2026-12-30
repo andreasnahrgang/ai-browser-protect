@@ -50,7 +50,7 @@ Deployment state: `release/pg-rules-public-key.pem` is installed as
 endpoints that must trust release-signed packs (the shipped default starter
 key remains unchanged), and the `PG_RULES_SIGNING_KEY` / `PG_RULES_PUBLIC_KEY`
 GitHub Actions secrets are configured on
-`andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets` for
+`andreasnahrgang/ai-browser-protect` for
 `.github/workflows/build-company-secrets.yml`.
 
 ## Policy bundle key
@@ -75,7 +75,7 @@ npm run admin -- verify-bundle <bundle-path>.json --last-counter <last-counter>
 ```
 
 Deployment state: `PG_POLICY_PUBLIC_KEY` is configured as a GitHub Actions
-secret on `andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets` so the
+secret on `andreasnahrgang/ai-browser-protect` so the
 production host package embeds the key and fails closed on unsigned policy.
 `PG_POLICY_SIGNING_KEY` stays offline on the custodian's workstation; policy
 bundles are signed as an operator release step, not in the extension package.

@@ -3,7 +3,7 @@
 
 ## Produktsuite im Überblick (Stand 17.12.2026)
 
-Privacy Guardrail Enterprise ist eine Produktfamilie mit gemeinsamem Erkennungskern, nicht ein einzelnes Browser-Tool. Fünf Produktlinien sind heute relevant; KI Blocker ist ein eigenes Produkt außerhalb der ADR-0017-Varianten:
+ai browser protect ist eine Produktfamilie mit gemeinsamem Erkennungskern, nicht ein einzelnes Browser-Tool. Fünf Produktlinien sind heute relevant; KI Blocker ist ein eigenes Produkt außerhalb der ADR-0017-Varianten:
 
 ### 1. Privacy Guardrail Browser-Extension (Leitvariante V1)
 

@@ -137,8 +137,8 @@ describe('release version tooling', () => {
     for (const fileName of [
       'privacy-guardrail-0.2.0.zip',
       'privacy-guardrail-0.2.0.sha256',
-      'privacy-guardrail-enterprise-0.2.0.zip',
-      'privacy-guardrail-enterprise-0.2.0.sha256',
+      'ai-browser-protect-enterprise-0.2.0.zip',
+      'ai-browser-protect-enterprise-0.2.0.sha256',
     ]) {
       fs.writeFileSync(path.join(tempRoot, 'release', fileName), 'fixture');
     }
@@ -151,16 +151,16 @@ describe('release version tooling', () => {
   test('checks release archive and checksum names when present', () => {
     fs.mkdirSync(path.join(tempRoot, 'release'));
     fs.writeFileSync(path.join(tempRoot, 'release', 'privacy-guardrail-0.1.0.zip'), 'zip');
-    fs.writeFileSync(path.join(tempRoot, 'release', 'privacy-guardrail-enterprise-0.1.0.sha256'), 'checksum');
+    fs.writeFileSync(path.join(tempRoot, 'release', 'ai-browser-protect-enterprise-0.1.0.sha256'), 'checksum');
     fs.writeFileSync(path.join(tempRoot, 'release', 'privacy-guardrail-latest.sha256'), 'checksum');
 
     const result = checkVersion({ rootDir: tempRoot, expectedVersion: '0.2.0' });
 
     expect(result.errors).toEqual(
       expect.arrayContaining([
+        'release/ai-browser-protect-enterprise-0.1.0.sha256 carries version 0.1.0; expected 0.2.0.',
         'release/privacy-guardrail-0.1.0.zip carries version 0.1.0; expected 0.2.0.',
-        'release/privacy-guardrail-enterprise-0.1.0.sha256 carries version 0.1.0; expected 0.2.0.',
-        'release/privacy-guardrail-latest.sha256 must be named privacy-guardrail-0.2.0.zip or .sha256, or privacy-guardrail-enterprise-0.2.0.zip or .sha256.',
+        'release/privacy-guardrail-latest.sha256 must be named privacy-guardrail-0.2.0.zip or .sha256, or ai-browser-protect-enterprise-0.2.0.zip or .sha256.',
       ])
     );
   });
@@ -168,14 +168,14 @@ describe('release version tooling', () => {
   test('rejects dev-suffixed public and enterprise release files', () => {
     fs.mkdirSync(path.join(tempRoot, 'release'));
     fs.writeFileSync(path.join(tempRoot, 'release', 'privacy-guardrail-0.2.0-dev.zip'), 'zip');
-    fs.writeFileSync(path.join(tempRoot, 'release', 'privacy-guardrail-enterprise-0.2.0-dev.sha256'), 'checksum');
+    fs.writeFileSync(path.join(tempRoot, 'release', 'ai-browser-protect-enterprise-0.2.0-dev.sha256'), 'checksum');
 
     const result = checkVersion({ rootDir: tempRoot, expectedVersion: '0.2.0' });
 
     expect(result.errors).toEqual(
       expect.arrayContaining([
-        'release/privacy-guardrail-0.2.0-dev.zip must be named privacy-guardrail-0.2.0.zip or .sha256, or privacy-guardrail-enterprise-0.2.0.zip or .sha256.',
-        'release/privacy-guardrail-enterprise-0.2.0-dev.sha256 must be named privacy-guardrail-0.2.0.zip or .sha256, or privacy-guardrail-enterprise-0.2.0.zip or .sha256.',
+        'release/ai-browser-protect-enterprise-0.2.0-dev.sha256 must be named privacy-guardrail-0.2.0.zip or .sha256, or ai-browser-protect-enterprise-0.2.0.zip or .sha256.',
+        'release/privacy-guardrail-0.2.0-dev.zip must be named privacy-guardrail-0.2.0.zip or .sha256, or ai-browser-protect-enterprise-0.2.0.zip or .sha256.',
       ])
     );
   });

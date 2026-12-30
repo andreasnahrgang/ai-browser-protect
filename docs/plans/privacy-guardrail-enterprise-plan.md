@@ -8,7 +8,7 @@
 | Branch / Stand | `main`, getrackt gegen `b2b/main`; letzter Commit `d44f932` |
 | Baseline | Public Beta `0.5.0` + B2B-Commit `e9373ed` + uncommitteter Refactor |
 | Datum | 2026-11-26 |
-| Status | **Backlog angelegt** (125 Issues, #3-#127) in [andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets). Phase 0 gestartet. |
+| Status | **Backlog angelegt** (125 Issues, #3-#127) in [andreasnahrgang/ai-browser-protect](https://github.com/andreasnahrgang/ai-browser-protect). Phase 0 gestartet. |
 | Ziel | Vom assistiven Public-Beta-Plugin zur enterprisefähigen, administrierbaren und auditierbaren Lösung |
 
 > **Interpretation „Pfeil“:** Jeder Datenfluss/Pfeil in den Architekturdiagrammen (README, `docs/ARCHITECTURE.md` (internes, nicht versioniertes Dokument)) sowie jedes Modul und jede Dokumentationsaussage wurde gegen den Code geprüft.
@@ -889,7 +889,7 @@ gh issue create --repo "$REPO" \
 
 ### 6.7 Angelegte Issues (2026-11-26)
 
-**Repository:** [andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets) (privat)
+**Repository:** [andreasnahrgang/ai-browser-protect](https://github.com/andreasnahrgang/ai-browser-protect) (privat)
 **Gesamt:** 125 Issues — 11 Epics, 12 P0-Blocker, 102 Features
 **Erzeugt mit:** `~/.opencode/plan/issue-backlog.mjs`
 **Maschinenlesbare Zuordnung:** `~/.opencode/plan/issue-map.json`
@@ -898,141 +898,141 @@ gh issue create --repo "$REPO" \
 
 | Issue | Epic |
 |---|---|
-| [#3](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/3) | [Epic 0] Stabilisierung und Wahrheitsabgleich |
-| [#4](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/4) | [Epic 1] P0-Blocker: Policy, Permissions, Rules, NMH |
-| [#5](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/5) | [Epic 2] Policy- und Rule-Plattform |
-| [#6](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/6) | [Epic 3] Audit, SIEM und Observability |
-| [#7](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/7) | [Epic 4] Enforcement und Coverage |
-| [#8](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/8) | [Epic 5] Crypto und Data Protection |
-| [#9](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/9) | [Epic 6] Deployment und Lifecycle |
-| [#10](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/10) | [Epic 7] Qualitaet und Security Engineering |
-| [#11](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/11) | [Epic 8] Compliance, Legal und Commercial |
-| [#12](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/12) | [Epic 9] Dokumentation und Support |
-| [#13](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/13) | [Epic 10] Pilot und GA |
+| [#3](https://github.com/andreasnahrgang/ai-browser-protect/issues/3) | [Epic 0] Stabilisierung und Wahrheitsabgleich |
+| [#4](https://github.com/andreasnahrgang/ai-browser-protect/issues/4) | [Epic 1] P0-Blocker: Policy, Permissions, Rules, NMH |
+| [#5](https://github.com/andreasnahrgang/ai-browser-protect/issues/5) | [Epic 2] Policy- und Rule-Plattform |
+| [#6](https://github.com/andreasnahrgang/ai-browser-protect/issues/6) | [Epic 3] Audit, SIEM und Observability |
+| [#7](https://github.com/andreasnahrgang/ai-browser-protect/issues/7) | [Epic 4] Enforcement und Coverage |
+| [#8](https://github.com/andreasnahrgang/ai-browser-protect/issues/8) | [Epic 5] Crypto und Data Protection |
+| [#9](https://github.com/andreasnahrgang/ai-browser-protect/issues/9) | [Epic 6] Deployment und Lifecycle |
+| [#10](https://github.com/andreasnahrgang/ai-browser-protect/issues/10) | [Epic 7] Qualitaet und Security Engineering |
+| [#11](https://github.com/andreasnahrgang/ai-browser-protect/issues/11) | [Epic 8] Compliance, Legal und Commercial |
+| [#12](https://github.com/andreasnahrgang/ai-browser-protect/issues/12) | [Epic 9] Dokumentation und Support |
+| [#13](https://github.com/andreasnahrgang/ai-browser-protect/issues/13) | [Epic 10] Pilot und GA |
 
 #### P0-Blocker
 
 | Issue | Blocker |
 |---|---|
-| [#14](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/14) | [P0-01] Manifest: Permissions, Managed Schema und stabile ID |
-| [#15](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/15) | [P0-02] Managed Policy laden, validieren und erzwingen |
-| [#16](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/16) | [P0-03] Managed-Policy-Schema auf Chrome-JSON-Schema umstellen |
-| [#17](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/17) | [P0-04] Company Secrets nach Offscreen-Restart rehydrieren |
-| [#18](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/18) | [P0-05] Native Messaging Host haerten und signieren |
-| [#19](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/19) | [P0-06] Dokumentation bereinigen und Claim-Matrix einfuehren |
-| [#20](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/20) | [P0-07] Company-Secrets-, Policy- und NMH-Tests |
-| [#21](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/21) | [P0-08] CI/CD-Baseline mit Tests, Build und Security-Scans |
-| [#22](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/22) | [P0-09] Audit-Log implementieren oder Claims entfernen |
-| [#23](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/23) | [P0-10] Vault-Verschluesselung und Privacy-Boundary aktualisieren |
-| [#24](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/24) | [P0-11] URL-Origin-Pruefung haerten |
-| [#25](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/25) | [P0-12] Protected/Unprotected-Status und Fail-closed-Warnungen |
+| [#14](https://github.com/andreasnahrgang/ai-browser-protect/issues/14) | [P0-01] Manifest: Permissions, Managed Schema und stabile ID |
+| [#15](https://github.com/andreasnahrgang/ai-browser-protect/issues/15) | [P0-02] Managed Policy laden, validieren und erzwingen |
+| [#16](https://github.com/andreasnahrgang/ai-browser-protect/issues/16) | [P0-03] Managed-Policy-Schema auf Chrome-JSON-Schema umstellen |
+| [#17](https://github.com/andreasnahrgang/ai-browser-protect/issues/17) | [P0-04] Company Secrets nach Offscreen-Restart rehydrieren |
+| [#18](https://github.com/andreasnahrgang/ai-browser-protect/issues/18) | [P0-05] Native Messaging Host haerten und signieren |
+| [#19](https://github.com/andreasnahrgang/ai-browser-protect/issues/19) | [P0-06] Dokumentation bereinigen und Claim-Matrix einfuehren |
+| [#20](https://github.com/andreasnahrgang/ai-browser-protect/issues/20) | [P0-07] Company-Secrets-, Policy- und NMH-Tests |
+| [#21](https://github.com/andreasnahrgang/ai-browser-protect/issues/21) | [P0-08] CI/CD-Baseline mit Tests, Build und Security-Scans |
+| [#22](https://github.com/andreasnahrgang/ai-browser-protect/issues/22) | [P0-09] Audit-Log implementieren oder Claims entfernen |
+| [#23](https://github.com/andreasnahrgang/ai-browser-protect/issues/23) | [P0-10] Vault-Verschluesselung und Privacy-Boundary aktualisieren |
+| [#24](https://github.com/andreasnahrgang/ai-browser-protect/issues/24) | [P0-11] URL-Origin-Pruefung haerten |
+| [#25](https://github.com/andreasnahrgang/ai-browser-protect/issues/25) | [P0-12] Protected/Unprotected-Status und Fail-closed-Warnungen |
 
 #### Feature-Issues
 
 | Feature | Issue | Prio | Phase | Area |
 |---|---|---|---|---|
-| A1 | [#26](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/26) | P0 | 1 | policy |
-| A2 | [#27](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/27) | P0 | 1 | policy |
-| A3 | [#28](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/28) | P1 | 1 | policy |
-| A4 | [#29](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/29) | P1 | 1 | policy |
-| A5 | [#30](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/30) | P1 | 2 | policy |
-| A6 | [#31](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/31) | P1 | 2 | policy |
-| A7 | [#32](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/32) | P1 | 2 | policy |
-| A8 | [#33](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/33) | P1 | 2 | policy |
-| A9 | [#34](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/34) | P1 | 3 | policy |
-| A10 | [#35](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/35) | P2 | 2 | policy |
-| B1 | [#36](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/36) | P0 | 1 | rules |
-| B2 | [#37](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/37) | P1 | 2 | rules |
-| B3 | [#38](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/38) | P0 | 2 | rules |
-| B4 | [#39](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/39) | P1 | 2 | rules |
-| B5 | [#40](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/40) | P0 | 1 | rules |
-| B6 | [#41](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/41) | P1 | 2 | rules |
-| B7 | [#42](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/42) | P1 | 2 | rules |
-| B8 | [#43](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/43) | P1 | 2 | rules |
-| B9 | [#44](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/44) | P1 | 2 | rules |
-| B10 | [#45](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/45) | P2 | 2 | rules |
-| C1 | [#46](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/46) | P0 | 3 | audit |
-| C2 | [#47](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/47) | P0 | 3 | audit |
-| C3 | [#48](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/48) | P1 | 3 | audit |
-| C4 | [#49](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/49) | P1 | 3 | audit |
-| C5 | [#50](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/50) | P1 | 3 | audit |
-| C6 | [#51](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/51) | P1 | 3 | audit |
-| C7 | [#52](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/52) | P2 | 3 | audit |
-| C8 | [#53](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/53) | P1 | 3 | audit |
-| C9 | [#54](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/54) | P1 | 3 | audit |
-| D1 | [#55](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/55) | P1 | 4 | enforcement |
-| D2 | [#56](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/56) | P1 | 4 | enforcement |
-| D3 | [#57](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/57) | P0 | 4 | enforcement |
-| D4 | [#58](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/58) | P1 | 4 | enforcement |
-| D5 | [#59](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/59) | P0 | 4 | enforcement |
-| D6 | [#60](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/60) | P1 | 4 | enforcement |
-| D7 | [#61](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/61) | P1 | 4 | enforcement |
-| D8 | [#62](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/62) | P1 | 4 | enforcement |
-| D9 | [#63](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/63) | P2 | 4 | enforcement |
-| E1 | [#64](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/64) | P0 | 5 | crypto |
-| E2 | [#65](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/65) | P1 | 5 | crypto |
-| E3 | [#66](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/66) | P1 | 5 | crypto |
-| E4 | [#67](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/67) | P1 | 5 | crypto |
-| E5 | [#68](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/68) | P0 | 5 | crypto |
-| F1 | [#69](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/69) | P1 | 6 | deployment |
-| F2 | [#70](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/70) | P1 | 6 | deployment |
-| F3 | [#71](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/71) | P1 | 6 | deployment |
-| F4 | [#72](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/72) | P0 | 6 | deployment |
-| F5 | [#73](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/73) | P1 | 6 | deployment |
-| F6 | [#74](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/74) | P1 | 6 | deployment |
-| F7 | [#75](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/75) | P1 | 6 | deployment |
-| F8 | [#76](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/76) | P2 | 6 | deployment |
-| G1 | [#77](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/77) | P1 | 7 | detection |
-| G2 | [#78](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/78) | P1 | 7 | detection |
-| G3 | [#79](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/79) | P2 | 7 | detection |
-| G4 | [#80](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/80) | P2 | 7 | detection |
-| G5 | [#81](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/81) | P1 | 7 | detection |
-| G6 | [#82](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/82) | P1 | 7 | detection |
-| G7 | [#83](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/83) | P1 | 7 | detection |
-| H1 | [#84](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/84) | P0 | 0 | security |
-| H2 | [#85](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/85) | P0 | 1 | security |
-| H3 | [#86](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/86) | P0 | 7 | security |
-| H4 | [#87](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/87) | P1 | 7 | security |
-| H5 | [#88](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/88) | P0 | 7 | security |
-| H6 | [#89](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/89) | P1 | 7 | security |
-| H7 | [#90](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/90) | P1 | 10 | security |
-| H8 | [#91](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/91) | P1 | 8 | security |
-| H9 | [#92](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/92) | P0 | 1 | security |
-| H10 | [#93](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/93) | P1 | 8 | security |
-| I1 | [#94](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/94) | P1 | 8 | compliance |
-| I2 | [#95](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/95) | P1 | 8 | compliance |
-| I3 | [#96](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/96) | P1 | 8 | compliance |
-| I4 | [#97](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/97) | P2 | 8 | compliance |
-| I5 | [#98](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/98) | P1 | 8 | compliance |
-| I6 | [#99](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/99) | P1 | 8 | compliance |
-| I7 | [#100](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/100) | P1 | 8 | compliance |
-| I8 | [#101](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/101) | P2 | 8 | compliance |
-| J1 | [#102](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/102) | P1 | 7 | ux |
-| J2 | [#103](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/103) | P1 | 7 | ux |
-| J3 | [#104](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/104) | P1 | 7 | ux |
-| J4 | [#105](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/105) | P1 | 2 | ux |
-| J5 | [#106](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/106) | P2 | 7 | ux |
-| J6 | [#107](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/107) | P1 | 4 | ux |
-| K1 | [#108](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/108) | P1 | 9 | docs |
-| K2 | [#109](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/109) | P1 | 9 | docs |
-| K3 | [#110](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/110) | P1 | 9 | docs |
-| K4 | [#111](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/111) | P1 | 9 | docs |
-| K5 | [#112](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/112) | P1 | 9 | docs |
-| K6 | [#113](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/113) | P0 | 0 | docs |
-| K7 | [#114](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/114) | P1 | 9 | docs |
-| K8 | [#115](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/115) | P2 | 9 | docs |
-| L1 | [#116](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/116) | P0 | 7 | qa |
-| L2 | [#117](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/117) | P0 | 1 | qa |
-| L3 | [#118](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/118) | P1 | 7 | qa |
-| L4 | [#119](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/119) | P1 | 7 | qa |
-| L5 | [#120](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/120) | P1 | 7 | qa |
-| L6 | [#121](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/121) | P0 | 1 | qa |
-| L7 | [#122](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/122) | P1 | 6 | qa |
-| M1 | [#123](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/123) | P1 | 8 | commercial |
-| M2 | [#124](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/124) | P1 | 9 | commercial |
-| M3 | [#125](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/125) | P2 | 10 | commercial |
-| M4 | [#126](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/126) | P2 | 10 | commercial |
-| M5 | [#127](https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets/issues/127) | P2 | 10 | commercial |
+| A1 | [#26](https://github.com/andreasnahrgang/ai-browser-protect/issues/26) | P0 | 1 | policy |
+| A2 | [#27](https://github.com/andreasnahrgang/ai-browser-protect/issues/27) | P0 | 1 | policy |
+| A3 | [#28](https://github.com/andreasnahrgang/ai-browser-protect/issues/28) | P1 | 1 | policy |
+| A4 | [#29](https://github.com/andreasnahrgang/ai-browser-protect/issues/29) | P1 | 1 | policy |
+| A5 | [#30](https://github.com/andreasnahrgang/ai-browser-protect/issues/30) | P1 | 2 | policy |
+| A6 | [#31](https://github.com/andreasnahrgang/ai-browser-protect/issues/31) | P1 | 2 | policy |
+| A7 | [#32](https://github.com/andreasnahrgang/ai-browser-protect/issues/32) | P1 | 2 | policy |
+| A8 | [#33](https://github.com/andreasnahrgang/ai-browser-protect/issues/33) | P1 | 2 | policy |
+| A9 | [#34](https://github.com/andreasnahrgang/ai-browser-protect/issues/34) | P1 | 3 | policy |
+| A10 | [#35](https://github.com/andreasnahrgang/ai-browser-protect/issues/35) | P2 | 2 | policy |
+| B1 | [#36](https://github.com/andreasnahrgang/ai-browser-protect/issues/36) | P0 | 1 | rules |
+| B2 | [#37](https://github.com/andreasnahrgang/ai-browser-protect/issues/37) | P1 | 2 | rules |
+| B3 | [#38](https://github.com/andreasnahrgang/ai-browser-protect/issues/38) | P0 | 2 | rules |
+| B4 | [#39](https://github.com/andreasnahrgang/ai-browser-protect/issues/39) | P1 | 2 | rules |
+| B5 | [#40](https://github.com/andreasnahrgang/ai-browser-protect/issues/40) | P0 | 1 | rules |
+| B6 | [#41](https://github.com/andreasnahrgang/ai-browser-protect/issues/41) | P1 | 2 | rules |
+| B7 | [#42](https://github.com/andreasnahrgang/ai-browser-protect/issues/42) | P1 | 2 | rules |
+| B8 | [#43](https://github.com/andreasnahrgang/ai-browser-protect/issues/43) | P1 | 2 | rules |
+| B9 | [#44](https://github.com/andreasnahrgang/ai-browser-protect/issues/44) | P1 | 2 | rules |
+| B10 | [#45](https://github.com/andreasnahrgang/ai-browser-protect/issues/45) | P2 | 2 | rules |
+| C1 | [#46](https://github.com/andreasnahrgang/ai-browser-protect/issues/46) | P0 | 3 | audit |
+| C2 | [#47](https://github.com/andreasnahrgang/ai-browser-protect/issues/47) | P0 | 3 | audit |
+| C3 | [#48](https://github.com/andreasnahrgang/ai-browser-protect/issues/48) | P1 | 3 | audit |
+| C4 | [#49](https://github.com/andreasnahrgang/ai-browser-protect/issues/49) | P1 | 3 | audit |
+| C5 | [#50](https://github.com/andreasnahrgang/ai-browser-protect/issues/50) | P1 | 3 | audit |
+| C6 | [#51](https://github.com/andreasnahrgang/ai-browser-protect/issues/51) | P1 | 3 | audit |
+| C7 | [#52](https://github.com/andreasnahrgang/ai-browser-protect/issues/52) | P2 | 3 | audit |
+| C8 | [#53](https://github.com/andreasnahrgang/ai-browser-protect/issues/53) | P1 | 3 | audit |
+| C9 | [#54](https://github.com/andreasnahrgang/ai-browser-protect/issues/54) | P1 | 3 | audit |
+| D1 | [#55](https://github.com/andreasnahrgang/ai-browser-protect/issues/55) | P1 | 4 | enforcement |
+| D2 | [#56](https://github.com/andreasnahrgang/ai-browser-protect/issues/56) | P1 | 4 | enforcement |
+| D3 | [#57](https://github.com/andreasnahrgang/ai-browser-protect/issues/57) | P0 | 4 | enforcement |
+| D4 | [#58](https://github.com/andreasnahrgang/ai-browser-protect/issues/58) | P1 | 4 | enforcement |
+| D5 | [#59](https://github.com/andreasnahrgang/ai-browser-protect/issues/59) | P0 | 4 | enforcement |
+| D6 | [#60](https://github.com/andreasnahrgang/ai-browser-protect/issues/60) | P1 | 4 | enforcement |
+| D7 | [#61](https://github.com/andreasnahrgang/ai-browser-protect/issues/61) | P1 | 4 | enforcement |
+| D8 | [#62](https://github.com/andreasnahrgang/ai-browser-protect/issues/62) | P1 | 4 | enforcement |
+| D9 | [#63](https://github.com/andreasnahrgang/ai-browser-protect/issues/63) | P2 | 4 | enforcement |
+| E1 | [#64](https://github.com/andreasnahrgang/ai-browser-protect/issues/64) | P0 | 5 | crypto |
+| E2 | [#65](https://github.com/andreasnahrgang/ai-browser-protect/issues/65) | P1 | 5 | crypto |
+| E3 | [#66](https://github.com/andreasnahrgang/ai-browser-protect/issues/66) | P1 | 5 | crypto |
+| E4 | [#67](https://github.com/andreasnahrgang/ai-browser-protect/issues/67) | P1 | 5 | crypto |
+| E5 | [#68](https://github.com/andreasnahrgang/ai-browser-protect/issues/68) | P0 | 5 | crypto |
+| F1 | [#69](https://github.com/andreasnahrgang/ai-browser-protect/issues/69) | P1 | 6 | deployment |
+| F2 | [#70](https://github.com/andreasnahrgang/ai-browser-protect/issues/70) | P1 | 6 | deployment |
+| F3 | [#71](https://github.com/andreasnahrgang/ai-browser-protect/issues/71) | P1 | 6 | deployment |
+| F4 | [#72](https://github.com/andreasnahrgang/ai-browser-protect/issues/72) | P0 | 6 | deployment |
+| F5 | [#73](https://github.com/andreasnahrgang/ai-browser-protect/issues/73) | P1 | 6 | deployment |
+| F6 | [#74](https://github.com/andreasnahrgang/ai-browser-protect/issues/74) | P1 | 6 | deployment |
+| F7 | [#75](https://github.com/andreasnahrgang/ai-browser-protect/issues/75) | P1 | 6 | deployment |
+| F8 | [#76](https://github.com/andreasnahrgang/ai-browser-protect/issues/76) | P2 | 6 | deployment |
+| G1 | [#77](https://github.com/andreasnahrgang/ai-browser-protect/issues/77) | P1 | 7 | detection |
+| G2 | [#78](https://github.com/andreasnahrgang/ai-browser-protect/issues/78) | P1 | 7 | detection |
+| G3 | [#79](https://github.com/andreasnahrgang/ai-browser-protect/issues/79) | P2 | 7 | detection |
+| G4 | [#80](https://github.com/andreasnahrgang/ai-browser-protect/issues/80) | P2 | 7 | detection |
+| G5 | [#81](https://github.com/andreasnahrgang/ai-browser-protect/issues/81) | P1 | 7 | detection |
+| G6 | [#82](https://github.com/andreasnahrgang/ai-browser-protect/issues/82) | P1 | 7 | detection |
+| G7 | [#83](https://github.com/andreasnahrgang/ai-browser-protect/issues/83) | P1 | 7 | detection |
+| H1 | [#84](https://github.com/andreasnahrgang/ai-browser-protect/issues/84) | P0 | 0 | security |
+| H2 | [#85](https://github.com/andreasnahrgang/ai-browser-protect/issues/85) | P0 | 1 | security |
+| H3 | [#86](https://github.com/andreasnahrgang/ai-browser-protect/issues/86) | P0 | 7 | security |
+| H4 | [#87](https://github.com/andreasnahrgang/ai-browser-protect/issues/87) | P1 | 7 | security |
+| H5 | [#88](https://github.com/andreasnahrgang/ai-browser-protect/issues/88) | P0 | 7 | security |
+| H6 | [#89](https://github.com/andreasnahrgang/ai-browser-protect/issues/89) | P1 | 7 | security |
+| H7 | [#90](https://github.com/andreasnahrgang/ai-browser-protect/issues/90) | P1 | 10 | security |
+| H8 | [#91](https://github.com/andreasnahrgang/ai-browser-protect/issues/91) | P1 | 8 | security |
+| H9 | [#92](https://github.com/andreasnahrgang/ai-browser-protect/issues/92) | P0 | 1 | security |
+| H10 | [#93](https://github.com/andreasnahrgang/ai-browser-protect/issues/93) | P1 | 8 | security |
+| I1 | [#94](https://github.com/andreasnahrgang/ai-browser-protect/issues/94) | P1 | 8 | compliance |
+| I2 | [#95](https://github.com/andreasnahrgang/ai-browser-protect/issues/95) | P1 | 8 | compliance |
+| I3 | [#96](https://github.com/andreasnahrgang/ai-browser-protect/issues/96) | P1 | 8 | compliance |
+| I4 | [#97](https://github.com/andreasnahrgang/ai-browser-protect/issues/97) | P2 | 8 | compliance |
+| I5 | [#98](https://github.com/andreasnahrgang/ai-browser-protect/issues/98) | P1 | 8 | compliance |
+| I6 | [#99](https://github.com/andreasnahrgang/ai-browser-protect/issues/99) | P1 | 8 | compliance |
+| I7 | [#100](https://github.com/andreasnahrgang/ai-browser-protect/issues/100) | P1 | 8 | compliance |
+| I8 | [#101](https://github.com/andreasnahrgang/ai-browser-protect/issues/101) | P2 | 8 | compliance |
+| J1 | [#102](https://github.com/andreasnahrgang/ai-browser-protect/issues/102) | P1 | 7 | ux |
+| J2 | [#103](https://github.com/andreasnahrgang/ai-browser-protect/issues/103) | P1 | 7 | ux |
+| J3 | [#104](https://github.com/andreasnahrgang/ai-browser-protect/issues/104) | P1 | 7 | ux |
+| J4 | [#105](https://github.com/andreasnahrgang/ai-browser-protect/issues/105) | P1 | 2 | ux |
+| J5 | [#106](https://github.com/andreasnahrgang/ai-browser-protect/issues/106) | P2 | 7 | ux |
+| J6 | [#107](https://github.com/andreasnahrgang/ai-browser-protect/issues/107) | P1 | 4 | ux |
+| K1 | [#108](https://github.com/andreasnahrgang/ai-browser-protect/issues/108) | P1 | 9 | docs |
+| K2 | [#109](https://github.com/andreasnahrgang/ai-browser-protect/issues/109) | P1 | 9 | docs |
+| K3 | [#110](https://github.com/andreasnahrgang/ai-browser-protect/issues/110) | P1 | 9 | docs |
+| K4 | [#111](https://github.com/andreasnahrgang/ai-browser-protect/issues/111) | P1 | 9 | docs |
+| K5 | [#112](https://github.com/andreasnahrgang/ai-browser-protect/issues/112) | P1 | 9 | docs |
+| K6 | [#113](https://github.com/andreasnahrgang/ai-browser-protect/issues/113) | P0 | 0 | docs |
+| K7 | [#114](https://github.com/andreasnahrgang/ai-browser-protect/issues/114) | P1 | 9 | docs |
+| K8 | [#115](https://github.com/andreasnahrgang/ai-browser-protect/issues/115) | P2 | 9 | docs |
+| L1 | [#116](https://github.com/andreasnahrgang/ai-browser-protect/issues/116) | P0 | 7 | qa |
+| L2 | [#117](https://github.com/andreasnahrgang/ai-browser-protect/issues/117) | P0 | 1 | qa |
+| L3 | [#118](https://github.com/andreasnahrgang/ai-browser-protect/issues/118) | P1 | 7 | qa |
+| L4 | [#119](https://github.com/andreasnahrgang/ai-browser-protect/issues/119) | P1 | 7 | qa |
+| L5 | [#120](https://github.com/andreasnahrgang/ai-browser-protect/issues/120) | P1 | 7 | qa |
+| L6 | [#121](https://github.com/andreasnahrgang/ai-browser-protect/issues/121) | P0 | 1 | qa |
+| L7 | [#122](https://github.com/andreasnahrgang/ai-browser-protect/issues/122) | P1 | 6 | qa |
+| M1 | [#123](https://github.com/andreasnahrgang/ai-browser-protect/issues/123) | P1 | 8 | commercial |
+| M2 | [#124](https://github.com/andreasnahrgang/ai-browser-protect/issues/124) | P1 | 9 | commercial |
+| M3 | [#125](https://github.com/andreasnahrgang/ai-browser-protect/issues/125) | P2 | 10 | commercial |
+| M4 | [#126](https://github.com/andreasnahrgang/ai-browser-protect/issues/126) | P2 | 10 | commercial |
+| M5 | [#127](https://github.com/andreasnahrgang/ai-browser-protect/issues/127) | P2 | 10 | commercial |
 
 #### Empfohlene Abarbeitung
 
@@ -1162,3 +1162,9 @@ Backlog-Abgleich: `~/.opencode/plan/plan-sync.mjs` prüft wöchentlich (montags 
 ---
 
 **Ende des Plans.** Nächster Schritt: Freigabe der P0-Reihenfolge und Start von P0-01 (#14).
+
+---
+
+> **Naming note (2026-12-30):** Repository renamed to `andreasnahrgang/ai-browser-protect`; product
+> formerly Privacy Guardrail Enterprise is now ai browser protect. Historical plan text and issue
+> numbers are kept unchanged.

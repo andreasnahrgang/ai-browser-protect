@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { PRODUCT_NAME } from '../../../shared/build-flags';
+
   let { size = 18, gradId = 'pg-overlay-logo' }: { size?: number; gradId?: string } = $props();
 
   const shieldId = $derived(`${gradId}-shield`);
@@ -11,7 +13,7 @@
   viewBox="0 0 432 549.837"
   class="pg-logo"
   role="img"
-  aria-label="Privacy Guardrail"
+  aria-label={PRODUCT_NAME}
 >
   <defs>
     <linearGradient

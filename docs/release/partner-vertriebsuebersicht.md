@@ -1,6 +1,6 @@
 <!-- doc-face: external -->
 <!-- Wird an Vertriebspartner (IT-Systemhäuser, MSP, ISP) weitergegeben; ohne Repository-Zugang lesbar. -->
-# Privacy Guardrail Enterprise — Überblick für Vertriebspartner
+# ai browser protect — Überblick für Vertriebspartner
 
 ## Company Secrets – zentrale Enterprise-Funktion
 
@@ -11,11 +11,11 @@ Die Company-Secrets-Baseline ist auswählbar: `none`, `core10` (Standard) oder
 Kunden- und Identifier-Regeln bleiben aktiv. Die 20 Konzeptregeln liegen als
 Inline-Beispiele vor; ein signierter Konzept-Pack ist noch nicht verfügbar.
 
-Stand: Dezember 2026 · Produktversion 0.6.0 (Public Beta) · Für IT-Systemhäuser, Managed Service Provider und ISPs, die Privacy Guardrail Enterprise an Unternehmenskunden weiterverkaufen.
+Stand: Dezember 2026 · Produktversion 0.6.0 (Public Beta) · Für IT-Systemhäuser, Managed Service Provider und ISPs, die ai browser protect an Unternehmenskunden weiterverkaufen.
 
 ## 1. Das Produkt in einem Absatz
 
-Privacy Guardrail Enterprise ist eine Produktfamilie mit gemeinsamem Erkennungskern; die Leitvariante V1 ist die Browser-Erweiterung. Sie prüft Text, den Mitarbeitende in einen KI-Chat einfügen wollen, lokal im Browser auf personenbezogene Daten (z. B. E-Mail-Adressen, IBANs, Namen, Adressen) und auf firmenspezifische Kennungen (Kunden-, Personal-, Projektnummern). Gefundene Werte erscheinen in einem Review-Overlay; auf Bestätigung werden sie durch typisierte Platzhalter (`[PERSON_1]`) oder realistische synthetische Werte ersetzt. Platzhalter in der Antwort des KI-Dienstes können im Browser rückübersetzt werden, sodass die echten Werte nie beim KI-Anbieter landen müssen. Alles läuft lokal: Inhalte verlassen das Gerät nicht, es gibt kein Hersteller-Backend, und das lokale Prüfprotokoll speichert nur Metadaten. Die Enterprise-Fassung ergänzt verwaltete Richtlinien (Managed Policy), signierte Firmen-Regelwerke und ein lokales Audit-Protokoll mit Hash-Kette. Weitere Varianten sind der MCP-Server mit Claude-Hook (V2), die VS-Code-Extension (V3) und das AI-Gateway-Plugin (V4, Spike, keine Release-Zusage); für V4 gilt tenant-local/self-hosted. Das neueste Produkt der Familie ist der **KI Blocker** (intern: AI Site Shield): Er soll KI-Verzeichnisse und KI-Wrapper blockieren oder warnen, damit Firmengeheimnisse und PII nicht an diese Oberflächen abfließen. Stand: P0/P1-Fundament, noch kein Pilot, kein GA – noch nicht für Kunden verfügbar.
+ai browser protect ist eine Produktfamilie mit gemeinsamem Erkennungskern; die Leitvariante V1 ist die Browser-Erweiterung. Sie prüft Text, den Mitarbeitende in einen KI-Chat einfügen wollen, lokal im Browser auf personenbezogene Daten (z. B. E-Mail-Adressen, IBANs, Namen, Adressen) und auf firmenspezifische Kennungen (Kunden-, Personal-, Projektnummern). Gefundene Werte erscheinen in einem Review-Overlay; auf Bestätigung werden sie durch typisierte Platzhalter (`[PERSON_1]`) oder realistische synthetische Werte ersetzt. Platzhalter in der Antwort des KI-Dienstes können im Browser rückübersetzt werden, sodass die echten Werte nie beim KI-Anbieter landen müssen. Alles läuft lokal: Inhalte verlassen das Gerät nicht, es gibt kein Hersteller-Backend, und das lokale Prüfprotokoll speichert nur Metadaten. Die Enterprise-Fassung ergänzt verwaltete Richtlinien (Managed Policy), signierte Firmen-Regelwerke und ein lokales Audit-Protokoll mit Hash-Kette. Weitere Varianten sind der MCP-Server mit Claude-Hook (V2), die VS-Code-Extension (V3) und das AI-Gateway-Plugin (V4, Spike, keine Release-Zusage); für V4 gilt tenant-local/self-hosted. Das neueste Produkt der Familie ist der **KI Blocker** (intern: AI Site Shield): Er soll KI-Verzeichnisse und KI-Wrapper blockieren oder warnen, damit Firmengeheimnisse und PII nicht an diese Oberflächen abfließen. Stand: P0/P1-Fundament, noch kein Pilot, kein GA – noch nicht für Kunden verfügbar.
 
 Ehrliche Einordnung: Es ist ein Hilfsmittel (assistive tool) in der Public Beta, kein zertifiziertes Compliancesystem. Die Erkennung kann Fehler machen — deshalb bleibt Mitarbeitenden mit dem Review-Overlay immer die Letztentscheidung.
 
@@ -101,7 +101,7 @@ Zudem in Vorbereitung (beim Hersteller): externer Penetrationstest, Security-Whi
 ## 5. Empfehlungen zum Weiterverkauf
 
 **Positionierung**
-- Ergänzung, kein Ersatz: Privacy Guardrail Enterprise deckt den KI-Chat-Kanal ab und ergänzt bestehende Netzwerk-DLP-, CASB- oder Proxy-Lösungen (z. B. Microsoft Purview, Netskope). Nie als vollständigen DLP-Ersatz positionieren.
+- Ergänzung, kein Ersatz: ai browser protect deckt den KI-Chat-Kanal ab und ergänzt bestehende Netzwerk-DLP-, CASB- oder Proxy-Lösungen (z. B. Microsoft Purview, Netskope). Nie als vollständigen DLP-Ersatz positionieren.
 - Kernsatz für Gespräche: „Die Schatten-Nutzung von KI-Chats wird kontrollierbar — ohne dass Inhalte das Gerät verlassen."
 
 **Zielkunden (priorisiert)**

@@ -1,3 +1,4 @@
+import { PRODUCT_NAME } from './build-flags';
 import type { ComposerMatchState, NerStatus, SystemCompatibilityStatus } from './message-types';
 import {
   chipReasonMessage,
@@ -44,14 +45,14 @@ const GENERIC_MESSAGE: ChipMessage = {
   title: 'Message box changed',
   detail:
     'Protection is active on the box you paste into, but the site markup no longer matches what '
-    + 'Privacy Guardrail knows. Reload the page if this persists.',
+    + `${PRODUCT_NAME} knows. Reload the page if this persists.`,
 };
 
 const DISABLED_MESSAGE: ChipMessage = {
   level: 'unprotected',
   title: 'Protection is off',
   detail:
-    'Privacy Guardrail is disabled. Pasted text is not reviewed. Enable it in the extension '
+    `${PRODUCT_NAME} is disabled. Pasted text is not reviewed. Enable it in the extension `
     + 'settings.',
 };
 
@@ -59,7 +60,7 @@ const UNVERIFIED_MESSAGE: ChipMessage = {
   level: 'degraded',
   title: 'Message box not verified yet',
   detail:
-    'Privacy Guardrail has not found this page’s message box yet. Protection starts when the box '
+    `${PRODUCT_NAME} has not found this page’s message box yet. Protection starts when the box `
     + 'appears or when you paste.',
 };
 
@@ -67,7 +68,7 @@ const PASTE_BLOCKED_MESSAGE: ChipMessage = {
   level: 'unprotected',
   title: 'Paste blocked',
   detail:
-    'Privacy Guardrail blocked this paste because this page’s message box could not be verified. '
+    `${PRODUCT_NAME} blocked this paste because this page’s message box could not be verified. `
     + 'Reload the page or contact your administrator.',
 };
 

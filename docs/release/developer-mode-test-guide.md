@@ -1,7 +1,7 @@
-# Privacy Guardrail Enterprise – Test im Entwicklermodus (Chrome & Edge)
+# ai browser protect – Test im Entwicklermodus (Chrome & Edge)
 
-Diese Anleitung beschreibt, wie Sie die Enterprise-Version der Privacy Guardrail
-Extension ohne Chrome Web Store oder Edge Add-ons im Entwicklermodus laden,
+Diese Anleitung beschreibt, wie Sie die Enterprise-Version der ai browser protect
+Erweiterung ohne Chrome Web Store oder Edge Add-ons im Entwicklermodus laden,
 Company Secrets über die Optionsseite anlegen und die Erkennung prüfen.
 Sie richtet sich an befreundete Unternehmen, Partner und Pilotkunden.
 
@@ -32,8 +32,8 @@ als dauerhafte Installation gedacht.
 
 | Datei | Inhalt | Verwendung |
 | --- | --- | --- |
-| `release/privacy-guardrail-enterprise-0.7.0.zip` | Vollständiger Enterprise-Build inkl. lokalem NER-Modell; erzeugt von `npm run package:release:enterprise` (Befehl wird gerade ergänzt) | Chrome/Edge, „Entpackt laden“ |
-| `release/privacy-guardrail-enterprise-0.7.0.sha256` | Prüfsumme zur ZIP-Datei; Prüfung nach dem Download | Integritätsprüfung |
+| `release/ai-browser-protect-enterprise-0.7.0.zip` | Vollständiger Enterprise-Build inkl. lokalem NER-Modell; erzeugt von `npm run package:release:enterprise` (Befehl wird gerade ergänzt) | Chrome/Edge, „Entpackt laden“ |
+| `release/ai-browser-protect-enterprise-0.7.0.sha256` | Prüfsumme zur ZIP-Datei; Prüfung nach dem Download | Integritätsprüfung |
 
 Weitere Varianten (z. B. ein Slim-Build oder eine CRX) sind nicht Teil der
 aktuellen Enterprise-Paketierung. Für den Entwicklermodus-Test ist das ZIP aus
@@ -112,7 +112,7 @@ In Edge:
    Der Ordner muss direkt `manifest.json` enthalten.
 2. `chrome://extensions` → **Entpackt laden**.
 3. Den entpackten Ordner auswählen.
-4. Die Erweiterung erscheint als **Privacy Guardrail Enterprise** (Version 0.7.0).
+4. Die Erweiterung erscheint als **ai browser protect** (Version 0.7.0).
    Chrome kann auf zusätzliche Berechtigungen hinweisen
    (`nativeMessaging`, `scripting`, optionaler Zugriff auf `https://*/*`).
    Für den Company-Secrets-Test genügt es, die Erweiterung zu laden; die

@@ -1,8 +1,8 @@
 {
-  "name": "privacy-guardrail-website",
+  "name": "ai-browser-protect-website",
   "private": true,
   "version": "0.1.0",
-  "description": "Static reference site for Privacy Guardrail Enterprise and the store listings.",
+  "description": "Static reference site for ai browser protect and the store listings.",
   "type": "module",
   "engines": {
     "node": ">=22"

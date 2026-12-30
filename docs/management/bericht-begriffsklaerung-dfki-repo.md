@@ -2,6 +2,10 @@
 
 # Bericht — Begriffsklärung „DFKI-Repo“: warum ich dein Repo so nannte
 
+> **Naming note (2026-12-30):** Repository renamed to `andreasnahrgang/ai-browser-protect`; product
+> formerly Privacy Guardrail Enterprise is now ai browser protect. Historical report text is kept
+> unchanged.
+
 - Datum: 2026-12-20
 - Anlass: Eigentümerfrage, sinngemäß: „Wieso steht mehrmals DFKI-Repo? Ich habe das
   Privacy-Guardrail-Enterprise-Produkt in meinem Repo entwickelt. Das DFKI-Repo ist
@@ -28,7 +32,7 @@
 
 | Rolle | Pfad / Remote | Eigentümer | Vom Agent genutztes Etikett | Korrekt |
 |---|---|---|---|---|
-| Produkt-Repo (Arbeitsrepo) | lokal `~/Github/privacy-guardrail-enterprise`; Push-Remote `b2b` → `github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets` | du | „DFKI-Repo“, „DFKI-Produkt-Repo“ | dein Produkt-Repo |
+| Produkt-Repo (Arbeitsrepo) | lokal `~/Github/privacy-guardrail-enterprise`; Push-Remote `b2b` → `github.com/andreasnahrgang/ai-browser-protect` | du | „DFKI-Repo“, „DFKI-Produkt-Repo“ | dein Produkt-Repo |
 | DFKI-Upstream | Remote `upstream` → `github.com/dfki-dsa/pii-guardrail-browser-extension`; Push gesperrt (`no-push://dfki-dsa-blocked`) | DFKI (Organisation `dfki-dsa`) | — (nie direkt verwendet) | das DFKI-Repo |
 | Skill-Repo | lokal `~/Github/vorstandsskill` → `github.com/andreasnahrgang/vorstandsskill` (privat) | du | „Skill-Repo“ | korrekt |
 

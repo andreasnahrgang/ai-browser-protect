@@ -11,6 +11,7 @@ import type {
   PiiSpan,
 } from '../shared/message-types';
 import { MIN_PASTE_LENGTH } from '../shared/constants';
+import { PRODUCT_NAME } from '../shared/build-flags';
 import { blocksOriginalPaste, requiresPasteConfirmation } from '../shared/enforcement';
 import type { EnforcementMode } from '../shared/enforcement';
 import { detectionOptionsFromSettings } from '../shared/detection-config';
@@ -483,7 +484,7 @@ export class PasteInterceptor {
       const errorMessage = getErrorMessage(err);
 
       if (isExtensionReloadError(errorMessage)) {
-        console.warn('[PG:content] Extension reloaded; refresh this page to reattach Privacy Guardrail.');
+        console.warn(`[PG:content] Extension reloaded; refresh this page to reattach ${PRODUCT_NAME}.`);
         this.savedSelection = null;
         this.callbacks.onError('Extension reloaded. Refresh this page and paste again.');
         return;

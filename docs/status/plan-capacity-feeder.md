@@ -1,5 +1,5 @@
 <!-- doc-face: evidence -->
-# Capacity Feeder — Privacy Guardrail Enterprise (measured 2026-12-22)
+# Capacity Feeder — ai browser protect (measured 2026-12-22)
 
 Feeder-Budget = gemessener Durchsatz aus der Git-Historie, keine Schätzung.
 Messbasis: Commit `da3c688` (vor dem plan-truth-pass-Commit), 2026-12-22.

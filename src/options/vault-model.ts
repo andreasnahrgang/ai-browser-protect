@@ -1,4 +1,5 @@
 import { writable, type Writable } from 'svelte/store';
+import { PRODUCT_SLUG } from '../shared/build-flags';
 import type { EntityType, ReplacementModeSetting, Settings } from '../shared/message-types';
 import {
   type IdentityRecord,
@@ -199,7 +200,7 @@ export function createVaultModel(deps: {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      a.download = `privacy-guardrail-vault-${new Date().toISOString().slice(0, 10)}.json`;
+      a.download = `${PRODUCT_SLUG}-vault-${new Date().toISOString().slice(0, 10)}.json`;
       a.click();
       URL.revokeObjectURL(url);
     },

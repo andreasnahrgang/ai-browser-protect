@@ -10,7 +10,7 @@
 
 ## 1. Kontext
 
-Ein Kunde benötigt eine **deterministische, prüfbare PII-Redaktion für PDF-Dateien** vor der Weiterverarbeitung (Eingangspost, CI-Gate, PreToolUse-Hook). Privacy Guardrail Enterprise (PGE) bleibt dabei der **Detektor of Record** (Recognizer, optionales NER, Company Rules), Darkline ist der **Vollstrecker** (echte Entfernung aus Text, Vektoren, Bildpixeln und Annotationen inkl. Rewrite und Verifikationspass).
+Ein Kunde benötigt eine **deterministische, prüfbare PII-Redaktion für PDF-Dateien** vor der Weiterverarbeitung (Eingangspost, CI-Gate, PreToolUse-Hook). ai browser protect (PGE) bleibt dabei der **Detektor of Record** (Recognizer, optionales NER, Company Rules), Darkline ist der **Vollstrecker** (echte Entfernung aus Text, Vektoren, Bildpixeln und Annotationen inkl. Rewrite und Verifikationspass).
 
 Das ist bewusst **kein** Einbau eines PDF-Parsers in die PGE-Engine. Die README-Grenze („no PDF parsing, no file redaction") bleibt für die Engine wahr; `pgscan` erhält einen begrenzten, dokumentierten Übergang an die externale Darkline-CLI.
 

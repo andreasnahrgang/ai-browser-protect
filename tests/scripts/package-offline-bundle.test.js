@@ -26,7 +26,7 @@ function writeFixtures() {
   fs.mkdirSync(path.join(nmhDir, 'trusted-keys'), { recursive: true });
   fs.writeFileSync(path.join(nmhDir, 'trusted-keys', 'aabbccddeeff00112233.pub'), 'public-key-fixture');
 
-  const extensionZip = path.join(root, 'privacy-guardrail-build-test.zip');
+  const extensionZip = path.join(root, 'ai-browser-protect-build-test.zip');
   fs.writeFileSync(extensionZip, 'extension-zip-fixture-with-model-assets');
 
   const mdmDir = path.join(root, 'mdm');
@@ -58,7 +58,7 @@ describe('offline installation bundle', () => {
     }
     expect(fs.existsSync(path.join(bundleDir, 'host', 'trusted-keys', 'aabbccddeeff00112233.pub'))).toBe(true);
     expect(fs.existsSync(path.join(bundleDir, 'host', 'mdm', 'Get-PrivacyGuardrailStatus.ps1'))).toBe(true);
-    expect(fs.existsSync(path.join(bundleDir, 'extension', 'privacy-guardrail-build-test.zip'))).toBe(true);
+    expect(fs.existsSync(path.join(bundleDir, 'extension', 'ai-browser-protect-build-test.zip'))).toBe(true);
     expect(fs.existsSync(path.join(bundleDir, 'README-offline-install.md'))).toBe(true);
     expect(result.packId).toBe('tenant-pack-v1');
 

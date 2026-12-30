@@ -1,6 +1,6 @@
 # Synthetic Screenshot Workflow
 
-Enterprise listing screenshots for `https://github.com/andreasnahrgang/privacy-guardrail-b2b-plus-company-secrets` are captured by the release operator. They must use only synthetic prompts and must not reveal real personal data, real prompts, real responses, account identity, browser profile state, or internal project paths.
+Enterprise listing screenshots for `https://github.com/andreasnahrgang/ai-browser-protect` are captured by the release operator. They must use only synthetic prompts and must not reveal real personal data, real prompts, real responses, account identity, browser profile state, or internal project paths.
 
 This document defines the capture workflow, the redaction rules for real-site capture, and the final review checklist. The synthetic prompts to paste live in [`synthetic-prompts.md`](./synthetic-prompts.md). The required shots live in [`screenshot-shot-list.md`](./screenshot-shot-list.md).
 
@@ -19,7 +19,7 @@ The popup, options page, and supported-page status chip are captured against the
 5. Disable other extensions in the screenshot profile so their badges and overlays cannot leak into shots.
 6. Build the Enterprise release-candidate extension with `npm run build:enterprise` and load the unpacked `dist/` via `chrome://extensions` → Load unpacked. Record the build commit and version.
 7. Run `npm run version:check -- 0.7.0` and `npm run check:privacy-boundary` against the build to confirm the captured artifact matches the release candidate.
-8. The automated helper `scripts/capture-store-screenshots.js` captures the popup/options frames 07, 09, and 10 against the current `dist/` build. Frames `07`, `09`, and `10` in `screenshots/staging/` were recaptured on 2026-12-30 from the Enterprise build and remain pending operator visual review before upload.
+8. The automated helper `scripts/capture-store-screenshots.js` captures the popup/options frames 07, 09, and 10 against the current `dist/` build. Frames `07`, `09`, and `10` currently in `screenshots/staging/` still show the pre-rename brand/manifest; recapture them from the new Enterprise build after the rename, then get operator visual signoff before upload. Frames `01`–`06` and `08` remain manual captures with synthetic prompts only. No screenshot is fabricated or committed.
 
 ## Capture Procedure
 
