@@ -1,0 +1,70 @@
+name: SBOM component inventory
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - package.json
+      - package-lock.json
+      - '**/package.json'
+      - '**/package-lock.json'
+      - crate/Cargo.toml
+      - crate/Cargo.lock
+      - '**/go.mod'
+      - scripts/generate-sbom-report.js
+      - scripts/generate-sbom.js
+      - docs/release/sbom.md
+  pull_request:
+    paths:
+      - package.json
+      - package-lock.json
+      - '**/package.json'
+      - '**/package-lock.json'
+      - crate/Cargo.toml
+      - crate/Cargo.lock
+      - '**/go.mod'
+      - scripts/generate-sbom-report.js
+      - scripts/generate-sbom.js
+      - docs/release/sbom.md
+  schedule:
+    # Weekly drift check; refresh only creates a commit if lockfile output changed.
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sbom-report-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sbom-report:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 22
+
+      - name: Regenerate tracked SBOM component inventory
+        run: npm run sbom:report
+
+      - name: Verify report is current on pull requests
+        if: github.event_name == 'pull_request'
+        run: npm run sbom:report:check
+
+      - name: Commit refreshed inventory on main
+        if: github.event_name != 'pull_request'
+        run: |
+          if git diff --quiet -- docs/release/sbom.md; then
+            echo "SBOM inventory already current."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/release/sbom.md
+          git commit -m "chore: refresh SBOM component inventory"
+          git push

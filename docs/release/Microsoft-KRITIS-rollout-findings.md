@@ -9,6 +9,11 @@ Enterprise build (Chrome/Edge extension plus optional Windows native-messaging
 host) in Microsoft-managed and German KRITIS/NIS2 environments. This is
 practical research, not legal advice.
 
+Companion deliverables: the German evidence and rollout package in
+[`kritis-package/README.md`](kritis-package/README.md), the per-item
+[`kritis-package/CHECKLIST.md`](kritis-package/CHECKLIST.md), and the tracked,
+regularly refreshed [`sbom.md`](sbom.md).
+
 ## Bottom line
 
 - The Chrome/Edge extension itself does not require a Microsoft certificate.

@@ -1,0 +1,27 @@
+<!-- doc-face: evidence -->
+# Kunden-/Procurement-Fragenkatalog – ai browser protect
+
+Stand: 2026-12-31. Antworten sind technische Angaben, keine Rechtsberatung oder Zertifizierung.
+
+| Frage | Antwort / Nachweis |
+| --- | --- |
+| Wo werden Inhalte verarbeitet? | Lokal auf dem Endgerät (WASM/ONNX im Offscreen-Dokument); kein Anbieter-Server empfängt Prompts/Antworten. `docs/ARCHITECTURE.md`, `PRIVACY.md` |
+| Gibt es Telemetrie oder Analytics? | Keine Produkt-Telemetrie; Website statisch ohne Cookies/Analytics/externe Widgets. `PRIVACY.md`, `docs/release/kritis-package/PRODUCT-SECURITY-PACK.md` |
+| Welche Daten verlassen das Gerät? | Standardmäßig keine. Optional und nur durch Admin-Policy aktiviert: metadata-only Audit-Ereignisse über den separat installierten Native-Host an einen kundeneigenen HTTPS-SIEM-Endpunkt (Bearer/mTLS). Keine Prompts, Antworten, Entitäten, Vault-Inhalte oder Regel-Muster. `docs/security/audit-log.md`, `docs/security/siem-pilot.md` |
+| Welche Browser/Versionen? | Chrome Desktop stabile Version (Manifest-Mindestversion 111; WebGPU/Local AI 113+), Edge 111+ Best-Effort und separat zu testen. `README.md`, `docs/status/browser-support-matrix.md` |
+| Welche Chat-Anwendungen? | Drei Anwendungen: ChatGPT (`chatgpt.com`, `chat.openai.com`), Claude (`claude.ai`), Gemini (`gemini.google.com`); optional bis zu 20 admin-gelistete HTTPS-Custom-Hosts mit exakter Origin-Freigabe pro Nutzer. |
+| Welche Berechtigungen? | storage, offscreen, tabs, alarms, nativeMessaging, scripting; feste Hosts nur die vier Chat-Origins; optional `https://*/*` nur für Custom-Hosts, nicht bei Installation, pro Origin widerrufbar. Kein `<all_urls>`, kein activeTab, kein Clipboard-Read/Write. `docs/release/chrome-permissions.md` |
+| Wie werden Daten geschützt? | Sitzungslokale Verarbeitung; optionaler Identitäts-Vault AES-256-GCM, PBKDF2-SHA-256 600.000 Iterationen, OS-Keystore-Wrapping; Audit-Hashkette/HMAC mit externem Anker; keine Inhalts-Übertragung. `docs/security/vault-encryption.md`, `docs/security/audit-log.md` |
+| Wie werden Regeln/Policies authentifiziert? | Ed25519-signierte Regel-/Policy-Bundles, getrennte Schlüssel für Rules/Policy, Vertrauensanker im Enterprise-Build/Trusted-Keys; Enterprise-Builds lehnen unsignierte frische Host-Regeln ab und verwerfen unmarkierte Alt-Caches. `docs/release/signing-key-custody.md`, `src/background/company-secrets-sync.ts` |
+| Wie wird der Windows-Host geschützt/verteilt? | Go-Host ohne externe Go-Module, separat per MSI/Intune; HKLM-Registrierung; per-machine/System-Kontext empfohlen. Authenticode-Signierung/Intune-Paketierung sind offene Rollout-Punkte (Azure Artifact Signing/OV erforderlich). `docs/release/Microsoft-KRITIS-rollout-findings.md` |
+| Gibt es eine SBOM? | Ja: Git-versionierte Liste `docs/release/sbom.md` wird bei Abhängigkeitsänderungen/wöchentlich aktualisiert; CI erzeugt signiertes CycloneDX-SBOM `ai-browser-protect-sbom` (Syft, Cosign keyless). Grenzen in `docs/release/sbom.md`. |
+| Wie werden Schwachstellen gemeldet? | Kontakt `andreas.nahrgang@gmail.com`, Ablauf in `SECURITY.md`; keine 24/7-SOC-/SLA-Zusage. Kundenvertrag kann Reaktionszeiten regeln. |
+| Gibt es ISO 27001/SOC 2/C5/BSI-Zertifizierung? | Nein. Keine Zertifizierung; C5 ist cloud-spezifisch und für das lokale Produkt nicht anwendbar. Freiwillige Zertifizierungen/Pentest nur auf Kundenbedarf; `docs/release/Microsoft-KRITIS-rollout-findings.md`. |
+| Ist das Produkt KRITIS-/NIS2-konform? | Der Betreiber ist ggf. reguliert; der Anbieter liefert Nachweise (dieses Paket). Keine automatische Anbieterpflicht/Zertifizierung; Kunden müssen Betreiberpflichten, DPIA, WDAC/AppLocker und Vertrag selbst bewerten. |
+| Was ist mit CRA? | CRA-Meldepflichten seit 2026-09-11, Hauptpflichten ab 2027-12-11; Einordnung/CE-Pfad mit Rechtsberatung klären. SBOM-/Vulnerability-Prozesse sind begonnen, technische Dokumentation ist offen. `docs/release/Microsoft-KRITIS-rollout-findings.md` |
+| Kann der Kunde alles zentral steuern? | Managed Policy (Chrome/Edge), Allow-/Blocklisten, Custom-Hosts, Company Rules, Audit-Retention, Kill Switch, optionaler SIEM-Export; kein zentrales SaaS-Backend. `docs/security/policy-admin.md`, `docs/security/custom-entity-types.md` |
+| Welche Einschränkungen muss der Betreiber akzeptieren? | Assistives Werkzeug, keine vollständige DLP; False Negatives möglich; primär Paste-Pfad (keine Datei-Uploads/Autofill/Diktat/programmatische Inserts), Typing-Review opt-in; lokale Admin-Rechte können Policy umgehen; Vault-Export im Klartext; kein öffentlicher Audit-Signaturnachweis. `README.md`, `docs/security/threat-model-v2.md` |
+| Wie erfolgt Löschung/Export? | lokale Speicherung; Audit-Export/Verifier `npm run audit:verify`; Vault-Export bewusst Klartext; Retention/Deinstallation gemäß Betriebsanweisung/Kundenvertrag. |
+| Welche Sprachen/Dokumente? | Website und rechtliche Kernseiten auf Deutsch und Englisch (12 HTML-Seiten, DE/EN-Sprachwechsel); technische Dokumentation überwiegend Englisch/Deutsch. |
+| Wo finde ich Betriebsrat-/DPIA-Hilfen? | `docs/security/dpia-draft.md`, `docs/security/betriebsrat-briefing.md`, `docs/security/data-inventory.json`; kundenspezifische Prüfung erforderlich. |
+| Welche offenen Punkte muss der Kunde vor Freigabe einfordern? | Siehe `docs/release/kritis-package/CHECKLIST.md`: insbesondere Windows-Authenticode/Intune, Pentest, Incident-/SLA-Vertrag, öffentliche Audit-Signatur, CRA-Rechtsklärung, Support-/EOL-Zusage, Betreiber-DPIA/Works Council. |

@@ -121,13 +121,25 @@ Go module graphs that are present in the checkout and the downloaded `dist/`. Th
 listed as an application component; locally, `npm run sbom` appends the same component to the
 npm-only SBOM.
 
+The tracked, human-readable component inventory is [`sbom.md`](sbom.md). It is
+regenerated from the committed lockfiles and manifests by `npm run sbom:report`;
+`npm run sbom:report:check` fails when it is stale. The workflow
+[`.github/workflows/sbom-report.yml`](../../.github/workflows/sbom-report.yml)
+runs on dependency-manifest pushes, pull requests, a weekly schedule and
+`workflow_dispatch`, and commits a refreshed list on `main` when lockfiles
+change. For the KRITIS/NIS2/CRA evidence context see
+[`kritis-package/README.md`](kritis-package/README.md).
+
 For a quick local production-npm SBOM, run:
 
 ```bash
 npm run sbom
+npm run sbom:report
 ```
 
-That local file is ignored by Git. The signed CI SBOM is the authoritative release artifact.
+That local CycloneDX file is ignored by Git; the tracked list in `docs/release/sbom.md`
+is versioned with the repository. The signed CI SBOM is the authoritative release
+artifact; download and archive it with each release.
 
 ## What the signature proves — and what it does not
 
