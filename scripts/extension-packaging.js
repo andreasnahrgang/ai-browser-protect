@@ -122,6 +122,12 @@ class ForbidDynamicCodePlugin {
                 `Forbidden dynamic code found in packaged asset ${name}: new Function(...) or eval(...)`
               );
             }
+            const cdn = text.match(/cdn\.jsdelivr\.net|unpkg\.com|cdnjs\.cloudflare\.com|esm\.sh/i);
+            if (cdn) {
+              throw new Error(
+                `Forbidden external runtime CDN URL found in packaged asset ${name}: ${cdn[0]}`
+              );
+            }
           }
         }
       );

@@ -7,7 +7,7 @@ Generated from `compatibility/manifest.json` by
 
 | Variante | Version | Status | Kanäle | Evidenz |
 | --- | --- | --- | --- | --- |
-| Browser extension | 0.7.0 | public-beta | chrome-web-store, managed-policy | npm run test:e2e:harness<br>npm test |
+| Browser extension | 0.7.1 | public-beta | chrome-web-store, managed-policy | npm run test:e2e:harness<br>npm test |
 | MCP server | 0.1.0 | pre-release | partner-tarball | npm run test:mcp<br>node scripts/mcp-tarball-e2e.mjs |
 | VS Code extension | 0.1.0 | pre-release | vsix | npm run package:vs |
 | AI gateway plugin | 0.1.0-spike | spike | container, helm | npm run test:gateway<br>npm run conformance:gateway<br>npm run bench:gateway-ner<br>npm run test:litellm<br>go run ./verify <plugin.so> |

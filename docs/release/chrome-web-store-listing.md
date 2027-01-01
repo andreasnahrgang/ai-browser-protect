@@ -1,6 +1,6 @@
 # Chrome Web Store Listing Copy
 
-Prepared copy for the Chrome Web Store listing of **ai browser protect** (`0.7.0`): the exact texts from `docs/release/chrome-web-store-submission/public-store-listing/`, with provider identity, CWS publisher account, source repository and the deployed `https://ai-browser-protect.com/` privacy/terms/support URLs filled for Andreas Nahrgang. The public repo build remains `Privacy Guardrail`; the public build keeps its key-derived ID and the Enterprise manifest is keyless (the store assigns the Enterprise item ID) — see [extension-id.md](extension-id.md). Permission justifications below cover the Enterprise manifest, which merges `manifest.enterprise.json` on top of `manifest.json`. Live status is tracked in `docs/status/store-status.json` (currently unknown — no submission yet). The Chrome Web Store upload itself remains manual — this document only prepares the text and asset references the operator pastes into the Developer Dashboard.
+Prepared copy for the Chrome Web Store listing of **ai browser protect** (`0.7.1`): the exact texts from `docs/release/chrome-web-store-submission/public-store-listing/`, with provider identity, CWS publisher account, source repository and the deployed `https://ai-browser-protect.com/` privacy/terms/support URLs filled for Andreas Nahrgang. The public repo build remains `Privacy Guardrail`; the public build keeps its key-derived ID and the Enterprise manifest is keyless (the store assigns the Enterprise item ID) — see [extension-id.md](extension-id.md). Permission justifications below cover the Enterprise manifest, which merges `manifest.enterprise.json` on top of `manifest.json`. Live status is tracked in `docs/status/store-status.json` (currently unknown — no submission yet). The Chrome Web Store upload itself remains manual — this document only prepares the text and asset references the operator pastes into the Developer Dashboard.
 
 ## Item Name
 
@@ -231,7 +231,7 @@ Provider identity, publisher account, source repository and the production `http
 
 ## Screenshots And Promo Tiles
 
-Screenshots are produced using the operator capture workflow in `docs/release/screenshot-script.md`, the prompts in `docs/release/synthetic-prompts.md`, and the frame list in `docs/release/screenshot-shot-list.md`. Capture the new `ai browser protect` Enterprise `0.7.0` build on supported sites with synthetic prompts only and strict redaction. Do not upload screenshots that show real user accounts, real prompts, real responses, real personal data, browser profile names, or internal project paths.
+Screenshots are produced using the operator capture workflow in `docs/release/screenshot-script.md`, the prompts in `docs/release/synthetic-prompts.md`, and the frame list in `docs/release/screenshot-shot-list.md`. Capture the new `ai browser protect` Enterprise `0.7.1` build on supported sites with synthetic prompts only and strict redaction. Do not upload screenshots that show real user accounts, real prompts, real responses, real personal data, browser profile names, or internal project paths.
 
 Required visuals before submission:
 
@@ -260,7 +260,7 @@ Variant selection rules:
 
 Work through the full checklist in `docs/release/chrome-web-store-submission/Minimum evidence checklist before clicking Submit.md` before upload. The most listing-specific gates are:
 
-- [ ] Version `0.7.0` is consistent across `package.json` and both manifests (`npm run version:check`).
+- [ ] Version `0.7.1` is consistent across `package.json` and both manifests (`npm run version:check`).
 - [ ] The short dashboard test instructions (`491` characters, section 4 of `CWS-REGISTRATION-1TO1.md`) are pasted into the dashboard "Test instructions" field; `test-instructions/reviewer-test-instructions.md` remains the supporting full guide.
 - [ ] Uploaded ZIP is the keyless upload artifact `release/STORE_UPLOAD_ONLY/AI-BROWSER-PROTECT-0.7.0-STORE-UPLOAD.zip` (manifest no `key`; SHA-256 `939944cf30e34ef3295cdcd0d61e5ffaf68edda1f406b96dd93148ac27149f66`) and matches its `.sha256` checksum. All release ZIPs are keyless by construction (`package-release.js` strips `key` in every archive and hard-fails on a packaged `key`); `release/STORE_UPLOAD_ONLY/` contains only that ZIP, its `.sha256` and `README.txt`. The old rejected keyed ZIP was moved out of the repository's `release/` tree to a local backup and must not be uploaded.
 - [ ] Listing describes the built-in sites and Enterprise custom HTTPS hosts correctly: administrator-managed policy plus a per-origin user grant, no arbitrary website access, and no site-specific support for custom hosts.

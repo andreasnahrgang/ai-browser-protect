@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Privacy Guardrail",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAqc6LCF3vFj0XtCOpQ5Eh4kSl7r/flx+BSnS2RWfM/refcuLNGGLZQ1UHq0is4zdpo7wVypmpviCF19VbstHUhK3v1/Fsk4iIAym/W7thAgJfDniSJQfSmWaj8hNAynEfnILxW/f44bcm3ohZyTV9+f4D+97/utoyvDGFyO7UmiSb8iIKmvSXxCOiJxjR8N1t0BwP2oBn8AFCDoiLesDvnQfsGV4vOH6BpdAtJZ9Z/yp8r4ZrdJD/biw1DdT4uU42M0A7c2BYc+7gvunD37dPBHWMv7bgbJT7AhFUlb/5hmgWtIG2nQkq7GI9zs9rlJOxvp+FUhZcWmoe0ZaEFLpEpwIDAQAB",
   "description": "Review and replace personal data in text before pasting into LLM chats. Runs locally in your browser. Assistive only.",
   "minimum_chrome_version": "111",

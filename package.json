@@ -1,6 +1,6 @@
 {
   "name": "privacy-guardrail",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "license": "Apache-2.0",
   "description": "Chrome extension that detects and replaces PII before pasting into LLM chats",

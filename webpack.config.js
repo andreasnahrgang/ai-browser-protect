@@ -120,7 +120,10 @@ module.exports = (_env = {}) => {
             path.resolve(__dirname, 'node_modules/onnxruntime-web/dist'),
           ],
           enforce: 'pre',
-          use: [{ loader: path.resolve(__dirname, 'scripts/strip-embind-loader.js') }],
+          use: [
+            { loader: path.resolve(__dirname, 'scripts/strip-embind-loader.js') },
+            { loader: path.resolve(__dirname, 'scripts/strip-external-code-loader.js') },
+          ],
         },
         {
           test: /\.svelte$/,
