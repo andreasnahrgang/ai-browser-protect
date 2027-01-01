@@ -219,7 +219,6 @@ Source: `package-lock.json` (`lockfileVersion` 3), omitting `dev: true`. Direct 
 | --- | --- | ---: | ---: |
 | Administration console (`console-web`) | `console-web/package-lock.json` | 0 | 90 |
 | VS Code extension (`vs-plugin`) | `vs-plugin/package-lock.json` | 95 | 95 |
-| Bifrost UI (`.bifrost/ui`) | `.bifrost/ui/package-lock.json` | 0 | 0 |
 
 ### Administration console (`console-web`) — production npm packages (0)
 
@@ -327,10 +326,6 @@ No production packages are flagged in `console-web/package-lock.json` (90 total 
 
 </details>
 
-### Bifrost UI (`.bifrost/ui`) — production npm packages (0)
-
-Lockfile not present in this checkout.
-
 ## Rust crates (`crate/Cargo.lock`: 52 packages)
 
 | Crate | Version | Source |
@@ -394,10 +389,6 @@ Lockfile not present in this checkout.
 | --- | ---: | --- |
 | `native-messaging-host/go.mod` | 0 | Native messaging host (shipped separately) |
 | `bifrost-plugin/go.mod` | 25 | Bifrost plugin (repository component) |
-| `.bifrost/cli/go.mod (missing)` | 0 | Bifrost CLI (`.bifrost` submodule tree) |
-| `.bifrost/core/go.mod (missing)` | 0 | Bifrost core (`.bifrost` submodule tree) |
-| `.bifrost/framework/go.mod (missing)` | 0 | Bifrost framework (`.bifrost` submodule tree) |
-| `.bifrost/transports/go.mod (missing)` | 0 | Bifrost transports (`.bifrost` submodule tree) |
 
 ### Native messaging host (shipped separately) — `native-messaging-host/go.mod` (0)
 
@@ -437,22 +428,6 @@ No external modules declared (Go standard library only).
 | golang.org/x/text | v0.43.0 | yes |
 
 </details>
-
-### Bifrost CLI (`.bifrost` submodule tree) — `.bifrost/cli/go.mod` (0)
-
-go.mod not present in this checkout.
-
-### Bifrost core (`.bifrost` submodule tree) — `.bifrost/core/go.mod` (0)
-
-go.mod not present in this checkout.
-
-### Bifrost framework (`.bifrost` submodule tree) — `.bifrost/framework/go.mod` (0)
-
-go.mod not present in this checkout.
-
-### Bifrost transports (`.bifrost` submodule tree) — `.bifrost/transports/go.mod` (0)
-
-go.mod not present in this checkout.
 
 ## Update and verification
 

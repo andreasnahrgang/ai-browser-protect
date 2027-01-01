@@ -83,6 +83,7 @@ func TestRunPrintsKeyID(t *testing.T) {
 }
 
 func TestRunRequiresKey(t *testing.T) {
+	t.Setenv("PG_RULES_SIGNING_KEY", "")
 	var stdout, stderr bytes.Buffer
 	err := run([]string{"-print-key-id"}, &stdout, &stderr)
 	if err == nil || !strings.Contains(err.Error(), "required") {

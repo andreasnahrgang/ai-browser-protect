@@ -8,15 +8,10 @@ const DEFAULT_OUTPUT = path.join('docs', 'release', 'sbom.md');
 const NESTED_WORKSPACES = [
   { dir: 'console-web', label: 'Administration console (`console-web`)' },
   { dir: 'vs-plugin', label: 'VS Code extension (`vs-plugin`)' },
-  { dir: '.bifrost/ui', label: 'Bifrost UI (`.bifrost/ui`)' },
 ];
 const GO_MODULES = [
   { file: 'native-messaging-host/go.mod', label: 'Native messaging host (shipped separately)' },
   { file: 'bifrost-plugin/go.mod', label: 'Bifrost plugin (repository component)' },
-  { file: '.bifrost/cli/go.mod', label: 'Bifrost CLI (`.bifrost` submodule tree)' },
-  { file: '.bifrost/core/go.mod', label: 'Bifrost core (`.bifrost` submodule tree)' },
-  { file: '.bifrost/framework/go.mod', label: 'Bifrost framework (`.bifrost` submodule tree)' },
-  { file: '.bifrost/transports/go.mod', label: 'Bifrost transports (`.bifrost` submodule tree)' },
 ];
 
 function readJson(filePath) {
