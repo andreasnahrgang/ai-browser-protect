@@ -401,13 +401,13 @@
     },
     {
       "id": "version-source",
-      "atom": "package.json is the single version source and currently states 0.7.0.",
+      "atom": "package.json is the single version source and currently states 0.7.1.",
       "layer": "meta",
       "probes": [
         {
           "type": "file-contains",
           "target": "package.json",
-          "pattern": "\"version\"\\s*:\\s*\"0\\.7\\.0\""
+          "pattern": "\"version\"\\s*:\\s*\"0\\.7\\.1\""
         }
       ],
       "expected": true,
@@ -421,7 +421,7 @@
         {
           "file": "docs/management/master-weiterentwicklungsplan.md",
           "line": 8,
-          "wrong_claim": "Header states Basis v0.6.0 while package.json is 0.7.0",
+          "wrong_claim": "Header states Basis v0.6.0 while package.json is 0.7.1",
           "pattern": "Basis \\| v0\\.6\\.0"
         }
       ]
