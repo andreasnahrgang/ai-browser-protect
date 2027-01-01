@@ -12,7 +12,7 @@ It is a supply-chain transparency inventory, not a legal certification and not a
 
 | Component | Version / revision | License | Evidence / note |
 | --- | --- | --- | --- |
-| ai browser protect Enterprise browser extension | 0.7.0 | Apache-2.0 | Root `package.json`; CWS release artifact; keyless manifest |
+| ai browser protect Enterprise browser extension | 0.7.1 | Apache-2.0 | Root `package.json`; CWS release artifact; keyless manifest |
 | privacy-guardrail-wasm (Rust/WASM detection core) | 0.1.0 | Apache-2.0 | `crate/Cargo.toml`, `crate/Cargo.lock` |
 | pgscan (Rust gate CLI) | 0.1.0 | Apache-2.0 | `crate/src/bin/pgscan.rs`; separate release binary |
 | Local NER model: `bardsai/eu-pii-anonimization-multilang` (BardsAI EU multilingual) | HF revision `6de9f686549277a3dd4233ebce14d8117ffbe128`; packaged `model_q4f16` | Apache-2.0 | `docs/developer/model-assets.md`, `THIRD_PARTY_NOTICES.md`; prepared model files are release artifacts |
